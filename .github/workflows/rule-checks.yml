@@ -18,7 +18,7 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'origin/main' }}
         run: bash scripts/check_new_todos.sh "$BASE"
 
-      - name: J13 guard — source commits carry a Docs: line
+      - name: "J13 guard — source commits carry a Docs: line"
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'origin/main' }}
         run: bash scripts/check_docs_line.sh "$BASE"

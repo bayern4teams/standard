@@ -37,21 +37,21 @@ jobs:
         run: |
           set -e
           base=https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2
-          curl -sSfL -o /tmp/lychee.tar.gz "$base/lychee-x86_64-unknown-linux-gnu.tar.gz"
+          curl -sSfL -o /tmp/lychee-x86_64-unknown-linux-gnu.tar.gz "$base/lychee-x86_64-unknown-linux-gnu.tar.gz"
           curl -sSfL "$base/lychee-x86_64-unknown-linux-gnu.tar.gz.sha256" -o /tmp/lychee.tar.gz.sha256
           (cd /tmp && sha256sum -c lychee.tar.gz.sha256)
-          tar -xzf /tmp/lychee.tar.gz -C /tmp lychee
+          tar -xzf /tmp/lychee-x86_64-unknown-linux-gnu.tar.gz -C /tmp lychee
           sudo install /tmp/lychee /usr/local/bin/lychee
 
       - name: Install vale (pinned v3.24.0)
         run: |
           set -e
           base=https://github.com/vale-cli/vale/releases/download/v3.24.0
-          curl -sSfL -o /tmp/vale.tar.gz "$base/vale_3.24.0_Linux_64-bit.tar.gz"
+          curl -sSfL -o /tmp/vale_3.24.0_Linux_64-bit.tar.gz "$base/vale_3.24.0_Linux_64-bit.tar.gz"
           curl -sSfL "$base/vale_3.24.0_checksums.txt" -o /tmp/vale_checksums.txt
           grep "vale_3.24.0_Linux_64-bit.tar.gz\$" /tmp/vale_checksums.txt | sed 's|\*||' > /tmp/vale.sha256
           (cd /tmp && sha256sum -c vale.sha256)
-          tar -xzf /tmp/vale.tar.gz -C /tmp vale
+          tar -xzf /tmp/vale_3.24.0_Linux_64-bit.tar.gz -C /tmp vale
           sudo install /tmp/vale /usr/local/bin/vale
 
       - name: markdownlint
