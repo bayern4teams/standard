@@ -13,3 +13,6 @@
 # mermaid-cli downloads (rule: project-local installs, never global).
 /tools/node_modules/
 /tools/.puppeteer-cache/
+
+# doc-tools scratch folder
+/tools/.tmp/

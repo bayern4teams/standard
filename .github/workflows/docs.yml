@@ -54,5 +54,19 @@ jobs:
           tar -xzf /tmp/vale.tar.gz -C /tmp vale
           sudo install /tmp/vale /usr/local/bin/vale
 
-      - name: markdownlint + Vale + Mermaid + lychee (core set)
-        run: bash scripts/check_docs.sh
+      - name: markdownlint
+        run: bash scripts/check_docs.sh markdownlint
+
+      # C5 exception: Vale is non-blocking for now.
+      # Reason: AGENTS.md has 21 Vale errors (spelling, dash spacing) that are prose, not tooling.
+      # Approved by the user on 2026-10-20 ("1a"). Review: until prompt 2, which fixes the
+      # prose and removes continue-on-error.
+      - name: Vale (non-blocking until prompt 2)
+        continue-on-error: true
+        run: bash scripts/check_docs.sh vale
+
+      - name: Mermaid
+        run: bash scripts/check_docs.sh mermaid
+
+      - name: lychee
+        run: bash scripts/check_docs.sh lychee
