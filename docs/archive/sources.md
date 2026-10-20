@@ -1,3 +1,5 @@
+Superseded by docs/design.md (2026-10-19); kept for history.
+
 # 2. Reconciliation / Canonical Entity Mapping
 
 This category is extremely important for your exact requirement:

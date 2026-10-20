@@ -1,3 +1,5 @@
+Superseded by docs/design.md (2026-10-19); kept for history.
+
 Yes. For your case, I would **keep PostgreSQL as the core**, use **Spark only for large-scale batch processing**, **Redis for hot lookup/cache**, and **DuckDB for dataset ingestion/preparation**, not as the main database.
 
 ## 1. Architecture

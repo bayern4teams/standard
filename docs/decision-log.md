@@ -143,3 +143,4 @@ Every design decision taken in the design conversations (2026-10-12 → 2026-10-
 | 95 | 10-19 | Out-of-scope work | `docs/backlog.md` + one handoff prompt per task in `docs/handoffs/` | backlog only | Owner |
 | 96 | 10-19 | Originals | `architecture.md` and `sources.md` → `docs/archive/` (marked superseded) | keep in root; delete | Owner |
 | 97 | 10-19 | Commit | Initial commit on `main` | feature branch | Owner |
+| 98 | 10-20 | Housekeeping done | Design documents moved into `docs/`; `architecture.md` and `sources.md` moved to `docs/archive/` with a superseded banner; links fixed; `matching-architecture.md` §6 reduced to the per-type rules table and the GPU fallback; root `README.md` added. Branch `chore/docs-housekeeping` | keeping §6 whole; removing §6 completely | Owner |

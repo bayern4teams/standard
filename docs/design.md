@@ -13,7 +13,7 @@ Companion documents:
 | `ground-truth-guide.md` | ground truth and benchmark procedure |
 | `research.md` | write-back, storage and update research |
 
-Superseded: the first draft of this file, and `architecture.md` (Redis, Spark and MinIO are not used; see §2).
+Superseded: the first draft of this file, and `docs/archive/architecture.md` (Redis, Spark and MinIO are not used; see §2).
 
 ---
 
