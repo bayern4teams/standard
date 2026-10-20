@@ -201,17 +201,12 @@ Ranked by accuracy gained per unit of effort (opinion). Licences need checking a
 
 Avoid or check first: unidecode (GPL), Stack Overflow tag synonyms (CC BY-SA share-alike), Lightcast Open Skills (licence terms).
 
-## 6. Earlier recommendation (kept for reference)
+## 6. Per-type rules and GPU fallback (kept from the earlier recommendation)
 
-**Build option A so that the judge step is replaceable, and add option D's loop once labels exist.**
+The rest of the earlier recommendation is superseded by §4 ("Status: fixed backbone plus measured slots"). Two facts that §4 does not repeat are kept:
 
-- Options B and C become **configurations** of A, not separate systems:
-  - the judge can be an LLM (llama.cpp / vLLM / SGLang) or a System-One model (Vela / d3 / JEV)
-  - "require agreement of N judges" is a setting
-- The ground-truth benchmark picks the judge **per entity type** and decides whether agreement is needed (e.g. organizations).
-- Option 0 is A without GPU stages. It is the automatic fallback when the GPU is unreachable (decided: retry, then queue and continue).
-
-Per-type rules on top of this, from the research:
+- Option 0 (no GPU stages) is the automatic fallback when the GPU is unreachable (decided: retry, then queue and continue).
+- Per-type rules:
 
 | Entity type | Rule |
 |---|---|

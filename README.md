@@ -1,0 +1,25 @@
+# Global Entity Standardization Platform
+
+The platform maps free-text values (organizations, locations, job titles, skills, technologies and similar) to entries in authoritative reference data. Only deterministic rules approve automatically; AI tiers only suggest, and people review the rest.
+
+**Status:** design phase, no code.
+
+## Reading order
+
+| # | File | What it holds |
+|---|---|---|
+| 1 | [design.md](docs/design.md) | the current design and its decisions |
+| 2 | [decision-log.md](docs/decision-log.md) | every decision, append-only |
+| 3 | [matching-architecture.md](docs/matching-architecture.md) | matching tiers, thresholds, evidence |
+| 4 | [models.md](docs/models.md) | model candidates |
+| 5 | [reference-data-setup.md](docs/reference-data-setup.md) | reference data sources and loading |
+| 6 | [search-architecture.md](docs/search-architecture.md) | search tasks, DBA part |
+| 7 | [ground-truth-guide.md](docs/ground-truth-guide.md) | how to build the ground truth |
+| 8 | [research.md](docs/research.md) | storage and update research |
+| 9 | [backlog.md](docs/backlog.md) | open work; task prompts in [docs/handoffs/](docs/handoffs/) |
+
+Superseded originals are in [docs/archive/](docs/archive/).
+
+## Ground-truth data
+
+The ground-truth data lives in `/home/bayern/Projects/ground-truth/`, outside Git.

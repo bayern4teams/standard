@@ -1,9 +1,9 @@
 # Handoff 02: Verify the unverified sources and licences
 
-You verify the facts that `reference-data-setup.md` marks **UNVERIFIED**, so that nothing in the setup guide is assumed.
+You verify the facts that `docs/reference-data-setup.md` marks **UNVERIFIED**, so that nothing in the setup guide is assumed.
 
 ## Read first
-`reference-data-setup.md` (all of it, especially §4 and §9), `decision-log.md` #48–#57.
+`docs/reference-data-setup.md` (all of it, especially §4 and §9), `docs/decision-log.md` #48–#57.
 
 ## Tasks
 For each item: fetch the official page or file (`curl -sIL` for files; do **not** download large files). Record the URL, HTTP status, size, version/date, licence text and required attribution.
@@ -18,4 +18,4 @@ For each item: fetch the official page or file (`curl -sIL` for files; do **not*
 - Ask the owner in one batch if a source needs registration or acceptance of terms; never accept terms yourself.
 
 ## Deliverable
-A table of results. Then update `reference-data-setup.md`: replace UNVERIFIED marks with the verified facts and links, and close the items in §9. Append changed decisions (e.g. a source that becomes unusable) to `decision-log.md` **only after** the owner confirms them.
+A table of results. Then update `docs/reference-data-setup.md`: replace UNVERIFIED marks with the verified facts and links, and close the items in §9. Append changed decisions (e.g. a source that becomes unusable) to `docs/decision-log.md` **only after** the owner confirms them.

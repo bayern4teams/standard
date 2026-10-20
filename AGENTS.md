@@ -149,10 +149,11 @@ Level-of-detail table. 0 = absent, 1 = one line and a link, 2 = a diagram or tab
 
 These come from this repository (they predate AGENTS.md); keep them.
 
-- **P1** Every design decision goes in `decision-log.md`: append-only, one row per decision, with date, topic, rejected alternatives and who decided. A changed decision adds a row saying `supersedes #n`; old rows are never edited. Why: the log is the audit trail of the design conversation (its header states this rule; see `decision-log.md`).
-- **P2** `design.md` is the current design. `architecture.md` is superseded: Redis, Spark and MinIO are not used (design.md §2). Read `design.md` first; treat `architecture.md` as history. Why: building from the superseded file would contradict owner decisions D-level decisions.
-- **P3** Precision first: the default error target for automatic approvals is 1%, adjustable per entity type (design.md D5). Why: it decides thresholds everywhere in matching and review design.
+- **P1** Every design decision goes in `docs/decision-log.md`: append-only, one row per decision, with date, topic, rejected alternatives and who decided. A changed decision adds a row saying `supersedes #n`; old rows are never edited. Why: the log is the audit trail of the design conversation (its header states this rule; see `docs/decision-log.md`).
+- **P2** `docs/design.md` is the current design. `docs/archive/architecture.md` is superseded: Redis, Spark and MinIO are not used (docs/design.md §2). Read `docs/design.md` first; treat `docs/archive/architecture.md` as history. Why: building from the superseded file would contradict owner decisions D-level decisions.
+- **P3** Precision first: the default error target for automatic approvals is 1%, adjustable per entity type (docs/design.md D5). Why: it decides thresholds everywhere in matching and review design.
 - **P4** There is no implementation code yet — this repository holds design documents only. When Python code lands, it runs with `uv` (the environment standard here) and this section grows with the project's test commands. Why: an agent must not assume code exists; the state is verified, not remembered.
+- **P5** Before any work, read docs/design.md and docs/decision-log.md. Record every new decision as a new row in docs/decision-log.md (append-only; superseding rows reference the old row). Open work is tracked in docs/backlog.md; task prompts are in docs/handoffs/. Why: the design and its audit trail live there, and a decision made off the log is lost.
 
 ## 5. Before you push
 

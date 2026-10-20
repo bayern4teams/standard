@@ -3,7 +3,7 @@
 For the DBA. The standardization app does **not** build user-facing search (decision-log #90).
 
 ## Read first
-`search-architecture.md` (task S5 = §1–§11), `design.md` D13–D15, D20–D20b, D32, `reference-data-setup.md` §2.1.
+`docs/search-architecture.md` (task S5 = §1–§11), `docs/design.md` D13–D15, D20–D20b, D32, `docs/reference-data-setup.md` §2.1.
 
 ## Facts the design already fixes
 - Source rows carry `<col>_std_id` / `<col>_std_status`: physical columns in PostgreSQL, ALIAS columns in ClickHouse; arrays for multi-value cells.
