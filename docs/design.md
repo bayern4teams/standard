@@ -12,6 +12,7 @@ Companion documents:
 | `search-architecture.md` | all search tasks; DBA part |
 | `ground-truth-guide.md` | ground truth and benchmark procedure |
 | `research.md` | write-back, storage and update research |
+| [implementation/](implementation/00-README.md) | step-by-step implementation plans for phases 0–3, with locked tests (decision-log #99–#130) |
 
 Superseded: the first draft of this file, and `docs/archive/architecture.md` (Redis, Spark and MinIO are not used; see §2).
 
@@ -121,6 +122,7 @@ flowchart LR
 ```
 
 Not used in v1, with reasons:
+
 - **Redis.** Saved decisions are a PostgreSQL index lookup, and a cache would need invalidation on every merge.
 - **Spark.** Distinct-value processing plus streaming is enough. Revisit only if measurements say otherwise.
 - **MinIO.** Archived; a plain folder is enough.

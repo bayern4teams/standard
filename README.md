@@ -17,6 +17,7 @@ The platform maps free-text values (organizations, locations, job titles, skills
 | 7 | [ground-truth-guide.md](docs/ground-truth-guide.md) | how to build the ground truth |
 | 8 | [research.md](docs/research.md) | storage and update research |
 | 9 | [backlog.md](docs/backlog.md) | open work; task prompts in [docs/handoffs/](docs/handoffs/) |
+| 10 | [implementation/](docs/implementation/00-README.md) | implementation plans for phases 0–3 |
 
 Superseded originals are in [docs/archive/](docs/archive/).
 
