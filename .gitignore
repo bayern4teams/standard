@@ -1,0 +1,15 @@
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
+
+# graphify's local graph cache (rule E11) — run `graphify update .` to rebuild.
+/graphify-out/
+
+# Vale style packages synced by `vale sync` (see .vale.ini) — a cache, not
+# reviewed. The vocabulary under .vale/styles/config stays tracked.
+/.vale/styles/*
+!/.vale/styles/config/
+
+# doc-check tools (install with `npm ci --prefix tools`) and the Chrome cache
+# mermaid-cli downloads (rule: project-local installs, never global).
+/tools/node_modules/
+/tools/.puppeteer-cache/

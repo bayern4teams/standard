@@ -1,0 +1,7 @@
+{
+  "recommendations": [
+    "bierner.markdown-mermaid",
+    "errata-ai.vale-server",
+    "DavidAnson.vscode-markdownlint"
+  ]
+}

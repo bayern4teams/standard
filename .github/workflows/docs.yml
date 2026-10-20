@@ -1,0 +1,58 @@
+name: Docs checks
+# J12: markdownlint, Vale, Mermaid render, link check on the core Markdown set.
+# Runs on every push and PR that touches Markdown (the project also merges
+# locally and pushes, so pushes matter as much as PRs).
+on:
+  push:
+    paths:
+      - "**.md"
+      - ".vale.ini"
+      - ".markdownlint-cli2.jsonc"
+      - ".github/workflows/docs.yml"
+      - "tools/package*.json"
+  pull_request:
+    paths:
+      - "**.md"
+      - ".vale.ini"
+      - ".markdownlint-cli2.jsonc"
+      - ".github/workflows/docs.yml"
+      - "tools/package*.json"
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 22
+
+      - name: Install doc tools (project-local)
+        run: npm ci --prefix tools
+
+      # Both CLI tools are pinned by version and checksum, so CI and the
+      # local script check the same things (G3).
+      - name: Install lychee (pinned v0.24.2)
+        run: |
+          set -e
+          base=https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2
+          curl -sSfL -o /tmp/lychee.tar.gz "$base/lychee-x86_64-unknown-linux-gnu.tar.gz"
+          curl -sSfL "$base/lychee-x86_64-unknown-linux-gnu.tar.gz.sha256" -o /tmp/lychee.tar.gz.sha256
+          (cd /tmp && sha256sum -c lychee.tar.gz.sha256)
+          tar -xzf /tmp/lychee.tar.gz -C /tmp lychee
+          sudo install /tmp/lychee /usr/local/bin/lychee
+
+      - name: Install vale (pinned v3.24.0)
+        run: |
+          set -e
+          base=https://github.com/vale-cli/vale/releases/download/v3.24.0
+          curl -sSfL -o /tmp/vale.tar.gz "$base/vale_3.24.0_Linux_64-bit.tar.gz"
+          curl -sSfL "$base/vale_3.24.0_checksums.txt" -o /tmp/vale_checksums.txt
+          grep "vale_3.24.0_Linux_64-bit.tar.gz\$" /tmp/vale_checksums.txt | sed 's|\*||' > /tmp/vale.sha256
+          (cd /tmp && sha256sum -c vale.sha256)
+          tar -xzf /tmp/vale.tar.gz -C /tmp vale
+          sudo install /tmp/vale /usr/local/bin/vale
+
+      - name: markdownlint + Vale + Mermaid + lychee (core set)
+        run: bash scripts/check_docs.sh

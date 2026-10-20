@@ -1,0 +1,15 @@
+{
+  // Wrapper form: markdownlint-cli2 --config takes a base config; the
+  // "config" key holds the rule options. Verified against v0.23.3.
+  "config": {
+    // MD013: line length — tables and code refs need long lines.
+    "MD013": false,
+    // MD024: same heading text in different sections is fine in docs/handoffs/.
+    "MD024": { "siblings_only": true },
+    // MD033: inline HTML allowed later for badges / Mermaid captions.
+    "MD033": false,
+    "MD041": false,
+    // MD060: table pipe spacing style — the standard |---| separator trips it.
+    "MD060": false
+  }
+}

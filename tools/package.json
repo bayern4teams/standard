@@ -1,0 +1,9 @@
+{
+  "name": "standard-doc-tools",
+  "private": true,
+  "description": "Project-local doc-check tools (markdownlint-cli2, mermaid-cli). Install with: npm ci --prefix tools",
+  "dependencies": {
+    "@mermaid-js/mermaid-cli": "12.0.0",
+    "markdownlint-cli2": "0.23.3"
+  }
+}

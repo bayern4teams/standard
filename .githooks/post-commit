@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Refresh the three code graphs after each commit (AGENTS.md rule E7).
+# Fast, no-LLM builds only. Failures print one warning line; the commit
+# never fails. Set SKIP_INDEX_HOOK=1 to skip.
+set -u
+
+if [ "${SKIP_INDEX_HOOK:-0}" = "1" ]; then
+  echo "post-commit: graph refresh skipped (SKIP_INDEX_HOOK=1)"
+  exit 0
+fi
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT" || exit 0
+
+run_tool() {
+  local name="$1"; shift
+  if ! command -v "$name" >/dev/null 2>&1; then
+    echo "warning: graph refresh skipped for $name: not on PATH (see its --help for the install command)"
+    return 0
+  fi
+  if ! "$@" >/dev/null 2>&1; then
+    echo "warning: graph refresh failed for $name; fix it with: $*"
+  fi
+}
+
+run_tool graft graft build .
+run_tool graphify graphify update .
+run_tool codebase-memory-mcp codebase-memory-mcp cli --quiet index_repository --repo-path "$ROOT" --mode fast
+
+exit 0

@@ -1,0 +1,24 @@
+name: Rule checks
+# K4/C4: no new TODO/FIXME added to source code. K4/J13: source commits carry a
+# Docs: line. Runs on every push and PR.
+on:
+  push:
+  pull_request:
+
+jobs:
+  no-new-todos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: C4 guard — no new TODO/FIXME in source
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'origin/main' }}
+        run: bash scripts/check_new_todos.sh "$BASE"
+
+      - name: J13 guard — source commits carry a Docs: line
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'origin/main' }}
+        run: bash scripts/check_docs_line.sh "$BASE"
