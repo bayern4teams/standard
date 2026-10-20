@@ -16,3 +16,6 @@
 
 # doc-tools scratch folder
 /tools/.tmp/
+
+# cloud-run agent reports, read by the lead in the same session (docs/implementation/60-cloud-run.md).
+/.handoff/

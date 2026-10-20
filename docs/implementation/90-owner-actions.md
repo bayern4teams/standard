@@ -2,6 +2,10 @@
 
 Things only you do, in the order they are needed. An agent that needs one of them stops and points to the section here.
 
+## 0. Cloud run
+
+Launch, watch and stop the cloud run with [cloud/LAUNCH.md](cloud/LAUNCH.md); afterwards run [cloud/LOCAL_VERIFY.md](cloud/LOCAL_VERIFY.md).
+
 ## 1. Before anything
 
 - Run your generic prompt 1 (done) and the housekeeping prompt (done).

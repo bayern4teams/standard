@@ -1,0 +1,41 @@
+# Local verification: what the cloud could not prove
+
+Everything here is implemented but **not proven**. The owner runs it on the local machine. A check passes only on direct evidence (SQL, the service's API, `verify.json`), never on the app's own success message (AGENTS.md D1).
+
+## 1. Prepare the machine
+
+1. `git fetch origin && git checkout impl/phases-0-3 && git pull --ff-only`. The cloud must be stopped first ([LAUNCH.md](LAUNCH.md), stop switch).
+2. Owner actions ([90-owner-actions.md](../90-owner-actions.md)):
+   - §1: handoffs 02 and 03, then `std vocab approve` (G-VOCAB)
+   - §2: ESCO and NACE downloads, then `register-manual` (G-ESCO, G-NACE)
+   - `uv run std refdata fetch --source ror` (the cloud could not reach ROR's GitHub download)
+   - `uv run std refdata fetch --source wikidata` once handoff 02 has confirmed the QLever terms
+   - §3: `.env` files, including the `SRC_*` read-only blocks (G-SRC)
+   - §5: start the GPU models one at a time as each check needs them (G-GPU)
+   - §7: ground truth (G-GT)
+3. The libpostal image must still be `99103e2b82da`: `docker image inspect normalization-libpostal:latest --format '{{.Id}}'`.
+
+## 2. Always run (the cloud ran these only partly)
+
+| What | Command | Passes when |
+|---|---|---|
+| Full suite, GPU and libpostal included | `scripts/verify.sh` | exit 0; `evidence/full/verify.json` has `failed == 0`, `skipped == 0`, no `deferred` |
+| Acceptance on the real databases | `scripts/verify.sh --acceptance` | exit 0; the no-write proof in `evidence/acceptance-<date>/` holds (03 §10) |
+| Argilla tests, if the cloud set `Argilla in cloud: no` | part of `scripts/verify.sh` | the `review` and `review_browser` tests pass, including the XSS attack (#105) |
+| Red-team attacks marked `DEFERRED (local)` | the command in each `evidence/<step>/REDTEAM.md` | each one PASS |
+| Review of the tests written in the cloud (#132) | `git log --oneline --grep '^TEST ' origin/main..impl/phases-0-3` | you agree that each `TESTS_FAIL.md` shows failures for the missing behaviour and that the tests match the phase files |
+
+## 3. Deferred checks, per step (added by the lead at each `ACCEPT`)
+
+In dependency order: check the earliest first, because later steps build on it (#134).
+
+```text
+### <step> — <title>
+- Deferred tests: <test IDs> (class: release gated / owner gate / marker)
+- Why the cloud could not run them: <missing release / gate / GPU / libpostal / Argilla>
+- Command: <exact command>
+- Independent check: <SQL or file to compare>
+- Result (filled in locally):
+```
+
+(no entries yet)

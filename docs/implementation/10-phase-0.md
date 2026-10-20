@@ -53,7 +53,7 @@ This step is special: the test branch creates the locked test infrastructure its
   - `hostile_identifier()` returns identifiers containing quotes, backticks, spaces, `;`, `--`, Unicode and 63/64-byte lengths.
   - `hostile_value()` returns values with quotes, NUL-free control characters, `<script>`, SQL fragments, 10 kB strings and RTL marks.
 - `tests/pending.txt`: holds `P0-S01`.
-- `scripts/guards/*` (03 §4), `scripts/verify.sh` (03 §11), `scripts/mutation_gate.py` (03 §6).
+- `scripts/guards/*` (03 §4, including the cloud mode and `check_cloud_deferred.py` of [60-cloud-run.md](60-cloud-run.md) §4–§5), `scripts/verify.sh` (03 §11, including `--cloud`), `scripts/mutation_gate.py` (03 §6).
 - `.github/workflows/tests.yml` (03 §12).
 - `tests/contract/p0_s01/` with the tests below.
 
@@ -90,6 +90,8 @@ This step is special: the test branch creates the locked test infrastructure its
 | T09 | — | Mutation spike (03 §6). **Given** a tiny module `tests/support/mutation_probe.py` with `def add(a, b): return a + b`, and a test that opens a real PostgreSQL connection through the `refdb` fixture and asserts `add(2, 3) == 5`. **When** `mutation_gate.py --probe` runs. **Then** the mutants are killed and the run finishes without a hang (per-mutant timeout of 300 s). The `process_isolation` value that worked is recorded in `pyproject.toml`. If no documented value works, the step stops and the owner is asked. |
 | T10 | — | Secret leak test. **Given** a `.env` with `SRC_A_PASSWORD=<random 24 chars>`. **When** `std db status` runs with `--verbose` and fails to connect. **Then** neither stdout nor stderr contains the password. |
 | T11 | — | `scripts/verify.sh --no-gpu` exits 0 on this branch and writes `evidence/full/verify.json` with `skipped == 0`. |
+| T12 | — | Guard self-test, cloud mode (#132). **Given** a temporary git repo with a base commit and then commits `TEST P9-S99:` (adds `tests/contract/p9_s99/test_x.py` and the `pending.txt` line), `IMPL P9-S99:` (changes `src/` and deletes that line), `REDTEAM P9-S99:` and `ACCEPT P9-S99:`. **When** `check_contract_untouched.sh --cloud <base>` runs. **Then** it exits 0. It exits 1, naming the commit, for each of these variants: an `IMPL` commit that changes `tests/contract/p9_s99/test_x.py`; a `TEST` commit that changes `src/`; a commit without an allowed prefix; a `LEAD:` commit that changes `src/`; any commit that changes `docs/implementation/10-phase-0.md` or `docs/decision-log.md`. `check_evidence.py --cloud <base>` exits 1 when the `ACCEPT P9-S99:` commit has no `evidence/P9-S99/REDTEAM.md`, and 0 when `TESTS_FAIL.md`, `verify.json` and a `REDTEAM.md` without `FAIL` exist. |
+| T13 | — | Deferral check (#131). **Given** JUnit XML files written by the test: (a) one failure whose message contains `release esco/1.2.1 missing`; (b) one failure of test ID `P0-S12-T05`; (c) one failure with message `release isco/08 missing`; (d) one failure of `P0-S04-T01`. **When** `check_cloud_deferred.py` reads them. **Then** (a) and (b) alone exit 0 and are listed as deferred with their class; (c) and (d) each exit 1 and name the test. |
 
 ### Red team
 
@@ -146,6 +148,7 @@ Note on passwords: the init script runs through a wrapper `init/00-vars.sh`, whi
 - `USERNAME`, `PASSWORD`, `API_KEY` and `WORKSPACE` taken from `docker/argilla/.env`; nothing is hard-coded
 - `HF_HUB_DISABLE_TELEMETRY: 1` and `HF_HUB_OFFLINE: 1` (no data leaves the machine, D4)
 - the internal postgres password moved to `.env`
+- the `ulimits: memlock` block of the Elasticsearch service removed (#133). The official file sets it, but it does not set `bootstrap.memory_lock`, so the limit has no effect; the cloud does not allow raising it. A comment in the file names #133
 
 `docker/libpostal/compose.yml`:
 

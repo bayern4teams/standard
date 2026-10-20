@@ -91,3 +91,8 @@ Every design decision and exit criterion, and where it is built and proven. A ro
 | #128 | row key for in-place | P1-S03, P1-S04 | P1-S03-T07, P1-S04-T03 |
 | #129 | CIP → ISCED-F proposals | P0-S07, P0-S14 | P0-S14-T05 |
 | #130 | one phase per command | P2-S08 | P2-S08-T01, T02 |
+| #131 | cloud plus local, deferral classes | P0-S01 | P0-S01-T13 |
+| #132 | one work branch, commit prefixes | P0-S01 | P0-S01-T12 |
+| #133 | Argilla memory-lock limit removed | P0-S02 | P0-S02-T01, T07 |
+| #134 | building on deferred checks | 60-cloud-run.md §6 (process, no code) | — |
+| #135 | CI container-test trigger | P0-S01 | `.github/workflows/tests.yml` (03 §12) |
