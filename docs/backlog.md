@@ -12,7 +12,7 @@ Everything that must still happen, who owns it and where its instructions are. U
 | B4 | Manual ESCO v1.2.1 download (email form) | human | `reference-data-setup.md` §4.1 | — | open |
 | B5 | Build ground truth (300 per type) + baseline benchmark | agent + human | `docs/handoffs/01-ground-truth.md` → `ground-truth-guide.md` | B2, B4 | open |
 | B6 | Draft the seniority + job-function vocabulary for owner approval | agent → owner | `docs/handoffs/03-seniority-function-draft.md` | — | open |
-| B7 | Write the Phase 0 implementation plan | agent / next design session | `docs/handoffs/05-phase0-plan.md` | B2, B3 | open |
+| B7 | Write the Phase 0 implementation plan | design session | done: phases 0–3 in [docs/implementation/](implementation/00-README.md) (supersedes handoff 05) | — | done 2026-10-20 |
 | B8 | Measure reviewer capacity (decisions per day) | human | during B5 (Argilla timestamps) | B5 | open |
 
 ## Later (after code exists or in later versions)
