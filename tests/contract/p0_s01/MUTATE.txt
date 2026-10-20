@@ -1,0 +1,7 @@
+# Mutation gate input for P0-S01 (03-test-strategy.md §6). LOCKED.
+# Modules: the step's done evidence names mutation.json for config.py (10-phase-0.md P0-S01).
+# Tests: the M tests of the step's contract table.
+module src/standard/config.py
+test P0-S01-T01
+test P0-S01-T02
+test P0-S01-T03

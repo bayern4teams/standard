@@ -1,0 +1,56 @@
+name: Tests
+# 03-test-strategy.md §12, decisions #108 and #135. LOCKED after P0-S01.
+# Guards, lint and types, and the container tests (testcontainers on Docker, the same code as local
+# runs). GPU, refdata, acceptance and browser tests are deselected by marker here (#108); verify.sh
+# runs them. Private-repo minutes may cost money (B9): accepted by the owner with #108.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  guards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Guards (cloud mode on impl/phases-0-3, #132)
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          set -e
+          git fetch --no-tags origin main
+          if [ "$BRANCH" = impl/phases-0-3 ]; then
+            bash scripts/guards/run_all.sh --cloud "$(git merge-base origin/main HEAD)"
+          else
+            bash scripts/guards/run_all.sh
+          fi
+      - name: Evidence (impl/<step> pull requests)
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'impl/') && github.head_ref != 'impl/phases-0-3'
+        run: python3 scripts/guards/check_evidence.py
+
+  lint-types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install uv (pinned, same as scripts/cloud_setup.sh)
+        run: pipx install uv==0.12.17
+      - run: uv sync --frozen --python 3.13.16
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen ruff format --check .
+      - run: uv run --frozen mypy --strict src/
+
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install uv (pinned, same as scripts/cloud_setup.sh)
+        run: pipx install uv==0.12.17
+      - run: uv sync --frozen --python 3.13.16
+      - name: Container tests
+        run: |
+          paths=(); for d in tests/contract tests/unit tests/property; do [ -d "$d" ] && paths+=("$d"); done
+          uv run --frozen pytest "${paths[@]}" -n auto --timeout 3600 --strict -rfEX \
+            -m "not gpu and not refdata and not acceptance and not review_browser"
