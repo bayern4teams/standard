@@ -1,6 +1,6 @@
 # Implementation plans: how to use them
 
-Status: v1.0, 2026-10-20. Binding decisions: [design.md](../design.md) D1–D35 and [decision-log.md](../decision-log.md) #1–#130.
+Status: v1.0, 2026-10-20. Binding decisions: [design.md](../design.md) D1–D35 and [decision-log.md](../decision-log.md) #1–#135.
 
 These plans tell implementing agents **exactly** what to build, in which order, and how to prove it works.
 
@@ -21,6 +21,7 @@ These plans tell implementing agents **exactly** what to build, in which order, 
 | 30 | [30-phase-2.md](30-phase-2.md) | model client, tiers 1–3, review queue, alias growth, benchmark, policy approval |
 | 40 | [40-phase-3.md](40-phase-3.md) | release diff and impact, merges and splits, propagation, point-in-time, orphans, backups |
 | 50 | [50-red-team-playbook.md](50-red-team-playbook.md) | attacks the verifier runs on every step and phase |
+| 60 | [60-cloud-run.md](60-cloud-run.md) | how an hourly cloud routine runs these plans, and what it defers to local checks; run files in [cloud/](cloud/HANDOFF.md) |
 | 90 | [90-owner-actions.md](90-owner-actions.md) | everything only the owner does, in order |
 
 Read in this order: 00 → 02 → 03 → the phase file of your step → 50 → 04 (to check coverage).
@@ -37,6 +38,8 @@ Read in this order: 00 → 02 → 03 → the phase file of your step → 50 → 
 One agent may not take two roles on the same step. The owner sees role and agent in each PR description.
 
 ## Workflow per step (decision #111)
+
+A cloud run replaces stages 1–3 and 8 with the commit protocol of [60-cloud-run.md](60-cloud-run.md) §4 (#132).
 
 Every step has an ID such as `P0-S04`. It always goes through the same nine stages.
 

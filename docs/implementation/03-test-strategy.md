@@ -1,6 +1,6 @@
 # Test strategy: tests that prove the real system works
 
-Decisions: #100 (written first and locked; mutation testing; real services; red team), #101 (containers + read-only acceptance), #106 (kill rates), #107 (GPU), #108 (where tests run), #109 (versions), #111 (two branches), #116 (real releases).
+Decisions: #100 (written first and locked; mutation testing; real services; red team), #101 (containers + read-only acceptance), #106 (kill rates), #107 (GPU), #108 (where tests run), #109 (versions), #111 (two branches), #116 (real releases), #131–#135 (cloud run, [60-cloud-run.md](60-cloud-run.md)).
 
 ## 1. Principles
 
@@ -61,6 +61,9 @@ Rules:
 | `check_sql_building.py` | in `src/`, a call to `execute`, `executemany`, `copy`, `query` or `command` whose SQL argument is an f-string, a `%` format, `.format()` or a string concatenation. SQL text is either a literal or a `psycopg.sql.Composed` built through `db/ident.py` (02 §6) |
 | `check_no_secrets.py` | a staged file named `.env`; a line `*_PASSWORD=<non-empty>` or `*_API_KEY=<non-empty>` outside `*.example`; any value from the current `.env` found in the git diff |
 | `check_new_todos.sh` (exists) | C4 |
+| `check_contract_untouched.sh --cloud <base>` | in a cloud run (60-cloud-run.md §4, #132): any commit since `<base>` whose subject has no allowed prefix, or that changes a path its prefix may not change; any commit that changes `docs/implementation/*.md`, `docs/design.md`, `docs/decision-log.md` or `AGENTS.md` |
+| `check_cloud_deferred.py` | in `verify.sh --cloud`: a failed test in pytest's JUnit XML that is not in a deferral class of 60-cloud-run.md §5 (#131) |
+| `check_evidence.py --cloud <base>` | in a cloud run: for a step with an `ACCEPT <step>:` commit since `<base>`, `evidence/<step>/TESTS_FAIL.md`, `verify.json` or `REDTEAM.md` missing, or `REDTEAM.md` containing `FAIL` |
 | `check_evidence.py` | on `impl/*`: `evidence/<step>/verify.json` missing, its `git_sha` not an ancestor of HEAD, or `REDTEAM.md` missing or containing `FAIL` |
 
 ## 5. GPU tests (marker `gpu`, decision #107)
@@ -138,11 +141,13 @@ Every failing example is added as an explicit `@example`.
 ## 11. `scripts/verify.sh` (locked after P0-S01)
 
 ```text
-verify.sh [--step ID] [--acceptance] [--no-gpu]
+verify.sh [--step ID] [--acceptance] [--no-gpu | --cloud]
   1. guards (all)                           → stop on failure
   2. ruff check, ruff format --check, mypy --strict src/
   3. pytest tests/contract tests/unit tests/property -n auto --timeout 3600
-     (--no-gpu adds -m "not gpu"; it is only allowed in CI, and verify.json records it)
+     (--no-gpu adds -m "not gpu"; it is only allowed in CI, and verify.json records it
+      --cloud: the markers and the deferral check of 60-cloud-run.md §5, and the guards in --cloud mode
+      with <base> = git merge-base origin/main HEAD; only in a cloud run (#131); verify.json records it)
   4. if --step: mutation_gate.py --step ID
   5. if --acceptance: pytest tests/acceptance
   6. write evidence/<step or "full">/verify.json
@@ -152,9 +157,9 @@ Memory cap (G1): pytest runs under `systemd-run --user --scope -p MemoryMax=<hal
 
 ## 12. GitHub Actions (`.github/workflows/tests.yml`, added in P0-S01)
 
-- Trigger: push and pull request.
+- Trigger: pull request, push to `main`, and `workflow_dispatch` (#135; the cloud lead starts it at each phase end, 60-cloud-run.md §7).
 - Jobs:
-  - guards
+  - guards (on `impl/phases-0-3`, in `--cloud` mode with `<base>` = `git merge-base origin/main HEAD`, #132; the checkout uses `fetch-depth: 0`)
   - lint and types
   - `pytest -m "not gpu and not refdata and not acceptance and not review_browser"` with Docker on `ubuntu-latest`. Containers are started by testcontainers, the same code as local runs.
 - Private-repo minutes may cost money (B9). The owner accepted this with #108.
