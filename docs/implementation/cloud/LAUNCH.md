@@ -18,7 +18,7 @@ claude.ai/code → environments → new environment.
 |---|---|
 | Name | `standard-impl` |
 | Network access | Full |
-| Environment variables | none |
+| Environment variables | `MCP_TIMEOUT=60000` (the codebase-memory MCP server timed out at session start in the first dry run, 2026-10-20) |
 | Setup script | the block below, verbatim |
 
 ```bash

@@ -22,7 +22,8 @@ command -v graft >/dev/null || timeout -k 5 150 npm install -g @nanonets/graft@0
 if [ "$(uv --version 2>/dev/null | cut -d' ' -f2)" != "0.12.17" ]; then
   [ -x /opt/graphtools/bin/pip ] || timeout -k 5 300 python3.11 -m venv /opt/graphtools
   timeout -k 5 300 /opt/graphtools/bin/pip install -q --default-timeout=30 uv==0.12.17
-  $SUDO ln -sf /opt/graphtools/bin/uv /usr/local/bin/uv
+  # Replace the uv found on PATH (the image ships one in /root/.local/bin, ahead of /usr/local/bin).
+  for b in uv uvx; do $SUDO ln -sf "/opt/graphtools/bin/$b" "$(command -v "$b" || echo "/usr/local/bin/$b")"; done
   hash -r
 fi
 
