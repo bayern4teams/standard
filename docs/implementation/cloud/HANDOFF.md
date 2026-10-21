@@ -2,11 +2,11 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-20T17:11:54Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-20T17:11:54Z
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-20T17:50Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
-**Branch:** `impl/phases-0-3` · **Current phase:** 0 (not started) · **Argilla in cloud:** not checked yet (P0-S02, #133)
+**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01 tests written; owner answers in) · **Argilla in cloud:** not checked yet (P0-S02, #133)
 
 ## Steps
 
@@ -50,7 +50,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S08 | Nightly orphan check (D20a) | todo | | |
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
-| P0-S01 | Repository bootstrap, test harness, guards, CI | todo | | |
+| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | abfe321 | owner answered questions 1-7 (decision-log #136-#142); the tests need a new `TEST P0-S01:` commit before stage 3 |
 | P0-S02 | Docker services | todo | | |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
@@ -70,15 +70,26 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S01, stage 2 (tests). Runs only while `Autonomy` is `unattended-through-phase-3`.
+P0-S01, stage 2 again: brief a test writer to update the P0-S01 TEST commit to the changed plan (10-phase-0.md P0-S01, 03 §3, §11, §12, 02 §1.1-§1.2; decisions #136-#142):
+
+- T09 through `src_pg` (#136)
+- marker `full_verify` in `tests/conftest.py`, on T11, and in the CI marker list together with `not libpostal`; `verify.sh` final stage with `STD_VERIFY_NESTED`, replacing `STD_VERIFY_INNER` (#139)
+- `--python 3.13` instead of 3.13.16 in `.github/workflows/tests.yml` and `verify.sh` (#141)
+- `RYUK_CONTAINER_IMAGE` set to the pinned digest in `tests/conftest.py` (#142)
+- `__pycache__/` in `.gitignore` belongs to the IMPL commit; until then stage files by path, never `git add -A`
+
+Then stage 3 (lead check; the guard self-tests' XPASS is accepted, #138), stage 4 with the lint exceptions of #137, and RT-GUARD-06 in the red team.
 
 ## Owner questions
 
-none
+none open. Questions 1-7 of 2026-10-20 were answered "a" on 2026-10-21 (decision-log #136-#142). The branch was reset to abfe321 and `main` merged in (#140), which removed commit 91b7506.
 
 ## Notifications
 
 Append `[PHASE n DONE]`, `[BLOCKED]` and `[PHASES 0-3 COMPLETE]` entries here; the same tags go in the commit subjects.
+
+- 2026-10-21 owner answers #136-#142 merged; branch reset to abfe321 (#140); run continues.
+- 2026-10-20 [BLOCKED] P0-S01 tests committed (abfe321); acceptance needs owner answers 1-5 under Owner questions (5: the lead committed .pyc files in 91b7506, so the cloud guard fails); every other step depends on P0-S01.
 
 ## Final report
 
