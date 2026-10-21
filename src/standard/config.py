@@ -42,12 +42,7 @@ class SourceDbSettings(BaseModel):
     @field_validator("kind", mode="before")
     @classmethod
     def _known_kind(cls, value: object) -> object:
-        if value not in SOURCE_KINDS:
-            raise ValueError(
-                f"SRC_<NAME>_KIND must be one of: {', '.join(SOURCE_KINDS)}. "
-                "Fix the kind of this block in .env."
-            )
-        return value
+        return check_source_kind(value)
 
 
 class Settings(BaseSettings):
@@ -97,18 +92,36 @@ class Settings(BaseSettings):
         check_env_file_mode(ENV_FILE)
         super().__init__(**values)
 
-    # ponytail: SRC_* blocks come from the .env file only, not from the process environment.
     @model_validator(mode="before")
     @classmethod
     def _collect_sources(cls, data: dict[str, Any]) -> dict[str, Any]:
-        blocks: dict[str, dict[str, Any]] = {}
-        for key, value in data.items():
-            if match := _SRC_KEY.match(key):
-                blocks.setdefault(match[1], {})[match[2]] = value
-        # Only the fields remain: no unrelated .env key can reach repr() or an error message.
-        known = {k: v for k, v in data.items() if k in cls.model_fields and k != "sources"}
-        known["sources"] = {name: block for name, block in blocks.items() if "kind" in block}
-        return known
+        return collect_sources(data, set(cls.model_fields))
+
+
+def check_source_kind(value: object) -> object:
+    """Pass a known kind through; refuse any other with the allowed kinds named."""
+    if value not in SOURCE_KINDS:
+        raise ValueError(
+            f"SRC_<NAME>_KIND must be one of: {', '.join(SOURCE_KINDS)}. "
+            "Fix the kind of this block in .env."
+        )
+    return value
+
+
+# ponytail: SRC_* blocks come from the .env file only, not from the process environment.
+def collect_sources(data: dict[str, Any], fields: set[str]) -> dict[str, Any]:
+    """Turn the lower-cased `src_<name>_<field>` keys into `sources`, and drop unknown keys.
+
+    A block counts only if it has a `kind` (D2). Dropping every key that is not a field keeps
+    unrelated `.env` keys out of `repr()` and error messages.
+    """
+    blocks: dict[str, dict[str, Any]] = {}
+    for key, value in data.items():
+        if match := _SRC_KEY.match(key):
+            blocks.setdefault(match[1], {})[match[2]] = value
+    known = {k: v for k, v in data.items() if k in fields}
+    known["sources"] = {name: block for name, block in blocks.items() if "kind" in block}
+    return known
 
 
 def check_env_file_mode(path: Path) -> None:

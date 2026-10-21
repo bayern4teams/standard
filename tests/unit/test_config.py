@@ -8,7 +8,13 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from standard.config import ConfigError, Settings, check_env_file_mode
+from standard.config import (
+    ConfigError,
+    Settings,
+    check_env_file_mode,
+    check_source_kind,
+    collect_sources,
+)
 
 URLS = {
     "STD_ADMIN_URL": "postgresql://std_admin:adminpw@127.0.0.1:5433/postgres",
@@ -162,3 +168,54 @@ def test_missing_env_file_is_not_an_error(tmp_path: Path) -> None:
 
     with contextlib.chdir(tmp_path), pytest.raises(ValidationError):
         Settings()  # no file: the required URLs are missing, but the mode check did not fail
+
+
+@pytest.mark.parametrize("kind", ["postgres", "clickhouse"])
+def test_check_source_kind_passes_known_kinds_through(kind: str) -> None:
+    assert check_source_kind(kind) == kind
+
+
+@pytest.mark.parametrize("kind", ["oracle", "Postgres", "", None, 5])
+def test_check_source_kind_refuses_others_naming_the_allowed_kinds(kind: object) -> None:
+    with pytest.raises(ValueError, match=r"must be one of: postgres, clickhouse\.") as excinfo:
+        check_source_kind(kind)
+
+    assert str(excinfo.value).endswith("Fix the kind of this block in .env.")
+
+
+def test_collect_sources_groups_keys_by_name_and_keeps_only_fields() -> None:
+    data = {
+        "std_ref_url": "u",
+        "src_a_kind": "postgres",
+        "src_a_host": "h",
+        "src_my_db_kind": "clickhouse",
+        "src_my_db_user": "x",
+        "src_my_db_password": "p",
+        "src_orphan_host": "h",
+        "some_other_token": "t",
+        "sources": {"injected": {"kind": "postgres"}},
+    }
+
+    out = collect_sources(data, {"std_ref_url", "sources"})
+
+    assert out == {
+        "std_ref_url": "u",
+        "sources": {
+            "a": {"kind": "postgres", "host": "h"},
+            "my_db": {"kind": "clickhouse", "user": "x", "password": "p"},
+        },
+    }
+
+
+def test_collect_sources_ignores_keys_that_only_look_like_blocks() -> None:
+    data = {"src_a_other": "x", "xsrc_a_kind": "postgres", "src__kind": "postgres", "src_kind": "p"}
+
+    assert collect_sources(data, set()) == {"sources": {}}
+
+
+def test_collect_sources_does_not_change_its_input() -> None:
+    data = {"src_a_kind": "postgres", "std_ref_url": "u"}
+
+    collect_sources(data, {"std_ref_url"})
+
+    assert data == {"src_a_kind": "postgres", "std_ref_url": "u"}
