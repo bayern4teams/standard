@@ -8,9 +8,10 @@ implement them.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from collections.abc import Sequence
-from urllib.parse import urlsplit
+from urllib.parse import unquote
 
 import psycopg
 from pydantic import ValidationError
@@ -57,17 +58,39 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# A password in a connection string: `user:password@` in a URI, or `password=...` in a URI query
+# or in key/value conninfo. Over-redacting is safe, a leak is not.
+_URI_PASSWORD_LAST = re.compile(r"://[^:/?#@\s]*:(\S*)@")  # up to the last `@`
+_URI_PASSWORD_FIRST = re.compile(r"://[^:/?#@\s]*:([^@\s]*)@")  # up to the first `@`
+_KEY_PASSWORD = re.compile(r"password\s*=\s*['\"]?([^&\s'\"]+)")
+
+
+def _password_candidates(url: str) -> set[str]:
+    """Every string that may be the password inside a connection string, parsed or not."""
+    found: set[str] = set()
+    for pattern in (_URI_PASSWORD_LAST, _URI_PASSWORD_FIRST, _KEY_PASSWORD):
+        found |= {m[1] for m in pattern.finditer(url)}
+    # A tool may print the password as typed (percent-encoded) or decoded.
+    return found | {unquote(f) for f in found}
+
+
 def redact(text: str, settings: Settings) -> str:
-    """Remove every secret of the settings from text (§3.2: secrets are never printed)."""
-    secrets = [s.password for s in settings.sources.values()]
-    secrets += [settings.std_ref_reader_password, settings.std_gpu_api_key]
-    secrets += [settings.std_argilla_api_key]
-    values = {s.get_secret_value() for s in secrets}
-    for url in (settings.std_admin_url, settings.std_ref_url, settings.std_work_url):
-        values.add(url.get_secret_value())
-        values.add(urlsplit(url.get_secret_value()).password or "")
-    for value in sorted(values - {""}, key=len, reverse=True):
-        text = text.replace(value, "***")
+    """Remove every secret of the settings from text (§3.2: secrets are never printed).
+
+    Never raises: a malformed URL is scanned with regexes, and any other failure hides the text.
+    """
+    try:
+        secrets = [s.password for s in settings.sources.values()]
+        secrets += [settings.std_ref_reader_password, settings.std_gpu_api_key]
+        secrets += [settings.std_argilla_api_key]
+        values = {s.get_secret_value() for s in secrets}
+        for url in (settings.std_admin_url, settings.std_ref_url, settings.std_work_url):
+            values.add(url.get_secret_value())
+            values |= _password_candidates(url.get_secret_value())
+        for value in sorted(values - {""}, key=len, reverse=True):
+            text = text.replace(value, "***")
+    except Exception:
+        return "*** (redaction failed; the text is hidden)"
     return text
 
 
@@ -76,7 +99,7 @@ def db_status(settings: Settings, verbose: bool) -> int:
     try:
         with psycopg.connect(settings.std_ref_url.get_secret_value(), connect_timeout=5):
             pass
-    except psycopg.Error as exc:
+    except Exception as exc:  # ponytail: any failure here must stay one redacted line
         print(
             "error: cannot connect to the reference server (STD_REF_URL). "
             "Fix: start docker/refdb and check the host, port and password in .env.",

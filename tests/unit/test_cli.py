@@ -6,6 +6,7 @@ import contextlib
 from pathlib import Path
 
 import pytest
+from pydantic import SecretStr
 
 from standard.cli import EXIT_NOT_IMPLEMENTED, PLANNED, build_parser, main, redact
 from standard.config import Settings
@@ -68,3 +69,57 @@ def test_unknown_command_is_a_usage_error(capsys: pytest.CaptureFixture[str]) ->
 
     assert excinfo.value.code == 2
     assert "invalid choice" in capsys.readouterr().err
+
+
+# RT-OWN-13: hostile STD_REF_URL values. Each secret must reach neither stdout nor stderr,
+# also when redact() meets a URL that urlsplit refuses.
+CANARY = "sEcr3tPw9"  # a distinctive test value
+HOSTILE_REF_URLS = [
+    f"postgresql://u:{CANARY}@127.0.0.1:notaport/db",
+    f"postgresql://u:{CANARY}@127.0.0.1:99999/db",
+    f"postgresql://u:{CANARY}%zz@127.0.0.1:1/db",
+    f"postgresql://u:{CANARY}@[::1/db",
+    f"postgresql://u:{CANARY}@::1]/db",
+    f"postgresql://u:{CANARY}@x@127.0.0.1:1/db",
+    f"postgresql://u:{CANARY}/x@127.0.0.1:1/db",
+    f"postgresql://u@127.0.0.1:1/db?password={CANARY}",
+    f"postgresql://u@127.0.0.1:1/db?password={CANARY}&sslmode=bogus",
+    f"postgresql://u:{CANARY}@127.0.0.1:1/db?sslmode=bogus",
+    f"foo://u:{CANARY}@127.0.0.1:1/db",
+    f"host=127.0.0.1 port=1 password={CANARY} bogus=1",
+    f"host=127.0.0.1 port=1 password='{CANARY} zz",
+    f"host=127.0.0.1 port=notaport password={CANARY}",
+]
+
+
+@pytest.mark.parametrize("ref_url", HOSTILE_REF_URLS)
+def test_db_status_verbose_never_prints_the_secret(
+    ref_url: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    (tmp_path / ".env").write_text(
+        "STD_ADMIN_URL=postgresql://a:adminpw@h:1/postgres\n"
+        f"STD_REF_URL={ref_url}\n"
+        "STD_WORK_URL=postgresql://a:workpw@h:1/stdwork\n",
+        encoding="utf-8",
+    )
+    (tmp_path / ".env").chmod(0o600)
+    monkeypatch.chdir(tmp_path)
+
+    code = main(["db", "status", "--verbose"])
+
+    seen = capsys.readouterr()
+    assert code == 1
+    assert CANARY not in seen.out + seen.err
+
+
+@pytest.mark.parametrize("ref_url", HOSTILE_REF_URLS)
+def test_redact_never_raises_and_removes_the_secret(ref_url: str, tmp_path: Path) -> None:
+    s = make_settings(tmp_path)
+    s = s.model_copy(update={"std_ref_url": SecretStr(ref_url)})
+
+    out = redact(f'invalid connection string: "{ref_url}"', s)
+
+    assert CANARY not in out
