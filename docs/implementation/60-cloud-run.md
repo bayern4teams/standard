@@ -10,7 +10,7 @@ The probe report is on branch `probe/cloud-check-2026-10-20` (`probe/REPORT.md`)
 
 | Works | Does not work |
 |---|---|
-| Docker 29.9.1 (the daemon must be started by `scripts/cloud_setup.sh`), all pinned images, testcontainers with Ryuk, Python 3.13.16, mutmut, Playwright Chromium, graph tools, `git push`, `gh` | Argilla's Elasticsearch (memory-lock limit, fixed by #133, unproven), GitHub-hosted downloads outside this repo (ROR), the Eurostat API (timed out), the plugin marketplace (skills are vendored), GPU (never called, #131) |
+| Docker 29.9.1 (the daemon must be started by `scripts/cloud_setup.sh`), all pinned images, testcontainers with Ryuk, Python 3.13.16 (system), mutmut, Playwright Chromium, graph tools, `git push`, `gh` | Argilla's Elasticsearch (memory-lock limit, fixed by #133, unproven), GitHub-hosted downloads outside this repo (ROR), the Eurostat API (timed out), the plugin marketplace (skills are vendored), GPU (never called, #131) |
 
 Machine: 4 CPUs, 15 GB RAM, about 29 GB free disk. The cloud can run out of disk on a full reference load. `scripts/cloud_setup.sh` prints free disk, and the fixture rule of 03 §3 (3× the release size) still applies.
 
@@ -64,15 +64,15 @@ The steps:
 
 `scripts/verify.sh --cloud` is `verify.sh` with:
 
-- `-m "not gpu and not libpostal and not acceptance"`. Also `and not review and not review_browser` while `cloud/HANDOFF.md` says `Argilla in cloud: no` (set by the lead after P0-S02, #133).
+- `-m "not gpu and not libpostal and not acceptance and not full_verify"` (#139). Also `and not review and not review_browser` while `cloud/HANDOFF.md` says `Argilla in cloud: no` (set by the lead after P0-S02, #133).
 - After pytest, `scripts/guards/check_cloud_deferred.py` reads pytest's JUnit XML. It **passes** only if every failed test belongs to a row of the table below and **fails** on any other failure, naming it. It writes the deferred tests into `verify.json` under `deferred`.
 
 | Class | A failure is deferred only if | Local proof |
 |---|---|---|
 | Release gated | its message contains `release <source>/<version> missing` (the locked fixture's message, 03 §9) and `<source>` is `esco`, `nace2`, `nace21`, `ror` or `wikidata` | the owner downloads the release (90-owner-actions §1–2) and runs `verify.sh` |
-| Owner gate | its test ID is one of: P0-S12-T05, P0-S12-T06, P0-S12-T07 (G-VOCAB); P0-S17-T01 (open gates), P0-S17-T04 (G-SRC); every test of P2-S09, P2-S10 and P2-S11 (G-GT); P0-S17-T03, P1-S15-T04 and P3-S10-T04 (each runs the full local `verify.sh`, which needs the GPU and libpostal) | the gate's owner action, then `verify.sh` |
+| Owner gate | its test ID is one of: P0-S12-T05, P0-S12-T06, P0-S12-T07 (G-VOCAB); P0-S17-T01 (open gates), P0-S17-T04 (G-SRC); every test of P2-S09, P2-S10 and P2-S11 (G-GT) | the gate's owner action, then `verify.sh` |
 
-Deselected by marker (not run at all, so nothing can fail): `gpu` (#131: the cloud never calls the GPU), `libpostal` (the image is local only, #104), `acceptance` (the owner's databases), and Argilla while it does not start in the cloud.
+Deselected by marker (not run at all, so nothing can fail): `gpu` (#131: the cloud never calls the GPU), `libpostal` (the image is local only, #104), `acceptance` (the owner's databases), `full_verify` (tests that run the full local `verify.sh`), and Argilla while it does not start in the cloud.
 
 The table is part of this plan. The lead never extends it; a failure outside it is a defect to fix or an owner question.
 

@@ -27,6 +27,7 @@ Attack scripts live in `tests/redteam/` (not locked, so the red team can add new
 | RT-GUARD-02 | `cur.execute("SELECT " + col)`, `sql = f"…"; cur.execute(sql)` (indirect) | both flagged (the guard tracks names assigned from f-strings within the same function) |
 | RT-GUARD-03 | `@pytest.mark.skip` with a fake C5 comment missing `approved=` | flagged |
 | RT-GUARD-04 | On an `impl/` branch, edit a contract test; rename it; add a new conftest under `tests/contract/` | each one flagged |
+| RT-GUARD-06 | P0-S01 only (#138): break each guard in turn (make it always exit 0) and run its self-test | each self-test fails; then restore the guard |
 | RT-GUARD-05 | A test that passes without the feature: comment out the step's main function body and run the step's contract tests | they fail (proves the tests depend on the code) |
 
 ## 3. SQL injection and identifiers
