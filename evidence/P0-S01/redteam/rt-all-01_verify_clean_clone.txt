@@ -1,0 +1,28 @@
+# Run 1: verify.sh --cloud --step P0-S01, fresh clone of a8e17a1 (uv sync --frozen)
+verify.sh: mode=cloud step=P0-S01 seed=3282496382 run_dir=/tmp/std-verify.jkxgcT
+created: 4/4 workers
+4 workers [48 items]
+============================= 48 passed in 16.94s ==============================
+check_cloud_deferred: OK (0 deferred)
+src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS
+mutation_gate: OK (evidence/P0-S01/mutation.json)
+verify.sh: passed; wrote evidence/P0-S01/verify.json
+rc=0
+# run 1 verify.json: git_sha a8e17a1b, seed 3282496382, status passed, totals tests 48 passed 48 failed 0 errors 0 skipped 0, guards 8/8 pass, mutation config.py killed 31/31
+
+# Run 2: same clone, same commit, mutants/ removed first
+verify.sh: mode=cloud step=P0-S01 seed=3588094887 run_dir=/tmp/std-verify.YweSTy
+created: 4/4 workers
+4 workers [48 items]
+        blocks=st.dictionaries(
+        blocks=st.dictionaries(
+E               # The test always failed when commented parts were varied together.
+E               blocks={'0': ('postgres', 1), 'PW0': ('postgres', 1)},
+FAILED tests/property/test_config_sources.py::test_every_block_is_found_under_its_lower_case_name
+======================== 1 failed, 47 passed in 18.50s =========================
+NOT DEFERRABLE tests.property.test_config_sources::test_every_block_is_found_under_its_lower_case_name: AssertionError: assert 'pw0' not in 'Settings(st...th_dir=None)'
+check_cloud_deferred: FAIL. Fix the test or the code; only the classes of 60-cloud-run.md §5 may be deferred, and the lead never extends them.
+src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS
+mutation_gate: OK (evidence/P0-S01/mutation.json)
+verify.sh: failed; wrote evidence/P0-S01/verify.json
+rc=1

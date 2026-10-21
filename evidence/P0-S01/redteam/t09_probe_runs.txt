@@ -1,0 +1,7 @@
+# mutation_gate.py --probe, 3 runs
+run 1 rc=0 secs=15 {"hang": false, "killed": 1, "mutmut_exit": 0, "pass": true, "probe": true, "process_isolation": "fork", "stall_timeout_s": 300, "statuses": {"killed": 1}, "total": 1}
+run 2 rc=0 secs=14 {"hang": false, "killed": 1, "mutmut_exit": 0, "pass": true, "probe": true, "process_isolation": "fork", "stall_timeout_s": 300, "statuses": {"killed": 1}, "total": 1}
+run 3 rc=0 secs=19 {"hang": false, "killed": 1, "mutmut_exit": 0, "pass": true, "probe": true, "process_isolation": "fork", "stall_timeout_s": 300, "statuses": {"killed": 1}, "total": 1}
+
+# negative control: probe test without 'assert add(2, 3) == 5'
+{"hang": false, "killed": 0, "mutmut_exit": 0, "pass": false, "probe": true, "process_isolation": "fork", "stall_timeout_s": 300, "statuses": {"survived": 1}, "total": 1}

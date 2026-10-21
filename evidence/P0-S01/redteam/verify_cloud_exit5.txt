@@ -1,0 +1,7 @@
+# IMPL commit: tests/unit/conftest.py deselects every item unless MUTANT_UNDER_TEST is set; verify.sh --cloud (no --step)
+verify.sh: mode=cloud step=none seed=4050617364 run_dir=/tmp/std-verify.qMn9Ge
+created: 4/4 workers
+4 workers [0 items]
+============================ no tests ran in 1.22s =============================
+check_cloud_deferred: OK (0 deferred)
+verify.sh: passed; wrote evidence/full/verify.json
