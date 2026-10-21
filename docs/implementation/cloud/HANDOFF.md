@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-21T09:40:09Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-21T09:40:09Z
+**Lock:** 2026-10-21T10:07:04Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-21T10:07:04Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -50,7 +50,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S08 | Nightly orphan check (D20a) | todo | | |
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
-| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | 43b9658 | stage 3 passed 2026-10-21: lead re-ran the contract (7 XPASS(strict) guard self-tests accepted by #138; T01-T03, T09, T10 fail for missing package/CLI/pyproject; T11 deselected as full_verify); cloud guard OK. Ryuk is pinned by digest through RYUK_CONTAINER_IMAGE, so no separate running-digest assertion was added |
+| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | 6df7f6a | red-team round 1: 20 PASS, 16 FAIL (evidence/P0-S01/REDTEAM.md). Round-1 fixes split: TEST side (guard gaps, verify.sh exit code and contract-test count, deferral over-match, Ryuk loopback, Hypothesis profiles, C5 on type: ignore) and IMPL side (redact() crash on a malformed URL leaks the password, flaky property test) |
 | P0-S02 | Docker services | todo | | |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
@@ -70,7 +70,9 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S01, stage 4: the implementer builds the IMPL commit (10-phase-0.md "Impl branch creates", 02 §1.1-§4, lint exceptions of #137, `__pycache__/` in `.gitignore`, `process_isolation` recorded in `pyproject.toml` from T09), removes `P0-S01` from `tests/pending.txt`, runs `scripts/verify.sh --cloud --step P0-S01`. Then stage 5: red team with RT-GUARD-01 to -04 and RT-GUARD-06. Note: the TEST writer saw one of four mutation-probe runs fail in mutmut's stats run (cause not checked); the implementer and red team must check T09 for flakiness.
+P0-S01, red-team round 1 FAIL (6df7f6a). Fix round 1: a test writer fixes the TEST-side findings (RT-GUARD-06b, RT-OWN-01..07, -09, -10, -18, -20, -21, RT-ALL-02) in `TEST P0-S01:` commits; the implementer fixes RT-OWN-13 (IPv6 redact leak) and RT-OWN-15 (flaky property test) in `IMPL P0-S01:` commits. RT-OWN-05 (IMPL-editable conftest/addopts can drop contract tests) is closed inside the plan by verify.sh checking that every contract test of a non-pending step ran and passed (no change to the locked-path list). Then `verify.sh --cloud --step P0-S01` and red-team round 2. After a second failed round the lead takes the step over (60 §4 step 5).
+
+Implementer choices the plan does not make, accepted by the lead for owner review at the end: `uv_build` backend; pycountry in main deps (02 §1.1 lists it there); `[tool.pytest.ini_options] strict = true`; ruff `extend-exclude = ["*.md"]` (ruff 0.17 rewrote a locked plan file); the three DSNs as `SecretStr`; `std db status` exits 2 after a successful connect until P0-S04; version 0.1.0. Harness fix 5d7c603 (mutmut stats pass) by the test writer, accepted by the lead. Leftover untracked `evidence/full/` from T11 is kept (deleting needs the owner's yes).
 
 ## Owner questions
 
