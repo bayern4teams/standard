@@ -299,4 +299,4 @@ The IDs are never deleted or reused (D33), so a correct system reports 0.
 | T01 | — | X3.1 end to end: a real `std release daily` for one quarterly source is forced by a generated new version folder of a real-format source, then a full impact and apply. The P3-S04 T01 assertion holds on the full `refdb_loaded`. |
 | T02 | — | D33 end to end: run → review → merge → split → PIT answers for 4 dates, each correct, with events. |
 | T03 | — | Records forever (D35, #92): the test tries `DELETE`/`UPDATE`/`TRUNCATE` on `decision_event`, `write_history`, `value_mapping`, `suggestion` and `match_policy_version` as `std_app` and as `std_admin`, and all fail. |
-| T04 | — | A full `verify.sh --acceptance` passes with 0 skips. The acceptance runs `release daily` in check-only mode and `orphan-check` against the owner's real reference DB. |
+| T04 | full_verify | A full `verify.sh --acceptance` passes with 0 skips. The acceptance runs `release daily` in check-only mode and `orphan-check` against the owner's real reference DB. |
