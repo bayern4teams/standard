@@ -45,7 +45,7 @@ The test writer must show in the PR, for every test, the failure reason: a missi
 
 Rules:
 
-- Every container is started with its pinned digest. The fixture asserts the running image digest and records it in the evidence.
+- Every container is started with its pinned digest, including testcontainers' Ryuk reaper (`RYUK_CONTAINER_IMAGE` set to the 02 §1.2 digest by `tests/conftest.py`, #142). The fixture asserts the running image digest and records it in the evidence.
 - Ports bind to 127.0.0.1 only.
 - Containers use labels `std.test=1`. Teardown removes only containers and volumes with that label, except the cached `std-test-refdb-*` volume (B4).
 - Before starting `refdb_loaded`, the fixture checks free disk (G2). Below 3× the release folder size, it fails with a message naming the free and needed space.
@@ -144,13 +144,15 @@ Every failing example is added as an explicit `@example`.
 verify.sh [--step ID] [--acceptance] [--no-gpu | --cloud]
   1. guards (all)                           → stop on failure
   2. ruff check, ruff format --check, mypy --strict src/
-  3. pytest tests/contract tests/unit tests/property -n auto --timeout 3600
+  3. pytest tests/contract tests/unit tests/property -n auto --timeout 3600 -m "not full_verify"
      (--no-gpu adds -m "not gpu"; it is only allowed in CI, and verify.json records it
       --cloud: the markers and the deferral check of 60-cloud-run.md §5, and the guards in --cloud mode
       with <base> = git merge-base origin/main HEAD; only in a cloud run (#131); verify.json records it)
   4. if --step: mutation_gate.py --step ID
   5. if --acceptance: pytest tests/acceptance
-  6. write evidence/<step or "full">/verify.json
+  6. only without --no-gpu and --cloud, and only when STD_VERIFY_NESTED is unset: pytest -m full_verify
+     with STD_VERIFY_NESTED=1 (these tests run verify.sh themselves; the nested run skips this stage, #139)
+  7. write evidence/<step or "full">/verify.json
 ```
 
 Memory cap (G1): pytest runs under `systemd-run --user --scope -p MemoryMax=<half of RAM>` when available, otherwise `ulimit -v`. Containers have `mem_limit` set in their fixtures.
@@ -161,5 +163,5 @@ Memory cap (G1): pytest runs under `systemd-run --user --scope -p MemoryMax=<hal
 - Jobs:
   - guards (on `impl/phases-0-3`, in `--cloud` mode with `<base>` = `git merge-base origin/main HEAD`, #132; the checkout uses `fetch-depth: 0`)
   - lint and types
-  - `pytest -m "not gpu and not refdata and not acceptance and not review_browser"` with Docker on `ubuntu-latest`. Containers are started by testcontainers, the same code as local runs.
+  - `pytest -m "not gpu and not refdata and not acceptance and not review_browser and not libpostal and not full_verify"` with Docker on `ubuntu-latest`. Containers are started by testcontainers, the same code as local runs.
 - Private-repo minutes may cost money (B9). The owner accepted this with #108.

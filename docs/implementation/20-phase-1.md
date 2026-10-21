@@ -801,5 +801,5 @@ CREATE TABLE work.audit_item (
 | T01 | — | X1.1 on a fresh fixture with 3 bindings (PostgreSQL atomic, PostgreSQL JSON-array, ClickHouse with chained context): run twice; the second run has `matcher_calls` = 0 for every binding. |
 | T02 | — | X1.2: apply and undo on all 3 bindings; the before/after snapshots are equal (P1-S10 T01 method). |
 | T03 | — | X1.3: for all bindings, `relfilenode` is unchanged, ClickHouse parts are unchanged, and the writeback guard (no CTAS, VACUUM FULL, CLUSTER, pg_repack) passes. |
-| T04 | — | Full `verify.sh` passes with 0 skips. |
+| T04 | full_verify | Full `verify.sh` passes with 0 skips. |
 | T05 | acceptance | On every `SRC_*` database in mode R: confirm 1–3 bindings with the owner (owner-only commands, run by the owner), then `std run`. The evidence holds the state counts per binding and the no-write proof (03 §10). No write-back runs in acceptance (#101). |

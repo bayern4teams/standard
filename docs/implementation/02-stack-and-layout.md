@@ -6,7 +6,7 @@ Everything here is fixed by decisions #22, #55, #56, #102–#110 and #117. An ag
 
 ### 1.1 Python and packages
 
-Python **3.13.16**, managed with **uv**. `pyproject.toml` pins exact versions (`==`) and `uv.lock` is committed.
+Python **3.13** (any patch release; #141), managed with **uv**. Commands use `--python 3.13`; `verify.json` records the exact patch version. uv 0.12.17 offers 3.13.15 as its newest 3.13 download (checked 2026-10-21); the cloud uses the image's 3.13.16. `pyproject.toml` pins exact versions (`==`) and `uv.lock` is committed.
 
 Versions were checked on PyPI on 2026-10-20. Before pinning, run `uv pip compile` and then `uvx pip-audit`. A reported advisory stops the step, and the owner is asked.
 
@@ -66,6 +66,7 @@ Checked on Docker Hub on 2026-10-20. Pin by **digest**: `image@sha256:...`.
 | Argilla server and worker | `argilla/argilla-server:v2.8.0` | `sha256:6f4af8fcf4b809d25aa88a6a4f8838dbacab9296c83b055a9a58f1db7526431a` |
 | Argilla search | `docker.elastic.co/elasticsearch/elasticsearch:8.17.0` | resolve in P0-S02 and record |
 | Argilla internal DB | `postgres:14` (official compose) | resolve in P0-S02 and record |
+| Test container reaper (testcontainers' Ryuk, #142) | `testcontainers/ryuk:0.8.1` (the default of testcontainers 4.15.0) | `sha256:bf3f74a47dee0acda89aba4b2fc9c7fdcf994a084db02a2d06566f07baae022e` |
 | Argilla queue | `redis:7.4.6` | `sha256:a9cc41d6d01da2aa26c219e4f99ecbeead955a7b656c1c499cce8922311b2514` |
 | libpostal | `normalization-libpostal:latest` (local only, #104) | image ID `99103e2b82da` (the compose file pins it with `image: normalization-libpostal@sha256:<RepoDigest or ID>`, resolved in P0-S02) |
 

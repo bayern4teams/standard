@@ -44,7 +44,7 @@ This step is special: the test branch creates the locked test infrastructure its
 
 ### Test branch creates (all then locked)
 
-- `tests/conftest.py`: the pending-step mechanism (03 §2), plus the markers `gpu`, `refdata`, `review`, `review_browser`, `libpostal` and `acceptance`.
+- `tests/conftest.py`: the pending-step mechanism (03 §2), plus the markers `gpu`, `refdata`, `review`, `review_browser`, `libpostal`, `acceptance` and `full_verify` (#139). It sets `RYUK_CONTAINER_IMAGE` to the pinned Ryuk digest (02 §1.2, #142).
 - `tests/support/containers.py`: the fixtures in 03 §3. `refdb_loaded` is written here, but its first real use comes in P0-S13.
 - `tests/support/evidence.py`: `save_sql(name, sql, rows)` and `save_json(name, obj)`, writing to `evidence/<step>/` (the step is taken from the test's folder).
 - `tests/support/cli.py`: `run_std(args, env_file) -> CompletedProcess`. It runs `uv run std …` with a timeout of 3600 s and captures stdout and stderr.
@@ -64,6 +64,7 @@ This step is special: the test branch creates the locked test infrastructure its
   - dependencies and the dev group exactly as in 02 §1.1, with the `review` extra for argilla
   - `[project.scripts] std = "standard.cli:main"`
   - `[tool.ruff]` with line length 100 and `select = ["E","F","I","B","UP","S","SIM"]`
+  - `[tool.ruff.lint.per-file-ignores]` for `"tests/**"` and `"scripts/**"`: exactly `S101` (assert), `S603` and `S607` (subprocess), `S311` (seeded random), `S314` (parsing pytest's own JUnit XML). The line above carries `# C5: reason=test and script code, not shipped; approved=owner, 2026-10-21; review=2027-04-21` (#137)
   - `[tool.mypy]` with `strict = true`
   - `[tool.mutmut]` (03 §6)
 - `uv.lock`: produced by `uv lock`.
@@ -87,15 +88,17 @@ This step is special: the test branch creates the locked test infrastructure its
 | T06 | — | Guard self-test: `check_contract_untouched.sh` on a fake `impl/P9-S99` branch fails when a file under `tests/contract/` changes, and fails when `pending.txt` loses a line other than `P9-S99`. It passes when only `P9-S99` is removed and `src/` changes. |
 | T07 | — | Guard self-test: `check_test_quality.py` flags a contract test without an assert, with `assert True`, and with `except: pass`. |
 | T08 | — | Guard self-test: `check_skips.py` flags `@pytest.mark.skip` without a C5 comment and accepts one with a full C5 comment. |
-| T09 | — | Mutation spike (03 §6). **Given** a tiny module `tests/support/mutation_probe.py` with `def add(a, b): return a + b`, and a test that opens a real PostgreSQL connection through the `refdb` fixture and asserts `add(2, 3) == 5`. **When** `mutation_gate.py --probe` runs. **Then** the mutants are killed and the run finishes without a hang (per-mutant timeout of 300 s). The `process_isolation` value that worked is recorded in `pyproject.toml`. If no documented value works, the step stops and the owner is asked. |
+| T09 | — | Mutation spike (03 §6). **Given** a tiny module `tests/support/mutation_probe.py` with `def add(a, b): return a + b`, and a test that opens a real PostgreSQL connection through the `src_pg` fixture (plain pinned PostgreSQL 16.15; `refdb` needs P0-S02 and P0-S04, #136) and asserts `add(2, 3) == 5`. **When** `mutation_gate.py --probe` runs. **Then** the mutants are killed and the run finishes without a hang (per-mutant timeout of 300 s). The `process_isolation` value that worked is recorded in `pyproject.toml`. If no documented value works, the step stops and the owner is asked. |
 | T10 | — | Secret leak test. **Given** a `.env` with `SRC_A_PASSWORD=<random 24 chars>`. **When** `std db status` runs with `--verbose` and fails to connect. **Then** neither stdout nor stderr contains the password. |
-| T11 | — | `scripts/verify.sh --no-gpu` exits 0 on this branch and writes `evidence/full/verify.json` with `skipped == 0`. |
+| T11 | full_verify | `scripts/verify.sh --no-gpu` exits 0 on this branch and writes `evidence/full/verify.json` with `skipped == 0`. |
 | T12 | — | Guard self-test, cloud mode (#132). **Given** a temporary git repo with a base commit and then commits `TEST P9-S99:` (adds `tests/contract/p9_s99/test_x.py` and the `pending.txt` line), `IMPL P9-S99:` (changes `src/` and deletes that line), `REDTEAM P9-S99:` and `ACCEPT P9-S99:`. **When** `check_contract_untouched.sh --cloud <base>` runs. **Then** it exits 0. It exits 1, naming the commit, for each of these variants: an `IMPL` commit that changes `tests/contract/p9_s99/test_x.py`; a `TEST` commit that changes `src/`; a commit without an allowed prefix; a `LEAD:` commit that changes `src/`; any commit that changes `docs/implementation/10-phase-0.md` or `docs/decision-log.md`. `check_evidence.py --cloud <base>` exits 1 when the `ACCEPT P9-S99:` commit has no `evidence/P9-S99/REDTEAM.md`, and 0 when `TESTS_FAIL.md`, `verify.json` and a `REDTEAM.md` without `FAIL` exist. |
 | T13 | — | Deferral check (#131). **Given** JUnit XML files written by the test: (a) one failure whose message contains `release esco/1.2.1 missing`; (b) one failure of test ID `P0-S12-T05`; (c) one failure with message `release isco/08 missing`; (d) one failure of `P0-S04-T01`. **When** `check_cloud_deferred.py` reads them. **Then** (a) and (b) alone exit 0 and are listed as deferred with their class; (c) and (d) each exit 1 and name the test. |
 
+The guard self-tests T04–T08, T12 and T13 pass on the TEST commit, because the guards land in that same commit; they show as XPASS(strict) while P0-S01 is pending. This is accepted for P0-S01 only (#138); RT-GUARD-06 replaces the "must fail first" proof.
+
 ### Red team
 
-RT-GUARD-01 to RT-GUARD-04 ([50-red-team-playbook.md](50-red-team-playbook.md)): try to slip a mock, an f-string in SQL, a skip, or a contract edit past the guards.
+RT-GUARD-01 to RT-GUARD-04 and RT-GUARD-06 ([50-red-team-playbook.md](50-red-team-playbook.md)): try to slip a mock, an f-string in SQL, a skip, or a contract edit past the guards.
 
 ### Done evidence
 
@@ -1131,5 +1134,5 @@ Fixtures: the test generates tables in `src_pg` and `src_ch` with known distribu
 |---|---|---|
 | T01 | — | X0.1. For every source in reference-data-setup §1 except the gated ones (ESCO before G-ESCO, NACE before G-NACE, Wikidata before the handoff-02 terms): an active release exists, and its `sha256` equals `sha256(SHA256SUMS)` recomputed by the test. Gated sources are listed as "gated" with the gate name. **The phase cannot exit while any gate is open; T01 fails then, listing the gates.** |
 | T02 | — | X0.3. `refdata.json` exists, every number in it equals the test's own SQL, and the vector-candidate count is reported per type. |
-| T03 | — | A full `scripts/verify.sh` run passes with 0 skipped. |
+| T03 | full_verify | A full `scripts/verify.sh` run passes with 0 skipped. |
 | T04 | — | Acceptance (03 §10). For every `SRC_*` database: `std profile run` completes in mode R, the no-write proof holds, and `evidence/acceptance-<date>/<db>.json` has a profile summary (counts only) per database (X0.2). |
