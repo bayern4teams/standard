@@ -382,20 +382,27 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
 # --------------------------------------------------------------------------- T13
 
 
-def junit(path: Path, test_name: str, message: str) -> Path:
+def junit_cases(path: Path, cases: list[tuple[str, str, str | None, str, str]]) -> Path:
+    """JUnit XML with (classname, name, kind or None for a pass, message, text) per test case."""
     import xml.etree.ElementTree as ET
 
     suites = ET.Element("testsuites")
-    suite = ET.SubElement(
-        suites, "testsuite", name="pytest", tests="1", failures="1", errors="0", skipped="0"
-    )
-    case = ET.SubElement(
-        suite, "testcase", classname="tests.contract.case", name=test_name, time="0.1"
-    )
-    failure = ET.SubElement(case, "failure", message=message)
-    failure.text = message
+    suite = ET.SubElement(suites, "testsuite", name="pytest", tests=str(len(cases)))
+    for classname, name, kind, message, text in cases:
+        case = ET.SubElement(suite, "testcase", classname=classname, name=name, time="0.1")
+        if kind is not None:
+            problem = ET.SubElement(case, kind, message=message)
+            problem.text = text
     ET.ElementTree(suites).write(path, encoding="utf-8", xml_declaration=True)
     return path
+
+
+def junit(
+    path: Path, test_name: str, message: str, kind: str = "failure", text: str | None = None
+) -> Path:
+    return junit_cases(
+        path, [("tests.contract.case", test_name, kind, message, message if text is None else text)]
+    )
 
 
 def test_P0_S01_T13_cloud_deferral_check(tmp_path: Path) -> None:
@@ -437,3 +444,120 @@ def test_P0_S01_T13_cloud_deferral_check(tmp_path: Path) -> None:
     assert printed == deferred
     assert rc_c.returncode == 1 and "P0-S07-T01" in rc_c.stdout
     assert rc_d.returncode == 1 and "P0-S04-T01" in rc_d.stdout
+
+    # Only the exact 60 §5 rows defer (RT-OWN-09): each case below names the test it must reject
+    # or accept. The release phrase counts only in the JUnit message, never in the traceback text.
+    esco_missing = "Failed: release esco/1.2.1 missing (STD_DATA_DIR is not set)"
+    rejected = {
+        "P0-S17-T03": junit(tmp_path / "e.xml", "test_P0_S17_T03_gate", "AssertionError: gate"),
+        "P0-S04-T02": junit(
+            tmp_path / "f.xml",
+            "test_P0_S04_T02_load",
+            "AssertionError: 3 != 4",
+            text=f"tests/support/containers.py:120: {esco_missing}\nAssertionError: 3 != 4",
+        ),
+        "P0-S07-T02": junit(
+            tmp_path / "g.xml",
+            "test_P0_S07_T02_both",
+            "Failed: release isco/08 missing; release esco/1.2.1 missing",
+        ),
+        "test_x[test_P2_S10_T01]": junit(
+            tmp_path / "h.xml", "test_x[test_P2_S10_T01]", "AssertionError: 1 != 2"
+        ),
+    }
+    accepted = {
+        ("P2-S10-T01", "Owner gate"): junit(
+            tmp_path / "i.xml", "test_P2_S10_T01_gt[case1]", "AssertionError: 1 != 2"
+        ),
+        ("P0-S17-T04", "Owner gate"): junit(
+            tmp_path / "j.xml", "test_P0_S17_T04_src", "AssertionError: gate"
+        ),
+        ("P0-S13-T01", "Release gated"): junit(
+            tmp_path / "k.xml",
+            "test_P0_S13_T01_load",
+            'failed on setup with "Failed: release ror/2.1 missing (STD_DATA_DIR is not set)"',
+            kind="error",
+        ),
+    }
+    rejected_rc = {
+        name: subprocess.run([*script, str(x)], capture_output=True, text=True, check=False)
+        for name, x in rejected.items()
+    }
+    accepted_out = {}
+    for key, x in accepted.items():
+        jo = tmp_path / f"{x.stem}.json"
+        r = subprocess.run(
+            [*script, str(x), "--json-out", str(jo)], capture_output=True, text=True, check=False
+        )
+        accepted_out[key] = (
+            r.returncode,
+            {(d["test"], d["class"]) for d in json.loads(jo.read_text(encoding="utf-8"))},
+        )
+
+    assert {n: (r.returncode, n in r.stdout) for n, r in rejected_rc.items()} == {
+        n: (1, True) for n in rejected
+    }
+    assert accepted_out == {key: (0, {key}) for key in accepted}
+
+    # verify.sh's completeness check (RT-OWN-05, RT-OWN-07): every contract test of a step not in
+    # pending.txt and selected by -m must be in the JUnit XML as passed, or deferred.
+    root = tmp_path / "root"
+    write(
+        root,
+        {
+            "tests/pending.txt": "P9-S98\n",
+            "tests/contract/p9_s99/test_c.py": (
+                "import pytest\n\n\n"
+                "def test_P9_S99_T01_a():\n    assert 2 == 2\n\n\n"
+                "@pytest.mark.gpu\n"
+                "def test_P9_S99_T02_b():\n    assert 2 == 2\n"
+            ),
+            "tests/contract/p9_s98/test_d.py": "def test_P9_S98_T01_c():\n    assert 2 == 2\n",
+        },
+    )
+    mod = "tests.contract.p9_s99.test_c"
+    t01_pass = (mod, "test_P9_S99_T01_a", None, "", "")
+    t02_pass = (mod, "test_P9_S99_T02_b", None, "", "")
+    t01_fail = (mod, "test_P9_S99_T01_a", "failure", esco_missing, esco_missing)
+    t01_elsewhere = ("tests.unit.test_c", "test_P9_S99_T01_a", None, "", "")
+    ran = [sys.executable, str(GUARDS / "check_contract_ran.py"), "--root", str(root)]
+
+    def contract_ran(name: str, cases: list[tuple[str, str, str | None, str, str]], *extra: str):
+        path = junit_cases(tmp_path / f"ran-{name}.xml", cases)
+        return subprocess.run(
+            [*ran, str(path), *extra], capture_output=True, text=True, check=False
+        )
+
+    complete = contract_ran("complete", [t01_pass], "-m", "not gpu")
+    missing = contract_ran("missing", [], "-m", "not gpu")
+    spoofed = contract_ran("spoofed", [t01_elsewhere], "-m", "not gpu")
+    gpu_selected = contract_ran("gpu", [t01_pass], "-m", "")
+    all_ran = contract_ran("all", [t01_pass, t02_pass], "-m", "")
+    defer_json = tmp_path / "ran-deferred.json"
+    d = subprocess.run(
+        [
+            *script,
+            str(junit_cases(tmp_path / "ran-d.xml", [t01_fail])),
+            "--json-out",
+            str(defer_json),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    deferred_ok = contract_ran(
+        "deferred", [t01_fail], "-m", "not gpu", "--deferred", str(defer_json)
+    )
+    not_deferred = contract_ran("failed", [t01_fail], "-m", "not gpu")
+
+    assert complete.returncode == 0, complete.stdout
+    assert all_ran.returncode == 0, all_ran.stdout
+    assert d.returncode == 0, d.stdout
+    assert deferred_ok.returncode == 0, deferred_ok.stdout
+    for r, tid in (
+        (missing, "P9-S99-T01"),
+        (spoofed, "P9-S99-T01"),
+        (gpu_selected, "P9-S99-T02"),
+        (not_deferred, "P9-S99-T01"),
+    ):
+        assert r.returncode == 1 and tid in r.stdout and "P9-S98" not in r.stdout, r.stdout

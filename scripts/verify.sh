@@ -11,12 +11,16 @@
 #                  "and not review and not review_browser" while docs/implementation/cloud/HANDOFF.md
 #                  says "Argilla in cloud: no"; then check_cloud_deferred.py on the JUnit XML
 #                  (60-cloud-run.md §5, #131)
+#      pytest exit 2-5 (interrupted, internal error, usage error, no tests) always fails: only
+#      test failures (exit 1) can be deferred. Then check_contract_ran.py: every contract test of a
+#      step not in tests/pending.txt that the -m expression selects is in the JUnit XML as passed
+#      (or deferred in --cloud), so no conftest or addopts can drop one (RT-OWN-05, RT-OWN-07)
 #      then the secret scan: no secret registered by the fixtures appears in any log (02 §3.2)
 #   4. --step: scripts/mutation_gate.py --step ID
 #   5. --acceptance: pytest tests/acceptance -m acceptance
 #   6. only without --no-gpu and --cloud, and only when STD_VERIFY_NESTED is unset:
 #      pytest -m full_verify with STD_VERIFY_NESTED=1 (these tests run verify.sh themselves; the
-#      nested run skips this stage, #139)
+#      nested run skips this stage, #139), with the same contract-test check for -m full_verify
 #   7. evidence/<ID or "full">/verify.json, and the raw logs in evidence/<ID or "full">/logs/
 #
 # Guards run in cloud mode (<base> = git merge-base origin/main HEAD) with --cloud and on the cloud
@@ -44,6 +48,8 @@ export STD_TEST_RUN_DIR="$RUN_DIR"
 export STD_TEST_SEED="${STD_TEST_SEED:-$(od -An -N4 -tu4 /dev/urandom | tr -d ' ')}"
 trap 'rm -f "$RUN_DIR/secrets.txt"' EXIT
 START="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+# the tree under test, taken before this run writes logs or evidence (RT-OWN-06)
+DIRTY=false; [ -z "$(git status --porcelain)" ] || DIRTY=true
 BRANCH="${GITHUB_HEAD_REF:-$(git rev-parse --abbrev-ref HEAD)}"
 GUARD_ARGS=(); BASE=""
 if [ "$MODE" = cloud ] || [ "$BRANCH" = impl/phases-0-3 ]; then
@@ -53,19 +59,19 @@ fi
 echo "verify.sh: mode=$MODE step=${STEP:-none} seed=$STD_TEST_SEED run_dir=$RUN_DIR"
 
 GUARDS=fail; LINT=skipped; PYTEST=skipped; DEFERRAL=skipped; SECRETS=skipped; MUTATION=skipped; ACCEPT=skipped
-FULL_VERIFY=skipped
+FULL_VERIFY=skipped; CONTRACT=skipped
 
 write_verify() {
   local status="$1"
   mkdir -p "$OUT/logs"
-  for f in guards.log lint.log pytest.log junit.xml deferral.log mutation.log acceptance.log acceptance.xml \
-           full_verify.log full_verify.xml; do
+  for f in guards.log lint.log pytest.log junit.xml deferral.log contract_ran.log mutation.log \
+           acceptance.log acceptance.xml full_verify.log full_verify.xml; do
     [ -f "$RUN_DIR/$f" ] && cp "$RUN_DIR/$f" "$OUT/logs/$f"
   done
   STATUS="$status" START="$START" OUT="$OUT" STEP="$STEP" MODE="$MODE" BASE="$BASE" \
   GUARDS="$GUARDS" LINT="$LINT" PYTEST="$PYTEST" DEFERRAL="$DEFERRAL" SECRETS="$SECRETS" \
   MUTATION="$MUTATION" ACCEPT="$ACCEPT" ACCEPTANCE="$ACCEPTANCE" FULL_VERIFY="$FULL_VERIFY" \
-  python3 - <<'PY'
+  CONTRACT="$CONTRACT" DIRTY="$DIRTY" python3 - <<'PY'
 import json, os, socket, subprocess, xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 e, run = os.environ, os.environ["STD_TEST_RUN_DIR"]
@@ -92,7 +98,7 @@ if os.path.exists(fp):
 def load(p):
     return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else None
 sha = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-dirty = bool(subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True).stdout.strip())
+dirty = e["DIRTY"] == "true"
 suites = {"pytest": counts(os.path.join(run, "junit.xml"))}
 if e["ACCEPTANCE"] == "1":
     suites["acceptance"] = counts(os.path.join(run, "acceptance.xml"))
@@ -107,7 +113,7 @@ verify = {
     "host": socket.gethostname(), "mode": e["MODE"], "no_gpu": e["MODE"] == "no-gpu",
     "cloud": e["MODE"] == "cloud", "guard_base": e["BASE"] or None,
     "seed": int(os.environ["STD_TEST_SEED"]),
-    "stages": {k.lower(): e[k] for k in ("GUARDS", "LINT", "PYTEST", "DEFERRAL", "SECRETS", "MUTATION", "ACCEPT", "FULL_VERIFY")},
+    "stages": {k.lower(): e[k] for k in ("GUARDS", "LINT", "PYTEST", "DEFERRAL", "CONTRACT", "SECRETS", "MUTATION", "ACCEPT", "FULL_VERIFY")},
     "guards": load(os.path.join(run, "guards.json")),
     "suites": suites, "totals": totals,
     "images": facts.get("image", {}), "gpu_models": facts.get("gpu_models", {}),
@@ -151,13 +157,28 @@ capped() {
 }
 capped pytest.log uv run --frozen pytest "${PATHS[@]}" -n auto --timeout 3600 --strict -rfEX \
   --junitxml="$RUN_DIR/junit.xml" -m "$EXPR"
-if [ "$MODE" = cloud ] && [ -f "$RUN_DIR/junit.xml" ]; then
-  PYTEST=$([ "$PRC" -eq 0 ] && echo pass || echo "failures (exit $PRC)")
-  if python3 scripts/guards/check_cloud_deferred.py "$RUN_DIR/junit.xml" --json-out "$RUN_DIR/deferred.json" > "$RUN_DIR/deferral.log" 2>&1
-  then DEFERRAL=pass; else DEFERRAL=fail; FAILED=1; fi
-  cat "$RUN_DIR/deferral.log"
-elif [ "$PRC" -eq 0 ]; then PYTEST=pass
-else PYTEST="fail (exit $PRC)"; FAILED=1; fi
+# contract_ran XML EXPR [DEFERRED]: every contract test the stage must pass did pass (RT-OWN-05)
+contract_ran() {
+  local args=("$1" -m "$2"); [ -n "${3:-}" ] && args+=(--deferred "$3")
+  python3 scripts/guards/check_contract_ran.py "${args[@]}" >> "$RUN_DIR/contract_ran.log" 2>&1
+}
+if [ "$PRC" -eq 0 ]; then PYTEST=pass
+elif [ "$PRC" -eq 1 ]; then PYTEST="failures (exit 1)"; [ "$MODE" = cloud ] || FAILED=1
+else
+  PYTEST="error (exit $PRC)"; FAILED=1
+  echo "verify.sh: pytest exited $PRC (2 interrupted, 3 internal error, 4 usage error, 5 no tests ran); only test failures (exit 1) can be deferred"
+fi
+if [ ! -f "$RUN_DIR/junit.xml" ]; then echo "verify.sh: pytest wrote no JUnit XML"; FAILED=1
+else
+  if [ "$MODE" = cloud ]; then
+    if python3 scripts/guards/check_cloud_deferred.py "$RUN_DIR/junit.xml" --json-out "$RUN_DIR/deferred.json" > "$RUN_DIR/deferral.log" 2>&1
+    then DEFERRAL=pass; else DEFERRAL=fail; FAILED=1; fi
+    cat "$RUN_DIR/deferral.log"
+  fi
+  if contract_ran "$RUN_DIR/junit.xml" "$EXPR" "$([ "$MODE" = cloud ] && echo "$RUN_DIR/deferred.json")"
+  then CONTRACT=pass; else CONTRACT=fail; FAILED=1; fi
+  cat "$RUN_DIR/contract_ran.log"
+fi
 
 # skipped must be 0 (03 §8); an xfail of a pending step is not a skip
 if [ -f "$RUN_DIR/junit.xml" ]; then
@@ -194,6 +215,9 @@ if [ "$MODE" = full ] && [ -z "${STD_VERIFY_NESTED:-}" ]; then
   STD_VERIFY_NESTED=1 capped full_verify.log uv run --frozen pytest "${PATHS[@]}" --strict -rfEX \
     --junitxml="$RUN_DIR/full_verify.xml" -m full_verify
   if [ "$PRC" -eq 0 ]; then FULL_VERIFY=pass; else FULL_VERIFY="fail (exit $PRC)"; FAILED=1; fi
+  if [ ! -f "$RUN_DIR/full_verify.xml" ] || ! contract_ran "$RUN_DIR/full_verify.xml" full_verify; then
+    FULL_VERIFY=fail; CONTRACT=fail; FAILED=1; tail -20 "$RUN_DIR/contract_ran.log"
+  fi
 fi
 
 # 7. evidence
