@@ -1,0 +1,17 @@
+{
+  "modules": {
+    "src/standard/config.py": {
+      "core": false,
+      "kill_rate": 1.0,
+      "pass": true,
+      "problems": [],
+      "survivors": [],
+      "threshold": 0.75,
+      "totals": {
+        "killed": 31
+      }
+    }
+  },
+  "pass": true,
+  "step": "P0-S01"
+}

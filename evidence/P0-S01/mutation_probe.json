@@ -1,0 +1,13 @@
+{
+  "hang": false,
+  "killed": 1,
+  "mutmut_exit": 0,
+  "pass": true,
+  "probe": true,
+  "process_isolation": "fork",
+  "stall_timeout_s": 300,
+  "statuses": {
+    "killed": 1
+  },
+  "total": 1
+}
