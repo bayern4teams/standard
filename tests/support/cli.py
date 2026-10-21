@@ -10,7 +10,8 @@ settings come only from the test's `.env`. A test seam (`STD_TEST_CRASH_*`, `STD
 ...) is passed explicitly through `extra_env`.
 
 Under mutmut (MUTANT_UNDER_TEST is set), the mutated source tree is put first on PYTHONPATH, so
-the CLI subprocess runs the mutant and not the installed package.
+the CLI subprocess runs the mutant and not the installed package. In mutmut's stats pass
+(MUTANT_UNDER_TEST=stats) the variable is not passed on; see `child_env`.
 """
 
 from __future__ import annotations
@@ -26,7 +27,14 @@ TIMEOUT_S = 3600
 
 def child_env(extra_env: dict[str, str] | None = None) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not k.startswith(("STD_", "SRC_"))}
-    if "MUTANT_UNDER_TEST" in os.environ:
+    if os.environ.get("MUTANT_UNDER_TEST") == "stats":
+        # ponytail: mutmut's stats pass records trampoline hits via config(), which reads
+        # pyproject.toml from the cwd; the child runs in the .env folder and would crash. So the
+        # child runs unmutated here and its coverage is not recorded: mutant-to-test selection
+        # relies on in-process tests. Mutant runs still execute the child on the mutant (below).
+        # Upgrade path: point mutmut at the repo config from the child, if mutmut ever allows it.
+        del env["MUTANT_UNDER_TEST"]
+    elif "MUTANT_UNDER_TEST" in os.environ:
         env["PYTHONPATH"] = os.pathsep.join(
             p for p in (str(_TREE / "src"), os.environ.get("PYTHONPATH", "")) if p
         )
