@@ -160,6 +160,10 @@ def test_P0_S01_T05_sql_building_guard_flags_string_built_sql(tmp_path: Path) ->
 # --------------------------------------------------------------------------- T06
 
 
+QUOTED_CONFTEST = "tests/contract/p9_s99/\u00fc/conftest.py"
+NOOP_CONFTEST = "def pytest_configure():\n    pass\n"
+
+
 def impl_branch_repo(path: Path) -> Path:
     repo = new_repo(
         path,
@@ -190,15 +194,21 @@ def test_P0_S01_T06_contract_untouched_guard_on_impl_branch(tmp_path: Path) -> N
         {"tests/pending.txt": "P9-S98\n", "src/standard/a.py": "A = 2\n"},
     )
 
+    # a path git quotes in its default output (non-ASCII) must still be matched (RT-OWN-04)
+    quoted = impl_branch_repo(tmp_path / "quoted")
+    commit(quoted, "IMPL P9-S99: conftest", {QUOTED_CONFTEST: NOOP_CONFTEST})
+
     r_edited = guard("check_contract_untouched.sh", edited)
     r_other = guard("check_contract_untouched.sh", other_line)
     r_own = guard("check_contract_untouched.sh", own_line)
+    r_quoted = guard("check_contract_untouched.sh", quoted)
 
     assert (r_edited.returncode, r_other.returncode, r_own.returncode) == (1, 1, 0), (
         r_edited.stdout + r_other.stdout + r_own.stdout
     )
     assert "tests/contract/p9_s99/test_x.py" in r_edited.stdout
     assert "tests/pending.txt" in r_other.stdout
+    assert r_quoted.returncode == 1 and QUOTED_CONFTEST in r_quoted.stdout, r_quoted.stdout
 
 
 # --------------------------------------------------------------------------- T07
@@ -307,6 +317,13 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
     repo, base, _ = cloud_history(tmp_path / "happy", happy)
     happy_guard = guard("check_contract_untouched.sh", repo, "--cloud", base)
     happy_evidence = guard("check_evidence.py", repo, "--cloud", base)
+    # uncommitted changes to locked paths: an edit and an untracked conftest (RT-OWN-06)
+    uncommitted = {
+        "tests/contract/p9_s99/test_x.py": "def test_x():\n    assert 4 == 4\n",
+        QUOTED_CONFTEST: NOOP_CONFTEST,
+    }
+    write(repo, uncommitted)
+    dirty_guard = guard("check_contract_untouched.sh", repo, "--cloud", base)
 
     impl_edits_test = (
         "IMPL P9-S99: implementation",
@@ -327,6 +344,10 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         "decision log changed": [
             TEST_COMMIT,
             ("IMPL P9-S99: log", {"docs/decision-log.md": "# changed\n"}),
+        ],
+        "IMPL adds a conftest under a path git quotes": [
+            TEST_COMMIT,
+            ("IMPL P9-S99: conftest", {QUOTED_CONFTEST: NOOP_CONFTEST}),
         ],
     }
     observed = {}
@@ -350,6 +371,8 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
     red_fail = guard("check_evidence.py", fail_repo, "--cloud", f_base)
 
     assert happy_guard.returncode == 0, happy_guard.stdout
+    assert dirty_guard.returncode == 1
+    assert {p for p in uncommitted if p in dirty_guard.stdout} == set(uncommitted)
     assert observed == {name: (1, True) for name in variants}
     assert no_redteam.returncode == 1 and "evidence/P9-S99/REDTEAM.md" in no_redteam.stdout
     assert happy_evidence.returncode == 0, happy_evidence.stdout

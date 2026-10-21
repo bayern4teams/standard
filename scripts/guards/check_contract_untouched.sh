@@ -10,7 +10,12 @@
 #   test/<step>  fails on any change under src/.
 #
 # Cloud mode (--cloud <base>, 60-cloud-run.md §4, #132): checks every commit in <base>..HEAD by its
-# subject prefix and the paths it changes. Merge commits may not carry changes of their own.
+# subject prefix and the paths it changes. Merge commits may not carry changes of their own. An
+# uncommitted change (staged, unstaged or untracked) to a locked path, to tests/pending.txt or to a
+# plan file fails too: a cloud run proves committed work only (RT-OWN-06).
+#
+# Paths are read NUL-separated (git -z), so a path git would quote (non-ASCII, quotes, newlines) is
+# matched as itself (RT-OWN-04).
 #
 # Usage: check_contract_untouched.sh [--base REF] | --cloud <base>
 set -uo pipefail
@@ -43,15 +48,15 @@ if [ "$MODE" = branch ]; then
     exit 2
   fi
   MB="$(git merge-base "$BASE_REF" HEAD 2>/dev/null)" || { echo "check_contract_untouched: no merge base with $BASE_REF; fetch it (git fetch origin main)"; exit 2; }
-  CHANGED="$( { git diff --name-only --no-renames "$MB"; git ls-files --others --exclude-standard; } | sort -u)"
+  CHANGED=(); while IFS= read -r -d '' f; do CHANGED+=("$f"); done < <(
+    { git diff -z --name-only --no-renames "$MB"; git ls-files -z --others --exclude-standard; } | sort -zu)
   case "$BRANCH" in
     impl/*)
       STEP="${BRANCH#impl/}"
       echo "check_contract_untouched: branch $BRANCH (step $STEP) vs $BASE_REF"
-      while IFS= read -r f; do
-        [ -z "$f" ] && continue
+      for f in "${CHANGED[@]}"; do
         if [[ "$f" =~ $LOCKED_RE ]]; then fail "$f: locked path changed on an impl branch"; fi
-      done <<< "$CHANGED"
+      done
       CH="$(pending_changes "$MB")"
       if [ -n "$CH" ] && [ "$CH" != "-$STEP" ]; then
         fail "tests/pending.txt: the only allowed change is deleting the line $STEP; found: $(echo "$CH" | tr '\n' ' ')"
@@ -59,10 +64,9 @@ if [ "$MODE" = branch ]; then
       ;;
     test/*)
       echo "check_contract_untouched: branch $BRANCH vs $BASE_REF"
-      while IFS= read -r f; do
-        [ -z "$f" ] && continue
+      for f in "${CHANGED[@]}"; do
         if [[ "$f" == src/* ]]; then fail "$f: a test branch may not change src/"; fi
-      done <<< "$CHANGED"
+      done
       ;;
     *)
       echo "check_contract_untouched: OK (branch $BRANCH is neither impl/* nor test/*: nothing to check)"
@@ -86,19 +90,20 @@ for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
   TAG="$(git rev-parse --short "$c") $SUBJ"
   NPAR=$(( $(git rev-list --parents -n 1 "$c" | wc -w) - 1 ))
   if [ "$NPAR" -gt 1 ]; then
-    OWN="$(git diff-tree --cc --no-commit-id --name-only -r "$c")"
-    [ -n "$OWN" ] && fail "$TAG: merge commit with changes of its own: $(echo "$OWN" | tr '\n' ' ')"
+    OWN="$(git diff-tree -z --cc --no-commit-id --name-only -r "$c" | tr '\0' ' ')"
+    [ -n "$OWN" ] && fail "$TAG: merge commit with changes of its own: $OWN"
     continue
   fi
-  FILES="$(git diff-tree --no-commit-id --name-only -r --no-renames "$c")"
+  FILES=(); while IFS= read -r -d '' f; do FILES+=("$f"); done < <(git diff-tree -z --no-commit-id --name-only -r --no-renames "$c")
   KIND=""; STEP=""
   if [[ "$SUBJ" =~ ^(WIP\ )?(TEST|IMPL)\ ($STEP_RE): ]]; then KIND="${BASH_REMATCH[2]}"; STEP="${BASH_REMATCH[3]}"
   elif [[ "$SUBJ" =~ ^(REDTEAM|ACCEPT)\ ($STEP_RE): ]]; then KIND="${BASH_REMATCH[1]}"; STEP="${BASH_REMATCH[2]}"
   elif [[ "$SUBJ" =~ ^LEAD: ]]; then KIND=LEAD
   else fail "$TAG: subject has no allowed prefix (TEST/IMPL/WIP TEST/WIP IMPL <step>:, REDTEAM/ACCEPT <step>:, LEAD:)"; continue
   fi
-  while IFS= read -r f; do
-    [ -z "$f" ] && continue
+  PENDING_CHANGED=0
+  for f in "${FILES[@]}"; do
+    [ "$f" = tests/pending.txt ] && PENDING_CHANGED=1
     if [[ "$f" =~ $NEVER_RE ]]; then fail "$TAG: $f may not change in a cloud run (plans, design, decision log, AGENTS.md)"; continue; fi
     case "$KIND" in
       TEST)
@@ -117,8 +122,8 @@ for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
       LEAD)
         [[ "$f" == docs/implementation/cloud/* || "$f" == evidence/* ]] || fail "$TAG: a LEAD commit may not change $f" ;;
     esac
-  done <<< "$FILES"
-  if echo "$FILES" | grep -qx 'tests/pending.txt'; then
+  done
+  if [ "$PENDING_CHANGED" -eq 1 ]; then
     CH="$(pending_changes "$c^" "$c")"
     case "$KIND" in
       TEST) [ "$CH" = "+$STEP" ] || fail "$TAG: a TEST commit may only add the line $STEP to tests/pending.txt; found: $(echo "$CH" | tr '\n' ' ')" ;;
@@ -126,6 +131,12 @@ for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
     esac
   fi
 done
+# uncommitted changes: a cloud run proves committed work only (RT-OWN-06)
+while IFS= read -r -d '' f; do
+  if [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $NEVER_RE ]] || [ "$f" = tests/pending.txt ]; then
+    fail "working tree: $f has an uncommitted change (commit it under its prefix, or revert it)"
+  fi
+done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
 if [ "$FAIL" -ne 0 ]; then
   echo "check_contract_untouched: FAIL. Fix: split the commit so each prefix changes only its paths (60-cloud-run.md §4); a plan change is an owner question."
   exit 1
