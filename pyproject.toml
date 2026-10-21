@@ -1,0 +1,87 @@
+[project]
+name = "standard"
+version = "0.1.0"
+description = "Entity standardization for the owner's input databases (docs/design.md)"
+readme = "README.md"
+requires-python = "==3.13.*"
+# Versions of 02-stack-and-layout.md §1.1, checked on PyPI on 2026-10-20.
+dependencies = [
+  "psycopg[binary,pool]==3.3.6",
+  "psycopg-pool==3.3.3",
+  "pgvector==0.5.1",
+  "clickhouse-connect==1.11.0",
+  "pydantic==2.14.1",
+  "pydantic-settings==2.16.0",
+  "httpx==0.28.1",
+  "tenacity==9.2.1",
+  "pyyaml==6.0.3",
+  "openpyxl==3.1.5",
+  "lxml==6.1.3",
+  "pyarrow==26.0.0",
+  "rapidfuzz==3.14.6",
+  "lingua-language-detector==2.2.0",
+  "anyascii==0.3.3",
+  "tldextract==5.4.0",
+  "pycountry==26.2.16",
+  "regex==2026.9.29",
+  "numpy==2.5.4",
+  "scipy==1.18.1",
+  "scikit-learn==1.9.1",
+]
+
+[project.optional-dependencies]
+review = ["argilla==2.8.0"]
+
+[dependency-groups]
+dev = [
+  "pytest==9.1.1",
+  "pytest-xdist==3.8.0",
+  "pytest-timeout==2.4.0",
+  "hypothesis==6.170.5",
+  "coverage==7.16.2",
+  "mutmut==3.8.0",
+  "testcontainers[postgres,clickhouse]==4.15.0",
+  "ruff==0.17.1",
+  "mypy==2.4.0",
+  "playwright==1.64.0",
+]
+
+[project.scripts]
+std = "standard.cli:main"
+
+# ponytail: the plan names no build backend (02 §1.1); uv_build is uv's own and needs no settings
+# for src/standard. Change it here if the owner prefers another.
+[build-system]
+requires = ["uv_build>=0.12.17,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+# ruff 0.17 formats the Python blocks of Markdown by default; the plans in docs/ are locked.
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# C5: reason=test and script code, not shipped; approved=owner, 2026-10-21; review=2027-04-21
+"tests/**" = ["S101", "S603", "S607", "S311", "S314"]
+"scripts/**" = ["S101", "S603", "S607", "S311", "S314"]
+
+[tool.mypy]
+strict = true
+
+[tool.pytest.ini_options]
+# AGENTS.md L7: tests/conftest.py stops the session unless pytest runs strict.
+strict = true
+
+[tool.mutmut]
+source_paths = ["src/standard"]
+pytest_add_cli_args_test_selection = [
+  "tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T01_env_mode_644_is_refused",
+  "tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T02_settings_discovers_source_blocks_and_hides_passwords",
+  "tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds",
+  "tests/unit",
+  "tests/property",
+]
+process_isolation = "fork"

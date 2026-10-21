@@ -1,0 +1,111 @@
+"""The `std` command line (02-stack-and-layout.md §4).
+
+One argparse program with sub-command groups. A command whose step is not built yet prints
+"not implemented in this version" and exits 2. Steps remove their commands from `PLANNED` as they
+implement them.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from collections.abc import Sequence
+from urllib.parse import urlsplit
+
+import psycopg
+from pydantic import ValidationError
+
+from standard.config import ConfigError, Settings
+
+EXIT_NOT_IMPLEMENTED = 2
+
+# Command groups of 02 §4. A group with no sub-commands is a command itself.
+PLANNED: dict[str, tuple[str, ...]] = {
+    "db": ("migrate", "status"),
+    "events": ("apply",),
+    "refdata": ("check", "fetch", "register-manual", "load", "seed", "status"),
+    "profile": ("run",),
+    "bindings": ("suggest", "list", "confirm", "reject", "set-context"),
+    "writemode": ("detect", "confirm"),
+    "actions": ("suggest", "confirm"),
+    "run": (),
+    "writeback": ("plan", "apply", "undo"),
+    "review": ("push", "pull"),
+    "audit": ("draw", "pull", "report", "resume"),
+    "vocab": ("load",),
+    "bench": ("run", "report"),
+    "policy": ("approve",),
+    "release": ("daily", "impact", "apply"),
+    "entity": ("show", "at", "merge", "split"),
+    "ops": ("orphan-check", "backup", "restore-test"),
+}
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="std", description="Entity standardization.")
+    groups = parser.add_subparsers(dest="group", required=True, metavar="GROUP")
+    for group, commands in PLANNED.items():
+        group_parser = groups.add_parser(group, help=f"std {group}")
+        if commands:
+            leaves = group_parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
+            for command in commands:
+                leaf = leaves.add_parser(command, help=f"std {group} {command}")
+                if (group, command) == ("db", "status"):
+                    leaf.add_argument(
+                        "--verbose", action="store_true", help="show why a connection failed"
+                    )
+    return parser
+
+
+def redact(text: str, settings: Settings) -> str:
+    """Remove every secret of the settings from text (§3.2: secrets are never printed)."""
+    secrets = [s.password for s in settings.sources.values()]
+    secrets += [settings.std_ref_reader_password, settings.std_gpu_api_key]
+    secrets += [settings.std_argilla_api_key]
+    values = {s.get_secret_value() for s in secrets}
+    for url in (settings.std_admin_url, settings.std_ref_url, settings.std_work_url):
+        values.add(url.get_secret_value())
+        values.add(urlsplit(url.get_secret_value()).password or "")
+    for value in sorted(values - {""}, key=len, reverse=True):
+        text = text.replace(value, "***")
+    return text
+
+
+def db_status(settings: Settings, verbose: bool) -> int:
+    """Connect to `stdref`. The migration listing comes with P0-S04."""
+    try:
+        with psycopg.connect(settings.std_ref_url.get_secret_value(), connect_timeout=5):
+            pass
+    except psycopg.Error as exc:
+        print(
+            "error: cannot connect to the reference server (STD_REF_URL). "
+            "Fix: start docker/refdb and check the host, port and password in .env.",
+            file=sys.stderr,
+        )
+        if verbose:
+            print(f"detail: {type(exc).__name__}: {redact(str(exc), settings)}", file=sys.stderr)
+        return 1
+    print("std db status: connected to stdref. Migration list: not implemented in this version")
+    return EXIT_NOT_IMPLEMENTED
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    # ponytail: leaves of unbuilt steps accept any arguments until their step defines them.
+    args, rest = parser.parse_known_args(argv)
+    command = getattr(args, "command", None)
+    if (args.group, command) != ("db", "status"):
+        print(f"std {args.group} {command or ''}".rstrip() + ": not implemented in this version")
+        return EXIT_NOT_IMPLEMENTED
+    if rest:
+        parser.error(f"unrecognized arguments: {' '.join(rest)}")
+    try:
+        settings = Settings()
+    except (ConfigError, ValidationError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return db_status(settings, args.verbose)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

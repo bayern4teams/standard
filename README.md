@@ -2,7 +2,15 @@
 
 The platform maps free-text values (organizations, locations, job titles, skills, technologies and similar) to entries in authoritative reference data. Only deterministic rules approve automatically; AI tiers only suggest, and people review the rest.
 
-**Status:** design phase, no code.
+**Status:** design phase. The code starts with the package skeleton and the `std` command line (implementation step P0-S01); most commands print "not implemented in this version".
+
+## Quickstart
+
+```bash
+uv sync --python 3.13                       # install the pinned dependencies
+cp .env.example .env && chmod 600 .env      # the app refuses a .env that others can read
+uv run std --help                           # lists the command groups
+```
 
 ## Reading order
 
