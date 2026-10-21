@@ -1,8 +1,9 @@
 name: Tests
-# 03-test-strategy.md §12, decisions #108 and #135. LOCKED after P0-S01.
+# 03-test-strategy.md §12, decisions #108, #135, #139 and #141. LOCKED after P0-S01.
 # Guards, lint and types, and the container tests (testcontainers on Docker, the same code as local
-# runs). GPU, refdata, acceptance and browser tests are deselected by marker here (#108); verify.sh
-# runs them. Private-repo minutes may cost money (B9): accepted by the owner with #108.
+# runs). GPU, refdata, acceptance, browser, libpostal and full_verify tests are deselected by marker
+# here (#108, #139); verify.sh runs them. Private-repo minutes may cost money (B9): accepted by the
+# owner with #108.
 on:
   pull_request:
   push:
@@ -37,7 +38,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - name: Install uv (pinned, same as scripts/cloud_setup.sh)
         run: pipx install uv==0.12.17
-      - run: uv sync --frozen --python 3.13.16
+      - run: uv sync --frozen --python 3.13
       - run: uv run --frozen ruff check .
       - run: uv run --frozen ruff format --check .
       - run: uv run --frozen mypy --strict src/
@@ -48,9 +49,9 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - name: Install uv (pinned, same as scripts/cloud_setup.sh)
         run: pipx install uv==0.12.17
-      - run: uv sync --frozen --python 3.13.16
+      - run: uv sync --frozen --python 3.13
       - name: Container tests
         run: |
           paths=(); for d in tests/contract tests/unit tests/property; do [ -d "$d" ] && paths+=("$d"); done
           uv run --frozen pytest "${paths[@]}" -n auto --timeout 3600 --strict -rfEX \
-            -m "not gpu and not refdata and not acceptance and not review_browser"
+            -m "not gpu and not refdata and not acceptance and not review_browser and not libpostal and not full_verify"

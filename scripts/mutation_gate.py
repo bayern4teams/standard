@@ -15,7 +15,7 @@ still "not checked" (the run did not finish), or when a surviving mutant of a co
 named in evidence/<step>/SURVIVORS.md. It writes evidence/<step>/mutation.json.
 
 --probe: the P0-S01 spike. Mutates tests/support/mutation_probe.py with the probe test
-tests/support/mutation_probe_check.py (which uses the refdb fixture) in a temporary copy of
+tests/support/mutation_probe_check.py (which uses the src_pg fixture, #136) in a temporary copy of
 tests/, with the `process_isolation` value recorded in pyproject.toml [tool.mutmut]. It passes
 when every mutant is killed and nothing hangs; it prints a JSON summary as its last line and
 writes evidence/P0-S01/mutation_probe.json.

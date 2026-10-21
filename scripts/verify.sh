@@ -5,22 +5,24 @@
 #   1. guards (scripts/guards/run_all.sh)                          -> stop on failure
 #   2. ruff check, ruff format --check, mypy --strict src/
 #   3. pytest tests/contract tests/unit tests/property -n auto --timeout 3600 --strict
-#        --no-gpu: -m "not gpu" (meant for CI; verify.json records it)
-#        --cloud:  -m "not gpu and not libpostal and not acceptance", plus "and not review and not
-#                  review_browser" while docs/implementation/cloud/HANDOFF.md says
-#                  "Argilla in cloud: no"; then check_cloud_deferred.py on the JUnit XML
+#        -m "not full_verify"
+#        --no-gpu: -m "not gpu and not full_verify" (meant for CI; verify.json records it)
+#        --cloud:  -m "not gpu and not libpostal and not acceptance and not full_verify", plus
+#                  "and not review and not review_browser" while docs/implementation/cloud/HANDOFF.md
+#                  says "Argilla in cloud: no"; then check_cloud_deferred.py on the JUnit XML
 #                  (60-cloud-run.md §5, #131)
 #      then the secret scan: no secret registered by the fixtures appears in any log (02 §3.2)
 #   4. --step: scripts/mutation_gate.py --step ID
 #   5. --acceptance: pytest tests/acceptance -m acceptance
-#   6. evidence/<ID or "full">/verify.json, and the raw logs in evidence/<ID or "full">/logs/
+#   6. only without --no-gpu and --cloud, and only when STD_VERIFY_NESTED is unset:
+#      pytest -m full_verify with STD_VERIFY_NESTED=1 (these tests run verify.sh themselves; the
+#      nested run skips this stage, #139)
+#   7. evidence/<ID or "full">/verify.json, and the raw logs in evidence/<ID or "full">/logs/
 #
 # Guards run in cloud mode (<base> = git merge-base origin/main HEAD) with --cloud and on the cloud
 # work branch impl/phases-0-3 (#132), where the branch mode does not apply.
 # Memory cap (G1): pytest runs under systemd-run --user --scope -p MemoryMax=<half of RAM> when that
 # works, otherwise under ulimit -v <half of RAM>.
-# STD_VERIFY_INNER=1 (set by P0-S01-T11, which runs this script) deselects T11 itself, so the nested
-# run does not start itself again.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
 
@@ -51,16 +53,19 @@ fi
 echo "verify.sh: mode=$MODE step=${STEP:-none} seed=$STD_TEST_SEED run_dir=$RUN_DIR"
 
 GUARDS=fail; LINT=skipped; PYTEST=skipped; DEFERRAL=skipped; SECRETS=skipped; MUTATION=skipped; ACCEPT=skipped
+FULL_VERIFY=skipped
 
 write_verify() {
   local status="$1"
   mkdir -p "$OUT/logs"
-  for f in guards.log lint.log pytest.log junit.xml deferral.log mutation.log acceptance.log acceptance.xml; do
+  for f in guards.log lint.log pytest.log junit.xml deferral.log mutation.log acceptance.log acceptance.xml \
+           full_verify.log full_verify.xml; do
     [ -f "$RUN_DIR/$f" ] && cp "$RUN_DIR/$f" "$OUT/logs/$f"
   done
   STATUS="$status" START="$START" OUT="$OUT" STEP="$STEP" MODE="$MODE" BASE="$BASE" \
   GUARDS="$GUARDS" LINT="$LINT" PYTEST="$PYTEST" DEFERRAL="$DEFERRAL" SECRETS="$SECRETS" \
-  MUTATION="$MUTATION" ACCEPT="$ACCEPT" ACCEPTANCE="$ACCEPTANCE" python3 - <<'PY'
+  MUTATION="$MUTATION" ACCEPT="$ACCEPT" ACCEPTANCE="$ACCEPTANCE" FULL_VERIFY="$FULL_VERIFY" \
+  python3 - <<'PY'
 import json, os, socket, subprocess, xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 e, run = os.environ, os.environ["STD_TEST_RUN_DIR"]
@@ -91,6 +96,8 @@ dirty = bool(subprocess.run(["git", "status", "--porcelain"], capture_output=Tru
 suites = {"pytest": counts(os.path.join(run, "junit.xml"))}
 if e["ACCEPTANCE"] == "1":
     suites["acceptance"] = counts(os.path.join(run, "acceptance.xml"))
+if e["FULL_VERIFY"] != "skipped":
+    suites["full_verify"] = counts(os.path.join(run, "full_verify.xml"))
 totals = {k: sum((s or {}).get(k, 0) for s in suites.values()) for k in
           ("tests", "passed", "failed", "errors", "skipped", "xfailed")}
 step = e["STEP"]
@@ -100,7 +107,7 @@ verify = {
     "host": socket.gethostname(), "mode": e["MODE"], "no_gpu": e["MODE"] == "no-gpu",
     "cloud": e["MODE"] == "cloud", "guard_base": e["BASE"] or None,
     "seed": int(os.environ["STD_TEST_SEED"]),
-    "stages": {k.lower(): e[k] for k in ("GUARDS", "LINT", "PYTEST", "DEFERRAL", "SECRETS", "MUTATION", "ACCEPT")},
+    "stages": {k.lower(): e[k] for k in ("GUARDS", "LINT", "PYTEST", "DEFERRAL", "SECRETS", "MUTATION", "ACCEPT", "FULL_VERIFY")},
     "guards": load(os.path.join(run, "guards.json")),
     "suites": suites, "totals": totals,
     "images": facts.get("image", {}), "gpu_models": facts.get("gpu_models", {}),
@@ -124,25 +131,26 @@ if { uv run --frozen ruff check . && uv run --frozen ruff format --check . && uv
 else LINT=fail; FAILED=1; tail -40 "$RUN_DIR/lint.log"; fi
 
 # 3. pytest
-MARK=()
 case "$MODE" in
-  no-gpu) MARK=(-m "not gpu") ;;
+  full) EXPR="not full_verify" ;;
+  no-gpu) EXPR="not gpu and not full_verify" ;;
   cloud)
-    EXPR="not gpu and not libpostal and not acceptance"
-    if grep -qE '\*\*Argilla in cloud:\*\* no\b' docs/implementation/cloud/HANDOFF.md; then EXPR="$EXPR and not review and not review_browser"; fi
-    MARK=(-m "$EXPR") ;;
+    EXPR="not gpu and not libpostal and not acceptance and not full_verify"
+    if grep -qE '\*\*Argilla in cloud:\*\* no\b' docs/implementation/cloud/HANDOFF.md; then EXPR="$EXPR and not review and not review_browser"; fi ;;
 esac
 PATHS=(); for d in tests/contract tests/unit tests/property; do [ -d "$d" ] && PATHS+=("$d"); done
-DESELECT=()
-[ "${STD_VERIFY_INNER:-}" = 1 ] && DESELECT=(--deselect "tests/contract/p0_s01/test_p0_s01_harness.py::test_P0_S01_T11_verify_no_gpu_writes_evidence")
 HALF_KB="$(awk '/MemTotal/ {print int($2/2)}' /proc/meminfo)"
-PYCMD=(uv run --frozen pytest "${PATHS[@]}" -n auto --timeout 3600 --strict -rfEX
-       --junitxml="$RUN_DIR/junit.xml" "${MARK[@]}" "${DESELECT[@]}")
-if command -v systemd-run >/dev/null 2>&1 && systemd-run --user --scope -q true >/dev/null 2>&1; then
-  systemd-run --user --scope -q -p MemoryMax="${HALF_KB}K" "${PYCMD[@]}" 2>&1 | tee "$RUN_DIR/pytest.log"; PRC=${PIPESTATUS[0]}
-else
-  ( ulimit -v "$HALF_KB"; exec "${PYCMD[@]}" ) 2>&1 | tee "$RUN_DIR/pytest.log"; PRC=${PIPESTATUS[0]}
-fi
+# capped LOG CMD...: run CMD under the memory cap (G1), tee its output to $RUN_DIR/LOG; sets PRC.
+capped() {
+  local log="$1"; shift
+  if command -v systemd-run >/dev/null 2>&1 && systemd-run --user --scope -q true >/dev/null 2>&1; then
+    systemd-run --user --scope -q -p MemoryMax="${HALF_KB}K" "$@" 2>&1 | tee "$RUN_DIR/$log"; PRC=${PIPESTATUS[0]}
+  else
+    ( ulimit -v "$HALF_KB"; exec "$@" ) 2>&1 | tee "$RUN_DIR/$log"; PRC=${PIPESTATUS[0]}
+  fi
+}
+capped pytest.log uv run --frozen pytest "${PATHS[@]}" -n auto --timeout 3600 --strict -rfEX \
+  --junitxml="$RUN_DIR/junit.xml" -m "$EXPR"
 if [ "$MODE" = cloud ] && [ -f "$RUN_DIR/junit.xml" ]; then
   PYTEST=$([ "$PRC" -eq 0 ] && echo pass || echo "failures (exit $PRC)")
   if python3 scripts/guards/check_cloud_deferred.py "$RUN_DIR/junit.xml" --json-out "$RUN_DIR/deferred.json" > "$RUN_DIR/deferral.log" 2>&1
@@ -181,6 +189,13 @@ if [ "$ACCEPTANCE" = 1 ]; then
   tail -20 "$RUN_DIR/acceptance.log"
 fi
 
-# 6. evidence
+# 6. full_verify (#139): tests that run verify.sh themselves; the nested run skips this stage
+if [ "$MODE" = full ] && [ -z "${STD_VERIFY_NESTED:-}" ]; then
+  STD_VERIFY_NESTED=1 capped full_verify.log uv run --frozen pytest "${PATHS[@]}" --strict -rfEX \
+    --junitxml="$RUN_DIR/full_verify.xml" -m full_verify
+  if [ "$PRC" -eq 0 ]; then FULL_VERIFY=pass; else FULL_VERIFY="fail (exit $PRC)"; FAILED=1; fi
+fi
+
+# 7. evidence
 if [ "$FAILED" -eq 0 ]; then write_verify passed; exit 0; fi
 write_verify failed; exit 1

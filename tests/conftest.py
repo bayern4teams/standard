@@ -11,11 +11,19 @@ Strictness (AGENTS.md L7): the run must have strict_config, strict_markers and s
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
 import pytest
 from support import gen
+
+# testcontainers' Ryuk reaper by its pinned digest (02 §1.2, 03 §3, #142). Set before testcontainers
+# is imported: its config reads the variable at import time.
+os.environ["RYUK_CONTAINER_IMAGE"] = (
+    "testcontainers/ryuk:0.8.1"
+    "@sha256:bf3f74a47dee0acda89aba4b2fc9c7fdcf994a084db02a2d06566f07baae022e"
+)
 
 # The container fixtures of 03 §3 (refdb, refdb_loaded, src_pg, src_ch, argilla, libpostal,
 # work_db, env_file).
@@ -33,6 +41,7 @@ MARKERS = {
     "review_browser": "drives a browser against Argilla (Playwright, #105)",
     "libpostal": "needs the local normalization-libpostal image (#104)",
     "acceptance": "runs on the owner's real databases in write mode R (03 §10)",
+    "full_verify": "runs scripts/verify.sh itself; only verify.sh's last stage runs it (#139)",
 }
 
 

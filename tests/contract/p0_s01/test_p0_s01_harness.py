@@ -9,6 +9,7 @@ import sys
 import time
 import tomllib
 
+import pytest
 from support.evidence import REPO
 
 
@@ -37,11 +38,12 @@ def test_P0_S01_T09_mutation_probe_kills_every_mutant_without_hang() -> None:
     assert recorded["process_isolation"] == summary["process_isolation"]
 
 
+@pytest.mark.full_verify
 def test_P0_S01_T11_verify_no_gpu_writes_evidence() -> None:
     started = time.time()
-    # STD_VERIFY_INNER makes the nested verify.sh deselect this test (no endless recursion).
+    # Marker full_verify: only verify.sh's final stage runs this test, with STD_VERIFY_NESTED=1, so
+    # the nested run below skips that stage (03 §11, #139).
     env = {k: v for k, v in os.environ.items() if not k.startswith("PYTEST_")}
-    env["STD_VERIFY_INNER"] = "1"
     r = subprocess.run(
         ["bash", str(REPO / "scripts" / "verify.sh"), "--no-gpu"],
         cwd=REPO,
