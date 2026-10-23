@@ -34,3 +34,18 @@ The seven XPASS(strict) failures are accepted for P0-S01 only (#138): the guards
 T11 runs here because the command selects no marker; `verify.sh --cloud` and CI deselect it (`not full_verify`, #139), and the local `verify.sh` runs it in its last pytest stage.
 
 Infrastructure check run in a scratch copy (not committed, not a contract test): `mutation_gate.py --probe` with `process_isolation = "fork"` and the probe test on `src_pg` (Ryuk pinned through `RYUK_CONTAINER_IMAGE`): the first run ended with mutmut's stats run failing (`1 error`, the one mutant `not checked`; cause not checked, possibly the first pull of the pinned Ryuk image); three later gate runs passed with 1 mutant, 1 killed, no hang.
+
+## Red-team round 1: new self-test cases (TEST fixes)
+
+Cases added for the TEST findings of [REDTEAM.md](REDTEAM.md). L3: the new test files ran against the guards and harness of `f47cda9` (before the fix) in a scratch clone: `uv run --frozen pytest tests/contract/p0_s01 -m "not full_verify" -n 4` gave `5 failed, 7 passed`. A test stops at its first failing assertion, so the later cases were also run one by one against the old code (scratch scripts, not committed).
+
+| Test | Finding | New cases | Failure before the fix (excerpt) |
+|---|---|---|---|
+| P0-S01-T04 | RT-OWN-01 | `__import__(…, fromlist=["mock"])`, `builtins.__import__`, `importlib.__import__`, `getfixturevalue("monkey" + "patch")`, `pytest.MonkeyPatch`, `exec`, `eval`, `pkgutil.resolve_name`, `type("FakeDb", …)` in `src/`; legitimate forms not flagged | `AssertionError` on the case table: every case `(0, False)`; one by one, `check_no_mocks: OK` (rc 0) for all 9 |
+| P0-S01-T05 | RT-OWN-02 | annotated, walrus, tuple, a name holding a literal, a concatenated name, a module name, `fmt.format`, `pct % col`, `str.format`, `sql.SQL(f"…")`, `", ".join`, a module f-string, a loop variable, a nested def; composed SQL not flagged | `assert 0 == 1`: `check_sql_building: OK` on the file with 14 flagged lines expected |
+| P0-S01-T07 | RT-OWN-10, RT-OWN-03 | tuple assert, `except …: ...`, assert only in an uncalled nested def, `assert 1 == 1`, `or 1`, `contextlib.suppress`, `pytest.raises(BaseException)` around an assert, `mark.skip`, `pt.mark.xfail`, `skip()`, `unittest.SkipTest`, `getattr(pytest.mark, …)`; a called helper, an aliased `parametrize` and a narrow `raises` not flagged | `assert 0 == 1`: `check_test_quality: OK` on the file with 12 flagged lines expected |
+| P0-S01-T08 | RT-OWN-03 | `mark.skip`, `pt.mark.skip`, `skip()`, `unittest.SkipTest`, `getattr(pytest.mark, "sk" + "ip")`; pytest with this repository's `tests/conftest.py` on tests that skip at run time and at module level | `assert 0 == 1`: `check_skips: OK`. Run-time skips: pytest rc 0, all 3 `skipped`; module-level skip: rc 5, `skipped` |
+| P0-S01-T09 | RT-OWN-21, RT-ALL-02 | this session's Ryuk publishes only on `127.0.0.1`; profiles `ci` and `deep` registered with the 03 §7 values, `ci` loaded by default | `AssertionError: Ryuk binds ['0.0.0.0']`; Hypothesis: `ci` was Hypothesis's built-in profile (`max_examples` 100), `InvalidArgument: Profile 'deep' is not registered` |
+| P0-S01-T12 | RT-GUARD-06b | `check_no_secrets.py --base <base>`: a `*_PASSWORD=` line, a YAML `- *_API_KEY=` line, a `.env` key value and a `.env` URL password in committed files, a staged `.env`; `.example` and `${…}` not flagged; no value printed | passes on the unbroken guard (it already worked); with `sys.exit(0)` in `main`: `1 failed` (`leak.returncode == 1`), with `sys.exit(1)`: `1 failed` (the flagged file set); restored: `1 passed` (the RT-GUARD-06 proof, #138) |
+
+After the fix: `12 passed` (`-m "not full_verify"`, `-n 4`).
