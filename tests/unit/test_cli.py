@@ -96,7 +96,6 @@ HOSTILE_REF_URLS = [
 def test_db_status_verbose_never_prints_the_secret(
     ref_url: str,
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     (tmp_path / ".env").write_text(
@@ -106,9 +105,8 @@ def test_db_status_verbose_never_prints_the_secret(
         encoding="utf-8",
     )
     (tmp_path / ".env").chmod(0o600)
-    monkeypatch.chdir(tmp_path)
-
-    code = main(["db", "status", "--verbose"])
+    with contextlib.chdir(tmp_path):
+        code = main(["db", "status", "--verbose"])
 
     seen = capsys.readouterr()
     assert code == 1

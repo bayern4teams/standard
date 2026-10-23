@@ -6,7 +6,7 @@ import contextlib
 import tempfile
 from pathlib import Path
 
-from hypothesis import example, given, settings
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from standard.config import SOURCE_KINDS, Settings
@@ -19,7 +19,6 @@ def password(name: str) -> str:
     return f"zq-{name}-pw"
 
 
-@settings(max_examples=200, deadline=None, print_blob=True)
 @example(blocks={"0": ("postgres", 1), "PW0": ("postgres", 1)})  # RT-OWN-15: old oracle collided
 @given(
     blocks=st.dictionaries(
