@@ -1,8 +1,8 @@
 {
   "cloud": true,
   "deferred": [],
-  "end": "2026-10-21T09:39:54Z",
-  "git_sha": "5d7c60301d7378d9d45fe94c2cc0130f189bbaa4",
+  "end": "2026-10-23T15:38:24Z",
+  "git_sha": "3a823e7096846c2efc89f4af663828190b5d0cf6",
   "gpu_models": {},
   "guard_base": "1c811be3b2a8c17611600019c356011281c95a1d",
   "guards": {
@@ -17,6 +17,7 @@
   },
   "host": "vm",
   "images": {
+    "ryuk": "testcontainers/ryuk:0.8.1@sha256:bf3f74a47dee0acda89aba4b2fc9c7fdcf994a084db02a2d06566f07baae022e",
     "src_pg": "postgres:16.15-trixie@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d"
   },
   "mode": "cloud",
@@ -38,9 +39,10 @@
     "step": "P0-S01"
   },
   "no_gpu": false,
-  "seed": 86504540,
+  "seed": 2533902907,
   "stages": {
     "accept": "skipped",
+    "contract": "pass",
     "deferral": "pass",
     "full_verify": "skipped",
     "guards": "pass",
@@ -49,26 +51,26 @@
     "pytest": "pass",
     "secrets": "pass"
   },
-  "start": "2026-10-21T09:39:30Z",
+  "start": "2026-10-23T15:37:42Z",
   "status": "passed",
   "step": "P0-S01",
   "suites": {
     "pytest": {
       "errors": 0,
       "failed": 0,
-      "passed": 48,
+      "passed": 76,
       "skipped": 0,
-      "tests": 48,
+      "tests": 76,
       "xfailed": 0
     }
   },
   "totals": {
     "errors": 0,
     "failed": 0,
-    "passed": 48,
+    "passed": 76,
     "skipped": 0,
-    "tests": 48,
+    "tests": 76,
     "xfailed": 0
   },
-  "worktree_dirty": true
+  "worktree_dirty": false
 }
