@@ -14,6 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from support import gen
 from support.evidence import REPO
 
 GUARDS = REPO / "scripts" / "guards"
@@ -123,6 +124,72 @@ def test_P0_S01_T04_no_mocks_guard_flags_mock_import_monkeypatch_and_fake_class(
     assert observed == {"mock": (1, True), "monkeypatch": (1, True), "fake": (1, True)}
     assert clean_rc == 0
 
+    # RT-OWN-01: the same bans reached through dynamic imports, exec/eval, a computed fixture
+    # name, pytest's MonkeyPatch class and type(); each case names the line that must be flagged.
+    dynamic = {
+        "__import__ fromlist": (
+            "tests/test_d.py",
+            'm = __import__("unittest", fromlist=["mock"]).mock\n',
+            "__import__",
+        ),
+        "builtins.__import__": (
+            "tests/test_d.py",
+            'import builtins\n\nm = builtins.__import__("unittest.mock")\n',
+            "builtins.__import__",
+        ),
+        "importlib.__import__": (
+            "tests/test_d.py",
+            'import importlib\n\nm = importlib.__import__("unittest.mock")\n',
+            "importlib.__import__",
+        ),
+        "getfixturevalue computed": (
+            "tests/test_d.py",
+            "def test_d(request):\n"
+            '    mp = request.getfixturevalue("monkey" + "patch")\n'
+            "    assert mp is not None\n",
+            "getfixturevalue",
+        ),
+        "pytest.MonkeyPatch": (
+            "tests/test_d.py",
+            "import pytest\n\n\n"
+            "def test_d():\n"
+            "    with pytest.MonkeyPatch.context() as mp:\n"
+            "        assert mp is not None\n",
+            "MonkeyPatch",
+        ),
+        "exec": ("tests/test_d.py", 'exec("from unittest import mock")\n', "exec("),
+        "eval": ("tests/test_d.py", "m = eval(\"__import__('unittest.mock')\")\n", "eval("),
+        "pkgutil.resolve_name": (
+            "tests/test_d.py",
+            'import pkgutil\n\npatch = pkgutil.resolve_name("unittest.mock:patch")\n',
+            "resolve_name",
+        ),
+        "type() fake class": ("src/standard/z.py", 'FakeDb = type("FakeDb", (), {})\n', "type("),
+    }
+    observed_dynamic = {}
+    for i, (name, (rel, src, needle)) in enumerate(dynamic.items()):
+        r = guard("check_no_mocks.py", new_repo(tmp_path / f"dynamic{i}", {rel: src}))
+        observed_dynamic[name] = (r.returncode, line_no(src, needle) in lines_of(r.stdout, rel))
+    legit = guard(
+        "check_no_mocks.py",
+        new_repo(
+            tmp_path / "legit",
+            {
+                "tests/test_e.py": (
+                    "import importlib\n\n\n"
+                    "def test_e(request):\n"
+                    '    js = importlib.import_module("json")\n'
+                    '    tmp = request.getfixturevalue("tmp_path")\n'
+                    '    assert js.loads("[1]") == [1] and tmp.is_dir()\n'
+                ),
+                "src/standard/w.py": "KIND = type(1)\n",
+            },
+        ),
+    )
+
+    assert observed_dynamic == {name: (1, True) for name in dynamic}
+    assert legit.returncode == 0, legit.stdout
+
 
 # --------------------------------------------------------------------------- T05
 
@@ -155,6 +222,85 @@ def test_P0_S01_T05_sql_building_guard_flags_string_built_sql(tmp_path: Path) ->
     assert r.returncode == 1
     assert lines_of(r.stdout, "src/standard/q.py") == expected
     assert ok.returncode == 0, ok.stdout
+
+    # RT-OWN-02: the same building through a name of this function or module (annotated, walrus,
+    # tuple assignment, a name holding a literal), str.format, % on a name, and sql.SQL(f"...").
+    built = (
+        "from psycopg import sql\n"
+        "\n"
+        'HEAD = "SELECT "\n'
+        "\n"
+        "\n"
+        "def f(cur, col):\n"
+        '    q: str = f"SELECT {col}"\n'
+        "    cur.execute(q)  # annotated\n"
+        '    cur.execute(w := f"SELECT {col}")  # walrus\n'
+        '    t, n = f"SELECT {col}", 1\n'
+        "    cur.execute(t)  # tuple\n"
+        '    head = "SELECT "\n'
+        "    cur.execute(head + col)  # literal name\n"
+        "    joined = head + col\n"
+        "    cur.execute(joined)  # concatenated name\n"
+        "    cur.execute(HEAD + col)  # module name\n"
+        '    fmt = "SELECT {}"\n'
+        "    cur.execute(fmt.format(col))  # format on a name\n"
+        '    pct = "SELECT %s"\n'
+        "    cur.execute(pct % col)  # percent on a name\n"
+        '    cur.execute(str.format("SELECT {}", col))  # str.format\n'
+        '    cur.execute(sql.SQL(f"SELECT {col}"))  # SQL of an f-string\n'
+        '    cur.execute(", ".join([HEAD, col]))  # str.join\n'
+        "    cur.execute(MODULE_SQL)  # module f-string\n"
+        '    for loop in [f"SELECT {col}"]:\n'
+        "        cur.execute(loop)  # loop variable\n"
+        "\n"
+        "    def inner():\n"
+        "        cur.execute(q)  # nested def\n"
+        "\n"
+        "\n"
+        'MODULE_SQL = f"SELECT {HEAD}"\n'
+    )
+    built_expected = {
+        line_no(built, f"# {tag}")
+        for tag in (
+            "annotated",
+            "walrus",
+            "tuple",
+            "literal name",
+            "concatenated name",
+            "module name",
+            "format on a name",
+            "percent on a name",
+            "str.format",
+            "SQL of an f-string",
+            "str.join",
+            "module f-string",
+            "loop variable",
+            "nested def",
+        )
+    }
+    composed = (
+        "from psycopg import sql\n"
+        "\n"
+        "\n"
+        "def g(cur, col):\n"
+        '    q = "select 1"\n'
+        "    cur.execute(q)\n"
+        '    s = sql.SQL("select {}")\n'
+        "    cur.execute(s.format(sql.Identifier(col)))\n"
+        '    cur.execute(sql.SQL(", ").join([sql.Identifier(col)]))\n'
+        '    q2: str = "select 2"\n'
+        "    cur.execute(q2, (col,))\n"
+    )
+    r_built = guard(
+        "check_sql_building.py", new_repo(tmp_path / "built", {"src/standard/b.py": built})
+    )
+    r_composed = guard(
+        "check_sql_building.py", new_repo(tmp_path / "composed", {"src/standard/c.py": composed})
+    )
+
+    assert r_built.returncode == 1
+    assert lines_of(r_built.stdout, "src/standard/b.py") == built_expected
+    assert r_composed.returncode == 0, r_composed.stdout
 
 
 # --------------------------------------------------------------------------- T06
@@ -245,6 +391,124 @@ def test_P0_S01_T07_test_quality_guard_flags_weak_tests(tmp_path: Path) -> None:
     assert lines_of(r.stdout, rel) == expected
     assert ok.returncode == 0, ok.stdout
 
+    # RT-OWN-10 and RT-OWN-03: asserts that cannot fail, swallowed errors, an assert only in an
+    # uncalled nested def, and skips or xfails written through an alias.
+    weak = (
+        "import contextlib\n"
+        "import unittest\n"
+        "\n"
+        "import pytest\n"
+        "import pytest as pt\n"
+        "from pytest import mark, skip\n"
+        "\n"
+        "\n"
+        "def test_tuple():\n"
+        "    x = int('1')\n"
+        "    assert (x == 1, 'x must be 1')  # tuple\n"
+        "\n"
+        "\n"
+        "def test_ellipsis():\n"
+        "    try:\n"
+        "        int('x')\n"
+        "    except ValueError:  # ellipsis\n"
+        "        ...\n"
+        "    assert int('2') == 2\n"
+        "\n"
+        "\n"
+        "def test_nested_only():  # nested\n"
+        "    def inner():\n"
+        "        assert int('2') == 2\n"
+        "\n"
+        "\n"
+        "def test_const_compare():\n"
+        "    assert 1 == 1  # const compare\n"
+        "\n"
+        "\n"
+        "def test_or_const():\n"
+        "    x = int('0')\n"
+        "    assert x or 1  # or const\n"
+        "\n"
+        "\n"
+        "def test_suppress():\n"
+        "    with contextlib.suppress(Exception):  # suppress\n"
+        "        assert int('x') == 1\n"
+        "\n"
+        "\n"
+        "def test_broad_raises():\n"
+        "    with pytest.raises(BaseException):  # broad raises\n"
+        "        assert int('3') == 4\n"
+        "\n"
+        "\n"
+        "@mark.skip  # from-import mark\n"
+        "def test_alias_mark():\n"
+        "    assert int('2') == 2\n"
+        "\n"
+        "\n"
+        "@pt.mark.xfail  # module alias\n"
+        "def test_alias_module():\n"
+        "    assert int('2') == 2\n"
+        "\n"
+        "\n"
+        "def test_skip_name():\n"
+        "    skip('later')  # from-import skip\n"
+        "    assert int('2') == 2\n"
+        "\n"
+        "\n"
+        "def test_skiptest():\n"
+        "    raise unittest.SkipTest('later')  # SkipTest\n"
+        "    assert int('2') == 2\n"
+        "\n"
+        "\n"
+        "@getattr(pytest.mark, 'sk' + 'ip')  # getattr\n"
+        "def test_getattr():\n"
+        "    assert int('2') == 2\n"
+    )
+    weak_tags = (
+        "tuple",
+        "ellipsis",
+        "nested",
+        "const compare",
+        "or const",
+        "suppress",
+        "broad raises",
+        "from-import mark",
+        "module alias",
+        "from-import skip",
+        "SkipTest",
+        "getattr",
+    )
+    strong = (
+        "import contextlib\n"
+        "\n"
+        "import pytest as pt\n"
+        "\n"
+        "\n"
+        "@pt.mark.parametrize('x', [1, 2])\n"
+        "def test_helper(x):\n"
+        "    def check(v):\n"
+        "        assert v in (1, 2)\n"
+        "\n"
+        "    check(x)\n"
+        "\n"
+        "\n"
+        "def test_narrow():\n"
+        "    with pt.raises(ValueError):\n"
+        "        int('x')\n"
+        "    y = int('0')\n"
+        "    assert y or int('1') == 1\n"
+        "\n"
+        "\n"
+        "@contextlib.contextmanager\n"
+        "def ctx():\n"
+        "    yield 1\n"
+    )
+    r_weak = guard("check_test_quality.py", new_repo(tmp_path / "weak", {rel: weak}))
+    r_strong = guard("check_test_quality.py", new_repo(tmp_path / "strong", {rel: strong}))
+
+    assert r_weak.returncode == 1
+    assert lines_of(r_weak.stdout, rel) == {line_no(weak, f"# {tag}") for tag in weak_tags}
+    assert r_strong.returncode == 0, r_strong.stdout
+
 
 # --------------------------------------------------------------------------- T08
 
@@ -264,6 +528,110 @@ def test_P0_S01_T08_skips_guard_needs_full_c5_comment(tmp_path: Path) -> None:
     assert r.returncode == 1
     assert lines_of(r.stdout, rel) == {line_no(bad, "pytest.mark.skip")}
     assert ok.returncode == 0, ok.stdout
+
+    # RT-OWN-03: the same skip written through an alias, a from-import, unittest.SkipTest or
+    # getattr is flagged too.
+    aliased = (
+        "import unittest\n"
+        "\n"
+        "import pytest\n"
+        "import pytest as pt\n"
+        "from pytest import mark, skip\n"
+        "\n"
+        "\n"
+        "@mark.skip(reason='a')  # from-import mark\n"
+        "def test_a():\n"
+        "    assert int('2') == 2\n"
+        "\n"
+        "\n"
+        "@pt.mark.skip(reason='b')  # module alias\n"
+        "def test_b():\n"
+        "    assert int('2') == 2\n"
+        "\n"
+        "\n"
+        "def test_c():\n"
+        "    skip('c')  # from-import skip\n"
+        "\n"
+        "\n"
+        "def test_d():\n"
+        "    raise unittest.SkipTest('d')  # SkipTest\n"
+        "\n"
+        "\n"
+        "@getattr(pytest.mark, 'sk' + 'ip')  # getattr\n"
+        "def test_e():\n"
+        "    assert int('2') == 2\n"
+    )
+    tags = ("from-import mark", "module alias", "from-import skip", "SkipTest", "getattr")
+    r_aliased = guard("check_skips.py", new_repo(tmp_path / "aliased", {rel: aliased}))
+
+    assert r_aliased.returncode == 1
+    assert lines_of(r_aliased.stdout, rel) == {line_no(aliased, f"# {t}") for t in tags}
+
+    # A skip that runs fails the run (03 §8: skipped must be 0), so the CI pytest job and
+    # verify.sh fail on it: pytest with this repository's tests/conftest.py on skipping tests.
+    runtime = {
+        "tests/test_rt.py": (
+            "import unittest\n\n"
+            "import pytest\n\n\n"
+            "def test_call():\n    pytest.skip('x')\n\n\n"
+            "def test_skiptest():\n    raise unittest.SkipTest('y')\n\n\n"
+            "@pytest.mark.skip(reason='z')\n"
+            "def test_marker():\n    assert int('2') == 2\n"
+        )
+    }
+    module_level = {
+        "tests/test_mod.py": "import pytest\n\npytest.skip('m', allow_module_level=True)\n"
+    }
+    run_rt, outcomes_rt = pytest_with_repo_conftest(tmp_path / "rt", runtime)
+    run_mod, outcomes_mod = pytest_with_repo_conftest(tmp_path / "mod", module_level)
+
+    assert run_rt.returncode == 1, run_rt.stdout[-2000:]
+    # a skip marker acts in setup, so pytest counts that failure as an error
+    assert {n: o in ("failed", "error") for n, o in outcomes_rt.items()} == {
+        "test_call": True,
+        "test_skiptest": True,
+        "test_marker": True,
+    }
+    assert run_mod.returncode != 0, run_mod.stdout[-2000:]
+    assert "skipped" not in outcomes_mod.values() and "test_mod" in run_mod.stdout
+
+
+def pytest_with_repo_conftest(
+    root: Path, files: dict[str, str | None]
+) -> tuple[subprocess.CompletedProcess[str], dict[str, str]]:
+    """Run pytest on `files` in a scratch tree with this repository's tests/conftest.py, support
+    package and an empty pending.txt. -> (run, outcome per test case from the JUnit XML)."""
+    import shutil
+    import xml.etree.ElementTree as ET
+
+    tests = root / "tests"
+    tests.mkdir(parents=True)
+    shutil.copy(REPO / "tests" / "conftest.py", tests / "conftest.py")
+    shutil.copytree(
+        REPO / "tests" / "support", tests / "support", ignore=shutil.ignore_patterns("__pycache__")
+    )
+    (tests / "pending.txt").write_text("", encoding="utf-8")
+    write(root, files)
+    xml = root / "junit.xml"
+    env = {k: v for k, v in clean_env().items() if not k.startswith("PYTEST_")}
+    run = subprocess.run(
+        [sys.executable, "-m", "pytest", "tests", "--strict", "-p", "no:cacheprovider"]
+        + ["-q", f"--junitxml={xml}"],
+        cwd=root,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=600,
+        check=False,
+    )
+    outcomes = {}
+    if xml.is_file():
+        for case in ET.parse(xml).getroot().iter("testcase"):
+            kind = next(
+                (k for k in ("failure", "error", "skipped") if case.find(k) is not None), "passed"
+            )
+            outcomes[case.get("name", "")] = {"failure": "failed"}.get(kind, kind)
+    return run, outcomes
 
 
 # --------------------------------------------------------------------------- T12
@@ -377,6 +745,51 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
     assert no_redteam.returncode == 1 and "evidence/P9-S99/REDTEAM.md" in no_redteam.stdout
     assert happy_evidence.returncode == 0, happy_evidence.stdout
     assert red_fail.returncode == 1
+
+    # check_no_secrets.py with --base <base>, as run_all.sh runs it in cloud mode (03 §4,
+    # RT-GUARD-06b): every commit since the base and the staged files. -> {file: key} flagged.
+    pw, api_key, env_key, url_pw = (gen.secret(24) for _ in range(4))
+    leaky = {
+        "deploy/app.conf": f"DB_PASSWORD={pw}\n",
+        "compose.yml": f"services:\n  app:\n    environment:\n      - GPU_API_KEY={api_key}\n",
+        "notes/a.txt": f"token {env_key}\n",
+        "notes/b.txt": f"url password {url_pw}\n",
+    }
+    harmless = {
+        "deploy/app.conf.example": "DB_PASSWORD=change-me\n",
+        "compose2.yml": "      - DB_PASSWORD=${DB_PASSWORD}\n",
+        "notes/c.txt": "nothing secret\n",
+    }
+    dotenv = f"STD_GPU_API_KEY={env_key}\nSTD_REF_URL=postgresql://u:{url_pw}@127.0.0.1:5433/r\n"
+    expected_keys = {
+        "deploy/app.conf": "DB_PASSWORD",
+        "compose.yml": "GPU_API_KEY",
+        "notes/a.txt": "STD_GPU_API_KEY",
+        "notes/b.txt": "STD_REF_URL",
+        "docker/x/.env": ".env",
+    }
+    leak_repo, leak_base, _ = cloud_history(
+        tmp_path / "secrets-leak", [("TEST P9-S99: files", {**leaky, **harmless})]
+    )
+    write(leak_repo, {".env": dotenv, "docker/x/.env": "X=1\n"})
+    git(leak_repo, "add", "-f", "docker/x/.env")
+    leak = guard("check_no_secrets.py", leak_repo, "--base", leak_base)
+    flagged = {
+        line.split(": ", 1)[0]: line
+        for line in leak.stdout.splitlines()
+        if ": " in line and not line.startswith(("check_no_secrets", "Fix"))
+    }
+    clean_repo, clean_base, _ = cloud_history(
+        tmp_path / "secrets-clean", [("TEST P9-S99: files", harmless)]
+    )
+    write(clean_repo, {".env": dotenv})
+    clean = guard("check_no_secrets.py", clean_repo, "--base", clean_base)
+
+    assert leak.returncode == 1, leak.stdout
+    assert set(flagged) == set(expected_keys), leak.stdout
+    assert all(key in flagged[f] for f, key in expected_keys.items()), leak.stdout
+    assert not any(s in leak.stdout + leak.stderr for s in (pw, api_key, env_key, url_pw))
+    assert clean.returncode == 0, clean.stdout
 
 
 # --------------------------------------------------------------------------- T13

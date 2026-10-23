@@ -10,6 +10,7 @@ import time
 import tomllib
 
 import pytest
+from support.containers import PgServer
 from support.evidence import REPO
 
 
@@ -17,7 +18,34 @@ def tail(text: str, n: int = 40) -> str:
     return "\n".join(text.splitlines()[-n:])
 
 
-def test_P0_S01_T09_mutation_probe_kills_every_mutant_without_hang() -> None:
+def test_P0_S01_T09_mutation_probe_kills_every_mutant_without_hang(
+    src_pg: PgServer, request: pytest.FixtureRequest
+) -> None:
+    from hypothesis import settings
+    from testcontainers.core.labels import SESSION_ID
+
+    # The reaper of this session (testcontainers names it after the session) publishes its port on
+    # loopback only, like every fixture port (03 §3, RT-OWN-21); src_pg started it.
+    ryuk = subprocess.run(
+        ["docker", "inspect", "--format", "{{json .NetworkSettings.Ports}}"]
+        + [f"testcontainers-ryuk-{SESSION_ID}"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert ryuk.returncode == 0, ryuk.stderr
+    ryuk_ips = {b["HostIp"] for bs in json.loads(ryuk.stdout).values() for b in bs or []}
+    assert ryuk_ips == {"127.0.0.1"}, f"Ryuk binds {sorted(ryuk_ips)}"
+
+    # Hypothesis profiles of 03 §7; `ci` is loaded unless --hypothesis-profile names another
+    # (RT-ALL-02). The red team re-runs the gate with `deep`.
+    ci, deep = settings.get_profile("ci"), settings.get_profile("deep")
+    assert (ci.max_examples, ci.deadline, ci.print_blob) == (200, None, True)
+    assert (deep.max_examples, deep.print_blob) == (5000, True)
+    if request.config.getoption("hypothesis_profile") is None:
+        assert (settings.default.max_examples, settings.default.print_blob) == (200, True)
+
     r = subprocess.run(
         [sys.executable, str(REPO / "scripts" / "mutation_gate.py"), "--probe"],
         cwd=REPO,

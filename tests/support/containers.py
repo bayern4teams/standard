@@ -4,7 +4,8 @@ Rules enforced here (03 §3):
 
 - every image is started by its pinned digest (02 §1.2), and the running image digest is checked
   and recorded as a run fact (verify.sh puts it into verify.json);
-- ports bind to 127.0.0.1 only, and the binding is checked after start;
+- ports bind to 127.0.0.1 only, and the binding is checked after start. That includes
+  testcontainers' Ryuk reaper, which `_ryuk` starts here (RT-OWN-21);
 - containers carry the label `std.test=1` and a memory limit; each fixture removes only the
   containers it started. The cached `std-test-refdb-<manifest_sha8>` volume is kept (B4);
 - `refdb_loaded` checks free disk first (G2).
@@ -15,11 +16,13 @@ Fixtures fail (never skip) with a message that names the fix (J11).
 
 from __future__ import annotations
 
+import atexit
 import hashlib
 import http.client
 import json
 import os
 import shutil
+import socket
 import subprocess
 import time
 import uuid
@@ -187,6 +190,59 @@ class HttpService:
 # --------------------------------------------------------------------------- container start
 
 
+_REAPER: list[socket.socket] = []  # this process's connection to its Ryuk (at most one)
+
+
+def _ryuk() -> None:
+    """Start testcontainers' Ryuk reaper once per process: the pinned image of
+    RYUK_CONTAINER_IMAGE (tests/conftest.py, #142), port 8080 on 127.0.0.1 only (03 §3, RT-OWN-21).
+
+    It does what testcontainers' own Reaper does, which tests/conftest.py disables because that one
+    publishes 8080 on every interface: Ryuk removes the containers labelled with this session's ID
+    once this process's connection closes, also after a crash. At a normal exit the connection is
+    closed and Ryuk is stopped, as testcontainers does.
+    """
+    if _REAPER:
+        return
+    from testcontainers.core.config import testcontainers_config as tc
+    from testcontainers.core.labels import LABEL_SESSION_ID, SESSION_ID
+
+    c = _start(
+        "ryuk",
+        tc.ryuk_image,
+        port=8080,
+        env={"RYUK_RECONNECTION_TIMEOUT": tc.ryuk_reconnection_timeout},
+        digest=tc.ryuk_image.partition("@")[2] or None,
+        volumes=[(tc.ryuk_docker_socket, "/var/run/docker.sock", "rw")],
+        extra={"privileged": tc.ryuk_privileged, "auto_remove": True},
+        name=f"testcontainers-ryuk-{SESSION_ID}",
+    )
+    port, error = _host_port(c, 8080), None
+    for _ in range(50):
+        s = socket.socket()
+        s.settimeout(1)
+        try:
+            s.connect((LOOPBACK, port))
+        except OSError as e:
+            s.close()
+            error = e
+            time.sleep(0.5)
+            continue
+        s.sendall(f"label={LABEL_SESSION_ID}={SESSION_ID}\r\n".encode())
+        _REAPER.append(s)
+        atexit.register(_stop_ryuk, c, os.getpid())
+        return
+    c.stop()
+    pytest.fail(f"ryuk: no connection to 127.0.0.1:{port} ({error}); logs:\n{_logs_tail(c)}")
+
+
+def _stop_ryuk(c: Any, pid: int) -> None:
+    if os.getpid() != pid:  # a forked child (mutmut) inherits the handler; only the starter stops
+        return
+    _REAPER.pop().close()
+    c.stop()  # Ryuk waits RYUK_RECONNECTION_TIMEOUT after the close, so it is still there
+
+
 def _start(
     role: str,
     image: str,
@@ -196,43 +252,47 @@ def _start(
     digest: str | None,
     volumes: list[tuple[str, str, str]] | None = None,
     extra: dict[str, Any] | None = None,
+    name: str | None = None,
 ) -> Any:
     from testcontainers.core.container import DockerContainer
 
-    c = DockerContainer(image)
+    if role != "ryuk":
+        _ryuk()
+    c = DockerContainer(image, name=name)
     c.with_envs(**env)
     # docker-py takes (host_ip, host_port); None picks a free port. Loopback only (03 §3, #105).
-    c.ports[f"{port}/tcp"] = (LOOPBACK, None)  # type: ignore[assignment]
+    ports: dict[str, Any] = c.ports
+    ports[f"{port}/tcp"] = (LOOPBACK, None)
     for host, target, mode in volumes or []:
         c.with_volume_mapping(host, target, mode)
-    c.with_kwargs(labels=dict(LABELS), mem_limit=MEM_LIMIT[role], **(extra or {}))
+    c.with_kwargs(labels=dict(LABELS), mem_limit=MEM_LIMIT.get(role), **(extra or {}))
     c.start()
     try:
-        _check_started(c, role, port, digest)
+        _check_started(c, role, image, port, digest)
     except BaseException:
         c.stop()
         raise
     return c
 
 
-def _check_started(c: Any, role: str, port: int, digest: str | None) -> None:
+def _check_started(c: Any, role: str, image: str, port: int, digest: str | None) -> None:
     wrapped = c.get_wrapped_container()
     wrapped.reload()
     bindings = wrapped.attrs["NetworkSettings"]["Ports"].get(f"{port}/tcp") or []
     ips = {b.get("HostIp") for b in bindings}
     if ips != {LOOPBACK}:
         pytest.fail(f"{role}: port {port} is bound to {sorted(ips)}, not only {LOOPBACK} (03 §3)")
-    image = c.get_docker_client().client.images.get(wrapped.attrs["Image"])
+    running = c.get_docker_client().client.images.get(wrapped.attrs["Image"])
     if digest is not None:
-        repo_digests = image.attrs.get("RepoDigests") or []
+        repo_digests = running.attrs.get("RepoDigests") or []
         if not any(d.endswith("@" + digest) for d in repo_digests):
             pytest.fail(
                 f"{role}: running image digests {repo_digests} do not include the pinned {digest} "
                 "(02 §1.2); pull the pinned image or ask the owner"
             )
-        record_fact("image", role, f"{IMAGES[role][0]}@{digest}")
+        record_fact("image", role, image)
     else:
-        record_fact("image", role, image.id)
+        record_fact("image", role, running.id)
 
 
 def _host_port(c: Any, port: int) -> int:
@@ -595,19 +655,17 @@ def env_file(
     request: pytest.FixtureRequest, refdb: PgServer, work_db: WorkDb, tmp_path: Path
 ) -> Path:
     """A temporary .env (mode 600) pointing at refdb, the test's work_db, and every other container
-    fixture the test requested (src_pg, src_ch, argilla, libpostal)."""
-
-    def requested(name: str) -> Any:
-        return request.getfixturevalue(name) if name in request.fixturenames else None
-
+    fixture the test requested (src_pg, src_ch, argilla, libpostal). Fixture names are literals:
+    check_no_mocks.py refuses a computed getfixturevalue name (RT-OWN-01)."""
+    names = request.fixturenames
     return write_env(
         tmp_path / "env",
         refdb=refdb,
         work_db=work_db.name,
-        src_pg=requested("src_pg"),
-        src_ch=requested("src_ch"),
-        argilla=requested("argilla"),
-        libpostal=requested("libpostal"),
+        src_pg=request.getfixturevalue("src_pg") if "src_pg" in names else None,
+        src_ch=request.getfixturevalue("src_ch") if "src_ch" in names else None,
+        argilla=request.getfixturevalue("argilla") if "argilla" in names else None,
+        libpostal=request.getfixturevalue("libpostal") if "libpostal" in names else None,
     )
 
 

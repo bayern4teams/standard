@@ -40,6 +40,7 @@ import threading
 import time
 import tomllib
 from pathlib import Path
+from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
 STALL_S = 300
@@ -97,9 +98,11 @@ def run_watched(args: list[str], cwd: Path, env: dict[str, str]) -> tuple[int, s
     chunks: list[bytes] = []
     last = [time.monotonic()]
 
+    assert proc.stdout is not None
+    fd = proc.stdout.fileno()
+
     def reader() -> None:
-        assert proc.stdout is not None
-        for chunk in iter(lambda: proc.stdout.read1(4096), b""):  # type: ignore[union-attr]
+        for chunk in iter(lambda: os.read(fd, 4096), b""):
             chunks.append(chunk)
             sys.stdout.buffer.write(chunk)
             sys.stdout.flush()
@@ -143,7 +146,7 @@ def mutmut_results(cwd: Path, env: dict[str, str]) -> dict[str, str]:
     return out
 
 
-def mutmut_config(pyproject: Path) -> dict[str, object]:
+def mutmut_config(pyproject: Path) -> dict[str, Any]:
     if not pyproject.is_file():
         raise GateError(
             f"{pyproject} missing: the mutmut configuration lives in pyproject.toml "
@@ -257,11 +260,11 @@ def is_core(path: str) -> bool:
 def step_gate(step: str) -> int:
     modules, tests = read_mutate(step)
     cfg = mutmut_config(REPO / "pyproject.toml")
-    if "src/standard" not in [str(p).rstrip("/") for p in cfg.get("source_paths", [])]:  # type: ignore[union-attr]
+    if "src/standard" not in [str(p).rstrip("/") for p in cfg.get("source_paths", [])]:
         raise GateError(
             'pyproject.toml [tool.mutmut] source_paths must be ["src/standard"] (03 §6)'
         )
-    selection = " ".join(str(a) for a in cfg.get("pytest_add_cli_args_test_selection", []))  # type: ignore[union-attr]
+    selection = " ".join(str(a) for a in cfg.get("pytest_add_cli_args_test_selection", []))
     missing = [t for t in tests if t.replace("-", "_") not in selection]
     if missing:
         raise GateError(
@@ -280,7 +283,8 @@ def step_gate(step: str) -> int:
     results = mutmut_results(REPO, env)
     survivors_md = REPO / "evidence" / step / "SURVIVORS.md"
     justified = survivors_md.read_text(encoding="utf-8") if survivors_md.is_file() else ""
-    report: dict[str, object] = {"step": step, "modules": {}}
+    modules_report: dict[str, object] = {}
+    report: dict[str, object] = {"step": step, "modules": modules_report}
     ok = True
     for mod in modules:
         name = module_name(mod)
@@ -309,7 +313,7 @@ def step_gate(step: str) -> int:
                 + ", ".join(unjustified)
             )
         ok = ok and not problems
-        report["modules"][mod] = {  # type: ignore[index]
+        modules_report[mod] = {
             "totals": totals,
             "kill_rate": rate,
             "threshold": threshold,

@@ -6,9 +6,16 @@ argument (the first positional argument, or the keyword query/sql/statement/cmd)
 
 - an f-string;
 - a `%` format of a string;
-- a `.format()` call on a string literal (psycopg's `sql.SQL(...).format(...)` is allowed);
-- a `+` concatenation with a string literal, an f-string or another flagged expression;
-- a name that, in the same function, was assigned one of the above (RT-GUARD-02).
+- a `.format()` call on a string or on `str` (psycopg's `sql.SQL(...).format(...)` is allowed);
+- a `.join()` call on a string (psycopg's `sql.SQL(", ").join(...)` is allowed);
+- a `+` concatenation with a string, an f-string or another flagged expression;
+- a name assigned one of the above in the same function, an enclosing function or the module, by
+  `=`, an annotated assignment, `:=`, a tuple assignment or a loop over a literal list; a name
+  holding a plain string literal counts as a string in the forms above (RT-GUARD-02, RT-OWN-02).
+
+Anywhere in src/, sql.SQL(...) of such an expression fails too: sql.SQL takes literal text.
+Not followed (a dataflow engine would be needed): values returned by helpers, getattr calls and
+*args.
 
 SQL text is a literal or a psycopg.sql.Composed built through db/ident.py.
 Usage: check_sql_building.py [--root DIR]   (default: the git top level of the current directory)
@@ -24,6 +31,7 @@ from pathlib import Path
 
 METHODS = {"execute", "executemany", "copy", "query", "command"}
 SQL_KEYWORDS = {"query", "sql", "statement", "cmd"}
+LITERAL = "<a string literal>"  # scope value of a name holding a plain string literal
 
 
 def is_str_literal(node: ast.AST) -> bool:
@@ -31,78 +39,136 @@ def is_str_literal(node: ast.AST) -> bool:
 
 
 class Checker(ast.NodeVisitor):
+    """Scopes map a name to LITERAL, to the reason it holds built SQL, or to None (anything else).
+    A name is looked up from the innermost scope (function, then enclosing functions, then the
+    module), as Python resolves it; module-level names are collected before the functions run."""
+
     def __init__(self, rel: str) -> None:
         self.rel = rel
         self.findings: list[str] = []
-        self.tainted: list[set[str]] = [set()]
+        self.scopes: list[dict[str, str | None]] = [{}]
+
+    def lookup(self, name: str) -> str | None:
+        for scope in reversed(self.scopes):
+            if name in scope:
+                return scope[name]
+        return None
+
+    def stringy(self, node: ast.AST) -> bool:
+        """A string literal, a name holding one, or built SQL."""
+        if isinstance(node, ast.Name) and self.lookup(node.id) is not None:
+            return True
+        return is_str_literal(node) or self.built(node) is not None
 
     def built(self, node: ast.AST | None) -> str | None:
         """Why node is string-built SQL, or None."""
-        if node is None:
-            return None
         if isinstance(node, ast.JoinedStr):
             return "an f-string"
+        if isinstance(node, ast.NamedExpr):
+            return self.built(node.value)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod) and self.stringy(node.left):
+            return "a % format"
         if (
             isinstance(node, ast.BinOp)
-            and isinstance(node.op, ast.Mod)
-            and (is_str_literal(node.left) or self.built(node.left))
+            and isinstance(node.op, ast.Add)
+            and (self.stringy(node.left) or self.stringy(node.right))
         ):
-            return "a % format"
-        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
-            for side in (node.left, node.right):
-                if is_str_literal(side) or self.built(side):
-                    return "a string concatenation"
-        if (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "format"
-            and (is_str_literal(node.func.value) or isinstance(node.func.value, ast.JoinedStr))
-        ):
-            return "a str.format() call"
-        if isinstance(node, ast.Name) and node.id in self.tainted[-1]:
-            return f"the name {node.id}, assigned from built SQL in this function"
+            return "a string concatenation"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            on = node.func.value
+            if node.func.attr == "format" and (
+                self.stringy(on) or (isinstance(on, ast.Name) and on.id == "str")
+            ):
+                return "a str.format() call"
+            if node.func.attr == "join" and self.stringy(on):
+                return "a str.join() call"
+        if isinstance(node, ast.Name):
+            reason = self.lookup(node.id)
+            if reason not in (None, LITERAL):
+                return f"the name {node.id}, assigned from {reason}"
         return None
 
-    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
-        self.tainted.append(set())
-        self.generic_visit(node)
-        self.tainted.pop()
+    def assign(self, target: ast.AST, value: ast.AST | None) -> None:
+        if isinstance(target, ast.Name):
+            reason = self.built(value) if value is not None else None
+            if reason is None and value is not None and is_str_literal(value):
+                reason = LITERAL
+            self.scopes[-1][target.id] = reason
+        elif isinstance(target, (ast.Tuple, ast.List)):
+            values = value.elts if isinstance(value, (ast.Tuple, ast.List)) else []
+            same = len(values) == len(target.elts)
+            for i, t in enumerate(target.elts):
+                self.assign(t, values[i] if same else None)
 
-    visit_AsyncFunctionDef = visit_FunctionDef  # type: ignore[assignment]
+    def visit_Module(self, node: ast.Module) -> None:
+        for stmt in node.body:
+            if isinstance(stmt, ast.Assign):
+                for t in stmt.targets:
+                    self.assign(t, stmt.value)
+            elif isinstance(stmt, ast.AnnAssign) and stmt.value is not None:
+                self.assign(stmt.target, stmt.value)
+        self.generic_visit(node)
+
+    def scoped(self, node: ast.AST) -> None:
+        self.scopes.append({})
+        self.generic_visit(node)
+        self.scopes.pop()
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        self.scoped(node)
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        self.scoped(node)
 
     def visit_Assign(self, node: ast.Assign) -> None:
-        reason = self.built(node.value)
+        self.generic_visit(node)
         for target in node.targets:
-            if isinstance(target, ast.Name):
-                if reason:
-                    self.tainted[-1].add(target.id)
-                else:
-                    self.tainted[-1].discard(target.id)
+            self.assign(target, node.value)
+
+    def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
+        self.generic_visit(node)
+        self.assign(node.target, node.value)
+
+    def visit_NamedExpr(self, node: ast.NamedExpr) -> None:
+        self.generic_visit(node)
+        self.assign(node.target, node.value)
+
+    def visit_For(self, node: ast.For) -> None:
+        items = node.iter.elts if isinstance(node.iter, (ast.List, ast.Tuple, ast.Set)) else []
+        built = next((self.built(e) for e in items if self.built(e)), None)
+        if isinstance(node.target, ast.Name) and built:
+            self.scopes[-1][node.target.id] = f"a loop over {built}"
+        else:
+            self.assign(node.target, None)
         self.generic_visit(node)
 
     def visit_AugAssign(self, node: ast.AugAssign) -> None:
         if (
             isinstance(node.target, ast.Name)
             and isinstance(node.op, (ast.Add, ast.Mod))
-            and (
-                is_str_literal(node.value)
-                or self.built(node.value)
-                or node.target.id in self.tainted[-1]
-            )
+            and (self.stringy(node.value) or self.stringy(node.target))
         ):
-            self.tainted[-1].add(node.target.id)
+            self.scopes[-1][node.target.id] = "a string concatenation"
         self.generic_visit(node)
 
     def visit_Call(self, node: ast.Call) -> None:
-        if isinstance(node.func, ast.Attribute) and node.func.attr in METHODS:
+        f = node.func
+        if isinstance(f, ast.Attribute) and f.attr in METHODS:
             args = [node.args[0]] if node.args else []
             args += [k.value for k in node.keywords if k.arg in SQL_KEYWORDS]
             for arg in args:
                 reason = self.built(arg)
                 if reason:
                     self.findings.append(
-                        f"{self.rel}:{node.lineno}: .{node.func.attr}() gets SQL from {reason}"
+                        f"{self.rel}:{node.lineno}: .{f.attr}() gets SQL from {reason}"
                     )
+        sql_call = (isinstance(f, ast.Attribute) and f.attr == "SQL") or (
+            isinstance(f, ast.Name) and f.id == "SQL"
+        )
+        if sql_call and node.args:
+            reason = self.built(node.args[0])
+            if reason:
+                self.findings.append(f"{self.rel}:{node.lineno}: sql.SQL() gets text from {reason}")
         self.generic_visit(node)
 
 

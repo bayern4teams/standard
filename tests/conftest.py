@@ -7,15 +7,26 @@ an error, never as an expected failure, so a broken harness cannot hide behind a
 
 Strictness (AGENTS.md L7): the run must have strict_config, strict_markers and strict_xfail on
 (`--strict`, or `strict = true` under [tool.pytest.ini_options]); otherwise the session stops.
+
+No skips (03 §8, RT-OWN-03): a test or module that skips at run time is reported as failed, so
+every pytest run (CI's pytest job, verify.sh, mutmut) fails on it. A pending step's xfail is not a
+skip and stays an expected failure.
+
+Hypothesis profiles (03 §7, RT-ALL-02): `ci` (max_examples=200, deadline=None) and `deep`
+(max_examples=5000), both with print_blob=True; `ci` is loaded unless `--hypothesis-profile`
+names another. A test's own @settings overrides the profile.
 """
 
 from __future__ import annotations
 
 import os
+import random
 import re
+from collections.abc import Generator
 from pathlib import Path
 
 import pytest
+from hypothesis import settings
 from support import gen
 
 # testcontainers' Ryuk reaper by its pinned digest (02 §1.2, 03 §3, #142). Set before testcontainers
@@ -24,6 +35,14 @@ os.environ["RYUK_CONTAINER_IMAGE"] = (
     "testcontainers/ryuk:0.8.1"
     "@sha256:bf3f74a47dee0acda89aba4b2fc9c7fdcf994a084db02a2d06566f07baae022e"
 )
+
+# testcontainers' own reaper publishes its port on every interface and has no setting for the host
+# address; support.containers starts the same pinned image on 127.0.0.1 instead (03 §3, RT-OWN-21).
+os.environ["TESTCONTAINERS_RYUK_DISABLED"] = "true"
+
+settings.register_profile("ci", max_examples=200, deadline=None, print_blob=True)
+settings.register_profile("deep", max_examples=5000, print_blob=True)
+settings.load_profile("ci")
 
 # The container fixtures of 03 §3 (refdb, refdb_loaded, src_pg, src_ch, argilla, libpostal,
 # work_db, env_file).
@@ -92,7 +111,9 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
 
 @pytest.hookimpl(wrapper=True, tryfirst=True)
-def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]):  # type: ignore[no-untyped-def]
+def pytest_runtest_makereport(
+    item: pytest.Item, call: pytest.CallInfo[None]
+) -> Generator[None, pytest.TestReport, pytest.TestReport]:
     rep = yield
     if (
         call.when != "call"
@@ -102,10 +123,22 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]):  
         # A setup or teardown error is an error, not an expected failure (03 §2).
         del rep.wasxfail
         rep.outcome = "failed"
+    elif rep.skipped and not hasattr(rep, "wasxfail"):
+        rep.outcome = "failed"  # skipped must be 0 (03 §8)
+    return rep
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_make_collect_report(
+    collector: pytest.Collector,
+) -> Generator[None, pytest.CollectReport, pytest.CollectReport]:
+    rep = yield
+    if rep.skipped:
+        rep.outcome = "failed"  # a module-level skip or importorskip; skipped must be 0 (03 §8)
     return rep
 
 
 @pytest.fixture
-def rng(request: pytest.FixtureRequest):  # type: ignore[no-untyped-def]
+def rng(request: pytest.FixtureRequest) -> random.Random:
     """A random generator seeded with the run seed and this test's node ID."""
     return gen.rng(request.node.nodeid)
