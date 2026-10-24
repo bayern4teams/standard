@@ -226,3 +226,12 @@ Owner questions 10–12 came from red-team round 2 of P0-S01. Owner: "10. a 11. 
 | 145 | 10-24 | Locked pytest configuration | `check_contract_untouched.sh` (both modes) also fails when an implementation commit adds or changes a `conftest.py` outside `tests/unit/` and `tests/property/`, `pytest.ini`, `tox.ini`, `setup.cfg`, `[tool.pytest.ini_options]` in `pyproject.toml`, or a `.py`/`.pth` file in the repository root (red team RT-OWN-05 turned a failing test into a pass with a root `conftest.py`) | plus a per-test expected-outcome check in `verify.sh` (more code); accept the risk (red team only) | Owner, Rec. |
 | 146 | 10-24 | P0-S01 T10 | T10 also puts a random password into `STD_REF_URL` (the only database `std db status` connects to) and becomes an M test; before, it could not fail | a separate new test; unit tests only | Owner, Rec. |
 | 147 | 10-24 | Self-tests for harness fixes | T09 asserts that the mutation gate clears `mutants/` and counts only the step's own contract tests; T10 asserts that the child environment drops `BACKUP_DIR` and lower-case keys | red team re-checks each round | Owner, Rec. |
+
+## Cloud run, fourth block (2026-10-24)
+
+Owner questions 13–14 came from red-team rounds 3–5 of P0-S01. Owner: "13 a′ 14 a and merge it".
+
+| # | Date | Topic | Decision | Rejected alternatives (why) | By |
+|---|---|---|---|---|---|
+| 148 | 10-24 | Code that runs before or inside pytest (extends #145) | `verify.sh`, `tests.yml` and `mutation_gate.py` run pytest with `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` and an explicit `-p` list of the dev-group plugins; `check_contract_untouched.sh` also locks the `[build-system]` and `[tool.uv]` tables of `pyproject.toml` for implementation commits (red team RT-OWN-39b: an in-tree build backend wrote a `.pth` into site-packages; a plugin dependency is auto-loaded) | lock the dependency tables and `uv.lock` too (every later step would need a TEST commit for a dependency); accept the risk | Owner, Rec. |
+| 149 | 10-24 | Tooling that runs in the lead's sessions | Implementation commits must not change `.githooks/**`, `scripts/refresh_graphs.py`, `scripts/check_docs.sh` or `scripts/check_docs_line.sh` (60-cloud-run.md §4 and the guard; red team RT-OWN-41: an edited post-commit hook ran in a later lead commit) | the lead locks them in the guard without a plan change (the plan would no longer match the guard); accept the risk | Owner, Rec. |

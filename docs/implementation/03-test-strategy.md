@@ -55,7 +55,7 @@ Rules:
 | Guard | Fails when |
 |---|---|
 | `check_no_mocks.py` | an AST import of `unittest.mock`, `mock`, `pytest_mock`, `responses`, `respx`, `vcr`, `httpretty`, `pytest_httpx`, `freezegun` or `time_machine` anywhere in `src/` or `tests/`; the `monkeypatch` or `mocker` fixture used in `tests/`; a class named `Fake*`/`Stub*`/`Dummy*` in `src/` |
-| `check_contract_untouched.sh` | on `impl/*`: any change vs `origin/main` under `tests/contract/`, `tests/support/`, `tests/conftest.py`, `tests/acceptance/`, `scripts/guards/`, `scripts/verify.sh`, `scripts/mutation_gate.py` or `.github/`; adding or changing any `conftest.py` outside `tests/unit/` and `tests/property/`, `pytest.ini`, `tox.ini`, `setup.cfg`, the `[tool.pytest.ini_options]` table of `pyproject.toml`, or any `.py` or `.pth` file in the repository root (#145); any change to `tests/pending.txt` other than deleting exactly the line of the branch's step. On `test/*`: any change under `src/` |
+| `check_contract_untouched.sh` | on `impl/*`: any change vs `origin/main` under `tests/contract/`, `tests/support/`, `tests/conftest.py`, `tests/acceptance/`, `scripts/guards/`, `scripts/verify.sh`, `scripts/mutation_gate.py` or `.github/`; adding or changing any `conftest.py` outside `tests/unit/` and `tests/property/`, `pytest.ini`, `tox.ini`, `setup.cfg`, the `[tool.pytest.ini_options]` table of `pyproject.toml`, or any `.py` or `.pth` file in the repository root (#145); the `[build-system]` and `[tool.uv]` tables of `pyproject.toml` (#148); any change under `.githooks/`, or to `scripts/refresh_graphs.py`, `scripts/check_docs.sh` or `scripts/check_docs_line.sh` (#149); any change to `tests/pending.txt` other than deleting exactly the line of the branch's step. On `test/*`: any change under `src/` |
 | `check_test_quality.py` | in `tests/contract/` and `tests/acceptance/`: a test function without `assert` or `pytest.raises`; `assert True`, `assert <constant>`, or an assert whose expression contains `or True`; a `try:` whose `except` body is `pass`; `pytest.skip`, `skipif`, `xfail` or `importorskip` written by hand |
 | `check_skips.py` | anywhere in `tests/`, a skip or xfail marker without a comment on the same line in the form `# C5: reason=<text>; approved=<owner, YYYY-MM-DD>; review=<YYYY-MM-DD>` |
 | `check_sql_building.py` | in `src/`, a call to `execute`, `executemany`, `copy`, `query` or `command` whose SQL argument is an f-string, a `%` format, `.format()` or a string concatenation. SQL text is either a literal or a `psycopg.sql.Composed` built through `db/ident.py` (02 §6) |
@@ -157,6 +157,8 @@ verify.sh [--step ID] [--acceptance] [--no-gpu | --cloud]
      with STD_VERIFY_NESTED=1 (these tests run verify.sh themselves; the nested run skips this stage, #139)
   7. write evidence/<step or "full">/verify.json
 ```
+
+Plugin autoload (#148): every pytest run started by `verify.sh`, `tests.yml` or `mutation_gate.py` sets `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` and loads with `-p` exactly the pytest plugins of the dev group in 02 §1.1 (pytest-xdist, pytest-timeout, hypothesis), under the names in each package's `pytest11` entry point. A new plugin needs a `TEST` commit.
 
 Memory cap (G1): pytest runs under `systemd-run --user --scope -p MemoryMax=<half of RAM>` when available, otherwise `ulimit -v`. Containers have `mem_limit` set in their fixtures.
 
