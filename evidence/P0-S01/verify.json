@@ -1,8 +1,8 @@
 {
   "cloud": true,
   "deferred": [],
-  "end": "2026-10-24T06:19:20Z",
-  "git_sha": "c67a1075a65cf98a5531a753e0446f7a8bfe4347",
+  "end": "2026-10-24T07:14:12Z",
+  "git_sha": "42135fb7454d86d5fa37ab07358222740faf40ba",
   "gpu_models": {},
   "guard_base": "834866261185c85474c19c402cb34aadc2cb6756",
   "guards": {
@@ -40,7 +40,7 @@
     "unreached_tests": []
   },
   "no_gpu": false,
-  "seed": 941687189,
+  "seed": 255663365,
   "stages": {
     "accept": "skipped",
     "contract": "pass",
@@ -52,26 +52,26 @@
     "pytest": "pass",
     "secrets": "pass"
   },
-  "start": "2026-10-24T06:18:53Z",
+  "start": "2026-10-24T07:13:36Z",
   "status": "passed",
   "step": "P0-S01",
   "suites": {
     "pytest": {
       "errors": 0,
       "failed": 0,
-      "passed": 76,
+      "passed": 81,
       "skipped": 0,
-      "tests": 76,
+      "tests": 81,
       "xfailed": 0
     }
   },
   "totals": {
     "errors": 0,
     "failed": 0,
-    "passed": 76,
+    "passed": 81,
     "skipped": 0,
-    "tests": 76,
+    "tests": 81,
     "xfailed": 0
   },
-  "worktree_dirty": true
+  "worktree_dirty": false
 }
