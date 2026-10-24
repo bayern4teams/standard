@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-24T08:10:27Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T08:10:27Z
+**Lock:** 2026-10-24T08:26:35Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T08:26:35Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -50,7 +50,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S08 | Nightly orphan check (D20a) | todo | | |
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
-| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | 42135fb | red-team round 2 (0337c4e): 27 PASS, 10 FAIL; RT-OWN-20, -21 closed. Lead takeover: IMPL 41fb6fc (RT-OWN-13). TEST 42135fb closes RT-OWN-27, -29, -26, -02b, -03b, -28b, RT-GUARD-01 (before/after in TESTS_FAIL.md). Lead re-ran `verify.sh --cloud --step P0-S01` in a clean clone of 42135fb: rc 0, 81 passed, 0 skipped, config.py kill_rate 1.0, unreached_tests []. RT-OWN-05 and RT-GUARD-05 (T10) wait for owner questions 10-11; then red-team round 3 |
+| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | 2df5d57 | owner answers #145-#147 applied: TEST 6600afd (T10 password in STD_REF_URL, M test), 8dab1d6 (T09/T10 self-tests), 1c857d0 (guard locks pytest config); IMPL 2df5d57 (mutmut selects T10). Lead re-ran `verify.sh --cloud --step P0-S01` in a clean clone of 2df5d57: rc 0, 81 passed, 0 skipped, config.py kill_rate 1.0 (31 killed), unreached_tests []. Next: red-team round 3 |
 | P0-S02 | Docker services | todo | | |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
@@ -70,9 +70,11 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S01 (lead takeover): apply owner answers 10 (#145: guard locks every `conftest.py` outside `tests/unit/` and `tests/property/`, pytest config files, `[tool.pytest.ini_options]`, root `.py`/`.pth`; T12 self-test), 11 (#146: T10 also uses a random password in `STD_REF_URL`, M test) and 12 (#147: assertions in T09 and T10) as TEST commits, then `verify.sh --cloud --step P0-S01`, red-team round 3, ACCEPT P0-S01. Every other step depends on P0-S01.
+P0-S01: red-team round 3 on 2df5d57, then ACCEPT P0-S01. Every other step depends on P0-S01.
 
 Implementer choices the plan does not make, accepted by the lead for owner review at the end: `uv_build` backend; pycountry in main deps (02 §1.1 lists it there); `[tool.pytest.ini_options] strict = true`; ruff `extend-exclude = ["*.md"]` (ruff 0.17 rewrote a locked plan file); the three DSNs as `SecretStr`; `std db status` exits 2 after a successful connect until P0-S04; version 0.1.0. Harness fix 5d7c603 (mutmut stats pass) by the test writer, accepted by the lead. Leftover untracked `evidence/full/` from T11 is kept (deleting needs the owner's yes).
+
+Lead calls in applying #145-#147, for owner review: the #145 guard treats a `pyproject.toml` that did not exist in the parent commit as new, not as a change of `[tool.pytest.ini_options]` (else WIP IMPL 37a0f05, which creates it with `strict = true`, turns the guard red); it also locks pytest 9.1's other config files (`pytest.toml`, `.pytest.toml`, `.pytest.ini`) in any folder and the whole `[tool.pytest]` table; T06 got the impl/* mode cases too. Limit of T10 (#146): psycopg 3.3.6's connection error for a plain 24-char password never contains it, so T10 catches a printed URL but kills no `standard.cli::redact` mutant; `cli.py` is not in MUTATE.txt. A stronger Given is an owner question if wanted.
 
 Lead call in applying #143, for owner review: `mutation_gate.py` reads "an M test reaches no mutated function" strictly, as no function of a module listed in the step's `MUTATE.txt` (the only modules the gate mutates); `timeout` does not apply to the in-process call (mutmut's timeout and the gate's stall rule cover hangs).
 
