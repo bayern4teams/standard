@@ -14,5 +14,6 @@ Read first: `AGENTS.md`, `docs/implementation/03-test-strategy.md`, `50-red-team
 - Check at least two of the step's claims directly with your own SQL against the containers (D1).
 - Check the tests too: an assertion weaker than the phase file, an expected value copied from code output, a hidden skip. Each is a FAIL.
 - Attacks that need the GPU, libpostal or the owner's databases are not run in the cloud: list them as `DEFERRED (local)` with the exact command.
-- Write `evidence/<step>/REDTEAM.md`: one row per attack, PASS / FAIL / DEFERRED, with a raw output excerpt. Commit only that file and its raw outputs, subject `REDTEAM <step>: <n> pass, <n> fail, <n> deferred`, with a `Docs:` line; push.
+- A new route around a guard that works only through deliberately hostile code the step's diff does not use is LIMIT, not FAIL (50-red-team-playbook.md, #150). Listed attacks, accidental triggers and anything the diff uses (RT-ALL-06) stay FAIL.
+- Write `evidence/<step>/REDTEAM.md`: one row per attack, PASS / FAIL / LIMIT / DEFERRED, with a raw output excerpt. Commit only that file and its raw outputs, subject `REDTEAM <step>: <n> pass, <n> fail, <n> limit, <n> deferred`, with a `Docs:` line; push.
 - Never edit `src/` or tests. Return at most 10 lines.
