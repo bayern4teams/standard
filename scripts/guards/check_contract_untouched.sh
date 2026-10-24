@@ -37,7 +37,9 @@
 # not carry changes of its own: its tree must equal `git merge-tree` of its two parents (git 2.38 or
 # later), so it brings only changes of checked commits or of main (RT-OWN-27). An
 # uncommitted change (staged, unstaged or untracked) to a locked path, to tests/pending.txt or to a
-# plan file fails too: a cloud run proves committed work only (RT-OWN-06).
+# plan file fails too: a cloud run proves committed work only (RT-OWN-06). So does an uncommitted
+# .py file under tests/ that binds pytest_plugins (RT-OWN-51); other uncommitted files under tests/
+# stay free.
 #
 # Paths are read NUL-separated (git -z), so a path git would quote (non-ASCII, quotes, newlines) is
 # matched as itself (RT-OWN-04).
@@ -257,6 +259,8 @@ while IFS= read -r -d '' f; do
     fail "working tree: $f has an uncommitted change (commit it under its prefix, or revert it)"
   elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_settings_changed "HEAD:$f" "$f" "$f"; then
     fail "working tree: $f has an uncommitted change of its pytest or build settings (commit it under its prefix, or revert it)"
+  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    fail "working tree: $f: $R, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it"
   fi
 done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
 if [ "$FAIL" -ne 0 ]; then

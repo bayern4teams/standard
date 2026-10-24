@@ -253,3 +253,24 @@ Command: `uv run --frozen pytest tests/contract/p0_s01/test_p0_s01_guards.py -k 
 | new | `2 passed` | cloud mode: `<sha> IMPL P9-S99: unit conftest: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)` |
 
 The before runs stop at these assertions, so the controls were not reached there; the old guard has no such check, so they exit 0 before as after.
+
+## Red-team round 7: RT-OWN-51 (uncommitted binding in cloud mode) and RT-OWN-52 (narrowed checks)
+
+Change (RT-OWN-51, lead call for owner review): in cloud mode, the uncommitted loop of `check_contract_untouched.sh` also runs `plugins_binding` on every uncommitted `.py` file under `tests/` (tracked changes, staged or unstaged, and untracked files), as the impl/* mode already does, and fails with `working tree: <path>: line <n>: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it`. The other IMPL path rules are not applied to the working tree; uncommitted free test files still pass.
+
+New cases (no new test IDs):
+- `PLUGINS_TESTS` (T06 impl/* mode, T12 cloud mode) gains four forms, one per narrowed check of RT-OWN-52: `tests/unit/test_import.py` (`from standard.plugins import pytest_plugins`), `tests/unit/test_tuple.py` (tuple target `pytest_plugins, _rest = [...], 1`), `tests/property/test_try.py` (binding in a `finally` body), `tests/unit/test_broken.py` (the binding, then `def (:`, which Python cannot parse). This also corrects the round-6 row above: there `tests/unit/test_y.py` has a tuple value, not a tuple target, and no import, `try` or unparseable case existed.
+- T12: the dirty happy repository also holds `tests/unit/conftest.py` with the binding (untracked) and `tests/property/test_try.py` (staged); each must be named on a line that names `pytest_plugins` and `TEST commit`. Control: the happy history with the two `PLUGINS_FREE` files uncommitted exits 0.
+
+Command: `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run --frozen pytest tests/contract/p0_s01/test_p0_s01_guards.py -k "T06 or T12" -vv -p no:cacheprovider -p xdist -p timeout -p hypothesispytest`, in a scratch clone with the new tests, against the guard of `67eca5a` and then against the new guard broken one way at a time (the four narrowings are the edits of `redteam/round7/mut_guards.py.txt`).
+
+| Guard | Result | Excerpt |
+|---|---|---|
+| `67eca5a` (before) | `1 failed, 1 passed` | T12: `Extra items in the right set: 'tests/unit/conftest.py' 'tests/property/test_try.py'` (the uncommitted bindings are not named). T06 passes: the guard of `67eca5a` already flags the four new forms; they target the narrowed checks below |
+| new, unbroken | `2 passed` | |
+| new, import clause removed (`no_import`) | `2 failed` | T06 `{'tests/unit/test_import.py': (0, False)} != (1, True)`; T12 `IMPL adds pytest_plugins in tests/unit/test_import.py: (0, False) != (1, True)` |
+| new, an unparseable file passes (`parse_open`) | `2 failed` | T06 `tests/unit/test_broken.py: (0, False)`; T12 `IMPL adds pytest_plugins in tests/unit/test_broken.py: (0, False)` |
+| new, plain `Name` targets of `Assign`/`AnnAssign`/`AugAssign` only (`direct_name`) | `2 failed` | T06 `tests/unit/test_tuple.py: (0, False)`; T12 `IMPL adds pytest_plugins in tests/unit/test_tuple.py: (0, False)` |
+| new, `try`/`while`/`for`/`with` bodies skipped (`skip_try_loops`) | `2 failed` | T06 `tests/property/test_try.py: (0, False)`; T12 `Extra items in the right set: 'tests/property/test_try.py'` (the uncommitted case is asserted first) |
+| new, working-tree check removed (RT-OWN-51) | `1 failed, 1 passed` | T12 `Extra items in the right set: 'tests/property/test_try.py' 'tests/unit/conftest.py'` |
+| new, over-match: every uncommitted `tests/*.py` fails | `1 failed, 1 passed` | T12 `dirty_free`: `assert 1 == 0` |

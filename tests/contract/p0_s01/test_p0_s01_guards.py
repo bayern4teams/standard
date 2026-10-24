@@ -462,6 +462,13 @@ PLUGINS_TESTS = {
     "tests/unit/test_y.py": 'pytest_plugins: tuple[str, ...] = ("anyio.pytest_plugin",)\n',
     "tests/property/conftest.py": 'pytest_plugins += "anyio.pytest_plugin"\n',
     "tests/unit/sub/conftest.py": 'if True:\n    pytest_plugins = ["anyio.pytest_plugin"]\n',
+    # RT-OWN-52: an import, a tuple target, a try body, and a file Python cannot parse (it fails)
+    "tests/unit/test_import.py": "from standard.plugins import pytest_plugins\n",
+    "tests/unit/test_tuple.py": 'pytest_plugins, _rest = ["anyio.pytest_plugin"], 1\n',
+    "tests/property/test_try.py": (
+        'try:\n    pass\nfinally:\n    pytest_plugins = ["anyio.pytest_plugin"]\n'
+    ),
+    "tests/unit/test_broken.py": 'pytest_plugins = ["anyio.pytest_plugin"]\ndef (:\n',
 }
 # controls: a plain fixture; the word only in a comment, a string or a function's local name
 FIXTURE_CONFTEST = "import pytest\n\n\n@pytest.fixture\ndef answer() -> int:\n    return 42\n"
@@ -1054,8 +1061,20 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         ".githooks/post-commit": LEAD_TOOLS_EDITED[".githooks/post-commit"],
         "scripts/refresh_graphs.py": LEAD_TOOLS_EDITED["scripts/refresh_graphs.py"],
     }
+    # RT-OWN-51: an uncommitted .py file under tests/ that binds pytest_plugins, untracked and
+    # staged; it needs a TEST commit (03 §11)
+    uncommitted_plugins = {
+        "tests/unit/conftest.py": PLUGINS_TESTS["tests/unit/conftest.py"],
+        "tests/property/test_try.py": PLUGINS_TESTS["tests/property/test_try.py"],
+    }
+    uncommitted.update(uncommitted_plugins)
     write(repo, uncommitted)
+    git(repo, "add", "--", "tests/property/test_try.py")
     dirty_guard = guard("check_contract_untouched.sh", repo, "--cloud", base)
+    # control: uncommitted free test files (a fixture conftest, the word in a comment) pass
+    free_repo, free_base, _ = cloud_history(tmp_path / "happy-free", happy)
+    write(free_repo, PLUGINS_FREE)
+    dirty_free = guard("check_contract_untouched.sh", free_repo, "--cloud", free_base)
 
     impl_edits_test = (
         "IMPL P9-S99: implementation",
@@ -1255,6 +1274,13 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
     assert happy_guard.returncode == 0, happy_guard.stdout
     assert dirty_guard.returncode == 1
     assert {p for p in uncommitted if p in dirty_guard.stdout} == set(uncommitted)
+    assert {
+        p
+        for p in uncommitted_plugins
+        for line in dirty_guard.stdout.splitlines()
+        if f" {p}: " in line and "pytest_plugins" in line and "TEST commit" in line
+    } == set(uncommitted_plugins), dirty_guard.stdout
+    assert dirty_free.returncode == 0, dirty_free.stdout
     assert observed == {name: (1, True) for name in variants}
     assert ruff_guard.returncode == 0, ruff_guard.stdout
     assert deps_guard.returncode == 0, deps_guard.stdout
