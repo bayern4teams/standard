@@ -2,11 +2,11 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-24T13:10:38Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T13:10:38Z
+**Lock:** 2026-10-24T13:17:27Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T13:17:27Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
-**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01: #148-#149 applied as WIP TEST commits; blocked on owner question 15) · **Argilla in cloud:** not checked yet (P0-S02, #133)
+**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01: #151 applied in TEST ef1bcd0; red-team round 6 next) · **Argilla in cloud:** not checked yet (P0-S02, #133)
 
 ## Steps
 
@@ -50,7 +50,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S08 | Nightly orphan check (D20a) | todo | | |
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
-| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | 3c3b838 | #148-#149 applied (WIP TEST 16a0a67, 238cef2, 3c3b838): pytest runs with `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` and `-p xdist -p xdist.looponfail -p timeout -p hypothesispytest` (names from the installed `[pytest11]` entry points); guard locks `[build-system]`, `[tool.uv]`, `.githooks/`, `refresh_graphs.py`, `check_docs.sh`, `check_docs_line.sh`; T06, T09, T12 extended; L3 shown against the old guard and gate (TESTS_FAIL.md). `verify.sh --cloud --step P0-S01` exits 1 only on the guard: old commit 37a0f05 (WIP IMPL, ruff fixes in `scripts/refresh_graphs.py`) breaks the new #149 lock. Test writer, by hand: other guards and lint pass, pytest 81 passed, 0 skipped; mutation gate kill_rate 1.0 (lead has not re-run these). Next: owner question 15, then final TEST commit, red-team round 6 |
+| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | ef1bcd0 | #151 applied (TEST ef1bcd0: guard exempts full sha 37a0f05 for `scripts/refresh_graphs.py` only, C5 comment; T12 +4 cases through a replace ref, L3 in TESTS_FAIL.md). Lead re-ran `verify.sh --cloud --step P0-S01` on ef1bcd0, clean tree: exit 0, 8 guards pass, pytest 81 passed 0 skipped, 0 deferred, mutation config.py kill_rate 1.0 (31/31). Next: red-team round 6 (#150 LIMIT verdict) |
 | P0-S02 | Docker services | todo | | |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
@@ -70,7 +70,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S01: apply owner answer #151 (the guard exempts exactly commit `37a0f05` for `scripts/refresh_graphs.py`, with the C5 comment of 03 §4), make the final `TEST P0-S01:` commit, have the lead re-run `verify.sh --cloud --step P0-S01`, then red-team round 6 under the #150 LIMIT verdict; ACCEPT P0-S01 only when a round passes. Every other step depends on P0-S01.
+P0-S01: red-team round 6 under the #150 LIMIT verdict (include: git replace refs can make the guard see other content, flagged by the test writer). ACCEPT P0-S01 only when a round passes. Every other step depends on P0-S01.
 
 Implementer choices the plan does not make, accepted by the lead for owner review at the end: `uv_build` backend; pycountry in main deps (02 §1.1 lists it there); `[tool.pytest.ini_options] strict = true`; ruff `extend-exclude = ["*.md"]` (ruff 0.17 rewrote a locked plan file); the three DSNs as `SecretStr`; `std db status` exits 2 after a successful connect until P0-S04; version 0.1.0. Harness fix 5d7c603 (mutmut stats pass) by the test writer, accepted by the lead. Leftover untracked `evidence/full/` from T11 is kept (deleting needs the owner's yes).
 
