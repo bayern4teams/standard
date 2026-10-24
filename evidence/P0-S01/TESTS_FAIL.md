@@ -113,3 +113,16 @@ The harness already had the behaviour (`42135fb`); this commit adds only the ass
 | current (`42135fb`) | `2 passed` | |
 | `mutation_gate.py` and `tests/support/cli.py` of `a8aceb7` (before `42135fb`) | `2 failed` | T10: `AssertionError: child_env() keeps settings keys` (`assert ['BACKUP_DIR', … 'std_ref_url'] == []`, 6 kept); T09: `AssertionError: mutation_gate.py --step kept an earlier run's copy of a deleted test in mutants/` |
 | current `mutation_gate.py` with only the reach check of `a8aceb7` (`re.search("::test_<ID>…")`) | `1 failed` (T09) | `assert [] == ['P9-S99-T02']`; the gate printed `mutation_gate: OK` |
+
+### #145: locked pytest configuration in `check_contract_untouched.sh`
+
+Change: both modes fail when an implementation adds or changes a `conftest.py` outside `tests/unit/` and `tests/property/`; a `pytest.ini`, `tox.ini`, `setup.cfg`, or one of pytest 9.1.1's other config files `pytest.toml`, `.pytest.toml`, `.pytest.ini` (`_pytest/config/findpaths.py::determine_setup` lists all seven; `pytest.toml` outranks `pyproject.toml`), in any folder; the `[tool.pytest]` table (with `ini_options`) of a `pyproject.toml`; a `.py` or `.pth` file in the repository root. A `pyproject.toml` that did not exist in the parent is not a change of the table (`37a0f05 WIP IMPL P0-S01` creates it). Cloud mode also fails on an uncommitted change to those paths. New cases: T12 (cloud mode) `IMPL` commits adding a root `conftest.py`, a `sitecustomize.py`, and changing `[tool.pytest.ini_options]` (adds `addopts = "--deselect …"`) each exit 1 naming the commit; an `IMPL` commit changing `[tool.ruff]` exits 0; an untracked root `sitecustomize.py` is named. T06 (impl/* mode): the same three cases exit 1 naming the file; the `[tool.ruff]` change exits 0. Command: `uv run pytest tests/contract/p0_s01/test_p0_s01_guards.py -k "T06 or T12" -p no:cacheprovider`; old guard swapped in locally and restored.
+
+| Guard | Result | Excerpt |
+|---|---|---|
+| new | `2 passed` | |
+| `check_contract_untouched.sh` of `8dab1d6` (before) | `2 failed` | T06: `{'conftest.py': (0, False), 'sitecustomize.py': (0, False), 'pyproject.toml': (0, False)}`; T12: `assert {'tests/contr…/conftest.py'} == {'sitecustomi…/conftest.py'}` (untracked `sitecustomize.py` not named) |
+| before, with the untracked `sitecustomize.py` case removed from a local copy of T12 | `1 failed` | `{'IMPL adds sitecustomize.py': (0, False)}`, `{'IMPL changes [tool.pytest.ini_options]': (0, False)}`, `{'IMPL adds a root conftest.py': (0, False)}` instead of `(1, True)` |
+| new, but `pyproject.toml` locked as a whole file (over-blocking) | `2 failed` | `assert 1 == 0` (the `[tool.ruff]` change) in T06 and T12 |
+
+On this branch: `check_contract_untouched.sh --cloud 24ab745` passes all commits; `37a0f05` passes only through the new-file rule above.

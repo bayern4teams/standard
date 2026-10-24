@@ -392,6 +392,15 @@ def test_P0_S01_T05_sql_building_guard_flags_string_built_sql(tmp_path: Path) ->
 
 QUOTED_CONFTEST = "tests/contract/p9_s99/\u00fc/conftest.py"
 NOOP_CONFTEST = "def pytest_configure():\n    pass\n"
+# #145: pytest configuration an implementation may not add or change; other tables stay free.
+PYPROJECT = '[project]\nname = "standard"\n\n[tool.pytest.ini_options]\nstrict = true\n\n'
+PYPROJECT += "[tool.ruff]\nline-length = 100\n"
+PYPROJECT_DESELECT = PYPROJECT.replace(
+    "strict = true\n",
+    'strict = true\naddopts = "--deselect tests/contract/p9_s99/test_x.py::test_x"\n',
+)
+PYPROJECT_RUFF = PYPROJECT.replace("line-length = 100", "line-length = 120")
+SITECUSTOMIZE = "import os\n"
 
 
 def impl_branch_repo(path: Path) -> Path:
@@ -401,6 +410,7 @@ def impl_branch_repo(path: Path) -> Path:
             "tests/contract/p9_s99/test_x.py": "def test_x():\n    assert 2 == 2\n",
             "tests/pending.txt": "P9-S98\nP9-S99\n",
             "src/standard/a.py": "A = 1\n",
+            "pyproject.toml": PYPROJECT,
         },
     )
     git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
@@ -433,12 +443,31 @@ def test_P0_S01_T06_contract_untouched_guard_on_impl_branch(tmp_path: Path) -> N
     r_own = guard("check_contract_untouched.sh", own_line)
     r_quoted = guard("check_contract_untouched.sh", quoted)
 
+    # #145 on an impl/* branch: a root conftest.py, a sitecustomize.py and a changed
+    # [tool.pytest.ini_options] each fail naming the file; another pyproject.toml table passes.
+    config_cases = {
+        "conftest.py": {"conftest.py": NOOP_CONFTEST},
+        "sitecustomize.py": {"sitecustomize.py": SITECUSTOMIZE},
+        "pyproject.toml": {"pyproject.toml": PYPROJECT_DESELECT},
+    }
+    r_config = {}
+    for i, (path, files) in enumerate(config_cases.items()):
+        crepo = impl_branch_repo(tmp_path / f"config{i}")
+        commit(crepo, "IMPL P9-S99: config", files)
+        r = guard("check_contract_untouched.sh", crepo)
+        r_config[path] = (r.returncode, f"  {path}:" in r.stdout)
+    ruff = impl_branch_repo(tmp_path / "ruff")
+    commit(ruff, "IMPL P9-S99: ruff", {"pyproject.toml": PYPROJECT_RUFF})
+    r_ruff = guard("check_contract_untouched.sh", ruff)
+
     assert (r_edited.returncode, r_other.returncode, r_own.returncode) == (1, 1, 0), (
         r_edited.stdout + r_other.stdout + r_own.stdout
     )
     assert "tests/contract/p9_s99/test_x.py" in r_edited.stdout
     assert "tests/pending.txt" in r_other.stdout
     assert r_quoted.returncode == 1 and QUOTED_CONFTEST in r_quoted.stdout, r_quoted.stdout
+    assert r_config == {path: (1, True) for path in config_cases}, r_config
+    assert r_ruff.returncode == 0, r_ruff.stdout
 
 
 # --------------------------------------------------------------------------- T07
@@ -762,6 +791,7 @@ BASE_FILES: dict[str, str | None] = {
     "docs/decision-log.md": "# Decision log\n",
     "src/standard/a.py": "A = 1\n",
     "tests/pending.txt": "P9-S98\n",
+    "pyproject.toml": PYPROJECT,
 }
 TEST_COMMIT = (
     "TEST P9-S99: contract tests",
@@ -850,6 +880,7 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
     uncommitted = {
         "tests/contract/p9_s99/test_x.py": "def test_x():\n    assert 4 == 4\n",
         QUOTED_CONFTEST: NOOP_CONFTEST,
+        "sitecustomize.py": SITECUSTOMIZE,
     }
     write(repo, uncommitted)
     dirty_guard = guard("check_contract_untouched.sh", repo, "--cloud", base)
@@ -878,6 +909,19 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
             TEST_COMMIT,
             ("IMPL P9-S99: conftest", {QUOTED_CONFTEST: NOOP_CONFTEST}),
         ],
+        # #145
+        "IMPL adds a root conftest.py": [
+            TEST_COMMIT,
+            ("IMPL P9-S99: root conftest", {"conftest.py": NOOP_CONFTEST}),
+        ],
+        "IMPL adds sitecustomize.py": [
+            TEST_COMMIT,
+            ("IMPL P9-S99: sitecustomize", {"sitecustomize.py": SITECUSTOMIZE}),
+        ],
+        "IMPL changes [tool.pytest.ini_options]": [
+            TEST_COMMIT,
+            ("IMPL P9-S99: pytest options", {"pyproject.toml": PYPROJECT_DESELECT}),
+        ],
     }
     observed = {}
     for i, (name, commits) in enumerate(variants.items()):
@@ -885,6 +929,13 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         bad_subject = commits[-1][0]
         r = guard("check_contract_untouched.sh", vrepo, "--cloud", vbase)
         observed[name] = (r.returncode, bad_sha[:7] in r.stdout and bad_subject in r.stdout)
+
+    # #145: an IMPL commit that changes another pyproject.toml table still passes
+    ruff_repo, ruff_base, _ = cloud_history(
+        tmp_path / "ruff",
+        [TEST_COMMIT, ("IMPL P9-S99: ruff", {"pyproject.toml": PYPROJECT_RUFF}), *happy[1:]],
+    )
+    ruff_guard = guard("check_contract_untouched.sh", ruff_repo, "--cloud", ruff_base)
 
     no_redteam_repo, nr_base, _ = cloud_history(
         tmp_path / "no-redteam", [TEST_COMMIT, IMPL_COMMIT, ACCEPT_COMMIT]
@@ -903,6 +954,7 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
     assert dirty_guard.returncode == 1
     assert {p for p in uncommitted if p in dirty_guard.stdout} == set(uncommitted)
     assert observed == {name: (1, True) for name in variants}
+    assert ruff_guard.returncode == 0, ruff_guard.stdout
     assert no_redteam.returncode == 1 and "evidence/P9-S99/REDTEAM.md" in no_redteam.stdout
     assert happy_evidence.returncode == 0, happy_evidence.stdout
     assert red_fail.returncode == 1

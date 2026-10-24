@@ -7,10 +7,20 @@
 #                scripts/verify.sh, scripts/mutation_gate.py or .github/ (committed, staged, unstaged or
 #                untracked), and on any change to tests/pending.txt other than deleting exactly the
 #                line <step>.
+#                It also fails when the branch adds or changes pytest configuration (#145, RT-OWN-05:
+#                a root conftest.py turned a failing contract test into a pass): a conftest.py outside
+#                tests/unit/ and tests/property/; a pytest.ini, tox.ini or setup.cfg, and pytest 9.1's
+#                other config files pytest.toml, .pytest.toml and .pytest.ini, in any folder (pytest
+#                reads them in the rootdir it derives from its arguments, e.g. tests/); the
+#                [tool.pytest] table (with its ini_options) of a pyproject.toml; a .py or .pth file in
+#                the repository root (sitecustomize.py, a .pth runs at interpreter start). Other
+#                pyproject.toml tables stay free. A pyproject.toml that did not exist before (IMPL
+#                P0-S01 creates it, 10-phase-0.md) is not a change of that table.
 #   test/<step>  fails on any change under src/.
 #
 # Cloud mode (--cloud <base>, 60-cloud-run.md §4, #132): checks every commit in <base>..HEAD by its
-# subject prefix and the paths it changes; a root commit by every file it adds. A merge commit may
+# subject prefix and the paths it changes; a root commit by every file it adds. An IMPL commit may
+# not add or change pytest configuration (as in the impl/* mode above, #145). A merge commit may
 # not carry changes of its own: its tree must equal `git merge-tree` of its two parents (git 2.38 or
 # later), so it brings only changes of checked commits or of main (RT-OWN-27). An
 # uncommitted change (staged, unstaged or untracked) to a locked path, to tests/pending.txt or to a
@@ -27,6 +37,11 @@ LOCKED_RE='^(tests/contract/|tests/support/|tests/conftest\.py$|tests/acceptance
 NEVER_RE='^(docs/implementation/[^/]+\.md|docs/design\.md|docs/decision-log\.md|AGENTS\.md)$'
 IMPL_EXTRA_RE='^(\.claude/|\.mcp\.json$|scripts/cloud_setup\.sh$|docs/implementation/cloud/)'
 STEP_RE='P[0-9]+-S[0-9]{2}'
+CONFTEST_RE='(^|/)conftest\.py$'
+CONFTEST_FREE_RE='^tests/(unit|property)/'
+PYTEST_FILE_RE='(^|/)(pytest\.ini|\.pytest\.ini|pytest\.toml|\.pytest\.toml|tox\.ini|setup\.cfg)$'
+ROOT_CODE_RE='^[^/]+\.(py|pth)$'
+PYPROJECT_RE='(^|/)pyproject\.toml$'
 
 MODE=branch; BASE_REF=origin/main; CLOUD_BASE=""
 while [ $# -gt 0 ]; do
@@ -39,6 +54,31 @@ done
 
 FAIL=0
 fail() { echo "  $*"; FAIL=1; }
+
+# pytest configuration an implementation may not add or change (#145); pyproject.toml separately.
+pytest_config_path() {
+  { [[ "$1" =~ $CONFTEST_RE ]] && ! [[ "$1" =~ $CONFTEST_FREE_RE ]]; } || [[ "$1" =~ $PYTEST_FILE_RE ]] || [[ "$1" =~ $ROOT_CODE_RE ]]
+}
+# The [tool.pytest] table of the pyproject.toml on stdin, as canonical JSON.
+pytest_table() {
+  python3 -c 'import json, sys, tomllib
+try:
+    print(json.dumps(tomllib.loads(sys.stdin.read()).get("tool", {}).get("pytest"), sort_keys=True))
+except Exception as e:
+    print("unreadable:", e)'
+}
+# pytest_table_changed <old blob> <new blob or file>: 0 when a pyproject.toml's [tool.pytest] table
+# differs. A missing old version is a new file, not a change (see the header); a missing new
+# version is a deletion, a change.
+pytest_table_changed() {
+  local old new
+  git cat-file -e "$1" 2>/dev/null || return 1
+  old="$(git show "$1" | pytest_table)"
+  if [ -f "$2" ]; then new="$(pytest_table < "$2")"
+  elif git cat-file -e "$2" 2>/dev/null; then new="$(git show "$2" | pytest_table)"
+  else new=deleted; fi
+  [ "$old" != "$new" ]
+}
 
 # pending.txt line changes in a diff: prints "+line" / "-line" for each added / removed line.
 pending_changes() { git diff --no-color -U0 "$@" -- tests/pending.txt | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | sed -E 's/[[:space:]]+$//'; }
@@ -57,7 +97,11 @@ if [ "$MODE" = branch ]; then
       STEP="${BRANCH#impl/}"
       echo "check_contract_untouched: branch $BRANCH (step $STEP) vs $BASE_REF"
       for f in "${CHANGED[@]}"; do
-        if [[ "$f" =~ $LOCKED_RE ]]; then fail "$f: locked path changed on an impl branch"; fi
+        if [[ "$f" =~ $LOCKED_RE ]]; then fail "$f: locked path changed on an impl branch"
+        elif pytest_config_path "$f"; then fail "$f: pytest configuration added or changed on an impl branch (#145)"
+        elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_table_changed "$MB:$f" "$f"; then
+          fail "$f: its [tool.pytest] table changed on an impl branch (#145)"
+        fi
       done
       CH="$(pending_changes "$MB")"
       if [ -n "$CH" ] && [ "$CH" != "-$STEP" ]; then
@@ -126,7 +170,11 @@ for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
         [ "$ok" -eq 1 ] || fail "$TAG: a TEST commit may not change $f" ;;
       IMPL)
         if [ "$f" = tests/pending.txt ]; then :
-        elif [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $IMPL_EXTRA_RE ]]; then fail "$TAG: an IMPL commit may not change $f"; fi ;;
+        elif [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $IMPL_EXTRA_RE ]]; then fail "$TAG: an IMPL commit may not change $f"
+        elif pytest_config_path "$f"; then fail "$TAG: an IMPL commit may not add or change pytest configuration $f (#145)"
+        elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_table_changed "${PARENTS[0]:-$EMPTY_TREE}:$f" "$c:$f"; then
+          fail "$TAG: an IMPL commit may not change the [tool.pytest] table of $f (#145)"
+        fi ;;
       REDTEAM)
         [[ "$f" == "evidence/$STEP/"* ]] || fail "$TAG: a REDTEAM commit may change only evidence/$STEP/, not $f" ;;
       ACCEPT)
@@ -145,8 +193,10 @@ for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
 done
 # uncommitted changes: a cloud run proves committed work only (RT-OWN-06)
 while IFS= read -r -d '' f; do
-  if [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $NEVER_RE ]] || [ "$f" = tests/pending.txt ]; then
+  if [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $NEVER_RE ]] || [ "$f" = tests/pending.txt ] || pytest_config_path "$f"; then
     fail "working tree: $f has an uncommitted change (commit it under its prefix, or revert it)"
+  elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_table_changed "HEAD:$f" "$f"; then
+    fail "working tree: $f has an uncommitted change of its [tool.pytest] table (commit it under its prefix, or revert it)"
   fi
 done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
 if [ "$FAIL" -ne 0 ]; then
