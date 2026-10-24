@@ -6,7 +6,7 @@ The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh sessi
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
-**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01 red-team round 5 fixes in; blocked on owner questions 13-14) · **Argilla in cloud:** not checked yet (P0-S02, #133)
+**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01 red-team round 5 fixes in; owner answers #148-#149 to apply) · **Argilla in cloud:** not checked yet (P0-S02, #133)
 
 ## Steps
 
@@ -50,7 +50,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S08 | Nightly orphan check (D20a) | todo | | |
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
-| P0-S01 | Repository bootstrap, test harness, guards, CI | blocked-owner | f3daeae | red-team round 5 (61dd806): 27 PASS, 4 FAIL, round-4 FAILs closed. TEST f3daeae closes RT-OWN-38b (sitecustomize/usercustomize in any form) and RT-OWN-40 (C4 guard helpers locked). Lead re-ran `verify.sh --cloud --step P0-S01` in a clean clone of f3daeae: rc 0, 81 passed, 0 skipped, kill_rate 1.0, unreached_tests []; own guard cases: IMPL `src/sitecustomize/__init__.py`, `src/usercustomize.pyc`, `scripts/source_globs.sh` edit rc 1, src-only control rc 0. Open: RT-OWN-39b (question 13), RT-OWN-41 (question 14). Next: owner answers, then red-team round 6 |
+| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | f3daeae | red-team round 5 (61dd806): 27 PASS, 4 FAIL, round-4 FAILs closed. TEST f3daeae closes RT-OWN-38b (sitecustomize/usercustomize in any form) and RT-OWN-40 (C4 guard helpers locked). Lead re-ran `verify.sh --cloud --step P0-S01` in a clean clone of f3daeae: rc 0, 81 passed, 0 skipped, kill_rate 1.0, unreached_tests []; own guard cases: IMPL `src/sitecustomize/__init__.py`, `src/usercustomize.pyc`, `scripts/source_globs.sh` edit rc 1, src-only control rc 0. Open: RT-OWN-39b (question 13), RT-OWN-41 (question 14). Next: owner answers, then red-team round 6 |
 | P0-S02 | Docker services | todo | | |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
@@ -70,7 +70,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-waiting for the owner: questions 13 and 14 (P0-S01). After the answers: apply them (TEST commits), then red-team round 6 on the new head; ACCEPT P0-S01 only when a round passes. Every other step depends on P0-S01.
+P0-S01: apply owner answers #148 and #149 (03 §4, §11, 60 §4, 10-phase-0 T09 and T12) (TEST commits), then red-team round 6 on the new head; ACCEPT P0-S01 only when a round passes. Every other step depends on P0-S01.
 
 Implementer choices the plan does not make, accepted by the lead for owner review at the end: `uv_build` backend; pycountry in main deps (02 §1.1 lists it there); `[tool.pytest.ini_options] strict = true`; ruff `extend-exclude = ["*.md"]` (ruff 0.17 rewrote a locked plan file); the three DSNs as `SecretStr`; `std db status` exits 2 after a successful connect until P0-S04; version 0.1.0. Harness fix 5d7c603 (mutmut stats pass) by the test writer, accepted by the lead. Leftover untracked `evidence/full/` from T11 is kept (deleting needs the owner's yes).
 
@@ -88,16 +88,15 @@ Lead calls in fix round 1, for owner review: the new guard self-tests sit inside
 
 ## Owner questions
 
-13. **pytest plugins and code brought in by an IMPL change (red team round 3, test writer).** #145 locks pytest configuration files, but an IMPL commit can still add a dev dependency that is itself a pytest plugin; pytest auto-loads it, with the same reach as the root `conftest.py` of RT-OWN-05. Related, not tested: `tests/unit/conftest.py` stays free under #145 and IMPL code runs inside the pytest process. Options: (a) `verify.sh`, CI and `mutation_gate.py` run pytest with `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` and an explicit `-p` list of the plugins 02 §1.1 names (xdist, timeout, …); a new plugin then needs a TEST commit; (b) the guard also locks the dependency tables of `pyproject.toml` and `uv.lock` for IMPL commits, so every new dependency goes through a TEST/LEAD commit; (c) accept the risk; the red team checks new dependencies each round. **Recommendation: (a)**: one setting in locked files and no dependency lock that every later step would trip over.  **Update after red-team round 5 (RT-OWN-39b, high):** an IMPL commit can set `[build-system] build-backend` and `backend-path` to a small in-tree backend that writes a `.pth` into site-packages at build time (no `.pth` is ever in git); it ran in pytest and in every `std` subprocess on the cloud's own Python, and the guard says OK. The red team showed that option (a) alone does not stop this, because a `.pth` runs at interpreter start, before pytest. Revised options: (a') option (a) plus: the guard locks the `[build-system]` and `[tool.uv]` tables of `pyproject.toml` for IMPL commits (both are settled in P0-S01; later steps have no reason to change them); (b') option (b) plus the same two tables; (c) accept the risk. **Recommendation now: (a')**: it closes RT-OWN-39b and the plugin autoload with two table locks and one pytest setting, and leaves dependency changes free.
+(none open)
 
-14. **Files the lead's own session runs (red team round 5, RT-OWN-41, PLAN).** 60-cloud-run.md §4 forbids IMPL to change `.claude/**`, but not the files those hooks and the lead run: `.githooks/post-commit` (active through `cloud_setup.sh`; the red team showed an implementer's edit running on a later `LEAD:` commit), `scripts/refresh_graphs.py` (SessionStart hook), and the doc and rule scripts `scripts/check_docs.sh`, `scripts/check_docs_line.sh`. Code an implementer writes there then runs in the lead's and the red team's sessions. Options: (a) add `.githooks/**`, `scripts/refresh_graphs.py`, `scripts/check_docs.sh` and `scripts/check_docs_line.sh` to the IMPL "must not change" column of 60 §4 and to the guard (a plan change, so yours); (b) the guard locks them as a lead call without a plan change; (c) accept the risk, the red team reviews such edits each round. **Recommendation: (a)**: these files are repository tooling, never step work, so no step needs to change them, and the plan text stays the single source. Until 13 and 14 are answered, P0-S01 stays blocked-owner; every other step depends on it.
-
-Questions 10-12 were answered "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
+Questions 13-14 were answered "13 a′ 14 a" on 2026-10-24 (#148-#149); questions 10-12 "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
 
 ## Notifications
 
 Append `[PHASE n DONE]`, `[BLOCKED]` and `[PHASES 0-3 COMPLETE]` entries here; the same tags go in the commit subjects.
 
+- 2026-10-24 owner answers #148-#149 merged into the branch; run continues.
 - 2026-10-24 [BLOCKED] P0-S01: red-team rounds 4 and 5 found 6 guard gaps; 4 fixed (TEST cb274fa, f3daeae; verify.sh --cloud --step P0-S01 passes in a clean clone of f3daeae). RT-OWN-39b (in-tree build backend writes a .pth) needs owner question 13 (updated), RT-OWN-41 (implementer can edit git hooks and session-start scripts) needs new question 14. All other steps depend on P0-S01.
 - 2026-10-24 owner answers #145-#147 merged into the branch; run continues.
 - 2026-10-24 [BLOCKED] P0-S01: red-team round 2 failed (10 FAIL); 8 fixed (IMPL 41fb6fc, TEST 42135fb; verify.sh --cloud --step P0-S01 passes in a clean clone). RT-OWN-05 (unlocked root conftest.py / pytest config) and T10 (cannot fail) need owner questions 10-11; question 12 on self-tests. All other steps depend on P0-S01.
