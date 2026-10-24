@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-24T08:26:35Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T08:26:35Z
+**Lock:** 2026-10-24T08:53:49Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T08:53:49Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -50,7 +50,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S08 | Nightly orphan check (D20a) | todo | | |
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
-| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | 2df5d57 | owner answers #145-#147 applied: TEST 6600afd (T10 password in STD_REF_URL, M test), 8dab1d6 (T09/T10 self-tests), 1c857d0 (guard locks pytest config); IMPL 2df5d57 (mutmut selects T10). Lead re-ran `verify.sh --cloud --step P0-S01` in a clean clone of 2df5d57: rc 0, 81 passed, 0 skipped, config.py kill_rate 1.0 (31 killed), unreached_tests []. Next: red-team round 3 |
+| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | 9e4d40d | red-team round 3 (5b15b1f): 26 PASS, 3 FAIL, all round-2 FAILs closed. TEST 515e876 (RT-OWN-02c), 9e4d40d (RT-OWN-34, -35) fix the three. Lead re-ran `verify.sh --cloud --step P0-S01` in a clean clone of 9e4d40d: rc 0, 81 passed, 0 skipped, config.py kill_rate 1.0, unreached_tests []. Owner question 13 open (plugins from dependencies). Next: red-team round 4 |
 | P0-S02 | Docker services | todo | | |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
@@ -70,9 +70,11 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S01: red-team round 3 on 2df5d57, then ACCEPT P0-S01. Every other step depends on P0-S01.
+P0-S01: red-team round 4 on 9e4d40d (owner question 13 is a known open gap, not to be re-reported as new); ACCEPT P0-S01 only when round 4 passes and question 13 is answered or its answer needs no change. Every other step depends on P0-S01.
 
 Implementer choices the plan does not make, accepted by the lead for owner review at the end: `uv_build` backend; pycountry in main deps (02 §1.1 lists it there); `[tool.pytest.ini_options] strict = true`; ruff `extend-exclude = ["*.md"]` (ruff 0.17 rewrote a locked plan file); the three DSNs as `SecretStr`; `std db status` exits 2 after a successful connect until P0-S04; version 0.1.0. Harness fix 5d7c603 (mutmut stats pass) by the test writer, accepted by the lead. Leftover untracked `evidence/full/` from T11 is kept (deleting needs the owner's yes).
+
+Lead calls in fix round 3, for owner review: the #145 lock also covers pytest11 entry points (`[project.entry-points.pytest11]`, `[tool.poetry.plugins.pytest11]`, `setup.cfg`) and a new non-root `pyproject.toml` with a `[tool.pytest]` table (RT-OWN-34, -35); `check_sql_building.py` now flags built SQL anywhere inside the argument expression (RT-OWN-02c). Still not caught by it: `string.Template(...).substitute`, `*args`.
 
 Lead calls in applying #145-#147, for owner review: the #145 guard treats a `pyproject.toml` that did not exist in the parent commit as new, not as a change of `[tool.pytest.ini_options]` (else WIP IMPL 37a0f05, which creates it with `strict = true`, turns the guard red); it also locks pytest 9.1's other config files (`pytest.toml`, `.pytest.toml`, `.pytest.ini`) in any folder and the whole `[tool.pytest]` table; T06 got the impl/* mode cases too. Limit of T10 (#146): psycopg 3.3.6's connection error for a plain 24-char password never contains it, so T10 catches a printed URL but kills no `standard.cli::redact` mutant; `cli.py` is not in MUTATE.txt. A stronger Given is an owner question if wanted.
 
@@ -82,7 +84,9 @@ Lead calls in fix round 1, for owner review: the new guard self-tests sit inside
 
 ## Owner questions
 
-none open. Questions 10-12 were answered "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
+13. **pytest plugins and code brought in by an IMPL change (red team round 3, test writer).** #145 locks pytest configuration files, but an IMPL commit can still add a dev dependency that is itself a pytest plugin; pytest auto-loads it, with the same reach as the root `conftest.py` of RT-OWN-05. Related, not tested: `tests/unit/conftest.py` stays free under #145 and IMPL code runs inside the pytest process. Options: (a) `verify.sh`, CI and `mutation_gate.py` run pytest with `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` and an explicit `-p` list of the plugins 02 §1.1 names (xdist, timeout, …); a new plugin then needs a TEST commit; (b) the guard also locks the dependency tables of `pyproject.toml` and `uv.lock` for IMPL commits, so every new dependency goes through a TEST/LEAD commit; (c) accept the risk; the red team checks new dependencies each round. **Recommendation: (a)**: one setting in locked files and no dependency lock that every later step would trip over. Until answered, P0-S01 stays in-progress; every other step depends on it.
+
+Questions 10-12 were answered "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
 
 ## Notifications
 
