@@ -45,7 +45,7 @@ The test writer must show in the PR, for every test, the failure reason: a missi
 
 Rules:
 
-- Every container is started with its pinned digest, including testcontainers' Ryuk reaper (`RYUK_CONTAINER_IMAGE` set to the 02 §1.2 digest by `tests/conftest.py`, #142). The fixture asserts the running image digest and records it in the evidence.
+- Every container is started with its pinned digest, including testcontainers' Ryuk reaper: the fixtures start the pinned Ryuk (02 §1.2) themselves, bound to 127.0.0.1, with testcontainers' own reaper off (#142, refined by #144). The fixture asserts the running image digest and records it in the evidence.
 - Ports bind to 127.0.0.1 only.
 - Containers use labels `std.test=1`. Teardown removes only containers and volumes with that label, except the cached `std-test-refdb-*` volume (B4).
 - Before starting `refdb_loaded`, the fixture checks free disk (G2). Below 3× the release folder size, it fails with a message naming the free and needed space.
@@ -98,6 +98,9 @@ Quality is the benchmark's job (P2-S09).
 - **Spike in P0-S01:** prove that mutmut 3.8.0 runs tests that use containers. Mutants are forked, so DB connections opened in session fixtures may hang.
   - The README documents `process_isolation`. P0-S01-T09 must pass with the setting that works.
   - If no documented setting works, stop and ask the owner. Don't switch tools on your own.
+- **CLI tests under mutation (#143).** mutmut records which test reaches which function only inside the pytest process, so a `std` subprocess is invisible to it. While mutmut drives the run (`MUTANT_UNDER_TEST` is set), `tests/support/cli.py::run_std` calls `standard.cli.main(argv)` in the test process instead: same arguments and `.env`, the working directory and environment restored afterwards, `SystemExit` turned into the return code, stdout and stderr captured. Every other run keeps the subprocess (§1).
+  - `mutation_gate.py` fails, naming the test, when an M test in `MUTATE.txt` reaches no mutated function.
+  - Trial first, in P0-S01: show that T01 and T10 now kill at least one mutant of `config.py` or `cli.py`. If they don't, stop and ask the owner.
 
 ## 7. Property tests (Hypothesis)
 
