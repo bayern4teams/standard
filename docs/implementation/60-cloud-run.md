@@ -1,6 +1,6 @@
 # Cloud run: phases 0–3, unattended, finished locally
 
-Status: v1.0, 2026-10-20. Decisions: #131 (cloud plus local), #132 (one work branch), #133 (Argilla memory lock), #134 (building on deferred checks), #135 (CI trigger), #149 (session tooling locked).
+Status: v1.0, 2026-10-20. Decisions: #131 (cloud plus local), #132 (one work branch), #133 (Argilla memory lock), #134 (building on deferred checks), #135 (CI trigger), #149 (session tooling locked), #150 (guard limits).
 
 This file changes **how** the plans are run when an hourly cloud routine does the work. It changes nothing about **what** is built. Everything in 00–50 still holds, except the points listed in §2. Live state is in [cloud/HANDOFF.md](cloud/HANDOFF.md); what only the owner can check is in [cloud/LOCAL_VERIFY.md](cloud/LOCAL_VERIFY.md); the owner's launch steps are in [cloud/LAUNCH.md](cloud/LAUNCH.md).
 
@@ -57,7 +57,7 @@ The steps:
 2. **Tests.** The test writer writes the step's contract tests exactly as the phase file specifies. It adds the step to `tests/pending.txt`, runs `scripts/verify.sh --cloud --step <step>` (for P0-S01, `uv run pytest tests/contract/p0_s01`), and writes `evidence/<step>/TESTS_FAIL.md`: one row per test with the failure reason (L3). Commit `TEST <step>:`.
 3. **Lead check of the tests.** The lead reads the tests and `TESTS_FAIL.md`. It rejects a test that fails for a typo, an import or a fixture error, or whose assertion is weaker than the phase file (L1, L3). Rejected tests go back to the test writer.
 4. **Implementation.** The implementer implements until the tests pass. The last commit removes the step from `tests/pending.txt`. Then `scripts/verify.sh --cloud --step <step>` writes `evidence/<step>/verify.json`.
-5. **Red team.** A red-team agent runs every attack the step and 50-red-team-playbook.md name, plus its own, and writes `evidence/<step>/REDTEAM.md`. A FAIL goes back to the implementer. After two failed rounds the lead takes the step over as implementer. A FAIL that needs a design change: the step becomes `blocked-owner` with an owner question, and the lead continues with steps that do not depend on it.
+5. **Red team.** A red-team agent runs every attack the step and 50-red-team-playbook.md name, plus its own, and writes `evidence/<step>/REDTEAM.md`. A FAIL goes back to the implementer. A LIMIT (a new route around a guard that needs deliberately hostile code the step's diff does not use, 50-red-team-playbook.md, #150) does not fail the step: the lead lists it under "Known guard limits" in `cloud/HANDOFF.md`. After two failed rounds the lead takes the step over as implementer. A FAIL that needs a design change: the step becomes `blocked-owner` with an owner question, and the lead continues with steps that do not depend on it.
 6. **Accept.** The lead re-runs `verify.sh --cloud --step <step>` itself, reads the diff, checks two claims of the step with its own SQL, and commits `ACCEPT <step>:` with the new `cloud/HANDOFF.md` row and the `cloud/LOCAL_VERIFY.md` entry for every deferred test (§5).
 
 ## 5. What the cloud defers to the owner (#131)

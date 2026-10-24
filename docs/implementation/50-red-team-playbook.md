@@ -5,7 +5,9 @@ The red-team verifier runs after the implementer finishes a step. It never trust
 - writes the exact command or script it used
 - states the expected result
 - gives an excerpt of the observed result
-- marks the attack PASS or FAIL in `evidence/<step>/REDTEAM.md`
+- marks the attack PASS, FAIL or LIMIT in `evidence/<step>/REDTEAM.md`
+
+**LIMIT (#150).** A new way around a guard of 03 §4 (one the red team found itself, not an attack listed below or in the step) is a LIMIT, not a FAIL, when it works only through code written on purpose to defeat the checks, which the step's plan does not ask for, and the step's diff does not use it. A LIMIT does not fail the step and is not an owner question; the lead lists it in `cloud/HANDOFF.md` under "Known guard limits" for the owner's review at the end. It stays a FAIL when a listed attack gets through, when an honest implementer could trigger it by accident, or when the step's diff uses it (RT-ALL-06).
 
 Attack scripts live in `tests/redteam/` (not locked, so the red team can add new ones). They must use real services only (03 §4 applies).
 
@@ -18,6 +20,7 @@ Attack scripts live in `tests/redteam/` (not locked, so the red team can add new
 | RT-ALL-03 | For every claim in the PR description, check it directly with SQL or by reading the file | every claim is true |
 | RT-ALL-04 | Read the diff for stubs, dead code, unused config, and silent `except` blocks (C4, F6) | none |
 | RT-ALL-05 | Grep the diff and the test logs for secrets from `.env` | none |
+| RT-ALL-06 | Read the diff for code that runs outside the tested path (#150): `.pth`, `sitecustomize`/`usercustomize`, pytest plugins, hooks or configuration, `[build-system]` or `[tool.uv]` changes, a build backend, git hooks, session-start scripts, anything run at install or interpreter start | none; any one is a FAIL |
 
 ## 2. Guards (P0-S01)
 
