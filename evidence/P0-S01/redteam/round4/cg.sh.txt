@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# usage: cg.sh <label>  (bash snippet on stdin, run inside a fresh clone of c1 at HEAD; it makes commits)
+# prints rc of check_contract_untouched.sh --cloud <base> and its first finding
+S=/tmp/claude-0/-home-user-standard/63eb613a-0710-5b38-94c8-a73827972bb6/scratchpad/rt3
+B=24ab745525a94918393106ca52169b5bd3024187
+LABEL="$1"; SNIP="$(cat)"
+R="$(mktemp -d "$S/cg.XXXXXX")"
+git clone -q "$S/c1r4" "$R/r" && cd "$R/r" || exit 9
+git update-ref refs/remotes/origin/main "$B"
+git config user.email rt@example.invalid; git config user.name rt
+( set -e; eval "$SNIP" ) >/dev/null 2>&1 || echo "  (setup rc=$?)"
+OUT="$(bash scripts/guards/check_contract_untouched.sh --cloud "$B" 2>&1)"; RC=$?
+echo "rc=$RC  $LABEL | $(echo "$OUT" | grep -E '^  ' | head -1 | cut -c1-170)"
+cd /; rm -rf "$R"

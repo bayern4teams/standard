@@ -1,0 +1,9 @@
+# RT-OWN-37 (T09 vs reverted gate fixes)
+unmodified: 1 passed, 1 deselected in 25.10s
+no clearing: E       AssertionError: mutation_gate.py --step kept an earlier run's copy of a deleted test in mutants/ 1 failed, 1 deselected in 24.18s 
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+any node ID: 1 failed, 1 deselected in 23.78s
+# RT-OWN-22 D1
+RT3D1 {"server": ["16.15 (Debian 16.15-1.pgdg13+2)", "src_admin", "src"], "image": "postgres:16.15-trixie@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d", "ports": {"5432/tcp": [{"HostIp": "127.0.0.1", "HostPort": ""}]}, "mem_limit": 1073741824, "ok": {"rc": 2, "stdout": "std db status: connected to stdref. Migration list: not implemented in this version", "sessions_before": 0, "sessions_after": 1, "pw_in_output": false}, "wrong": {"rc": 1, "last_stderr": "detail: OperationalError: connection failed: connection to server at \"127.0.0.1\", port 32920 failed: FATAL:  password authentication failed for user \"std_app\"", "secret_in_output": false}}
+1 passed in 4.39s
+containers left: 0

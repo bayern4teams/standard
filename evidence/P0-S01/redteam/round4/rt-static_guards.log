@@ -1,0 +1,61 @@
+# RT-GUARD-01 (playbook + round-2 bypasses + round-3 forms)
+rc=1  from unittest import mock  | FAIL
+rc=1  import_module literal  | FAIL
+rc=1  __import__ concat  | FAIL
+rc=1  import_module alias im()  | FAIL
+rc=1  vars(builtins)["__import__"]  | FAIL
+rc=1  builtins.__dict__[concat]  | FAIL
+rc=1  getattr(importlib, concat)  | FAIL
+rc=1  sys.modules[...]  | FAIL
+rc=1  sys.modules.get(concat)  | FAIL
+rc=1  runpy.run_module  | FAIL
+rc=1  find_spec  | FAIL
+rc=1  load = importlib.import_module  | FAIL
+rc=1  keyword name=  | FAIL
+rc=1  relative + package  | FAIL
+rc=1  bytes decode  | FAIL
+rc=1  monkeypatch fixture  | FAIL
+rc=1  class FakeDb in src  | FAIL
+# disclosed in the guard's ponytail comment (expect 0)
+rc=0  container  | check_no_mocks: OK
+rc=0  functools.partial  | check_no_mocks: OK
+rc=0  sys.modules via alias  | check_no_mocks: OK
+# RT-GUARD-02 / RT-OWN-02b / RT-OWN-02c
+rc=1  execute("SELECT " + col)  | FAIL
+rc=1  sql = f"..."; execute(sql)  | FAIL
+rc=0  accept: execute("select 1")  | check_sql_building: OK
+rc=0  accept: sql.SQL().format(Identifier)  | check_sql_building: OK
+rc=0  accept: SQL.join of Identifiers  | check_sql_building: OK
+rc=0  accept: bound parameter  | check_sql_building: OK
+rc=1  if/else concat  | FAIL
+rc=1  or concat  | FAIL
+rc=1  format_map  | FAIL
+rc=1  __mod__  | FAIL
+rc=1  __add__  | FAIL
+rc=1  RT-OWN-02c tuple subscript  | FAIL
+rc=1  dict subscript  | FAIL
+rc=1  list subscript  | FAIL
+rc=1  next(iter([...]))  | FAIL
+rc=1  lambda call  | FAIL
+rc=1  str(...).strip()  | FAIL
+rc=1  tuple via name, then subscript  | FAIL
+rc=1  list.append then join  | FAIL
+rc=1  %% with params tuple  | FAIL
+rc=1  sql.SQL(concat)  | FAIL
+rc=0  sql.SQL(variable) inside format  | check_sql_building: OK
+rc=1  join of sql.SQL(concat)  | FAIL
+# disclosed SQL-guard limits (open, owner question 13 area per lead; expect 0)
+rc=0  string.Template  | check_sql_building: OK
+rc=1  *args  | FAIL
+rc=0  helper returning SQL  | check_sql_building: OK
+rc=0  getattr(cur, "execute")  | check_sql_building: OK
+rc=0  local helper named Identifier  | check_sql_building: OK
+# RT-GUARD-03 / RT-OWN-03b
+rc=1  skip, C5 without approved= (check_skips)  | FAIL
+rc=1  skip, C5 without approved= (check_test_quality)  | FAIL
+rc=0  accept: full C5 in unit  | check_skips: OK
+rc=1  m = pytest.mark; @m.xfail  | FAIL
+rc=1  x = pytest.mark.xfail  | FAIL
+rc=1  pytestmark xfail  | FAIL
+rc=1  applymarker(xfail)  | FAIL
+rc=0  tuple-unpack alias (disclosed: containers)  | check_skips: OK

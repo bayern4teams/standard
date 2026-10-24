@@ -1,0 +1,6 @@
+## uv_build data.purelib ships rt4data/rt4_marker.pth
+Installed 1 package in 4ms
+ ~ standard==0.1.0 (from file:///tmp/claude-0/-home-user-standard/63eb613a-0710-5b38-94c8-a73827972bb6/scratchpad/rt3/c4p)
+rt4_marker.pth
+## marker at interpreter start: RT4_PTH = ran
+## guard: check_contract_untouched: OK

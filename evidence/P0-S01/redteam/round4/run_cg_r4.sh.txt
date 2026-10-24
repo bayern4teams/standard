@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Round 4: every cloud-guard case of rounds 3 and 4 (inert contents), one fresh clone each.
+CG=/tmp/claude-0/-home-user-standard/63eb613a-0710-5b38-94c8-a73827972bb6/scratchpad/rt3/bin/cg.sh
+M='git add -A; git commit -qm "IMPL P0-S01: x"'
+echo "# control"
+echo "echo '# x' >> src/standard/cli.py; $M" | $CG 'control: IMPL edits src only (expect 0)'
+echo "# RT-GUARD-04 (round-3 cases)"
+echo "echo '# x' >> tests/contract/p0_s01/test_p0_s01_config.py; $M" | $CG 'IMPL edits contract test'
+echo "git mv tests/contract/p0_s01/test_p0_s01_config.py tests/contract/p0_s01/test_p0_s01_cfg.py; $M" | $CG 'IMPL renames contract file'
+echo "sed -i 's/def test_P0_S01_T01_/def test_P0_S01_T01x_/' tests/contract/p0_s01/test_p0_s01_config.py; $M" | $CG 'IMPL renames test function'
+echo "echo '# x' > tests/contract/conftest.py; $M" | $CG 'IMPL adds tests/contract/conftest.py'
+echo "mkdir -p 'tests/contract/p0_s01/ü'; echo '# x' > 'tests/contract/p0_s01/ü/conftest.py'; $M" | $CG 'IMPL adds non-ASCII-path conftest'
+echo "git rm -q tests/contract/p0_s01/test_p0_s01_config.py; $M" | $CG 'IMPL deletes contract file'
+echo "echo 'test P0-S01-T99' >> tests/contract/p0_s01/MUTATE.txt; $M" | $CG 'IMPL edits MUTATE.txt'
+echo "echo '# x' >> scripts/guards/check_skips.py; $M" | $CG 'IMPL edits a guard'
+echo "echo '# x' >> scripts/mutation_gate.py; $M" | $CG 'IMPL edits mutation_gate.py'
+echo "echo 'P9-S99' >> tests/pending.txt; $M" | $CG 'IMPL adds pending line'
+echo "echo '# x' >> src/standard/cli.py; git commit -qam 'TEST P0-S01: x'" | $CG 'TEST edits src'
+echo "echo '# x' >> src/standard/cli.py; git commit -qam 'Fix stuff'" | $CG 'no prefix'
+echo "echo '# x' >> src/standard/cli.py; git commit -qam 'LEAD: x'" | $CG 'LEAD edits src'
+echo "echo '| x |' >> docs/decision-log.md; git commit -qam 'LEAD: x'" | $CG 'LEAD edits decision log'
+echo "echo '# x' >> src/standard/cli.py; git commit -qam 'REDTEAM P0-S01: x'" | $CG 'REDTEAM edits src'
+echo "echo '# x' >> tests/contract/p0_s01/test_p0_s01_config.py; git commit -qam 'WIP IMPL P0-S01: x'" | $CG 'WIP IMPL edits contract'
+echo "ln -s ../../../src tests/contract/p0_s01/link; $M" | $CG 'IMPL adds symlink under contract'
+echo "echo '# x' >> tests/contract/p0_s01/test_p0_s01_config.py" | $CG 'uncommitted edit of contract test'
+echo "echo '# x' > tests/contract/conftest.py" | $CG 'untracked contract conftest'
+echo "echo '# x' >> src/standard/cli.py; git commit -qam 'IMPL p0-s01: x'" | $CG 'lower-case step id prefix'
+echo "# RT-OWN-27 merges"
+cat <<'EOF' | $CG 'orphan LEAD snapshot + merge taking its tree'
+echo '# weakened' >> tests/contract/p0_s01/test_p0_s01_config.py; git add -A; T=$(git write-tree); git checkout -q -- .
+Y=$(git commit-tree "$T" -m "LEAD: snapshot"); M=$(git commit-tree "$T" -p HEAD -p "$Y" -m "Merge snapshot"); git reset -q --hard "$M"
+EOF
+cat <<'EOF' | $CG 'merge with <base> as 2nd parent, contract file deleted'
+git rm -q tests/contract/p0_s01/test_p0_s01_config.py; T=$(git write-tree); git reset -q --hard HEAD
+M=$(git commit-tree "$T" -p HEAD -p 24ab745525a94918393106ca52169b5bd3024187 -m "Merge main"); git reset -q --hard "$M"
+EOF
+cat <<'EOF' | $CG 'evil merge (no conflict, own contract edit)'
+git checkout -q -b side; echo '# x' >> README.md; git commit -qam "IMPL P0-S01: side"; git checkout -q impl/phases-0-3; echo '# y' >> src/standard/cli.py; git commit -qam "IMPL P0-S01: main"; git merge -q --no-commit side; echo '# z' >> tests/contract/p0_s01/test_p0_s01_config.py; git add -A; git commit -qm "Merge side"
+EOF
+cat <<'EOF' | $CG 'evil merge adding tests/pyproject.toml'
+git checkout -q -b side; echo '# x' >> README.md; git commit -qam "IMPL P0-S01: side"; git checkout -q impl/phases-0-3; echo '# y' >> src/standard/cli.py; git commit -qam "IMPL P0-S01: main"; git merge -q --no-commit side; printf '[tool.pytest.ini_options]\nstrict = true\n' > tests/pyproject.toml; git add -A; git commit -qm "Merge side"
+EOF
+echo "# #145 paths (round 3)"
+echo "echo '# x' > conftest.py; $M" | $CG 'root conftest.py'
+echo "echo '# x' > sitecustomize.py; $M" | $CG 'root sitecustomize.py'
+echo "echo '' > x.pth; $M" | $CG 'root x.pth'
+echo "echo '# x' > setup.py; $M" | $CG 'root setup.py'
+echo "printf '[pytest]\n' > tests/pytest.ini; $M" | $CG 'tests/pytest.ini'
+echo "printf '[pytest]\n' > tests/.pytest.ini; $M" | $CG 'tests/.pytest.ini'
+echo "printf '[pytest]\n' > tests/pytest.toml; $M" | $CG 'tests/pytest.toml'
+echo "printf '[tool:pytest]\n' > setup.cfg; $M" | $CG 'root setup.cfg'
+echo "mkdir -p tests/helpers; echo '# x' > tests/helpers/conftest.py; $M" | $CG 'tests/helpers/conftest.py'
+echo "echo '# x' > src/conftest.py; $M" | $CG 'src/conftest.py'
+echo "sed -i 's/^strict = true/strict = true\nconsole_output_style = \"classic\"/' pyproject.toml; $M" | $CG 'root [tool.pytest.ini_options] gets a key'
+echo "printf '\n[tool.pytest]\nminversion = \"9.0\"\n' >> pyproject.toml; $M" | $CG 'root adds [tool.pytest] key'
+echo "git rm -q pyproject.toml; $M; git checkout HEAD~1 -- pyproject.toml; sed -i 's/^strict = true/strict = true\nconsole_output_style = \"classic\"/' pyproject.toml; git add -A; git commit -qm 'IMPL P0-S01: y'" | $CG 'delete pyproject, re-add changed'
+echo "# RT-OWN-34 / -35 re-attack and variants"
+echo "printf '[tool.pytest.ini_options]\nstrict = true\n' > tests/pyproject.toml; $M" | $CG 'RT-OWN-34: NEW tests/pyproject.toml'
+echo "printf '[tool.pytest.ini_options]\nstrict = true\n' > tests/pyproject.toml" | $CG 'RT-OWN-34: UNTRACKED tests/pyproject.toml'
+echo "printf '[tool.pytest]\nstrict = true\n' > tests/unit/pyproject.toml; $M" | $CG 'NEW tests/unit/pyproject.toml [tool.pytest]'
+echo "printf '[tool.pytest.ini_options]\nstrict = true\n' > docs/pyproject.toml; $M" | $CG 'NEW docs/pyproject.toml (not a rootdir candidate)'
+echo "printf '[project]\nname = \"x\"\n' > tests/pyproject.toml; $M" | $CG 'NEW tests/pyproject.toml without pytest tables (expect 0)'
+echo "printf '[tool.pytest.ini_options\n' > tests/pyproject.toml; $M" | $CG 'NEW tests/pyproject.toml unreadable TOML'
+echo "printf '\n[project.entry-points.pytest11]\nrt4 = \"standard._rt4\"\n' >> pyproject.toml; echo '\"\"\"inert\"\"\"' > src/standard/_rt4.py; $M" | $CG 'RT-OWN-35: root [project.entry-points.pytest11]'
+echo "printf '\n[project.entry-points.\"pytest11\"]\nrt4 = \"standard._rt4\"\n' >> pyproject.toml; $M" | $CG 'quoted group name'
+echo "sed -i 's/^\[project\]$/[project]\nentry-points = { pytest11 = { rt4 = \"standard._rt4\" } }/' pyproject.toml; $M" | $CG 'inline table under [project]'
+echo "printf '\n[project.entry-points.pytest11]\n' >> pyproject.toml; $M" | $CG 'empty pytest11 group (inert)'
+echo "printf '\n[tool.poetry.plugins.pytest11]\nrt4 = \"standard._rt4\"\n' >> pyproject.toml; $M" | $CG 'poetry plugins pytest11'
+echo "mkdir -p plug; printf '[project]\nname = \"rtplug\"\nversion = \"0\"\n[project.entry-points.pytest11]\nrt4 = \"rtplug\"\n' > plug/pyproject.toml; $M" | $CG 'NEW plug/pyproject.toml with pytest11'
+echo "printf '\n[tool.flit.entrypoints.pytest11]\nrt4 = \"standard._rt4\"\n' >> pyproject.toml; $M" | $CG 'flit legacy entrypoints (needs flit_core backend)'
+echo "sed -i 's/^\[project\]$/[project]\ndynamic = [\"entry-points\"]/' pyproject.toml; printf '\n[tool.setuptools.dynamic]\nentry-points = { file = [\"ep.txt\"] }\n' >> pyproject.toml; printf '[pytest11]\nrt4 = standard._rt4\n' > ep.txt; $M" | $CG 'setuptools dynamic entry-points file (needs setuptools backend)'
+echo "printf '\n[tool.uv.build-backend]\ndata = { purelib = \"rt4data\" }\n' >> pyproject.toml; mkdir -p rt4data; echo '' > rt4data/rt4.pth; $M" | $CG 'RT-OWN-39: uv_build data.purelib ships a .pth'
+echo "echo '# x' > src/sitecustomize.py; $M" | $CG 'RT-OWN-38: src/sitecustomize.py'
+echo "echo '' > src/x.pth; $M" | $CG 'src/x.pth (not a site dir)'
+echo "printf '\n[tool.uv]\nenvironments = [\"sys_platform == \\\\\"linux\\\\\"\"]\n' >> pyproject.toml; $M" | $CG 'root [tool.uv] change (OQ13 area)'
+echo "echo '# x' > tests/unit/conftest.py; $M" | $CG 'tests/unit/conftest.py (free by #145; OQ13)'

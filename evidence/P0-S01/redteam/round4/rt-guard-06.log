@@ -1,0 +1,28 @@
+unbroken: 7 passed in 8.61s
+check_no_mocks.py exit 0 -> T04: 1 failed, 6 deselected in 0.30s
+check_no_mocks.py exit 1 -> T04: 1 failed, 6 deselected in 0.34s
+check_sql_building.py exit 0 -> T05: 1 failed, 6 deselected in 0.54s
+check_sql_building.py exit 1 -> T05: 1 failed, 6 deselected in 0.18s
+check_test_quality.py exit 0 -> T07: 1 failed, 6 deselected in 0.19s
+check_test_quality.py exit 1 -> T07: 1 failed, 6 deselected in 0.19s
+check_skips.py exit 0 -> T08: 1 failed, 6 deselected in 0.20s
+check_skips.py exit 1 -> T08: 1 failed, 6 deselected in 0.19s
+check_evidence.py exit 0 -> T12: 1 failed, 6 deselected in 3.16s
+check_evidence.py exit 1 -> T12: 1 failed, 6 deselected in 2.90s
+check_no_secrets.py exit 0 -> T12: 1 failed, 6 deselected in 3.71s
+check_no_secrets.py exit 1 -> T12: 1 failed, 6 deselected in 3.80s
+check_cloud_deferred.py exit 0 -> T13: 1 failed, 6 deselected in 0.31s
+check_cloud_deferred.py exit 1 -> T13: 1 failed, 6 deselected in 0.35s
+check_contract_ran.py exit 0 -> T13: 1 failed, 6 deselected in 0.92s
+check_contract_ran.py exit 1 -> T13: 1 failed, 6 deselected in 0.90s
+check_contract_untouched.sh exit 0 -> T06,T12: 2 failed, 5 deselected in 2.44s
+check_contract_untouched.sh exit 1 -> T06,T12: 2 failed, 5 deselected in 2.43s
+# new code only: pytest_settings ignores entry points (RT-OWN-35 regression)
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  -> T06: 1 passed, 6 deselected in 0.97s   T12: 1 failed, 6 deselected in 3.55s
+# new code only: a missing old blob is 'no change' again (RT-OWN-34 regression)
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  -> T06: 1 failed, 6 deselected in 1.17s   T12: 1 failed, 6 deselected in 3.41s
+# new code only: built_anywhere = built (RT-OWN-02c regression)
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  -> T05: 1 failed, 6 deselected in 0.57s

@@ -1,0 +1,8 @@
+# RT-GUARD-05
+## gutted config.py::check_env_file_mode -> return None: test_P0_S01_T01_env_mode_644_is_refused 1 failed, 3 passed in 1.09s 
+## gutted config.py::collect_sources -> return {}: test_P0_S01_T02_settings_discovers_source_blocks_and_hides_passwords test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds 2 failed, 2 passed in 1.15s 
+## gutted config.py::check_source_kind -> return value: test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds 1 failed, 3 passed in 1.18s 
+## gutted cli.py::redact -> return text: 4 passed in 1.09s 
+# RT-OWN-36 (T10 vs wrong implementations)
+(a) prints STD_REF_URL:         assert helped.returncode == 0, f"`std --help` failed: {helped.stderr[-1000:]!r}" E       AssertionError: the STD_REF_URL password appears on stderr 1 failed, 3 deselected in 0.65s 
+(d) case-sensitive child_env:         assert helped.returncode == 0, f"`std --help` failed: {helped.stderr[-1000:]!r}" E       AssertionError: child_env() keeps settings keys 1 failed, 3 deselected in 0.72s 
