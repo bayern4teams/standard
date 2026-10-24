@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -91,9 +92,14 @@ def test_P0_S01_T09_mutation_probe_kills_every_mutant_without_hang(
     if request.config.getoption("hypothesis_profile") is None:
         assert (settings.default.max_examples, settings.default.print_blob) == (200, True)
 
+    # #148: the probe test reports what its own pytest run loaded (tests/support/
+    # mutation_probe_check.py); the gate gets no PYTEST_* variable from this run.
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST_", "MUTANT_"))}
+    plugin_report = tmp_path / "probe_plugins.json"
     r = subprocess.run(
         [sys.executable, str(REPO / "scripts" / "mutation_gate.py"), "--probe"],
         cwd=REPO,
+        env={**env, "STD_PROBE_PLUGIN_REPORT": str(plugin_report)},
         capture_output=True,
         text=True,
         timeout=3 * 3600,
@@ -110,11 +116,22 @@ def test_P0_S01_T09_mutation_probe_kills_every_mutant_without_hang(
     ]
     assert recorded["process_isolation"] == summary["process_isolation"]
 
+    # #148, 03 §11: no plugin autoload, and the registered pytest11 plugins are exactly the
+    # dev-group plugins of 02 §1.1 (distribution names compared in PEP 503 normal form).
+    assert plugin_report.is_file(), "the probe test wrote no plugin report"
+    loaded = json.loads(plugin_report.read_text(encoding="utf-8"))
+    dev_plugins = {"pytest-xdist", "pytest-timeout", "hypothesis"}
+    registered = {
+        re.sub(r"[-_.]+", "-", e["dist"]).lower() for e in loaded["entry_points"] if e["registered"]
+    }
+    assert loaded["autoload_disabled"] == "1", loaded
+    assert registered - dev_plugins == set(), loaded
+    assert registered == dev_plugins, loaded
+
     # #147: a --step run clears earlier results in mutants/ first (RT-OWN-29), and its reach
     # check counts only the step's own contract tests, not a unit test that borrows a contract
     # test's name (RT-OWN-26).
     repo = gate_repo(tmp_path / "gate", recorded["process_isolation"])
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST_", "MUTANT_"))}
     gate = subprocess.run(
         [sys.executable, str(repo / "scripts" / "mutation_gate.py"), "--step", "P9-S99"],
         cwd=repo,

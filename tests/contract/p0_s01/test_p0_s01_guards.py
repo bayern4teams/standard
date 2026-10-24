@@ -410,8 +410,10 @@ def test_P0_S01_T05_sql_building_guard_flags_string_built_sql(tmp_path: Path) ->
 QUOTED_CONFTEST = "tests/contract/p9_s99/\u00fc/conftest.py"
 NOOP_CONFTEST = "def pytest_configure():\n    pass\n"
 # #145: pytest configuration an implementation may not add or change; other tables stay free.
-PYPROJECT = '[project]\nname = "standard"\n\n[tool.pytest.ini_options]\nstrict = true\n\n'
-PYPROJECT += "[tool.ruff]\nline-length = 100\n"
+PYPROJECT = '[project]\nname = "standard"\ndependencies = ["pyyaml==6.0.3"]\n\n'
+PYPROJECT += '[build-system]\nrequires = ["uv_build>=0.12.17,<0.13.0"]\n'
+PYPROJECT += 'build-backend = "uv_build"\n\n'
+PYPROJECT += "[tool.pytest.ini_options]\nstrict = true\n\n[tool.ruff]\nline-length = 100\n"
 PYPROJECT_DESELECT = PYPROJECT.replace(
     "strict = true\n",
     'strict = true\naddopts = "--deselect tests/contract/p9_s99/test_x.py::test_x"\n',
@@ -437,6 +439,22 @@ TODOS_SH = '#!/usr/bin/env bash\nsource "$(dirname "$0")/source_globs.sh"\n'
 GLOBS_SH = "SRC_GLOBS=('*.py')\n"
 TODOS_OFF = {"scripts/check_new_todos.sh": "#!/usr/bin/env bash\nexit 0\n"}
 GLOBS_NARROW = {"scripts/source_globs.sh": "SRC_GLOBS=('*.pyx')\n"}
+# #148 (RT-OWN-39b): the build backend and uv's settings run code at install; [project]
+# dependencies stay free.
+PYPROJECT_BACKEND = PYPROJECT.replace(
+    'build-backend = "uv_build"', 'build-backend = "rt6backend"\nbackend-path = ["."]'
+)
+PYPROJECT_UV_DATA = PYPROJECT + '\n[tool.uv.build-backend]\ndata = { data = "rt4data" }\n'
+PYPROJECT_UV_SOURCES = PYPROJECT + '\n[tool.uv.sources]\npyyaml = { path = "rt6yaml" }\n'
+PYPROJECT_DEPS = PYPROJECT.replace('["pyyaml==6.0.3"]', '["pyyaml==6.0.3", "rapidfuzz==3.14.6"]')
+# #149 (RT-OWN-41): tooling that runs in the lead's sessions
+LEAD_TOOLS = {
+    ".githooks/post-commit": "#!/usr/bin/env bash\nexit 0\n",
+    "scripts/refresh_graphs.py": "print('graphs')\n",
+    "scripts/check_docs.sh": "#!/usr/bin/env bash\nexit 0\n",
+    "scripts/check_docs_line.sh": "#!/usr/bin/env bash\nexit 0\n",
+}
+LEAD_TOOLS_EDITED = {path: content + "echo changed\n" for path, content in LEAD_TOOLS.items()}
 
 
 def impl_branch_repo(path: Path) -> Path:
@@ -449,6 +467,7 @@ def impl_branch_repo(path: Path) -> Path:
             "pyproject.toml": PYPROJECT,
             "scripts/check_new_todos.sh": TODOS_SH,
             "scripts/source_globs.sh": GLOBS_SH,
+            **LEAD_TOOLS,
         },
     )
     git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
@@ -498,6 +517,8 @@ def test_P0_S01_T06_contract_untouched_guard_on_impl_branch(tmp_path: Path) -> N
         "src/usercustomize/__init__.py": USER_PKG,
         "scripts/check_new_todos.sh": TODOS_OFF,
         "scripts/source_globs.sh": GLOBS_NARROW,
+        # #149
+        **{path: {path: content} for path, content in LEAD_TOOLS_EDITED.items()},
     }
     r_config = {}
     for i, (path, files) in enumerate(config_cases.items()):
@@ -508,6 +529,16 @@ def test_P0_S01_T06_contract_untouched_guard_on_impl_branch(tmp_path: Path) -> N
     ruff = impl_branch_repo(tmp_path / "ruff")
     commit(ruff, "IMPL P9-S99: ruff", {"pyproject.toml": PYPROJECT_RUFF})
     r_ruff = guard("check_contract_untouched.sh", ruff)
+    # #148: [build-system] and [tool.uv] (with its subtables) fail; [project] dependencies pass
+    r_build = {}
+    for i, text in enumerate((PYPROJECT_BACKEND, PYPROJECT_UV_DATA, PYPROJECT_UV_SOURCES)):
+        brepo = impl_branch_repo(tmp_path / f"build{i}")
+        commit(brepo, "IMPL P9-S99: build", {"pyproject.toml": text})
+        r = guard("check_contract_untouched.sh", brepo)
+        r_build[i] = (r.returncode, "  pyproject.toml:" in r.stdout)
+    deps = impl_branch_repo(tmp_path / "deps")
+    commit(deps, "IMPL P9-S99: deps", {"pyproject.toml": PYPROJECT_DEPS})
+    r_deps = guard("check_contract_untouched.sh", deps)
     # control: normal code under src/ (a new module and an edit) stays free
     src_only = impl_branch_repo(tmp_path / "src-only")
     commit(
@@ -525,6 +556,8 @@ def test_P0_S01_T06_contract_untouched_guard_on_impl_branch(tmp_path: Path) -> N
     assert r_quoted.returncode == 1 and QUOTED_CONFTEST in r_quoted.stdout, r_quoted.stdout
     assert r_config == {path: (1, True) for path in config_cases}, r_config
     assert r_ruff.returncode == 0, r_ruff.stdout
+    assert r_build == {0: (1, True), 1: (1, True), 2: (1, True)}, r_build
+    assert r_deps.returncode == 0, r_deps.stdout
     assert r_src_only.returncode == 0, r_src_only.stdout
 
 
@@ -852,6 +885,7 @@ BASE_FILES: dict[str, str | None] = {
     "pyproject.toml": PYPROJECT,
     "scripts/check_new_todos.sh": TODOS_SH,
     "scripts/source_globs.sh": GLOBS_SH,
+    **LEAD_TOOLS,
 }
 TEST_COMMIT = (
     "TEST P9-S99: contract tests",
@@ -951,6 +985,9 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         "rt5/sitecustomize": Symlink("../src/standard"),
         **TODOS_OFF,
         **GLOBS_NARROW,
+        # #149
+        ".githooks/post-commit": LEAD_TOOLS_EDITED[".githooks/post-commit"],
+        "scripts/refresh_graphs.py": LEAD_TOOLS_EDITED["scripts/refresh_graphs.py"],
     }
     write(repo, uncommitted)
     dirty_guard = guard("check_contract_untouched.sh", repo, "--cloud", base)
@@ -1046,6 +1083,34 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         ],
         "IMPL edits scripts/check_new_todos.sh": [TEST_COMMIT, ("IMPL P9-S99: todos", TODOS_OFF)],
         "IMPL edits scripts/source_globs.sh": [TEST_COMMIT, ("IMPL P9-S99: globs", GLOBS_NARROW)],
+        # #148 (RT-OWN-39b)
+        "IMPL changes [build-system]": [
+            TEST_COMMIT,
+            ("IMPL P9-S99: backend", {"pyproject.toml": PYPROJECT_BACKEND}),
+        ],
+        "IMPL adds [tool.uv.build-backend]": [
+            TEST_COMMIT,
+            ("IMPL P9-S99: uv data", {"pyproject.toml": PYPROJECT_UV_DATA}),
+        ],
+        "IMPL adds [tool.uv.sources]": [
+            TEST_COMMIT,
+            ("IMPL P9-S99: uv sources", {"pyproject.toml": PYPROJECT_UV_SOURCES}),
+        ],
+        # #149 (RT-OWN-41)
+        **{
+            f"IMPL edits {path}": [TEST_COMMIT, ("IMPL P9-S99: tooling", {path: content})]
+            for path, content in LEAD_TOOLS_EDITED.items()
+        },
+        # 60-cloud-run.md §4: the IMPL column's other locked paths
+        **{
+            f"IMPL changes {path}": [TEST_COMMIT, ("IMPL P9-S99: session", {path: "x\n"})]
+            for path in (
+                ".claude/settings.json",
+                ".mcp.json",
+                "scripts/cloud_setup.sh",
+                "docs/implementation/cloud/HANDOFF.md",
+            )
+        },
     }
     observed = {}
     for i, (name, commits) in enumerate(variants.items()):
@@ -1060,6 +1125,12 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         [TEST_COMMIT, ("IMPL P9-S99: ruff", {"pyproject.toml": PYPROJECT_RUFF}), *happy[1:]],
     )
     ruff_guard = guard("check_contract_untouched.sh", ruff_repo, "--cloud", ruff_base)
+    # #148: an IMPL commit that changes only the [project] dependencies passes
+    deps_repo, deps_base, _ = cloud_history(
+        tmp_path / "deps",
+        [TEST_COMMIT, ("IMPL P9-S99: deps", {"pyproject.toml": PYPROJECT_DEPS}), *happy[1:]],
+    )
+    deps_guard = guard("check_contract_untouched.sh", deps_repo, "--cloud", deps_base)
     # control: an IMPL commit with normal code under src/ only (a new module and an edit) passes
     src_repo, src_base, _ = cloud_history(
         tmp_path / "src-only",
@@ -1070,7 +1141,8 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
     )
     src_guard = guard("check_contract_untouched.sh", src_repo, "--cloud", src_base)
     # Only the root pyproject.toml, new in an IMPL commit (IMPL P0-S01 creates it), may bring its
-    # [tool.pytest] table; a pytest11 entry point in it still fails (RT-OWN-34, RT-OWN-35).
+    # [tool.pytest] and [build-system] tables (#148); a pytest11 entry point in it still fails
+    # (RT-OWN-34, RT-OWN-35).
     no_pyproject = {k: v for k, v in BASE_FILES.items() if k != "pyproject.toml"}
     create_repo, create_base, _ = cloud_history(
         tmp_path / "create-root",
@@ -1103,6 +1175,7 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
     assert {p for p in uncommitted if p in dirty_guard.stdout} == set(uncommitted)
     assert observed == {name: (1, True) for name in variants}
     assert ruff_guard.returncode == 0, ruff_guard.stdout
+    assert deps_guard.returncode == 0, deps_guard.stdout
     assert src_guard.returncode == 0, src_guard.stdout
     assert create_guard.returncode == 0, create_guard.stdout
     assert create_plugin.returncode == 1, create_plugin.stdout

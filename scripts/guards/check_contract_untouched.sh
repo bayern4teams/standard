@@ -6,7 +6,9 @@
 #                tests/contract/, tests/support/, tests/conftest.py, tests/acceptance/, scripts/guards/,
 #                scripts/verify.sh, scripts/mutation_gate.py, .github/ or the C4 guard run by
 #                scripts/guards/run_all.sh, scripts/check_new_todos.sh with the scripts/source_globs.sh
-#                it sources (RT-OWN-40) (committed, staged, unstaged or untracked), and on any change
+#                it sources (RT-OWN-40), or the tooling that runs in the lead's sessions: .githooks/,
+#                scripts/refresh_graphs.py, scripts/check_docs.sh, scripts/check_docs_line.sh (#149,
+#                RT-OWN-41) (committed, staged, unstaged or untracked), and on any change
 #                to tests/pending.txt other than deleting exactly the line <step>.
 #                It also fails when the branch adds or changes pytest configuration (#145, RT-OWN-05:
 #                a root conftest.py turned a failing contract test into a pass): a conftest.py outside
@@ -20,10 +22,12 @@
 #                component named sitecustomize or usercustomize: a file with any extension (.py,
 #                a sourceless .pyc) or a symlink of that name, or a folder of that name (a package)
 #                (they run at interpreter start: src/ is on sys.path, and a build backend can
-#                install a nested .pth into site-packages; RT-OWN-38, RT-OWN-38b, RT-OWN-39). Other
-#                pyproject.toml tables stay free. A new pyproject.toml counts as a change from none,
-#                except the [tool.pytest] table of the root pyproject.toml when it did not exist
-#                before (IMPL P0-S01 creates it with that table, 10-phase-0.md; RT-OWN-34).
+#                install a nested .pth into site-packages; RT-OWN-38, RT-OWN-38b, RT-OWN-39); the
+#                [build-system] and [tool.uv] tables (with subtables) of a pyproject.toml (they decide
+#                what an install runs; #148, RT-OWN-39b). Other pyproject.toml tables stay free. A
+#                new pyproject.toml counts as a change from none, except the [tool.pytest],
+#                [build-system] and [tool.uv] tables of the root pyproject.toml when it did not exist
+#                before (IMPL P0-S01 creates it, 10-phase-0.md; RT-OWN-34).
 #   test/<step>  fails on any change under src/.
 #
 # Cloud mode (--cloud <base>, 60-cloud-run.md §4, #132): checks every commit in <base>..HEAD by its
@@ -41,7 +45,7 @@
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
 
-LOCKED_RE='^(tests/contract/|tests/support/|tests/conftest\.py$|tests/acceptance/|scripts/guards/|scripts/verify\.sh$|scripts/mutation_gate\.py$|scripts/check_new_todos\.sh$|scripts/source_globs\.sh$|\.github/)'
+LOCKED_RE='^(tests/contract/|tests/support/|tests/conftest\.py$|tests/acceptance/|scripts/guards/|scripts/verify\.sh$|scripts/mutation_gate\.py$|scripts/check_new_todos\.sh$|scripts/source_globs\.sh$|\.github/|\.githooks/|scripts/refresh_graphs\.py$|scripts/check_docs\.sh$|scripts/check_docs_line\.sh$)'
 NEVER_RE='^(docs/implementation/[^/]+\.md|docs/design\.md|docs/decision-log\.md|AGENTS\.md)$'
 IMPL_EXTRA_RE='^(\.claude/|\.mcp\.json$|scripts/cloud_setup\.sh$|docs/implementation/cloud/)'
 STEP_RE='P[0-9]+-S[0-9]{2}'
@@ -69,8 +73,8 @@ fail() { echo "  $*"; FAIL=1; }
 pytest_config_path() {
   { [[ "$1" =~ $CONFTEST_RE ]] && ! [[ "$1" =~ $CONFTEST_FREE_RE ]]; } || [[ "$1" =~ $PYTEST_FILE_RE ]] || [[ "$1" =~ $ROOT_CODE_RE ]] || [[ "$1" =~ $START_CODE_RE ]]
 }
-# pytest_settings [plugins] < pyproject.toml: its pytest settings as canonical JSON, the pytest11
-# entry points and (without "plugins") the [tool.pytest] table.
+# pytest_settings [plugins] < pyproject.toml: its locked settings as canonical JSON, the pytest11
+# entry points and (without "plugins") the [tool.pytest], [build-system] and [tool.uv] tables.
 pytest_settings() {
   python3 -c 'import json, sys, tomllib
 try:
@@ -82,13 +86,16 @@ try:
     }
     if sys.argv[1:] != ["plugins"]:
         out["tool.pytest"] = tool.get("pytest")
+        out["build-system"] = t.get("build-system")
+        out["tool.uv"] = tool.get("uv")
     print(json.dumps(out, sort_keys=True))
 except Exception as e:
     print("unreadable:", e)' "$@"
 }
 # pytest_settings_changed <old blob> <new blob or file> <path>: 0 when the pytest settings of a
-# pyproject.toml differ. A missing old version is an empty file, except for the [tool.pytest] table
-# of the root pyproject.toml (see the header); a missing new version is a deletion, a change.
+# pyproject.toml differ. A missing old version is an empty file, except for the [tool.pytest],
+# [build-system] and [tool.uv] tables of the root pyproject.toml (see the header); a missing new
+# version is a deletion, a change.
 pytest_settings_changed() {
   local old new part=all
   if git cat-file -e "$1" 2>/dev/null; then old="$(git show "$1" | pytest_settings)"
@@ -122,7 +129,7 @@ if [ "$MODE" = branch ]; then
         if [[ "$f" =~ $LOCKED_RE ]]; then fail "$f: locked path changed on an impl branch"
         elif pytest_config_path "$f"; then fail "$f: pytest configuration or interpreter-start file added or changed on an impl branch (#145)"
         elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_settings_changed "$MB:$f" "$f" "$f"; then
-          fail "$f: its pytest settings ([tool.pytest], pytest11 entry points) added or changed on an impl branch (#145)"
+          fail "$f: its pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) added or changed on an impl branch (#145, #148)"
         fi
       done
       CH="$(pending_changes "$MB")"
@@ -195,7 +202,7 @@ for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
         elif [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $IMPL_EXTRA_RE ]]; then fail "$TAG: an IMPL commit may not change $f"
         elif pytest_config_path "$f"; then fail "$TAG: an IMPL commit may not add or change pytest configuration or interpreter-start file $f (#145)"
         elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_settings_changed "${PARENTS[0]:-$EMPTY_TREE}:$f" "$c:$f" "$f"; then
-          fail "$TAG: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) of $f (#145)"
+          fail "$TAG: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of $f (#145, #148)"
         fi ;;
       REDTEAM)
         [[ "$f" == "evidence/$STEP/"* ]] || fail "$TAG: a REDTEAM commit may change only evidence/$STEP/, not $f" ;;
@@ -218,7 +225,7 @@ while IFS= read -r -d '' f; do
   if [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $NEVER_RE ]] || [ "$f" = tests/pending.txt ] || pytest_config_path "$f"; then
     fail "working tree: $f has an uncommitted change (commit it under its prefix, or revert it)"
   elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_settings_changed "HEAD:$f" "$f" "$f"; then
-    fail "working tree: $f has an uncommitted change of its pytest settings (commit it under its prefix, or revert it)"
+    fail "working tree: $f has an uncommitted change of its pytest or build settings (commit it under its prefix, or revert it)"
   fi
 done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
 if [ "$FAIL" -ne 0 ]; then
