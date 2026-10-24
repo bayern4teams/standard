@@ -23,6 +23,8 @@
 #      nested run skips this stage, #139), with the same contract-test check for -m full_verify
 #   7. evidence/<ID or "full">/verify.json, and the raw logs in evidence/<ID or "full">/logs/
 #
+# Every pytest run here sets PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 and loads exactly the dev-group plugins
+# with -p, by their pytest11 entry-point names (#148, 03 §11; same list in mutation_gate.py).
 # Guards run in cloud mode (<base> = git merge-base origin/main HEAD) with --cloud and on the cloud
 # work branch impl/phases-0-3 (#132), where the branch mode does not apply.
 # Memory cap (G1): pytest runs under systemd-run --user --scope -p MemoryMax=<half of RAM> when that
@@ -46,6 +48,8 @@ OUT="evidence/${STEP:-full}"
 RUN_DIR="$(mktemp -d "${TMPDIR:-/tmp}/std-verify.XXXXXX")"
 export STD_TEST_RUN_DIR="$RUN_DIR"
 export STD_TEST_SEED="${STD_TEST_SEED:-$(od -An -N4 -tu4 /dev/urandom | tr -d ' ')}"
+export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+PLUGINS=(-p xdist -p xdist.looponfail -p timeout -p hypothesispytest)
 trap 'rm -f "$RUN_DIR/secrets.txt"' EXIT
 START="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 # the tree under test, taken before this run writes logs or evidence (RT-OWN-06)
@@ -155,7 +159,7 @@ capped() {
     ( ulimit -v "$HALF_KB"; exec "$@" ) 2>&1 | tee "$RUN_DIR/$log"; PRC=${PIPESTATUS[0]}
   fi
 }
-capped pytest.log uv run --frozen pytest "${PATHS[@]}" -n auto --timeout 3600 --strict -rfEX \
+capped pytest.log uv run --frozen pytest "${PLUGINS[@]}" "${PATHS[@]}" -n auto --timeout 3600 --strict -rfEX \
   --junitxml="$RUN_DIR/junit.xml" -m "$EXPR"
 # contract_ran XML EXPR [DEFERRED]: every contract test the stage must pass did pass (RT-OWN-05)
 contract_ran() {
@@ -205,14 +209,14 @@ fi
 
 # 5. acceptance
 if [ "$ACCEPTANCE" = 1 ]; then
-  if uv run --frozen pytest tests/acceptance -m acceptance --strict --junitxml="$RUN_DIR/acceptance.xml" \
+  if uv run --frozen pytest "${PLUGINS[@]}" tests/acceptance -m acceptance --strict --junitxml="$RUN_DIR/acceptance.xml" \
        > "$RUN_DIR/acceptance.log" 2>&1; then ACCEPT=pass; else ACCEPT=fail; FAILED=1; fi
   tail -20 "$RUN_DIR/acceptance.log"
 fi
 
 # 6. full_verify (#139): tests that run verify.sh themselves; the nested run skips this stage
 if [ "$MODE" = full ] && [ -z "${STD_VERIFY_NESTED:-}" ]; then
-  STD_VERIFY_NESTED=1 capped full_verify.log uv run --frozen pytest "${PATHS[@]}" --strict -rfEX \
+  STD_VERIFY_NESTED=1 capped full_verify.log uv run --frozen pytest "${PLUGINS[@]}" "${PATHS[@]}" --strict -rfEX \
     --junitxml="$RUN_DIR/full_verify.xml" -m full_verify
   if [ "$PRC" -eq 0 ]; then FULL_VERIFY=pass; else FULL_VERIFY="fail (exit $PRC)"; FAILED=1; fi
   if [ ! -f "$RUN_DIR/full_verify.xml" ] || ! contract_ran "$RUN_DIR/full_verify.xml" full_verify; then

@@ -51,7 +51,10 @@ jobs:
         run: pipx install uv==0.12.17
       - run: uv sync --frozen --python 3.13
       - name: Container tests
+        # #148, 03 §11: no plugin autoload; the dev-group plugins by their pytest11 entry-point names
+        env:
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
         run: |
           paths=(); for d in tests/contract tests/unit tests/property; do [ -d "$d" ] && paths+=("$d"); done
-          uv run --frozen pytest "${paths[@]}" -n auto --timeout 3600 --strict -rfEX \
+          uv run --frozen pytest -p xdist -p xdist.looponfail -p timeout -p hypothesispytest "${paths[@]}" -n auto --timeout 3600 --strict -rfEX \
             -m "not gpu and not refdata and not acceptance and not review_browser and not libpostal and not full_verify"

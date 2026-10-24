@@ -29,6 +29,11 @@ tests/, with the `process_isolation` value recorded in pyproject.toml [tool.mutm
 when every mutant is killed and nothing hangs; it prints a JSON summary as its last line and
 writes evidence/P0-S01/mutation_probe.json.
 
+Plugins (both modes, #148, 03 §11): mutmut runs pytest in its own process, with
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 and the dev-group plugins named by their pytest11 entry points in
+PYTEST_ADDOPTS (PYTEST_PLUGINS); scripts/verify.sh and .github/workflows/tests.yml use the same
+list.
+
 Hang rule (both modes): a mutmut run that shows no progress (no output and no change under
 mutants/) for 300 s is killed and the gate fails ("per-mutant timeout of 300 s", P0-S01-T09).
 mutmut's own timeout counts CPU time, so it cannot see a mutant blocked on a socket.
@@ -54,6 +59,7 @@ from pathlib import Path
 from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
+PYTEST_PLUGINS = "-p xdist -p xdist.looponfail -p timeout -p hypothesispytest"
 STALL_S = 300
 CORE = [
     "events.py",
@@ -173,6 +179,8 @@ def gate_env() -> dict[str, str]:
     env = dict(os.environ)
     env["STD_REPO_ROOT"] = str(REPO)
     env.setdefault("PYTHONDONTWRITEBYTECODE", "1")
+    env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
+    env["PYTEST_ADDOPTS"] = PYTEST_PLUGINS
     return env
 
 

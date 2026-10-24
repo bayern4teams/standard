@@ -188,3 +188,32 @@ Command: `uv run pytest tests/contract/p0_s01/test_p0_s01_guards.py -k "T06 or T
 | before, with the uncommitted-changes assertion removed from a local copy of T12 | `1 failed` (T12) | `IMPL adds the package src/sitecustomize/`, `IMPL adds src/sitecustomize.pyc`, `IMPL adds a symlink src/sitecustomize to a package`, `IMPL adds the package src/usercustomize/`, `IMPL edits scripts/check_new_todos.sh`, `IMPL edits scripts/source_globs.sh` each `(0, False)` instead of `(1, True)`; no other variant differs |
 
 The before runs stop at these assertions, so the `src/`-only controls were not reached there; they pass on the new guard.
+
+## Owner decisions #148 and #149: plugin autoload, build settings, lead tooling
+
+Change: `check_contract_untouched.sh` reads the `[build-system]` and `[tool.uv]` tables (with subtables) of a `pyproject.toml` with the pytest settings (#148); a root `pyproject.toml` that did not exist before keeps its exemption for these tables, as for `[tool.pytest]`. `LOCKED_RE` names `.githooks/`, `scripts/refresh_graphs.py`, `scripts/check_docs.sh` and `scripts/check_docs_line.sh` (#149). Both apply in impl/* mode, to IMPL commits in cloud mode, and to uncommitted changes. The paths `.claude/`, `.mcp.json`, `scripts/cloud_setup.sh` and `docs/implementation/cloud/` of 60-cloud-run.md §4 were already enforced (`IMPL_EXTRA_RE`); T12 now covers them. `verify.sh`, `tests.yml` and `mutation_gate.py` run pytest with `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` and `-p xdist -p xdist.looponfail -p timeout -p hypothesispytest`, the `[pytest11]` names in `.venv/lib/python3.13/site-packages/{pytest_xdist-3.8.0,pytest_timeout-2.4.0,hypothesis-6.170.5}.dist-info/entry_points.txt`. `mutation_gate.py` passes the list in `PYTEST_ADDOPTS`, because mutmut runs pytest in its own process with the `[tool.mutmut]` arguments.
+
+New cases: T06 (impl/* mode) and T12 (IMPL commit, cloud mode) for `[build-system]` changed to an in-tree backend, added `[tool.uv.build-backend]` and added `[tool.uv.sources]`, and an edit of each #149 file; T12 also for `.claude/settings.json`, `.mcp.json`, `scripts/cloud_setup.sh` and `docs/implementation/cloud/HANDOFF.md`, and uncommitted edits of `.githooks/post-commit` and `scripts/refresh_graphs.py`. Controls: an IMPL commit that changes only the `[project]` dependencies exits 0 (T06, T12); a new root `pyproject.toml` with `[build-system]` exits 0 (T12). T09: the probe test writes the `PYTEST_DISABLE_PLUGIN_AUTOLOAD` value and the registration of every installed pytest11 entry point, read from its own run's plugin manager (`tests/support/mutation_probe_check.py`); T09 runs the gate without any `PYTEST_*` variable and asserts the value `1` and that the registered pytest11 distributions are exactly pytest-xdist, pytest-timeout and hypothesis.
+
+Before (unchanged guard of `f4a1ae4`, each case run alone through the test module's helpers):
+
+| Case | Before | After |
+|---|---|---|
+| T06 `[build-system]`, `[tool.uv.build-backend]`, `[tool.uv.sources]` | each `(0, False)`: exit 0, path not named | `(1, True)` |
+| T06 `.githooks/post-commit`, `scripts/refresh_graphs.py`, `scripts/check_docs.sh`, `scripts/check_docs_line.sh` | each `(0, False)` | `(1, True)` |
+| T12 IMPL commit, the same seven changes | each `(0, False)`: exit 0, commit not named | `(1, True)` |
+| T12 IMPL commit `.claude/settings.json`, `.mcp.json`, `scripts/cloud_setup.sh`, `docs/implementation/cloud/HANDOFF.md` | `(1, True)` (already enforced) | `(1, True)` |
+| T12 uncommitted `.githooks/post-commit`, `scripts/refresh_graphs.py` | exit 0, neither named | exit 1, both named |
+| controls: `[project]` dependencies (T06, T12), new root `pyproject.toml` with `[build-system]` (T12) | exit 0 | exit 0 |
+| T09 with the unchanged `mutation_gate.py` | `AssertionError: assert None == '1'`; the report shows `anyio` registered (autoload) | passed |
+
+Broken guard and gate (RT-GUARD-06 style; each mutation on a copy, then restored):
+
+| Mutation | Result |
+|---|---|
+| the four #149 paths removed from `LOCKED_RE` | T06: the four paths `(0, False)` instead of `(1, True)` |
+| `[build-system]` and `[tool.uv]` not read | T06: `{0: (0, False)}`, `{1: …}`, `{2: …}` instead of `(1, True)`; T12: `IMPL adds [tool.uv.sources]` `(0, False)` |
+| no exemption for a new root `pyproject.toml` | T12: `create_guard` `assert 1 == 0` |
+| the whole `[project]` table locked | T06 `r_deps` and T12 `deps_guard`: `assert 1 == 0` |
+| `mutation_gate.py` adds `-p anyio` | T09: `assert {'anyio'} == set()` |
+| `mutation_gate.py` sets no `PYTEST_ADDOPTS` | T09: `assert set() == {'hypothesis', 'pytest-timeout', 'pytest-xdist'}` |
