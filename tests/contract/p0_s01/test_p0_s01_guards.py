@@ -332,6 +332,10 @@ def test_P0_S01_T05_sql_building_guard_flags_string_built_sql(tmp_path: Path) ->
         '    cur.execute("SELECT {c}".format_map({"c": col}))  # format_map\n'
         '    cur.execute("SELECT %s".__mod__(col))  # __mod__\n'
         '    cur.execute("SELECT ".__add__(col))  # __add__\n'
+        '    cur.execute(("SELECT " + col, 1)[0])  # tuple subscript\n'
+        '    picked = [f"SELECT {col}"][0]\n'
+        "    cur.execute(picked)  # subscript name\n"
+        '    cur.execute(sql.SQL(("SELECT " + col, 1)[0]))  # SQL of a subscript\n'
     )
     built_expected = {
         line_no(built, f"# {tag}")
@@ -358,6 +362,10 @@ def test_P0_S01_T05_sql_building_guard_flags_string_built_sql(tmp_path: Path) ->
             "format_map",
             "__mod__",
             "__add__",
+            # RT-OWN-02c: built SQL anywhere inside the argument
+            "tuple subscript",
+            "subscript name",
+            "SQL of a subscript",
         )
     }
     composed = (
@@ -374,6 +382,8 @@ def test_P0_S01_T05_sql_building_guard_flags_string_built_sql(tmp_path: Path) ->
         "    cur.execute(q2, (col,))\n"
         '    cur.execute("select 1" if col else "select 2")\n'
         '    cur.execute(q or "select 3", (col,))\n'
+        '    cur.execute(("select 4", 1)[0])\n'
+        '    cur.execute(sql.SQL("select {}").format(sql.Identifier("t_" + col)))\n'
     )
     r_built = guard(
         "check_sql_building.py", new_repo(tmp_path / "built", {"src/standard/b.py": built})

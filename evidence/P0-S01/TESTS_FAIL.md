@@ -126,3 +126,15 @@ Change: both modes fail when an implementation adds or changes a `conftest.py` o
 | new, but `pyproject.toml` locked as a whole file (over-blocking) | `2 failed` | `assert 1 == 0` (the `[tool.ruff]` change) in T06 and T12 |
 
 On this branch: `check_contract_untouched.sh --cloud 24ab745` passes all commits; `37a0f05` passes only through the new-file rule above.
+
+## Red-team round 3: TEST fixes
+
+### RT-OWN-02c: built SQL anywhere inside the argument (`check_sql_building.py`)
+
+Change at the root: the SQL argument of `execute`/`executemany`/`copy`/`query`/`command`, the text of `sql.SQL(...)`, a value assigned to a name and the items of a loop list are flagged when any expression inside them (`ast.walk`) is an f-string, a `%` format of a string, a `.format`/`.format_map`/`.join` on a string, or a string concatenation. A psycopg.sql construction (`sql.SQL`, `Identifier`, `Literal`, `Placeholder`, `Composed`, or `.format()`/`.join()` on one) is judged as a whole; its `sql.SQL` text is still checked where it is built. New T05 cases: `cur.execute(("SELECT " + col, 1)[0])`, `picked = [f"SELECT {col}"][0]; cur.execute(picked)`, `cur.execute(sql.SQL(("SELECT " + col, 1)[0]))` flagged; `cur.execute(("select 4", 1)[0])` and `sql.SQL("select {}").format(sql.Identifier("t_" + col))` accepted. All earlier T05 cases (the 02b cases included) unchanged. Command: `uv run pytest tests/contract/p0_s01/test_p0_s01_guards.py -k T05 -p no:cacheprovider`.
+
+| Guard | Result | Excerpt |
+|---|---|---|
+| new | `1 passed` | the real `src/`: `check_sql_building: OK` |
+| `check_sql_building.py` of `5b15b1f` (before) | `1 failed` | `Extra items in the right set: 44, 46, 47` (the three new cases not flagged) |
+| new, without the psycopg.sql exception | `1 failed` | `src/standard/c.py:15: .execute() gets SQL from a string concatenation` (the `Identifier("t_" + col)` form) |

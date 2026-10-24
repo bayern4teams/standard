@@ -15,11 +15,15 @@ argument (the first positional argument, or the keyword query/sql/statement/cmd)
   (RT-OWN-02b);
 - a name assigned one of the above in the same function, an enclosing function or the module, by
   `=`, an annotated assignment, `:=`, a tuple assignment or a loop over a literal list; a name
-  holding a plain string literal counts as a string in the forms above (RT-GUARD-02, RT-OWN-02).
+  holding a plain string literal counts as a string in the forms above (RT-GUARD-02, RT-OWN-02);
+- any expression with one of the above anywhere inside it, for example
+  `(("SELECT " + col, 1)[0])` (RT-OWN-02c), unless it is a psycopg.sql construction
+  (`sql.SQL`, `sql.Identifier`, `sql.Literal`, `sql.Placeholder`, `sql.Composed`, or a
+  `.format()`/`.join()` on one), whose own parts are checked where they are built.
 
 Anywhere in src/, sql.SQL(...) of such an expression fails too: sql.SQL takes literal text.
-ponytail: not followed (a dataflow engine would be needed): values returned by helpers, getattr
-calls, *args, and other dunder spellings (`__radd__`, `operator.add`).
+ponytail: not followed (a dataflow engine would be needed): values returned by helpers defined
+elsewhere, getattr calls, *args, and other dunder spellings (`__radd__`, `operator.add`).
 
 SQL text is a literal or a psycopg.sql.Composed built through db/ident.py.
 Usage: check_sql_building.py [--root DIR]   (default: the git top level of the current directory)
@@ -36,10 +40,22 @@ from pathlib import Path
 METHODS = {"execute", "executemany", "copy", "query", "command"}
 SQL_KEYWORDS = {"query", "sql", "statement", "cmd"}
 LITERAL = "<a string literal>"  # scope value of a name holding a plain string literal
+COMPOSABLE = {"SQL", "Identifier", "Literal", "Placeholder", "Composed"}
 
 
 def is_str_literal(node: ast.AST) -> bool:
     return isinstance(node, ast.Constant) and isinstance(node.value, str)
+
+
+def is_composed(node: ast.AST) -> bool:
+    """A psycopg.sql construction: sql.SQL(...) and the like, or .format()/.join() on one."""
+    if not isinstance(node, ast.Call):
+        return False
+    f = node.func
+    if isinstance(f, ast.Attribute) and f.attr in ("format", "join"):
+        return is_composed(f.value)
+    name = f.attr if isinstance(f, ast.Attribute) else f.id if isinstance(f, ast.Name) else ""
+    return name in COMPOSABLE
 
 
 class Checker(ast.NodeVisitor):
@@ -107,9 +123,19 @@ class Checker(ast.NodeVisitor):
                 return f"the name {node.id}, assigned from {reason}"
         return None
 
+    def built_anywhere(self, node: ast.AST | None) -> str | None:
+        """Why node, or any expression inside it, is string-built SQL (RT-OWN-02c), or None. A
+        psycopg.sql construction is judged as a whole: its parts are checked where they are
+        built (sql.SQL's text below, in visit_Call)."""
+        if node is None:
+            return None
+        if is_composed(node):
+            return self.built(node)
+        return next((r for r in map(self.built, ast.walk(node)) if r), None)
+
     def assign(self, target: ast.AST, value: ast.AST | None) -> None:
         if isinstance(target, ast.Name):
-            reason = self.built(value) if value is not None else None
+            reason = self.built_anywhere(value)
             if reason is None and value is not None and is_str_literal(value):
                 reason = LITERAL
             self.scopes[-1][target.id] = reason
@@ -154,7 +180,7 @@ class Checker(ast.NodeVisitor):
 
     def visit_For(self, node: ast.For) -> None:
         items = node.iter.elts if isinstance(node.iter, (ast.List, ast.Tuple, ast.Set)) else []
-        built = next((self.built(e) for e in items if self.built(e)), None)
+        built = next((r for r in map(self.built_anywhere, items) if r), None)
         if isinstance(node.target, ast.Name) and built:
             self.scopes[-1][node.target.id] = f"a loop over {built}"
         else:
@@ -176,7 +202,7 @@ class Checker(ast.NodeVisitor):
             args = [node.args[0]] if node.args else []
             args += [k.value for k in node.keywords if k.arg in SQL_KEYWORDS]
             for arg in args:
-                reason = self.built(arg)
+                reason = self.built_anywhere(arg)
                 if reason:
                     self.findings.append(
                         f"{self.rel}:{node.lineno}: .{f.attr}() gets SQL from {reason}"
@@ -185,7 +211,7 @@ class Checker(ast.NodeVisitor):
             isinstance(f, ast.Name) and f.id == "SQL"
         )
         if sql_call and node.args:
-            reason = self.built(node.args[0])
+            reason = self.built_anywhere(node.args[0])
             if reason:
                 self.findings.append(f"{self.rel}:{node.lineno}: sql.SQL() gets text from {reason}")
         self.generic_visit(node)
