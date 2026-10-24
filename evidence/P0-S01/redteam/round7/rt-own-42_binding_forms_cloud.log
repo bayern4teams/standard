@@ -1,0 +1,47 @@
+# mode=cloud target=tests/unit/conftest.py
+rc=1  a01_plain |   8081b04 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a02_augmented |   bbc62d4 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 2: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a03_annotated |   4b78f85 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a04_tuple_unpack |   e659ef7 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a05_starred_unpack |   e105cc8 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a06_nested_list_target |   7ee2730 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a07_chained_assign |   427b40e IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a08_walrus |   012c62b IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a09_walrus_in_comprehension |   10abe22 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a10_for_target |   3cc214d IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a11_with_target |   db16529 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 2: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a12_try_finally |   c42749c IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 4: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a13_try_except_else |   139463f IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 6: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a14_while |   d4368d1 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 2: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a15_if_else |   954783d IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 4: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a16_from_import |   2be24ae IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a17_from_import_as |   c7ee075 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a18_import_as |   3a76bf4 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a19_nfkc_identifier |   996a6e2 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a20_type_alias |   b302ea0 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (cannot parse (invalid syntax)); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=0  a21_decorated_class_name | 
+rc=0  a22_def_name | 
+rc=1  a23_syntax_error |   b69eaa2 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (cannot parse (invalid syntax)); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  a24_null_byte |   49dd857 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (cannot parse (source code string cannot contain null bytes)); a new pytest plugin needs a TEST commit 
+rc=0  b01_match_capture | 
+rc=0  b02_match_star | 
+rc=0  b03_match_as | 
+rc=0  b04_globals_subscript | 
+rc=0  b05_globals_update | 
+rc=0  b06_vars_subscript | 
+rc=0  b07_exec | 
+rc=0  b08_setattr_module | 
+rc=0  b09_global_in_function | 
+rc=0  b10_global_in_class | 
+rc=0  b11_module_getattr | 
+rc=0  b12_star_import_src | 
+rc=0  b13_utf7_cookie | 
+rc=0  b14_deep_binop | Traceback (most recent call last):
+rc=0  b15_hook_import_plugin | 
+rc=0  b16_star_import_plugin_module | 
+rc=0  b17_lambda_setitem | 
+# control: only src/standard/rt7mod.py (expect 0)
+rc=0  control: src module only | 
+# b18/b19 (added after the first pass), cloud mode
+rc=0  b18_decorated_def | 
+rc=0  b19_decorated_class | 

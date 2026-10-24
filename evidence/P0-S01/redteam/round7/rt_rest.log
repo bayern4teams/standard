@@ -1,0 +1,25 @@
+## RT-ALL-02: pytest tests/property --hypothesis-profile deep
+    - 5000 passing, 0 failing, and 20 invalid test cases
+  - Stopped because settings.max_examples=5000
+1 passed in 58.76s
+## RT-ALL-02: mutation_gate.py --step P0-S01 with profile deep (scratch pyproject edit)
+ 1 file changed, 1 insertion(+)
+src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS
+mutation_gate: OK (evidence/P0-S01/mutation.json)
+real	2m5.110s
+{'killed': 31} []
+## RT-OWN-24: two gates 3 s apart
+A rc=0 end=+13s
+B rc=0 end=+26s
+A: src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS mutation_gate: OK (evidence/P0-S01/mutation.json) 
+B: src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS mutation_gate: OK (evidence/P0-S01/mutation.json) 
+final mutation.json: {'killed': 31} []
+## RT-OWN-24: SIGKILL of the gate's process group at 8 s, then a re-run
+leftover gate/mutmut processes: []
+re-run rc=0: {'killed': 31} []
+## RT-OWN-29: warm mutants/, then delete the free tests and add a no-op test
+warm rc=0: {'killed': 31} []
+after deleting the free tests, gate rc=0: {'killed': 28, 'survived': 3} []; mutants/tests/unit = __pycache__ test_noop.py 
+## RT-OWN-32: the step's contract folder (T11 included)
+13 passed in 64.41s (0:01:04)
+?? evidence/full/

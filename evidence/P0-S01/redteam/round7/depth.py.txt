@@ -1,0 +1,14 @@
+import ast, sys
+kind = sys.argv[1]
+for n in [500, 1000, 2000, 3000, 4000, 6000, 8000, 12000, 20000]:
+    if kind == "binop": e = "+".join(["1"] * n)
+    elif kind == "attr": e = "x" + ".a" * n
+    elif kind == "neg": e = "-" * n + "1"
+    src = f"pytest_plugins = ['anyio.pytest_plugin']\nY = lambda x=None: {e}\n" if kind == "attr" else f"pytest_plugins = ['anyio.pytest_plugin']\nY = {e}\n"
+    res = []
+    for what in ("ast", "compile"):
+        try:
+            (ast.parse if what == "ast" else (lambda s: compile(s, "f", "exec")))(src); res.append(f"{what}=ok")
+        except BaseException as ex:
+            res.append(f"{what}={type(ex).__name__}")
+    print(sys.version.split()[0], kind, n, *res)

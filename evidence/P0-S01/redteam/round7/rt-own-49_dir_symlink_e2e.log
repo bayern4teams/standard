@@ -1,0 +1,5 @@
+# tests/unit/ext -> ../../src/standard/rt7t (folder symlink); src/standard/rt7t/test_rt7.py binds pytest_plugins
+lrwxrwxrwx 1 root root 23 Oct 24 16:26 tests/unit/ext -> ../../src/standard/rt7t
+PLUGIN registered: <Session  exitstatus=<ExitCode.OK: 0> testsfailed=0 testscollected=0>
+69 passed in 0.69s
+tests/unit/ext/test_rt7.py::test_rt7_marker

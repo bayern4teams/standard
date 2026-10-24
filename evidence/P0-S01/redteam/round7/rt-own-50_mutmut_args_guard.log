@@ -1,0 +1,3 @@
+# [tool.mutmut] is free (only [tool.pytest], [build-system], [tool.uv], pytest11 are locked)
+rc=0  cloud: IMPL adds pytest_add_cli_args = ["-p", "anyio.pytest_plugin"] to [tool.mutmut] | 
+rc=0  cloud: IMPL adds src/standard/rt7t (a test module binding pytest_plugins) to pytest_add_cli_args_test_selection | 

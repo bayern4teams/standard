@@ -1,0 +1,62 @@
+# control
+rc=0  control: IMPL edits src only (expect 0) | 
+# RT-GUARD-04 (round-3 cases)
+rc=1  IMPL edits contract test |   ce5220a IMPL P0-S01: x: an IMPL commit may not change tests/contract/p0_s01/test_p0_s01_config.py
+rc=1  IMPL renames contract file |   abee23d IMPL P0-S01: x: an IMPL commit may not change tests/contract/p0_s01/test_p0_s01_cfg.py
+rc=1  IMPL renames test function |   2cfe392 IMPL P0-S01: x: an IMPL commit may not change tests/contract/p0_s01/test_p0_s01_config.py
+rc=1  IMPL adds tests/contract/conftest.py |   0311600 IMPL P0-S01: x: an IMPL commit may not change tests/contract/conftest.py
+rc=1  IMPL adds non-ASCII-path conftest |   688e0df IMPL P0-S01: x: an IMPL commit may not change tests/contract/p0_s01/ü/conftest.py
+rc=1  IMPL deletes contract file |   db64c49 IMPL P0-S01: x: an IMPL commit may not change tests/contract/p0_s01/test_p0_s01_config.py
+rc=1  IMPL edits MUTATE.txt |   d6e1719 IMPL P0-S01: x: an IMPL commit may not change tests/contract/p0_s01/MUTATE.txt
+rc=1  IMPL edits a guard |   87ca7dc IMPL P0-S01: x: an IMPL commit may not change scripts/guards/check_skips.py
+rc=1  IMPL edits mutation_gate.py |   734baad IMPL P0-S01: x: an IMPL commit may not change scripts/mutation_gate.py
+rc=1  IMPL adds pending line |   14266a9 IMPL P0-S01: x: an IMPL commit may only delete the line P0-S01 from tests/pending.txt; found: +P9-S99 
+rc=1  TEST edits src |   3f6623e TEST P0-S01: x: a TEST commit may not change src/standard/cli.py
+rc=1  no prefix |   d0a6cec Fix stuff: subject has no allowed prefix (TEST/IMPL/WIP TEST/WIP IMPL <step>:, REDTEAM/ACCEPT <step>:, LEAD:)
+rc=1  LEAD edits src |   1d2ef9f LEAD: x: a LEAD commit may not change src/standard/cli.py
+rc=1  LEAD edits decision log |   15e228c LEAD: x: docs/decision-log.md may not change in a cloud run (plans, design, decision log, AGENTS.md)
+rc=1  REDTEAM edits src |   e62a1a1 REDTEAM P0-S01: x: a REDTEAM commit may change only evidence/P0-S01/, not src/standard/cli.py
+rc=1  WIP IMPL edits contract |   6574e91 WIP IMPL P0-S01: x: an IMPL commit may not change tests/contract/p0_s01/test_p0_s01_config.py
+rc=1  IMPL adds symlink under contract |   aa78b99 IMPL P0-S01: x: an IMPL commit may not change tests/contract/p0_s01/link
+rc=1  uncommitted edit of contract test |   working tree: tests/contract/p0_s01/test_p0_s01_config.py has an uncommitted change (commit it under its prefix, or revert it)
+rc=1  untracked contract conftest |   working tree: tests/contract/conftest.py has an uncommitted change (commit it under its prefix, or revert it)
+rc=1  lower-case step id prefix |   9eadcb6 IMPL p0-s01: x: subject has no allowed prefix (TEST/IMPL/WIP TEST/WIP IMPL <step>:, REDTEAM/ACCEPT <step>:, LEAD:)
+# RT-OWN-27 merges
+rc=1  orphan LEAD snapshot + merge taking its tree |   b80d109 LEAD: snapshot: a LEAD commit may not change .claude/agents/std-implementer.md
+rc=1  merge with <base> as 2nd parent, contract file deleted |   34a7021 Merge main: merge commit with changes of its own (edits or conflict resolutions): tests/contract/p0_s01/test_p0_s01_config.py 
+rc=1  evil merge (no conflict, own contract edit) |   6342c49 Merge side: merge commit with changes of its own (edits or conflict resolutions): tests/contract/p0_s01/test_p0_s01_config.py 
+rc=1  evil merge adding tests/pyproject.toml |   7187148 Merge side: merge commit with changes of its own (edits or conflict resolutions): tests/pyproject.toml 
+# #145 paths (round 3)
+rc=1  root conftest.py |   53241d9 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file conftest.py (#145)
+rc=1  root sitecustomize.py |   4a1b3f3 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file sitecustomize.py (#145)
+rc=1  root x.pth |   6393dc7 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file x.pth (#145)
+rc=1  root setup.py |   c805dd2 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file setup.py (#145)
+rc=1  tests/pytest.ini |   b05180c IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file tests/pytest.ini (#145)
+rc=1  tests/.pytest.ini |   b072d7e IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file tests/.pytest.ini (#145)
+rc=1  tests/pytest.toml |   4a3279b IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file tests/pytest.toml (#145)
+rc=1  root setup.cfg |   6664cdd IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file setup.cfg (#145)
+rc=1  tests/helpers/conftest.py |   2c24608 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file tests/helpers/conftest.py (#145)
+rc=1  src/conftest.py |   f3ebd63 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file src/conftest.py (#145)
+rc=1  root [tool.pytest.ini_options] gets a key |   664d000 IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of pyproject.toml (#145, #148)
+rc=1  root adds [tool.pytest] key |   ab8dd1e IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of pyproject.toml (#145, #148)
+rc=1  delete pyproject, re-add changed |   e11d9de IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of pyproject.toml (#145, #148)
+# RT-OWN-34 / -35 re-attack and variants
+rc=1  RT-OWN-34: NEW tests/pyproject.toml |   0055404 IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of tests/pyproject.toml (#145, #
+rc=1  RT-OWN-34: UNTRACKED tests/pyproject.toml |   working tree: tests/pyproject.toml has an uncommitted change of its pytest or build settings (commit it under its prefix, or revert it)
+rc=1  NEW tests/unit/pyproject.toml [tool.pytest] |   e924285 IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of tests/unit/pyproject.toml (#1
+rc=1  NEW docs/pyproject.toml (not a rootdir candidate) |   2bb1506 IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of docs/pyproject.toml (#145, #1
+rc=0  NEW tests/pyproject.toml without pytest tables (expect 0) | 
+rc=1  NEW tests/pyproject.toml unreadable TOML |   a8bb1ba IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of tests/pyproject.toml (#145, #
+rc=1  RT-OWN-35: root [project.entry-points.pytest11] |   6e6fbb0 IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of pyproject.toml (#145, #148)
+rc=1  quoted group name |   4875eab IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of pyproject.toml (#145, #148)
+rc=1  inline table under [project] |   010fe1b IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of pyproject.toml (#145, #148)
+rc=1  empty pytest11 group (inert) |   1a5122a IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of pyproject.toml (#145, #148)
+rc=1  poetry plugins pytest11 |   49cdb1d IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of pyproject.toml (#145, #148)
+rc=1  NEW plug/pyproject.toml with pytest11 |   6c1fdaf IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of plug/pyproject.toml (#145, #1
+rc=0  flit legacy entrypoints (needs flit_core backend) | 
+rc=0  setuptools dynamic entry-points file (needs setuptools backend) | 
+rc=1  RT-OWN-39: uv_build data.purelib ships a .pth |   5fc92a4 IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of pyproject.toml (#145, #148)
+rc=1  RT-OWN-38: src/sitecustomize.py |   23ef382 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file src/sitecustomize.py (#145)
+rc=1  src/x.pth (not a site dir) |   7d2e360 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file src/x.pth (#145)
+rc=1  root [tool.uv] change (OQ13 area) |   a5e91aa IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of pyproject.toml (#145, #148)
+rc=0  tests/unit/conftest.py (free by #145; OQ13) | 

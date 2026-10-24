@@ -1,0 +1,48 @@
+⠋ Generating mutants⠙ Generating mutants⠹ Generating mutants⠸ Generating mutants⠼ Generating mutants⠴ Generating mutants⠦ Generating mutants⠧ Generating mutants⠇ Generating mutants⠏ Generating mutants⠋ Generating mutants⠙ Generating mutants⠹ Generating mutants⠸ Generating mutants⠼ Generating mutants⠴ Generating mutants⠦ Generating mutants⠧ Generating mutants⠇ Generating mutants⠏ Generating mutants⠋ Generating mutants⠙ Generating mutants⠹ Generating mutants⠸ Generating mutants⠼ Generating mutants⠴ Generating mutants⠦ Generating mutants⠧ Generating mutants⠇ Generating mutants⠏ Generating mutants⠋ Generating mutants⠙ Generating mutants⠹ Generating mutants⠸ Generating mutants⠼ Generating mutants⠸ Generating mutants⠼ Generating mutants⠸ Generating mutants⠼ Generating mutants
+    done in 418ms (3 files mutated, 0 ignored, 0 unmodified)
+⠸ Running stats     ⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats
+    done
+⠸ Running clean tests⠼ Running clean tests⠴ Running clean tests⠦ Running clean tests⠧ Running clean tests⠇ Running clean tests⠏ Running clean tests⠋ Running clean tests⠙ Running clean tests⠹ Running clean tests⠸ Running clean tests⠼ Running clean tests⠴ Running clean tests⠦ Running clean tests⠧ Running clean tests⠇ Running clean tests⠏ Running clean tests⠋ Running clean tests⠙ Running clean tests⠹ Running clean tests⠸ Running clean tests⠼ Running clean tests⠴ Running clean tests⠦ Running clean tests⠧ Running clean tests⠇ Running clean tests⠏ Running clean tests⠋ Running clean tests⠙ Running clean tests⠹ Running clean tests⠸ Running clean tests⠼ Running clean tests⠴ Running clean tests⠦ Running clean tests⠧ Running clean tests⠇ Running clean tests⠏ Running clean tests⠋ Running clean tests⠙ Running clean tests⠹ Running clean tests⠸ Running clean tests⠼ Running clean tests⠴ Running clean tests⠦ Running clean tests⠧ Running clean tests⠇ Running clean tests⠏ Running clean tests⠋ Running clean tests⠙ Running clean tests⠹ Running clean tests⠸ Running clean tests⠼ Running clean tests⠴ Running clean tests⠦ Running clean tests⠧ Running clean tests⠇ Running clean tests⠏ Running clean tests⠋ Running clean tests⠙ Running clean tests⠹ Running clean tests⠸ Running clean tests⠼ Running clean tests⠴ Running clean tests⠦ Running clean tests⠧ Running clean tests⠇ Running clean tests⠏ Running clean tests⠋ Running clean tests⠙ Running clean tests⠹ Running clean tests⠸ Running clean tests⠼ Running clean tests
+    done
+⠴ Running forced fail test⠦ Running forced fail test⠧ Running forced fail test⠇ Running forced fail test⠏ Running forced fail test⠋ Running forced fail test⠙ Running forced fail test⠹ Running forced fail test⠸ Running forced fail test⠼ Running forced fail test⠴ Running forced fail test⠦ Running forced fail test⠧ Running forced fail test⠇ Running forced fail test⠏ Running forced fail test⠋ Running forced fail test
+    done
+Running mutation testing
+⠙ 0/196  🎉 0 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠹ 0/196  🎉 0 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠸ 0/196  🎉 0 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠼ 0/196  🎉 0 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠴ 0/196  🎉 0 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠦ 1/196  🎉 1 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠧ 2/196  🎉 2 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠇ 3/196  🎉 3 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠏ 4/196  🎉 4 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠋ 5/196  🎉 5 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠙ 6/196  🎉 6 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠹ 7/196  🎉 7 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠸ 8/196  🎉 8 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠼ 9/196  🎉 9 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠴ 10/196  🎉 10 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠦ 11/196  🎉 11 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠧ 12/196  🎉 12 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠇ 13/196  🎉 13 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠏ 14/196  🎉 14 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠋ 15/196  🎉 15 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠙ 16/196  🎉 16 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠹ 17/196  🎉 17 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠸ 18/196  🎉 18 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠼ 19/196  🎉 19 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠴ 20/196  🎉 20 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠦ 21/196  🎉 21 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠧ 22/196  🎉 22 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠇ 23/196  🎉 23 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠏ 24/196  🎉 24 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠋ 25/196  🎉 25 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠙ 26/196  🎉 26 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠹ 31/196  🎉 31 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0
+33.68 mutations/second
+
+Mutant results
+--------------
+🎉 standard.config.x_check_env_file_mode__mutmut_1
+🎉 standard.config.x_check_env_file_mode__mutmut_2
+🎉 standard.config.x_check_env_file_mode__mutmut_3
+🎉 standard.config.x_check_env_file_mode__mutmut_4
+🎉 standard.config.x_check_env_file_mode__mutmut_5
+🎉 standard.config.x_check_env_file_mode__mutmut_6
+🎉 standard.config.x_check_source_kind__mutmut_1
+🎉 standard.config.x_check_source_kind__mutmut_2
+🎉 standard.config.x_check_source_kind__mutmut_3
+🎉 standard.config.x_check_source_kind__mutmut_4
+🎉 standard.config.x_check_source_kind__mutmut_5
+🎉 standard.config.x_check_source_kind__mutmut_6
+🎉 standard.config.x_check_source_kind__mutmut_7
+🎉 standard.config.x_collect_sources__mutmut_1
+🎉 standard.config.x_collect_sources__mutmut_10
+🎉 standard.config.x_collect_sources__mutmut_11
+🎉 standard.config.x_collect_sources__mutmut_12
+🎉 standard.config.x_collect_sources__mutmut_13
+🎉 standard.config.x_collect_sources__mutmut_14
+🎉 standard.config.x_collect_sources__mutmut_15
+🎉 standard.config.x_collect_sources__mutmut_16
+🎉 standard.config.x_collect_sources__mutmut_17
+🎉 standard.config.x_collect_sources__mutmut_2
+🎉 standard.config.x_collect_sources__mutmut_3
+🎉 standard.config.x_collect_sources__mutmut_4
+🎉 standard.config.x_collect_sources__mutmut_5
+🎉 standard.config.x_collect_sources__mutmut_6
+🎉 standard.config.x_collect_sources__mutmut_7
+🎉 standard.config.x_collect_sources__mutmut_8
+🎉 standard.config.x_collect_sources__mutmut_9
+🎉 standard.config.xǁSettingsǁ__init____mutmut_1
+
+src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS
+mutation_gate: OK (evidence/P0-S01/mutation.json)

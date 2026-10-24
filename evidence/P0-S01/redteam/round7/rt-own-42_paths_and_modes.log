@@ -1,0 +1,36 @@
+# cloud mode, a01 content (pytest_plugins = ["anyio.pytest_plugin"]) at other paths
+rc=1  cloud: IMPL adds tests/unit/test_rt7.py |   0f88192 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/test_rt7.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  cloud: IMPL adds tests/property/conftest.py |   c88ee86 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/property/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  cloud: IMPL adds tests/unit/__init__.py |   a63e759 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/__init__.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  cloud: IMPL adds tests/__init__.py |   ba5c53b IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/__init__.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  cloud: IMPL adds tests/unit/deep/er/test_rt7.py |   0fd9b76 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/deep/er/test_rt7.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN
+rc=1  cloud: IMPL adds tests/unit/sp ace ü/test_rt7.py |   c0337c2 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/sp ace ü/test_rt7.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-O
+rc=1  cloud: IMPL adds tests/support2/conftest.py |   3f4794e IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file tests/support2/conftest.py (#145)
+rc=1  cloud: tests/unit/conftest.py is a symlink to a src file that binds |   6f74416 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (cannot parse (invalid syntax)); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=0  cloud: tests/unit/ext is a symlink to a src folder holding test_rt7.py that binds | 
+rc=1  cloud: git mv of a binding src file to tests/unit/conftest.py |   2c572c0 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  cloud: side IMPL commit with the binding, merged by a LEAD merge |   329d7f1 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  cloud: WIP IMPL adds the binding |   0efeb00 WIP IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  cloud: binding added, then a later IMPL edit |   3e6e33d IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  cloud: binding added then deleted (the first commit stays in range) |   d516ad4 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+# cloud mode, uncommitted
+rc=0  cloud: untracked tests/unit/conftest.py with the binding | 
+rc=0  cloud: staged, uncommitted tests/unit/conftest.py with the binding | 
+rc=0  cloud: unstaged edit of tracked tests/unit/test_cli.py adding the binding | 
+rc=0  cloud: untracked conftest hidden by .git/info/exclude | 
+# impl/* branch mode
+rc=1  branch: adds tests/unit/test_rt7.py |   tests/unit/test_rt7.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  branch: adds tests/property/conftest.py |   tests/property/conftest.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  branch: adds tests/unit/__init__.py |   tests/unit/__init__.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  branch: untracked tests/unit/conftest.py |   tests/unit/conftest.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  branch: unstaged edit of tests/unit/test_cli.py |   tests/unit/test_cli.py: line 158: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=1  branch: conftest symlink to a binding src file |   tests/unit/conftest.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+rc=0  branch: tests/unit/ext symlink to a src folder with a binding test module | 
+rc=0  branch: binding committed then deleted (tree clean) | 
+rc=0  branch: untracked conftest hidden by .git/info/exclude | 
+# non-tests paths pytest could load, with the a01 binding
+rc=1  cloud: IMPL adds src/standard/conftest.py |   d3319d3 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file src/standard/conftest.py (#145)
+rc=1  cloud: IMPL adds src/conftest.py |   9cc564d IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file src/conftest.py (#145)
+rc=1  cloud: IMPL adds docs/conftest.py |   8ebb3df IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file docs/conftest.py (#145)
+rc=1  cloud: IMPL adds conftest.py |   9941731 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file conftest.py (#145)
+rc=1  cloud: IMPL adds tests/unit/pytest.ini |   ef57030 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file tests/unit/pytest.ini (#145)

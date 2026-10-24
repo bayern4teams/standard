@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# RT-GUARD-06, round 7: break each guard (exit 0 / exit 1), run its self-test; then remove or narrow
+# each part of the RT-OWN-42 check (c7193b8) and run T06 and T12; restore after each.
+S=<scratch>
+cd $S/g6 || exit 9
+F=tests/contract/p0_s01/test_p0_s01_guards.py
+t() { uv run --frozen pytest "$F" -q -p no:cacheprovider -k "$1" 2>&1 | tail -1; }
+G=scripts/guards/check_contract_untouched.sh
+mut() { # mut <label> <tests> <old> <new>
+  python3 - "$G" "$3" "$4" <<'PY'
+import sys
+p, old, new = sys.argv[1:]
+s = open(p).read(); assert s.count(old) == 1, old
+open(p, "w").write(s.replace(old, new))
+PY
+  echo "# $1"; echo "  -> $2: $(t "$2")"; git checkout -q -- "$G"
+}
+if [ "${1:-all}" = all ]; then
+echo "unbroken: $(t 'T04 or T05 or T06 or T07 or T08 or T12 or T13')"
+declare -A T=([check_no_mocks.py]=T04 [check_sql_building.py]=T05 [check_test_quality.py]=T07 [check_skips.py]=T08 [check_evidence.py]=T12 [check_no_secrets.py]=T12 [check_cloud_deferred.py]=T13 [check_contract_ran.py]=T13)
+for g in $(echo "${!T[@]}" | tr ' ' '\n' | sort); do for code in 0 1; do
+  sed -i "s/^if __name__ == \"__main__\":$/if __name__ == \"__main__\":\n    raise SystemExit($code)/" scripts/guards/$g
+  echo "$g exit $code -> ${T[$g]}: $(t "${T[$g]}")"; git checkout -q -- scripts/guards/$g
+done; done
+for code in 0 1; do
+  sed -i "s/^set -uo pipefail$/set -uo pipefail\nexit $code/" $G
+  echo "check_contract_untouched.sh exit $code -> T06,T12: $(t 'T06 or T12')"; git checkout -q -- $G
+done
+fi
+echo "# RT-OWN-42 parts (c7193b8)"
+mut 'cloud-mode plugins check removed' 'T06 or T12' '        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then' '        elif false; then'
+mut 'branch-mode plugins check removed' 'T06 or T12' '        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then' '        elif false; then'
+mut 'plugins_binding never reports (both modes)' 'T06 or T12' 'todo = list(ast.iter_child_nodes(tree))' 'todo = []'
+mut 'import clause removed (from x import pytest_plugins passes)' 'T06 or T12' ' or (isinstance(n, ast.alias) and (n.asname or n.name.split(".")[0]) == "pytest_plugins")' ''
+mut 'unparseable file passes (fail open)' 'T06 or T12' '    print("cannot parse (" + str(getattr(e, "msg", e)) + ")")' '    pass'
+mut 'only direct Name targets of Assign/AnnAssign/AugAssign (no tuple, for, with, walrus, import)' 'T06 or T12' '    store = isinstance(n, ast.Name) and n.id == "pytest_plugins" and isinstance(n.ctx, ast.Store)' '    store = isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and any(isinstance(x, ast.Name) and x.id == "pytest_plugins" for x in getattr(n, "targets", [getattr(n, "target", None)]))'
+mut 'only if-blocks descended (try/while/for/with bodies skipped)' 'T06 or T12' '    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):' '    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda, ast.Try, ast.While, ast.For, ast.With)):'
+mut 'top-level statements only (if body skipped)' 'T06 or T12' '    todo.extend(ast.iter_child_nodes(n))' '    todo.extend(c for c in ast.iter_child_nodes(n) if not isinstance(c, ast.stmt))'
+mut 'conftest.py only (test modules unchecked)' 'T06 or T12' '        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then' '        elif [[ "$f" == tests/*conftest.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then'
+mut 'tests/unit/ only (cloud)' 'T06 or T12' '        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then' '        elif [[ "$f" == tests/unit/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then'
+mut 'over-match: every tests/*.py fails (controls must catch it)' 'T06 or T12' '    store = isinstance(n, ast.Name) and n.id == "pytest_plugins" and isinstance(n.ctx, ast.Store)' '    store = True'
+mut 'over-match: the word anywhere in the source (comment, string) fails' 'T06 or T12' 'todo = list(ast.iter_child_nodes(tree))' 'todo = list(ast.iter_child_nodes(tree))
+if "pytest_plugins" in ast.unparse(tree) or True:
+    import sys as _s
+    print("word found"); _s.exit()'
+git status --short

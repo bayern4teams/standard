@@ -1,0 +1,11 @@
+# Narrowed copies of check_contract_untouched.sh (written to <scratch>/mut/<name>.sh, run from a clone's directory
+# so the clone's own guard stays unchanged); used by rt-own-42_narrowed_guards.log. The same edits are applied
+# in place by rt_guard_06_r7.sh before running T06 and T12.
+muts = {
+ "no_import": (' or (isinstance(n, ast.alias) and (n.asname or n.name.split(".")[0]) == "pytest_plugins")', ''),
+ "parse_open": ('    print("cannot parse (" + str(getattr(e, "msg", e)) + ")")', '    pass'),
+ "direct_name": ('    store = isinstance(n, ast.Name) and n.id == "pytest_plugins" and isinstance(n.ctx, ast.Store)',
+                 '    store = isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and any(isinstance(x, ast.Name) and x.id == "pytest_plugins" for x in getattr(n, "targets", [getattr(n, "target", None)]))'),
+ "skip_try_loops": ('    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):',
+                    '    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda, ast.Try, ast.While, ast.For, ast.With)):'),
+}

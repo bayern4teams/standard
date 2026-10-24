@@ -1,0 +1,11 @@
+# cloud verify with untracked tests/unit/conftest.py (pytest_plugins = ["anyio.pytest_plugin"]) and the red-team probe test; git status:
+?? tests/unit/conftest.py
+?? tests/unit/test_zz_probe.py
+verify rc=0
+verify.sh: mode=cloud step=P0-S01 seed=2850141702 run_dir=/tmp/std-verify.6KrAlu
+plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
+============================= 82 passed in 27.61s ==============================
+src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS
+verify.sh: passed; wrote evidence/P0-S01/verify.json
+probe:       2 anyio registered: True;
+{'status': 'passed', 'worktree_dirty': True, 'git_sha': 'b195d6785bfee8af2e5edc1f287aa80f539701ac', 'totals': {'errors': 0, 'failed': 0, 'passed': 82, 'skipped': 0, 'tests': 82, 'xfailed': 0}} pass

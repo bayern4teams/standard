@@ -1,0 +1,5 @@
+# mutation_gate.py --step P0-S01 in a scratch clone; tests/unit/test_zz_probe.py (red-team probe, not part of the attack) records whether anyio.pytest_plugin is registered in each pytest run
+gate control rc=0 | mutation_gate: OK (evidence/P0-S01/mutation.json) | probe:       1 anyio registered: False;
+80:pytest_add_cli_args_test_selection = [
+89:pytest_add_cli_args = ["-p", "anyio.pytest_plugin"]
+gate mutmut_p rc=0 | mutation_gate: OK (evidence/P0-S01/mutation.json) | probe:       1 anyio registered: True;

@@ -1,0 +1,5 @@
+# #148 (RT-OWN-148a): T09 against broken gates, in tests/contract/p0_s01/test_p0_s01_harness.py
+unbroken: 1 passed, 1 deselected in 23.05s 
+no PYTEST_DISABLE_PLUGIN_AUTOLOAD ( 1 file changed, 1 insertion(+), 1 deletion(-)): E       AssertionError: {'autoload_disabled': None, 'entry_points': [{'dist': 'hypothesis', 'name': 'hypothesispytest', 'registered': True}, {...st': 'pytest-timeout', 'name': 'timeout', 'registered': E       assert None == '1' 
+extra -p anyio ( 1 file changed, 1 insertion(+), 1 deletion(-)): E       AssertionError: {'autoload_disabled': '1', 'entry_points': [{'dist': 'hypothesis', 'name': 'hypothesispytest', 'registered': True}, {'...st': 'pytest-timeout', 'name': 'timeout', 'registered': E       assert {'anyio'} == set() 
+no -p timeout ( 1 file changed, 1 insertion(+), 1 deletion(-)): E       AssertionError: {'autoload_disabled': '1', 'entry_points': [{'dist': 'hypothesis', 'name': 'hypothesispytest', 'registered': True}, {'...': 'pytest-timeout', 'name': 'timeout', 'registered': F E       assert {'hypothesis', 'pytest-xdist'} == {'hypothesis'...pytest-xdist'} 

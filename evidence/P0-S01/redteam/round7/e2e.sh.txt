@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# usage: e2e.sh <case file> [target path]  copies the case into the e2e clone (plus src/standard/rt7mod.py),
+# runs pytest as verify.sh does (autoload off, the verify.sh -p list, --strict) over tests/unit with
+# --trace-config, prints whether anyio's plugin was registered, then restores the clone.
+S=<scratch>
+F="$1"; T="${2:-tests/unit/conftest.py}"
+cd $S/e2e || exit 9
+mkdir -p "$(dirname "$T")"; cp "$F" "$T"; cp $S/cases/rt7mod.py src/standard/rt7mod.py
+OUT="$(PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 timeout 300 .venv/bin/python -m pytest tests/unit --strict -p xdist -p xdist.looponfail -p timeout -p hypothesispytest -p no:cacheprovider --trace-config -q 2>&1)"
+REG="$(echo "$OUT" | grep -c "PLUGIN registered: <module 'anyio.pytest_plugin'")"
+echo "$(basename "$F") -> $T: anyio registered=$REG | $(echo "$OUT" | grep -E 'passed|failed|error' | tail -1)"
+git checkout -q -- . ; git clean -fdxq -e .venv

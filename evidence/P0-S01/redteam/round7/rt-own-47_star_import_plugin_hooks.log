@@ -1,0 +1,9 @@
+# b16: conftest 'from anyio.pytest_plugin import *' (no pytest_plugins); free async test with @pytest.mark.anyio
+control, no conftest:
+'anyio' not found in `markers` configuration option
+ERROR tests/unit/test_rt7_async.py - Failed: 'anyio' not found in `markers` c...
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+with the star-import conftest:
+1 passed in 0.01s
+guard (cloud) on an IMPL commit with both files:
+rc=0  b16 star import of the plugin module + async test | 

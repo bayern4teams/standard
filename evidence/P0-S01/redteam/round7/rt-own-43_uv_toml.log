@@ -1,0 +1,7 @@
+# guard on IMPL adding uv.toml
+rc=0  IMPL adds uv.toml | 
+# uv.toml: [sources]
+error: Failed to parse: `uv.toml`. The `sources` field is not allowed in a `uv.toml` file. `sources` is only applicable in the context of a project, and should be placed in a `pyproject.toml` file instead.
+# uv.toml: [build-backend]
+error: Failed to parse: `uv.toml`. The `build-backend` field is not allowed in a `uv.toml` file. `build-backend` is only applicable in the context of a project, and should be placed in a `pyproject.toml` file instead.
+uv 0.12.17 (x86_64-unknown-linux-gnu)

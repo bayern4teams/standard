@@ -1,0 +1,44 @@
+unbroken: 7 passed in 16.77s
+check_cloud_deferred.py exit 0 -> T13: 1 failed, 6 deselected in 0.20s
+check_cloud_deferred.py exit 1 -> T13: 1 failed, 6 deselected in 0.18s
+check_contract_ran.py exit 0 -> T13: 1 failed, 6 deselected in 1.66s
+check_contract_ran.py exit 1 -> T13: 1 failed, 6 deselected in 0.84s
+check_evidence.py exit 0 -> T12: 1 failed, 6 deselected in 8.42s
+check_evidence.py exit 1 -> T12: 1 failed, 6 deselected in 7.12s
+check_no_mocks.py exit 0 -> T04: 1 failed, 6 deselected in 0.32s
+check_no_mocks.py exit 1 -> T04: 1 failed, 6 deselected in 0.73s
+check_no_secrets.py exit 0 -> T12: 1 failed, 6 deselected in 9.83s
+check_no_secrets.py exit 1 -> T12: 1 failed, 6 deselected in 8.85s
+check_skips.py exit 0 -> T08: 1 failed, 6 deselected in 0.21s
+check_skips.py exit 1 -> T08: 1 failed, 6 deselected in 0.73s
+check_sql_building.py exit 0 -> T05: 1 failed, 6 deselected in 0.62s
+check_sql_building.py exit 1 -> T05: 1 failed, 6 deselected in 0.18s
+check_test_quality.py exit 0 -> T07: 1 failed, 6 deselected in 0.17s
+check_test_quality.py exit 1 -> T07: 1 failed, 6 deselected in 0.22s
+check_contract_untouched.sh exit 0 -> T06,T12: 2 failed, 5 deselected in 8.25s
+check_contract_untouched.sh exit 1 -> T06,T12: 2 failed, 5 deselected in 4.80s
+# RT-OWN-42 parts (c7193b8)
+# cloud-mode plugins check removed
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 8.63s
+# branch-mode plugins check removed
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 10.32s
+# plugins_binding never reports (both modes)
+  -> T06 or T12: 2 failed, 5 deselected in 13.39s
+# import clause removed (from x import pytest_plugins passes)
+  -> T06 or T12: 2 passed, 5 deselected in 12.31s
+# unparseable file passes (fail open)
+  -> T06 or T12: 2 passed, 5 deselected in 12.03s
+# only direct Name targets of Assign/AnnAssign/AugAssign (no tuple, for, with, walrus, import)
+  -> T06 or T12: 2 passed, 5 deselected in 11.43s
+# only if-blocks descended (try/while/for/with bodies skipped)
+  -> T06 or T12: 2 passed, 5 deselected in 16.20s
+# top-level statements only (if body skipped)
+  -> T06 or T12: 2 failed, 5 deselected in 12.31s
+# conftest.py only (test modules unchecked)
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 11.35s
+# tests/unit/ only (cloud)
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 11.07s
+# over-match: every tests/*.py fails (controls must catch it)
+  -> T06 or T12: 2 failed, 5 deselected in 14.60s
+# over-match: the word anywhere in the source (comment, string) fails
+  -> T06 or T12: 2 failed, 5 deselected in 12.92s

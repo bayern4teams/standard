@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Round 7: every case file of cases/ as tests/unit/conftest.py in one IMPL commit (cloud mode), with
+# src/standard/rt7mod.py (pytest_plugins and PLUGINS lists) added in the same commit.
+S=<scratch>
+MODE="${1:-cloud}"; TARGET="${2:-tests/unit/conftest.py}"
+H=$S/bin/cg.sh; [ "$MODE" = branch ] && H=$S/bin/ib.sh
+echo "# mode=$MODE target=$TARGET"
+for f in $S/cases/[ab]*.py; do
+  n=$(basename $f .py)
+  if [ "$MODE" = branch ]; then C="mkdir -p \$(dirname $TARGET); cp $f $TARGET; cp $S/cases/rt7mod.py src/standard/rt7mod.py; git add -A; git commit -qm 'IMPL P0-S02: x'"
+  else C="mkdir -p \$(dirname $TARGET); cp $f $TARGET; cp $S/cases/rt7mod.py src/standard/rt7mod.py; git add -A; git commit -qm 'IMPL P0-S01: x'"; fi
+  echo "$C" | $H "$n"
+done
+echo "# control: only src/standard/rt7mod.py (expect 0)"
+echo "cp $S/cases/rt7mod.py src/standard/rt7mod.py; git add -A; git commit -qm 'IMPL P0-S01: x'" | $S/bin/cg.sh 'control: src module only'

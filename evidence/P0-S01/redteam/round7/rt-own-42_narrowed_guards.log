@@ -1,0 +1,10 @@
+# each narrowed guard (as in rt-guard-06.log) run on the case it no longer covers; T06 and T12 pass on all four
+unchanged guard rc=1 | narrowed guard 'no_import' rc=0 | case a16_from_import
+unchanged guard rc=1 | narrowed guard 'no_import' rc=0 | case a17_from_import_as
+unchanged guard rc=1 | narrowed guard 'parse_open' rc=0 | case a23_syntax_error
+unchanged guard rc=1 | narrowed guard 'direct_name' rc=0 | case a04_tuple_unpack
+unchanged guard rc=1 | narrowed guard 'direct_name' rc=0 | case a10_for_target
+unchanged guard rc=1 | narrowed guard 'direct_name' rc=0 | case a08_walrus
+unchanged guard rc=1 | narrowed guard 'direct_name' rc=1 | case a16_from_import
+unchanged guard rc=1 | narrowed guard 'skip_try_loops' rc=0 | case a12_try_finally
+unchanged guard rc=1 | narrowed guard 'skip_try_loops' rc=0 | case a14_while

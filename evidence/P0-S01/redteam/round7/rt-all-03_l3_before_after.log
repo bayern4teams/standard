@@ -1,0 +1,6 @@
+# RT-ALL-03: c7193b8's L3 claim: T06/T12 against the guard of 72af5a3 (before), then HEAD (after)
+before: 2 failed, 5 deselected in 9.15s
+E       AssertionError: {'conftest.py': (1, True), 'sitecustomize.py': (1, True), 'pyproject.toml': (1, True), 'tests/pyproject.toml': (1, True), ...}
+E       assert {'conftest.py...1, True), ...} == {'conftest.py...1, True), ...}
+E       AssertionError: assert {'IMPL change...1, True), ...} == {'IMPL change...1, True), ...}
+after: 2 passed, 5 deselected in 13.15s

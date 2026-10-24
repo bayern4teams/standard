@@ -1,0 +1,4 @@
+rc=1  honest free test with a PEP 701 f-string (valid on 3.13) |   d6521f8 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/test_pep701.py (cannot parse (f-string: unmatched '[')); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-4
+check_no_mocks.py (system python3) on the same file: rc=1
+check_test_quality.py (system python3) on the same file: rc=0
+check_skips.py (system python3) on the same file: rc=1

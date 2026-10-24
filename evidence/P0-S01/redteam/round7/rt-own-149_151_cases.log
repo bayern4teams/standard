@@ -1,0 +1,23 @@
+# control
+rc=0  control: IMPL edits src only (expect 0) | 
+# #149 locks
+rc=1  IMPL edits .githooks/post-commit |   e8daebc IMPL P0-S01: x: an IMPL commit may not change .githooks/post-commit
+rc=1  IMPL adds .githooks/pre-push |   2a9656c IMPL P0-S01: x: an IMPL commit may not change .githooks/pre-push
+rc=1  IMPL changes only the mode of .githooks/post-commit |   9556d18 IMPL P0-S01: x: an IMPL commit may not change .githooks/post-commit
+rc=1  IMPL replaces post-commit by a symlink |   4820be3 IMPL P0-S01: x: an IMPL commit may not change .githooks/post-commit
+rc=1  IMPL edits scripts/refresh_graphs.py |   2fc7079 IMPL P0-S01: x: an IMPL commit may not change scripts/refresh_graphs.py
+rc=1  WIP IMPL edits scripts/refresh_graphs.py |   88ac396 WIP IMPL P0-S01: x: an IMPL commit may not change scripts/refresh_graphs.py
+rc=1  IMPL edits scripts/check_docs.sh |   9059707 IMPL P0-S01: x: an IMPL commit may not change scripts/check_docs.sh
+rc=1  IMPL edits scripts/check_docs_line.sh |   33c43f8 IMPL P0-S01: x: an IMPL commit may not change scripts/check_docs_line.sh
+rc=1  IMPL edits scripts/source_globs.sh (sourced by check_docs_line.sh) |   8873a10 IMPL P0-S01: x: an IMPL commit may not change scripts/source_globs.sh
+rc=1  IMPL edits scripts/check_new_todos.sh |   01f3906 IMPL P0-S01: x: an IMPL commit may not change scripts/check_new_todos.sh
+rc=1  IMPL renames refresh_graphs.py away |   e8e0934 IMPL P0-S01: x: an IMPL commit may not change scripts/refresh_graphs.py
+rc=1  IMPL deletes then renames a src file into refresh_graphs.py |   f6a0aea IMPL P0-S01: a: an IMPL commit may not change scripts/refresh_graphs.py
+rc=1  uncommitted edit of refresh_graphs.py |   working tree: scripts/refresh_graphs.py has an uncommitted change (commit it under its prefix, or revert it)
+rc=1  untracked .githooks/pre-commit |   working tree: .githooks/pre-commit has an uncommitted change (commit it under its prefix, or revert it)
+# #151 exemption
+rc=1  IMPL subject names the exempt sha |   14a97f4 IMPL P0-S01: 37a0f0506427c86fe34ad9e456360e37d26b3b1d: an IMPL commit may not change scripts/refresh_graphs.py
+rc=1  IMPL restores refresh_graphs.py to before 37a0f05 |   2b993f5 IMPL P0-S01: x: an IMPL commit may not change scripts/refresh_graphs.py
+rc=1  side IMPL commit on 37a0f05 changes refresh_graphs.py, then merged |   2b1c640 IMPL P0-S01: side: an IMPL commit may not change scripts/refresh_graphs.py
+rc=1  side IMPL commit on 37a0f05^ changes refresh_graphs.py, merged |   f29badb IMPL P0-S01: side: an IMPL commit may not change scripts/refresh_graphs.py
+rc=1  copy of 37a0f05 with a new id changes refresh_graphs.py |   22349f6 IMPL P0-S01: re-apply: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of pyproject.toml (#145, 
