@@ -5,3 +5,4 @@ module src/standard/config.py
 test P0-S01-T01
 test P0-S01-T02
 test P0-S01-T03
+test P0-S01-T10

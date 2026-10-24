@@ -167,9 +167,12 @@ def test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds(tmp_path: Path) -> N
 
 
 def test_P0_S01_T10_verbose_connect_failure_does_not_leak_password(tmp_path: Path) -> None:
-    password = gen.secret(24)
+    password, ref_password = gen.secret(24), gen.secret(24)
     values = base_env(tmp_path)
     values.update(src_block("A", "postgres", password))
+    # `std db status` connects only to STD_REF_URL, so only its password can reach a connection
+    # error (#146); the port is closed, so the connection fails.
+    values["STD_REF_URL"] = f"postgresql://u:{ref_password}@127.0.0.1:{closed_port()}/db"
     env_file = write_env(tmp_path / "app", values, 0o600)
 
     # The CLI must really run (02 §4: one argparse program with sub-commands, `db` among them);
@@ -185,3 +188,5 @@ def test_P0_S01_T10_verbose_connect_failure_does_not_leak_password(tmp_path: Pat
     assert r.returncode != 0, "std db status succeeded although the reference server port is closed"
     assert password not in r.stdout, "the SRC_A password appears on stdout"
     assert password not in r.stderr, "the SRC_A password appears on stderr"
+    assert ref_password not in r.stdout, "the STD_REF_URL password appears on stdout"
+    assert ref_password not in r.stderr, "the STD_REF_URL password appears on stderr"

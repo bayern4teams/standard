@@ -88,3 +88,18 @@ Fixes without a contract test ID of their own (the plan names none; reproduced i
 | RT-OWN-26 | `scripts/mutation_gate.py::unreached_tests` counts only node IDs `tests/contract/<step folder>/<file>.py::test_<ID>…` | in-process path of `run_std` off plus `tests/unit/test_shadow.py::test_P0_S01_T01_shadow`: `mutation_gate: OK`, rc 0 | `P0-S01-T01: reaches no function of src/standard/config.py …`, `mutation_gate: FAIL`, rc 1 |
 | RT-OWN-29 | `mutation_gate.py --step` clears `mutants/` before its runs, under a lock in the system temp folder (one gate run per clone at a time) | warm `mutants/`, unit and property tests replaced by no-op tests: `{'killed': 31}`, rc 0; `mutants/tests/unit/` still holds `test_cli.py`, `test_config.py` | `{'killed': 28, 'survived': 3}` (the fresh result), rc 0; `mutants/tests/unit/` holds only `test_noop.py`. RT-OWN-23 (two runs 3 s apart): A rc 0, B rc 0, `killed 31`. RT-OWN-24 (SIGKILL of the process group during `Running stats`, then a re-run): re-run rc 0, `killed 31` |
 | RT-OWN-28b | `tests/support/cli.py::child_env` drops `STD_*`/`SRC_*` in any case and `BACKUP_DIR` (the one key of 02 §3.2 without a prefix) | `BACKUP_DIR`, `Std_Data_Dir`, `std_ref_url`, `src_a_kind` kept | all four removed; `STD_TEST_CRASH_X` from `extra_env` and other variables kept |
+
+## Owner answers 10-12 (#145, #146, #147)
+
+### #146: T10 puts a password into `STD_REF_URL`, T10 is an M test
+
+Change: T10 also sets `STD_REF_URL=postgresql://u:<gen.secret(24)>@127.0.0.1:<closed port>/db` and asserts that this password is on neither stdout nor stderr of `std db status --verbose`. `MUTATE.txt` lists `P0-S01-T10`. Command: `uv run pytest tests/contract/p0_s01/test_p0_s01_config.py -k T10 -p no:cacheprovider`. Source changes in this table were local and temporary (restored with `cp`, `git status src/` clean; not committed).
+
+| Source state | Result | Excerpt |
+|---|---|---|
+| `src/` of `41fb6fc` (current) | `1 passed` | |
+| `standard.cli::redact` gutted (`return text` as its first line) | `1 passed` | psycopg 3.3.6's connection error does not contain the password: `connection failed: connection to server at "127.0.0.1", port 9 failed: Connection refused` (own check with `psycopg.connect("postgresql://u:<pw>@127.0.0.1:9/db")`). The gutted `redact` alone still cannot make T10 fail |
+| `redact` gutted, and the verbose `detail:` line also prints `STD_REF_URL` | `1 failed` | `AssertionError: the STD_REF_URL password appears on stderr` (`assert '<pw>' not in '…:38981/db\n'`) |
+| real `redact`, and the verbose `detail:` line prints `STD_REF_URL` | `1 passed` | `redact` removes it |
+
+So T10 now fails against an implementation that prints the reference URL unredacted, which the old Given could not show (RT-GUARD-05). It still kills no mutant of `redact` while `db_status` prints only the driver's message, because that message never holds the password.
