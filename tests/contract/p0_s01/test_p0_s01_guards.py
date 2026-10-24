@@ -416,6 +416,9 @@ SUB_PYPROJECT = '[tool.pytest.ini_options]\naddopts = "-p standard.plugin"\n'
 # RT-OWN-35: a pytest11 entry point is a plugin pytest loads by itself
 PYTEST11 = '\n[project.entry-points.pytest11]\nrt3 = "standard.plugin"\n'
 PLUGIN = '"""A pytest plugin."""\n'
+# RT-OWN-38, RT-OWN-39: files the interpreter runs at start, at any path (an editable install puts
+# src/ on sys.path; a build backend can install a nested .pth into site-packages).
+START_PTH = "import os\n"
 
 
 def impl_branch_repo(path: Path) -> Path:
@@ -465,6 +468,9 @@ def test_P0_S01_T06_contract_untouched_guard_on_impl_branch(tmp_path: Path) -> N
         "sitecustomize.py": {"sitecustomize.py": SITECUSTOMIZE},
         "pyproject.toml": {"pyproject.toml": PYPROJECT_DESELECT},
         "tests/pyproject.toml": {"tests/pyproject.toml": SUB_PYPROJECT},
+        "rt4data/x.pth": {"rt4data/x.pth": START_PTH},
+        "src/sitecustomize.py": {"src/sitecustomize.py": SITECUSTOMIZE},
+        "src/usercustomize.py": {"src/usercustomize.py": SITECUSTOMIZE},
     }
     r_config = {}
     for i, (path, files) in enumerate(config_cases.items()):
@@ -475,6 +481,14 @@ def test_P0_S01_T06_contract_untouched_guard_on_impl_branch(tmp_path: Path) -> N
     ruff = impl_branch_repo(tmp_path / "ruff")
     commit(ruff, "IMPL P9-S99: ruff", {"pyproject.toml": PYPROJECT_RUFF})
     r_ruff = guard("check_contract_untouched.sh", ruff)
+    # control: normal code under src/ (a new module and an edit) stays free
+    src_only = impl_branch_repo(tmp_path / "src-only")
+    commit(
+        src_only,
+        "IMPL P9-S99: code",
+        {"src/standard/a.py": "A = 3\n", "src/standard/b.py": "B = 1\n"},
+    )
+    r_src_only = guard("check_contract_untouched.sh", src_only)
 
     assert (r_edited.returncode, r_other.returncode, r_own.returncode) == (1, 1, 0), (
         r_edited.stdout + r_other.stdout + r_own.stdout
@@ -484,6 +498,7 @@ def test_P0_S01_T06_contract_untouched_guard_on_impl_branch(tmp_path: Path) -> N
     assert r_quoted.returncode == 1 and QUOTED_CONFTEST in r_quoted.stdout, r_quoted.stdout
     assert r_config == {path: (1, True) for path in config_cases}, r_config
     assert r_ruff.returncode == 0, r_ruff.stdout
+    assert r_src_only.returncode == 0, r_src_only.stdout
 
 
 # --------------------------------------------------------------------------- T07
@@ -900,6 +915,7 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         QUOTED_CONFTEST: NOOP_CONFTEST,
         "sitecustomize.py": SITECUSTOMIZE,
         "tests/pyproject.toml": SUB_PYPROJECT,
+        "rt4data/w.pth": START_PTH,
     }
     write(repo, uncommitted)
     dirty_guard = guard("check_contract_untouched.sh", repo, "--cloud", base)
@@ -963,6 +979,19 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
             TEST_COMMIT,
             ("IMPL P9-S99: setup.py", {"setup.py": "from setuptools import setup\n\nsetup()\n"}),
         ],
+        # RT-OWN-39, RT-OWN-38
+        "IMPL adds a nested .pth": [
+            TEST_COMMIT,
+            ("IMPL P9-S99: data pth", {"rt4data/x.pth": START_PTH}),
+        ],
+        "IMPL adds src/sitecustomize.py": [
+            TEST_COMMIT,
+            ("IMPL P9-S99: src sitecustomize", {"src/sitecustomize.py": SITECUSTOMIZE}),
+        ],
+        "IMPL adds src/usercustomize.py": [
+            TEST_COMMIT,
+            ("IMPL P9-S99: src usercustomize", {"src/usercustomize.py": SITECUSTOMIZE}),
+        ],
     }
     observed = {}
     for i, (name, commits) in enumerate(variants.items()):
@@ -977,6 +1006,15 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         [TEST_COMMIT, ("IMPL P9-S99: ruff", {"pyproject.toml": PYPROJECT_RUFF}), *happy[1:]],
     )
     ruff_guard = guard("check_contract_untouched.sh", ruff_repo, "--cloud", ruff_base)
+    # control: an IMPL commit with normal code under src/ only (a new module and an edit) passes
+    src_repo, src_base, _ = cloud_history(
+        tmp_path / "src-only",
+        [
+            TEST_COMMIT,
+            ("IMPL P9-S99: code", {**IMPL_COMMIT[1], "src/standard/b.py": "B = 1\n"}),
+        ],
+    )
+    src_guard = guard("check_contract_untouched.sh", src_repo, "--cloud", src_base)
     # Only the root pyproject.toml, new in an IMPL commit (IMPL P0-S01 creates it), may bring its
     # [tool.pytest] table; a pytest11 entry point in it still fails (RT-OWN-34, RT-OWN-35).
     no_pyproject = {k: v for k, v in BASE_FILES.items() if k != "pyproject.toml"}
@@ -1011,6 +1049,7 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
     assert {p for p in uncommitted if p in dirty_guard.stdout} == set(uncommitted)
     assert observed == {name: (1, True) for name in variants}
     assert ruff_guard.returncode == 0, ruff_guard.stdout
+    assert src_guard.returncode == 0, src_guard.stdout
     assert create_guard.returncode == 0, create_guard.stdout
     assert create_plugin.returncode == 1, create_plugin.stdout
     assert f"{cp_sha[:7]} IMPL P9-S99: create" in create_plugin.stdout, create_plugin.stdout

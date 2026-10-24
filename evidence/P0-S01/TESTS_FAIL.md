@@ -153,3 +153,19 @@ Command: `uv run pytest tests/contract/p0_s01/test_p0_s01_guards.py -k "T06 or T
 | `check_contract_untouched.sh` of `515e876` (before) | `2 failed` | T06: `'tests/pyproject.toml': (0, False)`; T12: the untracked `tests/pyproject.toml` not named |
 | before, with the untracked case removed from a local copy of T12 | `1 failed` | `{'IMPL adds a pytest11 entry point': (0, False)}`, `{'IMPL adds tests/pyproject.toml': (0, False)}` instead of `(1, True)` (setup.cfg and setup.py were already flagged) |
 | before, a root `pyproject.toml` created with a pytest11 entry point (scratch repo, the T12 case) | `check_contract_untouched: OK` | new guard: `f96bde2 IMPL P9-S99: create: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) of pyproject.toml (#145)` |
+
+## Red-team round 4: TEST fixes
+
+### RT-OWN-38, RT-OWN-39: interpreter-start files at any path (`check_contract_untouched.sh`)
+
+Change (lead decision, for owner review under #145): both modes, and the cloud-mode check of uncommitted changes, fail when an implementation adds or changes a `*.pth`, `sitecustomize.py` or `usercustomize.py` at any path, not only in the repository root (`START_CODE_RE`). The root `.py` rule stays. `[tool.uv.build-backend]` is not parsed: the `.pth`-anywhere rule covers RT-OWN-39 (`rt4data/rt4_marker.pth`). New cases:
+- T12 (cloud mode): IMPL commits that add `rt4data/x.pth`, `src/sitecustomize.py` or `src/usercustomize.py` each exit 1 naming the commit; an untracked `rt4data/w.pth` is named. Control: an IMPL commit with normal code under `src/` only (an edit and a new module) exits 0.
+- T06 (impl/* mode): the same three files each exit 1 naming the file. Control: an edit of `src/standard/a.py` and a new `src/standard/b.py` exit 0.
+
+Command: `uv run pytest tests/contract/p0_s01/test_p0_s01_guards.py -k "T06 or T12" -p no:cacheprovider`. The new tests ran first against the unchanged guard of `c206dee`, then the guard was changed.
+
+| Guard | Result | Excerpt |
+|---|---|---|
+| new | `2 passed` | on this branch `--cloud 24ab745`: OK (no commit adds such a file) |
+| `check_contract_untouched.sh` of `c206dee` (before) | `2 failed` | T06: `{'src/sitecustomize.py': (0, False)}`, `{'src/usercustomize.py': (0, False)}`, `{'rt4data/x.pth': (0, False)}` instead of `(1, True)`; T12: `Extra items in the right set: 'rt4data/w.pth'` (untracked nested `.pth` not named) |
+| before, with the untracked `.pth` case removed from a local copy of T12 | `1 failed` | `{'IMPL adds src/sitecustomize.py': (0, False)}`, `{'IMPL adds src/usercustomize.py': (0, False)}`, `{'IMPL adds a nested .pth': (0, False)}` instead of `(1, True)`; both `src/`-only controls passed |

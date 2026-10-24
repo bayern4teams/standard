@@ -15,11 +15,12 @@
 #                pytest settings of a pyproject.toml in any folder: its [tool.pytest] table (with
 #                ini_options) and its pytest11 entry points ([project.entry-points.pytest11], or
 #                [tool.poetry.plugins.pytest11]), plugins pytest loads by itself (RT-OWN-35); a .py
-#                or .pth file in the repository root (sitecustomize.py, setup.py; a .pth runs at
-#                interpreter start). Other pyproject.toml tables stay free. A new pyproject.toml
-#                counts as a change from none, except the [tool.pytest] table of the root
-#                pyproject.toml when it did not exist before (IMPL P0-S01 creates it with that
-#                table, 10-phase-0.md; RT-OWN-34).
+#                file in the repository root (setup.py); a .pth, sitecustomize.py or usercustomize.py
+#                at any path (they run at interpreter start: src/ is on sys.path, and a build backend
+#                can install a nested .pth into site-packages; RT-OWN-38, RT-OWN-39). Other
+#                pyproject.toml tables stay free. A new pyproject.toml counts as a change from none,
+#                except the [tool.pytest] table of the root pyproject.toml when it did not exist
+#                before (IMPL P0-S01 creates it with that table, 10-phase-0.md; RT-OWN-34).
 #   test/<step>  fails on any change under src/.
 #
 # Cloud mode (--cloud <base>, 60-cloud-run.md §4, #132): checks every commit in <base>..HEAD by its
@@ -44,7 +45,8 @@ STEP_RE='P[0-9]+-S[0-9]{2}'
 CONFTEST_RE='(^|/)conftest\.py$'
 CONFTEST_FREE_RE='^tests/(unit|property)/'
 PYTEST_FILE_RE='(^|/)(pytest\.ini|\.pytest\.ini|pytest\.toml|\.pytest\.toml|tox\.ini|setup\.cfg)$'
-ROOT_CODE_RE='^[^/]+\.(py|pth)$'
+ROOT_CODE_RE='^[^/]+\.py$'
+START_CODE_RE='(^|/)([^/]+\.pth|sitecustomize\.py|usercustomize\.py)$'
 PYPROJECT_RE='(^|/)pyproject\.toml$'
 
 MODE=branch; BASE_REF=origin/main; CLOUD_BASE=""
@@ -59,9 +61,10 @@ done
 FAIL=0
 fail() { echo "  $*"; FAIL=1; }
 
-# pytest configuration an implementation may not add or change (#145); pyproject.toml separately.
+# pytest configuration and interpreter-start files an implementation may not add or change (#145);
+# pyproject.toml separately.
 pytest_config_path() {
-  { [[ "$1" =~ $CONFTEST_RE ]] && ! [[ "$1" =~ $CONFTEST_FREE_RE ]]; } || [[ "$1" =~ $PYTEST_FILE_RE ]] || [[ "$1" =~ $ROOT_CODE_RE ]]
+  { [[ "$1" =~ $CONFTEST_RE ]] && ! [[ "$1" =~ $CONFTEST_FREE_RE ]]; } || [[ "$1" =~ $PYTEST_FILE_RE ]] || [[ "$1" =~ $ROOT_CODE_RE ]] || [[ "$1" =~ $START_CODE_RE ]]
 }
 # pytest_settings [plugins] < pyproject.toml: its pytest settings as canonical JSON, the pytest11
 # entry points and (without "plugins") the [tool.pytest] table.
@@ -114,7 +117,7 @@ if [ "$MODE" = branch ]; then
       echo "check_contract_untouched: branch $BRANCH (step $STEP) vs $BASE_REF"
       for f in "${CHANGED[@]}"; do
         if [[ "$f" =~ $LOCKED_RE ]]; then fail "$f: locked path changed on an impl branch"
-        elif pytest_config_path "$f"; then fail "$f: pytest configuration added or changed on an impl branch (#145)"
+        elif pytest_config_path "$f"; then fail "$f: pytest configuration or interpreter-start file added or changed on an impl branch (#145)"
         elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_settings_changed "$MB:$f" "$f" "$f"; then
           fail "$f: its pytest settings ([tool.pytest], pytest11 entry points) added or changed on an impl branch (#145)"
         fi
@@ -187,7 +190,7 @@ for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
       IMPL)
         if [ "$f" = tests/pending.txt ]; then :
         elif [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $IMPL_EXTRA_RE ]]; then fail "$TAG: an IMPL commit may not change $f"
-        elif pytest_config_path "$f"; then fail "$TAG: an IMPL commit may not add or change pytest configuration $f (#145)"
+        elif pytest_config_path "$f"; then fail "$TAG: an IMPL commit may not add or change pytest configuration or interpreter-start file $f (#145)"
         elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_settings_changed "${PARENTS[0]:-$EMPTY_TREE}:$f" "$c:$f" "$f"; then
           fail "$TAG: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) of $f (#145)"
         fi ;;
