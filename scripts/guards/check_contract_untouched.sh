@@ -12,10 +12,14 @@
 #                tests/unit/ and tests/property/; a pytest.ini, tox.ini or setup.cfg, and pytest 9.1's
 #                other config files pytest.toml, .pytest.toml and .pytest.ini, in any folder (pytest
 #                reads them in the rootdir it derives from its arguments, e.g. tests/); the
-#                [tool.pytest] table (with its ini_options) of a pyproject.toml; a .py or .pth file in
-#                the repository root (sitecustomize.py, a .pth runs at interpreter start). Other
-#                pyproject.toml tables stay free. A pyproject.toml that did not exist before (IMPL
-#                P0-S01 creates it, 10-phase-0.md) is not a change of that table.
+#                pytest settings of a pyproject.toml in any folder: its [tool.pytest] table (with
+#                ini_options) and its pytest11 entry points ([project.entry-points.pytest11], or
+#                [tool.poetry.plugins.pytest11]), plugins pytest loads by itself (RT-OWN-35); a .py
+#                or .pth file in the repository root (sitecustomize.py, setup.py; a .pth runs at
+#                interpreter start). Other pyproject.toml tables stay free. A new pyproject.toml
+#                counts as a change from none, except the [tool.pytest] table of the root
+#                pyproject.toml when it did not exist before (IMPL P0-S01 creates it with that
+#                table, 10-phase-0.md; RT-OWN-34).
 #   test/<step>  fails on any change under src/.
 #
 # Cloud mode (--cloud <base>, 60-cloud-run.md §4, #132): checks every commit in <base>..HEAD by its
@@ -59,23 +63,35 @@ fail() { echo "  $*"; FAIL=1; }
 pytest_config_path() {
   { [[ "$1" =~ $CONFTEST_RE ]] && ! [[ "$1" =~ $CONFTEST_FREE_RE ]]; } || [[ "$1" =~ $PYTEST_FILE_RE ]] || [[ "$1" =~ $ROOT_CODE_RE ]]
 }
-# The [tool.pytest] table of the pyproject.toml on stdin, as canonical JSON.
-pytest_table() {
+# pytest_settings [plugins] < pyproject.toml: its pytest settings as canonical JSON, the pytest11
+# entry points and (without "plugins") the [tool.pytest] table.
+pytest_settings() {
   python3 -c 'import json, sys, tomllib
 try:
-    print(json.dumps(tomllib.loads(sys.stdin.read()).get("tool", {}).get("pytest"), sort_keys=True))
+    t = tomllib.loads(sys.stdin.read())
+    tool = t.get("tool", {})
+    out = {
+        "project.entry-points.pytest11": t.get("project", {}).get("entry-points", {}).get("pytest11"),
+        "tool.poetry.plugins.pytest11": tool.get("poetry", {}).get("plugins", {}).get("pytest11"),
+    }
+    if sys.argv[1:] != ["plugins"]:
+        out["tool.pytest"] = tool.get("pytest")
+    print(json.dumps(out, sort_keys=True))
 except Exception as e:
-    print("unreadable:", e)'
+    print("unreadable:", e)' "$@"
 }
-# pytest_table_changed <old blob> <new blob or file>: 0 when a pyproject.toml's [tool.pytest] table
-# differs. A missing old version is a new file, not a change (see the header); a missing new
-# version is a deletion, a change.
-pytest_table_changed() {
-  local old new
-  git cat-file -e "$1" 2>/dev/null || return 1
-  old="$(git show "$1" | pytest_table)"
-  if [ -f "$2" ]; then new="$(pytest_table < "$2")"
-  elif git cat-file -e "$2" 2>/dev/null; then new="$(git show "$2" | pytest_table)"
+# pytest_settings_changed <old blob> <new blob or file> <path>: 0 when the pytest settings of a
+# pyproject.toml differ. A missing old version is an empty file, except for the [tool.pytest] table
+# of the root pyproject.toml (see the header); a missing new version is a deletion, a change.
+pytest_settings_changed() {
+  local old new part=all
+  if git cat-file -e "$1" 2>/dev/null; then old="$(git show "$1" | pytest_settings)"
+  else
+    [ "$3" = pyproject.toml ] && part=plugins
+    old="$(pytest_settings "$part" < /dev/null)"
+  fi
+  if [ -f "$2" ]; then new="$(pytest_settings "$part" < "$2")"
+  elif git cat-file -e "$2" 2>/dev/null; then new="$(git show "$2" | pytest_settings "$part")"
   else new=deleted; fi
   [ "$old" != "$new" ]
 }
@@ -99,8 +115,8 @@ if [ "$MODE" = branch ]; then
       for f in "${CHANGED[@]}"; do
         if [[ "$f" =~ $LOCKED_RE ]]; then fail "$f: locked path changed on an impl branch"
         elif pytest_config_path "$f"; then fail "$f: pytest configuration added or changed on an impl branch (#145)"
-        elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_table_changed "$MB:$f" "$f"; then
-          fail "$f: its [tool.pytest] table changed on an impl branch (#145)"
+        elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_settings_changed "$MB:$f" "$f" "$f"; then
+          fail "$f: its pytest settings ([tool.pytest], pytest11 entry points) added or changed on an impl branch (#145)"
         fi
       done
       CH="$(pending_changes "$MB")"
@@ -172,8 +188,8 @@ for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
         if [ "$f" = tests/pending.txt ]; then :
         elif [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $IMPL_EXTRA_RE ]]; then fail "$TAG: an IMPL commit may not change $f"
         elif pytest_config_path "$f"; then fail "$TAG: an IMPL commit may not add or change pytest configuration $f (#145)"
-        elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_table_changed "${PARENTS[0]:-$EMPTY_TREE}:$f" "$c:$f"; then
-          fail "$TAG: an IMPL commit may not change the [tool.pytest] table of $f (#145)"
+        elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_settings_changed "${PARENTS[0]:-$EMPTY_TREE}:$f" "$c:$f" "$f"; then
+          fail "$TAG: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) of $f (#145)"
         fi ;;
       REDTEAM)
         [[ "$f" == "evidence/$STEP/"* ]] || fail "$TAG: a REDTEAM commit may change only evidence/$STEP/, not $f" ;;
@@ -195,8 +211,8 @@ done
 while IFS= read -r -d '' f; do
   if [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $NEVER_RE ]] || [ "$f" = tests/pending.txt ] || pytest_config_path "$f"; then
     fail "working tree: $f has an uncommitted change (commit it under its prefix, or revert it)"
-  elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_table_changed "HEAD:$f" "$f"; then
-    fail "working tree: $f has an uncommitted change of its [tool.pytest] table (commit it under its prefix, or revert it)"
+  elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_settings_changed "HEAD:$f" "$f" "$f"; then
+    fail "working tree: $f has an uncommitted change of its pytest settings (commit it under its prefix, or revert it)"
   fi
 done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
 if [ "$FAIL" -ne 0 ]; then

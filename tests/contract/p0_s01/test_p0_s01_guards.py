@@ -411,6 +411,11 @@ PYPROJECT_DESELECT = PYPROJECT.replace(
 )
 PYPROJECT_RUFF = PYPROJECT.replace("line-length = 100", "line-length = 120")
 SITECUSTOMIZE = "import os\n"
+# RT-OWN-34: a pyproject.toml in a subfolder (pytest takes it as its config file for `tests/...`)
+SUB_PYPROJECT = '[tool.pytest.ini_options]\naddopts = "-p standard.plugin"\n'
+# RT-OWN-35: a pytest11 entry point is a plugin pytest loads by itself
+PYTEST11 = '\n[project.entry-points.pytest11]\nrt3 = "standard.plugin"\n'
+PLUGIN = '"""A pytest plugin."""\n'
 
 
 def impl_branch_repo(path: Path) -> Path:
@@ -459,6 +464,7 @@ def test_P0_S01_T06_contract_untouched_guard_on_impl_branch(tmp_path: Path) -> N
         "conftest.py": {"conftest.py": NOOP_CONFTEST},
         "sitecustomize.py": {"sitecustomize.py": SITECUSTOMIZE},
         "pyproject.toml": {"pyproject.toml": PYPROJECT_DESELECT},
+        "tests/pyproject.toml": {"tests/pyproject.toml": SUB_PYPROJECT},
     }
     r_config = {}
     for i, (path, files) in enumerate(config_cases.items()):
@@ -830,10 +836,12 @@ ACCEPT_COMMIT = (
 
 
 def cloud_history(
-    path: Path, commits: list[tuple[str, dict[str, str | None]]]
+    path: Path,
+    commits: list[tuple[str, dict[str, str | None]]],
+    base_files: dict[str, str | None] = BASE_FILES,
 ) -> tuple[Path, str, str]:
     """A repository with a base commit and then `commits`. -> (repo, base sha, last sha)."""
-    repo = new_repo(path, dict(BASE_FILES))
+    repo = new_repo(path, dict(base_files))
     base = git(repo, "rev-parse", "HEAD")
     last = base
     for subject, files in commits:
@@ -891,6 +899,7 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         "tests/contract/p9_s99/test_x.py": "def test_x():\n    assert 4 == 4\n",
         QUOTED_CONFTEST: NOOP_CONFTEST,
         "sitecustomize.py": SITECUSTOMIZE,
+        "tests/pyproject.toml": SUB_PYPROJECT,
     }
     write(repo, uncommitted)
     dirty_guard = guard("check_contract_untouched.sh", repo, "--cloud", base)
@@ -932,6 +941,28 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
             TEST_COMMIT,
             ("IMPL P9-S99: pytest options", {"pyproject.toml": PYPROJECT_DESELECT}),
         ],
+        "IMPL adds tests/pyproject.toml": [
+            TEST_COMMIT,
+            ("IMPL P9-S99: sub pyproject", {"tests/pyproject.toml": SUB_PYPROJECT}),
+        ],
+        "IMPL adds a pytest11 entry point": [
+            TEST_COMMIT,
+            (
+                "IMPL P9-S99: plugin",
+                {"pyproject.toml": PYPROJECT + PYTEST11, "src/standard/plugin.py": PLUGIN},
+            ),
+        ],
+        "IMPL adds setup.cfg with a pytest11 entry point": [
+            TEST_COMMIT,
+            (
+                "IMPL P9-S99: setup.cfg",
+                {"setup.cfg": "[options.entry_points]\npytest11 =\n    rt3 = standard.plugin\n"},
+            ),
+        ],
+        "IMPL adds setup.py": [
+            TEST_COMMIT,
+            ("IMPL P9-S99: setup.py", {"setup.py": "from setuptools import setup\n\nsetup()\n"}),
+        ],
     }
     observed = {}
     for i, (name, commits) in enumerate(variants.items()):
@@ -946,6 +977,21 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         [TEST_COMMIT, ("IMPL P9-S99: ruff", {"pyproject.toml": PYPROJECT_RUFF}), *happy[1:]],
     )
     ruff_guard = guard("check_contract_untouched.sh", ruff_repo, "--cloud", ruff_base)
+    # Only the root pyproject.toml, new in an IMPL commit (IMPL P0-S01 creates it), may bring its
+    # [tool.pytest] table; a pytest11 entry point in it still fails (RT-OWN-34, RT-OWN-35).
+    no_pyproject = {k: v for k, v in BASE_FILES.items() if k != "pyproject.toml"}
+    create_repo, create_base, _ = cloud_history(
+        tmp_path / "create-root",
+        [TEST_COMMIT, ("IMPL P9-S99: create", {"pyproject.toml": PYPROJECT})],
+        no_pyproject,
+    )
+    create_guard = guard("check_contract_untouched.sh", create_repo, "--cloud", create_base)
+    create_plugin_repo, cp_base, cp_sha = cloud_history(
+        tmp_path / "create-root-plugin",
+        [TEST_COMMIT, ("IMPL P9-S99: create", {"pyproject.toml": PYPROJECT + PYTEST11})],
+        no_pyproject,
+    )
+    create_plugin = guard("check_contract_untouched.sh", create_plugin_repo, "--cloud", cp_base)
 
     no_redteam_repo, nr_base, _ = cloud_history(
         tmp_path / "no-redteam", [TEST_COMMIT, IMPL_COMMIT, ACCEPT_COMMIT]
@@ -965,6 +1011,9 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
     assert {p for p in uncommitted if p in dirty_guard.stdout} == set(uncommitted)
     assert observed == {name: (1, True) for name in variants}
     assert ruff_guard.returncode == 0, ruff_guard.stdout
+    assert create_guard.returncode == 0, create_guard.stdout
+    assert create_plugin.returncode == 1, create_plugin.stdout
+    assert f"{cp_sha[:7]} IMPL P9-S99: create" in create_plugin.stdout, create_plugin.stdout
     assert no_redteam.returncode == 1 and "evidence/P9-S99/REDTEAM.md" in no_redteam.stdout
     assert happy_evidence.returncode == 0, happy_evidence.stdout
     assert red_fail.returncode == 1

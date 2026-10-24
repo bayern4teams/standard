@@ -138,3 +138,18 @@ Change at the root: the SQL argument of `execute`/`executemany`/`copy`/`query`/`
 | new | `1 passed` | the real `src/`: `check_sql_building: OK` |
 | `check_sql_building.py` of `5b15b1f` (before) | `1 failed` | `Extra items in the right set: 44, 46, 47` (the three new cases not flagged) |
 | new, without the psycopg.sql exception | `1 failed` | `src/standard/c.py:15: .execute() gets SQL from a string concatenation` (the `Identifier("t_" + col)` form) |
+
+### RT-OWN-34, RT-OWN-35: new pyproject.toml files and pytest11 entry points (`check_contract_untouched.sh`)
+
+Change: the guard compares the pytest settings of every `pyproject.toml`: its `[tool.pytest]` table and its pytest11 entry points (`[project.entry-points.pytest11]`, and `[tool.poetry.plugins.pytest11]` in case the build backend changes). If the old version is missing, the guard compares against an empty file. The only exception is the `[tool.pytest]` table of the root `pyproject.toml` when that file is new (IMPL P0-S01 creates it; this is the lead's call). A pytest11 entry point in that new root file still fails. `setup.cfg` (with `[options.entry_points]`) and `setup.py` were already locked, as a config file name and as a root `.py`; T12 now covers both. New cases:
+- T12 (cloud mode): IMPL commits that add `tests/pyproject.toml` with `[tool.pytest.ini_options]`, a pytest11 entry point with its plugin module, `setup.cfg` with a pytest11 entry point, or `setup.py` each exit 1 naming the commit. An untracked `tests/pyproject.toml` is named. An IMPL commit that creates the root `pyproject.toml` with `[tool.pytest]` exits 0; the same file with a pytest11 entry point exits 1 naming the commit.
+- T06 (impl/* mode): a new `tests/pyproject.toml` exits 1 naming it.
+
+Command: `uv run pytest tests/contract/p0_s01/test_p0_s01_guards.py -k "T06 or T12" -p no:cacheprovider`. I swapped the old guard in locally and restored it afterwards.
+
+| Guard | Result | Excerpt |
+|---|---|---|
+| new | `2 passed` | on this branch `--cloud 24ab745`: OK (`37a0f05` creates the root file without pytest11) |
+| `check_contract_untouched.sh` of `515e876` (before) | `2 failed` | T06: `'tests/pyproject.toml': (0, False)`; T12: the untracked `tests/pyproject.toml` not named |
+| before, with the untracked case removed from a local copy of T12 | `1 failed` | `{'IMPL adds a pytest11 entry point': (0, False)}`, `{'IMPL adds tests/pyproject.toml': (0, False)}` instead of `(1, True)` (setup.cfg and setup.py were already flagged) |
+| before, a root `pyproject.toml` created with a pytest11 entry point (scratch repo, the T12 case) | `check_contract_untouched: OK` | new guard: `f96bde2 IMPL P9-S99: create: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) of pyproject.toml (#145)` |
