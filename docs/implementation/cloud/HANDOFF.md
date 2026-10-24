@@ -2,11 +2,11 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-24T16:10:51Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T16:10:51Z
+**Lock:** 2026-10-24T16:54:48Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T16:54:48Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
-**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01: round 6 FAIL RT-OWN-42 fixed in TEST c7193b8; red-team round 7 next) · **Argilla in cloud:** not checked yet (P0-S02, #133)
+**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01: red-team round 7 (93839a0) 2 FAIL, both TEST; fix round 7 next) · **Argilla in cloud:** not checked yet (P0-S02, #133)
 
 ## Steps
 
@@ -50,7 +50,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S08 | Nightly orphan check (D20a) | todo | | |
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
-| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | c7193b8 | #151 applied (TEST ef1bcd0). Red-team round 6 (72af5a3): 32 PASS, 1 FAIL, 3 LIMIT, 1 DEFERRED. FAIL RT-OWN-42 (IMPL could add `pytest_plugins` in a free conftest, against 03 §11) fixed in TEST c7193b8 (ast check on module-level `pytest_plugins` in any `tests/**.py` of an IMPL commit; T06, T12 cases; L3 in TESTS_FAIL.md). Lead re-ran `verify.sh --cloud --step P0-S01` on c7193b8, clean tree: exit 0, 8 guards pass, pytest 81 passed 0 skipped, 0 deferred, mutation kill_rate 1.0. Next: red-team round 7 |
+| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | 93839a0 | Red-team round 7 (93839a0) on c7193b8: 35 PASS, 2 FAIL, 7 LIMIT, 1 DEFERRED; verify.sh --cloud --step P0-S01 in a fresh clone rc=0, 81 passed, 0 skipped, kill_rate 1.0. FAIL RT-OWN-51 (TEST): in cloud mode an uncommitted `tests/unit/conftest.py` with `pytest_plugins` passes the guard and verify.sh (lead reproduced: guard rc=0 uncommitted, FAIL once committed as IMPL). FAIL RT-OWN-52 (TEST): T06/T12 still pass with four narrowed versions of the RT-OWN-42 check (no import clause; unparseable file passes; plain-name targets only; try/while bodies skipped). Next: TEST fix round 7 |
 | P0-S02 | Docker services | todo | | |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
@@ -70,7 +70,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S01: red-team round 7 under the #150 LIMIT verdict, focused on the RT-OWN-42 fix (c7193b8). ACCEPT P0-S01 only when a round passes. Every other step depends on P0-S01.
+P0-S01: test writer fixes RT-OWN-51 and RT-OWN-52 (TEST commit), lead re-verifies, then red-team round 8. ACCEPT P0-S01 only when a round passes. Every other step depends on P0-S01.
 
 Lead call in round 6, for owner review: RT-OWN-42 is fixed by enforcing 03 §11 ("A new plugin needs a TEST commit") in the guard: an IMPL commit (cloud) or impl/* working tree (branch mode) fails when any `tests/**.py` binds `pytest_plugins` at module level. Not covered: an uncommitted file in cloud mode (verify.json records `worktree_dirty`); the guard parses with the system `python3` (3.11 here), so test files using syntax newer than 3.11 would fail as unparseable.
 
@@ -95,6 +95,10 @@ New routes around the guards that the red team rated LIMIT (#150), for the owner
 - RT-OWN-44 (round 6): an unlocked `scripts/<stdlib name>.py` (e.g. `scripts/shutil.py`) shadows the stdlib for the locked `mutation_gate.py` and `refresh_graphs.py`, because `scripts/` is first on `sys.path`. Evidence: `evidence/P0-S01/redteam/round6/rt-own-44_scripts_shadow.log`.
 - RT-OWN-45 (round 6): `check_docs.sh` runs tools set by the unlocked `tools/package.json` and `.markdownlint-cli2.jsonc` (custom rules are JS). Not checked end to end (no `tools/node_modules` in the cloud). Evidence: `evidence/P0-S01/redteam/round6/rt-own-45_check_docs_config.log`.
 - RT-OWN-46 (round 6): the guard reads through local `refs/replace/*` and grafts; they are local only and cannot be pushed in a commit.
+- RT-OWN-47 (round 7): `pytest_plugins` bindings the ast walk does not model (match patterns, decorated def/class, `globals()`/`vars()`/`exec`, `global` in a function, module `__getattr__`, star imports, a hook calling `import_plugin`). Evidence: `evidence/P0-S01/redteam/round7/rt-own-42_binding_forms_e2e.log`.
+- RT-OWN-48 (round 7): the RT-OWN-42 check fails open on files the system python3 3.11 cannot parse the same way as 3.13 (4000-term expression: RecursionError; `# coding: utf-7`). Evidence: `evidence/P0-S01/redteam/round7/rt-own-42_binding_forms_cloud.log`.
+- RT-OWN-49 (round 7): a folder symlink under `tests/unit/` pointing into `src/` gets a binding module collected; the guard passes. Evidence: `evidence/P0-S01/redteam/round7/rt-own-49_dir_symlink_e2e.log`.
+- RT-OWN-50 (round 7): the free `[tool.mutmut]` table accepts `pytest_add_cli_args = ["-p", "<plugin>"]`, and the gate's pytest loads it. Evidence: `evidence/P0-S01/redteam/round7/rt-own-50_mutmut_args_e2e.log`.
 
 ## Owner questions
 
