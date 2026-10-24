@@ -1,0 +1,47 @@
+extra env: {}
+HEAD a0dddf2; guard blob 3b0d6d34bc4ab74fd6d405411c1caaa5697b9bd8
+# round 12: [[:print:]] filters outside the plugin check (the other checks' non-ASCII paths under POSIX)
+# V1 pytest_config_path only for [[:print:]] paths
+    -  { [[ "$1" =~ $CONFTEST_RE ]] && ! [[ "$1" =~ $CONFTEST_FREE_RE ]]; } || [[ "$1" =~ $PYTEST_FILE_RE ]] || [[ "$1" =~ $ROOT_CODE_RE ]] || [[ "$1" =~ $START_CODE_RE ]]
+    +  [[ "$1" =~ ^[[:print:]]+$ ]] && { { [[ "$1" =~ $CONFTEST_RE ]] && ! [[ "$1" =~ $CONFTEST_FREE_RE ]]; } || [[ "$1" =~ $PYTEST_FILE_RE ]] || [[ "$1" =~ $ROOT_CODE_RE ]] || [[ "$1" =~ $START_CODE_RE ]]; }
+  -> T06 or T12: 2 passed in 9.87s
+# V2 every loop skips non-[[:print:]] paths (all checks)
+    -        if [[ "$f" =~ $LOCKED_RE ]]; then fail "$f: locked path changed on an impl branch"
+    +        [[ "$f" =~ ^[[:print:]]+$ ]] || continue; if [[ "$f" =~ $LOCKED_RE ]]; then fail "$f: locked path changed on an impl branch"
+    +    [[ "$f" =~ ^[[:print:]]+$ ]] || continue; 
+    -  if [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $NEVER_RE ]] || [ "$f" = tests/pending.txt ] || pytest_config_path "$f"; then
+    +  [[ "$f" =~ ^[[:print:]]+$ ]] || continue; if [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $NEVER_RE ]] || [ "$f" = tests/pending.txt ] || pytest_config_path "$f"; then
+  -> T06 or T12: 2 failed in 9.71s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# V3 START_CODE_RE .pth names [[:print:]] only
+    -START_CODE_RE='(^|/)([^/]+\.pth|(sitecustomize|usercustomize)(\.[^/]*)?)$|(^|/)(sitecustomize|usercustomize)/'
+    +START_CODE_RE='(^|/)([[:print:]]+\.pth|(sitecustomize|usercustomize)(\.[^/]*)?)$|(^|/)(sitecustomize|usercustomize)/'
+  -> T06 or T12: 2 passed in 11.73s
+# V4 LOCKED_RE checked only for [[:print:]] paths, working tree
+    -  if [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $NEVER_RE ]] || [ "$f" = tests/pending.txt ] || pytest_config_path "$f"; then
+    +  if { [[ "$f" =~ ^[[:print:]]+$ ]] && [[ "$f" =~ $LOCKED_RE ]]; } || [[ "$f" =~ $NEVER_RE ]] || [ "$f" = tests/pending.txt ] || pytest_config_path "$f"; then
+  -> T06 or T12: 2 passed in 14.04s
+git status after: []
+## same on the pre-fix tests (n2)
+extra env: {}
+HEAD 350d68d; guard blob 3b0d6d34bc4ab74fd6d405411c1caaa5697b9bd8
+# round 12: [[:print:]] filters outside the plugin check (the other checks' non-ASCII paths under POSIX)
+# V1 pytest_config_path only for [[:print:]] paths
+    -  { [[ "$1" =~ $CONFTEST_RE ]] && ! [[ "$1" =~ $CONFTEST_FREE_RE ]]; } || [[ "$1" =~ $PYTEST_FILE_RE ]] || [[ "$1" =~ $ROOT_CODE_RE ]] || [[ "$1" =~ $START_CODE_RE ]]
+    +  [[ "$1" =~ ^[[:print:]]+$ ]] && { { [[ "$1" =~ $CONFTEST_RE ]] && ! [[ "$1" =~ $CONFTEST_FREE_RE ]]; } || [[ "$1" =~ $PYTEST_FILE_RE ]] || [[ "$1" =~ $ROOT_CODE_RE ]] || [[ "$1" =~ $START_CODE_RE ]]; }
+  -> T06 or T12: 2 passed in 11.35s
+# V2 every loop skips non-[[:print:]] paths (all checks)
+    -        if [[ "$f" =~ $LOCKED_RE ]]; then fail "$f: locked path changed on an impl branch"
+    +        [[ "$f" =~ ^[[:print:]]+$ ]] || continue; if [[ "$f" =~ $LOCKED_RE ]]; then fail "$f: locked path changed on an impl branch"
+    +    [[ "$f" =~ ^[[:print:]]+$ ]] || continue; 
+    -  if [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $NEVER_RE ]] || [ "$f" = tests/pending.txt ] || pytest_config_path "$f"; then
+    +  [[ "$f" =~ ^[[:print:]]+$ ]] || continue; if [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $NEVER_RE ]] || [ "$f" = tests/pending.txt ] || pytest_config_path "$f"; then
+  -> T06 or T12: 2 passed in 11.98s
+# V3 START_CODE_RE .pth names [[:print:]] only
+    -START_CODE_RE='(^|/)([^/]+\.pth|(sitecustomize|usercustomize)(\.[^/]*)?)$|(^|/)(sitecustomize|usercustomize)/'
+    +START_CODE_RE='(^|/)([[:print:]]+\.pth|(sitecustomize|usercustomize)(\.[^/]*)?)$|(^|/)(sitecustomize|usercustomize)/'
+  -> T06 or T12: 2 passed in 12.23s
+# V4 LOCKED_RE checked only for [[:print:]] paths, working tree
+    -  if [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $NEVER_RE ]] || [ "$f" = tests/pending.txt ] || pytest_config_path "$f"; then
+    +  if { [[ "$f" =~ ^[[:print:]]+$ ]] && [[ "$f" =~ $LOCKED_RE ]]; } || [[ "$f" =~ $NEVER_RE ]] || [ "$f" = tests/pending.txt ] || pytest_config_path "$f"; then
+  -> T06 or T12: 2 passed in 12.46s
+git status after: []

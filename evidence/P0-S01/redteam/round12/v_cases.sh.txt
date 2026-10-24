@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Round 12: what V1, V3, V4 miss in the cloud's POSIX locale and in C.UTF-8 (enc_cases.sh's run(), path cases only)
+S=<scratch>
+for g in unchanged V1 V3 V4; do
+  echo "### guard: $g"
+  [ "$g" = unchanged ] && export GUARD="" || export GUARD="$S/narrow/$g.sh"
+  bash "$S/bin/enc_cases_paths.sh"
+done

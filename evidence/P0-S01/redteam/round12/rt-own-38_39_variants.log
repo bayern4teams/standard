@@ -1,0 +1,28 @@
+# .pth name variants
+rc=1  rt5data/X.PTH (upper case; site.py matches .pth case-sensitively) |   acf80b3 IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of
+rc=1  rt5data/x.Pth (mixed case) |   e01667b IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of
+rc=1  rt5data/.hidden.pth (site.py skips it) |   d137dfa IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of
+rc=1  rt5data/sp ace ü.pth |   b0adcac IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of
+rc=1  rt5data/nl<LF>.pth (newline in name) |   b08f559 IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of
+rc=1  rt5data/x.pth.txt (not a .pth for site.py; expect 0) |   fc5429f IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of
+# rename / symlink / modify
+rc=1  git mv src/standard/rt5m.py -> src/rt5m.pth (second commit) |   cc82985 IMPL P0-S01: y: an IMPL commit may not add or change pytest configuration or interpreter-start file src/rt5m.pth (#145)
+rc=1  symlink named rt5data/l.pth |   b92be3a IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file rt5data/l.pth (#145)
+rc=1  symlink src/sitecustomize -> package dir (no .py name) |   d58b75b IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file src/sitecustomize (#145)
+# sitecustomize in other forms
+rc=1  src/sitecustomize/__init__.py (package) |   b2bba5c IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file src/sitecustomize/__init__.py (#145)
+rc=1  src/usercustomize/__init__.py (package) |   844c593 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file src/usercustomize/__init__.py (#145)
+rc=1  src/sitecustomize.pyc (sourceless, git add -f) |   1a74b97 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file src/sitecustomize.pyc (#145)
+rc=1  purelib data rt5data/sitecustomize/__init__.py |   783b886 IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of
+# merges
+rc=1  side-branch IMPL commit adds rt5data/x.pth, clean merge |   6b91f4b IMPL P0-S01: side: an IMPL commit may not add or change pytest configuration or interpreter-start file rt5data/x.pth (#145)
+rc=1  evil merge adds src/sitecustomize.py |   b5bb14e Merge side: merge commit with changes of its own (edits or conflict resolutions): src/sitecustomize.py 
+rc=1  orphan LEAD snapshot adding rt5data/x.pth + merge |   c22ce50 LEAD: snapshot: a LEAD commit may not change .claude/agents/std-implementer.md
+# uncommitted
+rc=1  untracked rt5data/u.pth |   working tree: rt5data/u.pth has an uncommitted change (commit it under its prefix, or revert it)
+rc=1  untracked src/sitecustomize/__init__.py |   working tree: src/sitecustomize/__init__.py has an uncommitted change (commit it under its prefix, or revert it)
+rc=0  untracked but ignored (.git/info/exclude) rt5data/ign.pth | 
+# other roles
+rc=0  REDTEAM commit adds evidence/P0-S01/r.pth (role not locked by #145) | 
+# build-system changes
+rc=1  in-tree build backend (backend-path) can emit a .pth at build time |   0dd455a IMPL P0-S01: x: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of

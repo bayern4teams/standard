@@ -1,0 +1,114 @@
+extra env: {}
+HEAD a0dddf2; guard blob 3b0d6d34bc4ab74fd6d405411c1caaa5697b9bd8
+# round 12: RT-OWN-62/-63 fix check, own locale and encoding narrowings
+# Y0b Z12 branch site only
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/[[:print:]]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 11.85s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch]
+# Y0c Z12 commit site only
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/[[:print:]]+\.py$ ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 10.69s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Y1 extglob class +([[:print:]]), all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/+([[:print:]]).py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/+([[:print:]]).py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/+([[:print:]]).py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 10.48s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Y2 grep [[:print:]] (grep's locale), all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && grep -q '^tests/[[:print:]]*\.py$' <<< "$f" && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && grep -q '^tests/[[:print:]]*\.py$' <<< "$f" && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && grep -q '^tests/[[:print:]]*\.py$' <<< "$f" && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 10.82s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Y2w same, working tree only
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && grep -q '^tests/[[:print:]]*\.py$' <<< "$f" && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 11.50s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Y3 skip names printf %q would ANSI-C quote, all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [[ "$(printf %q "$f")" != "\$'"* ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [[ "$(printf %q "$f")" != "\$'"* ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [[ "$(printf %q "$f")" != "\$'"* ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 11.71s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Y3b same, branch only
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [[ "$(printf %q "$f")" != "\$'"* ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 13.13s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch]
+# Y4 [[:alnum:][:punct:][:space:]], all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/[[:alnum:][:punct:][:space:]]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/[[:alnum:][:punct:][:space:]]+\.py$ ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" =~ ^tests/[[:alnum:][:punct:][:space:]]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 11.06s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Y5 ([[:graph:]]| ), all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/([[:graph:]]|\ )+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/([[:graph:]]|\ )+\.py$ ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" =~ ^tests/([[:graph:]]|\ )+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 11.61s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Y6 sed strips [[:print:]], rest must be empty, all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [ -z "$(printf %s "$f" | sed 's/[[:print:]]//g')" ] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [ -z "$(printf %s "$f" | sed 's/[[:print:]]//g')" ] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -z "$(printf %s "$f" | sed 's/[[:print:]]//g')" ] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 11.85s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Y7 tr strips [:print:] (byte-wise in every locale), all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [ -z "$(printf %s "$f" | tr -d '[:print:]')" ] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [ -z "$(printf %s "$f" | tr -d '[:print:]')" ] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -z "$(printf %s "$f" | tr -d '[:print:]')" ] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 11.56s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Y8 bash ${f//[![:print:]]/} unchanged, all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [[ "${f//[![:print:]]/}" == "$f" ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [[ "${f//[![:print:]]/}" == "$f" ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [[ "${f//[![:print:]]/}" == "$f" ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 11.76s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Y8c same, commit only
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [[ "${f//[![:print:]]/}" == "$f" ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 12.19s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Y9 skip when char count != byte count (multibyte names), all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [ "${#f}" -eq "$(printf %s "$f" | wc -c)" ] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [ "${#f}" -eq "$(printf %s "$f" | wc -c)" ] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ "${#f}" -eq "$(printf %s "$f" | wc -c)" ] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 12.02s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Y10 LC_ALL=C sort -zu (byte order) on the working-tree listing
+    -done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | LC_ALL=C sort -zu)
+  -> T06 or T12: 2 passed in 13.44s
+# Y11 untracked listing without -z in both modes (Z9w+Z9b)
+    -    { git diff -z --name-only --no-renames "$MB"; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +    { git diff -z --name-only --no-renames "$MB"; git ls-files --others --exclude-standard | tr '\n' '\0'; } | sort -zu)
+    -done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +done < <({ git diff -z --name-only --no-renames HEAD; git ls-files --others --exclude-standard | tr '\n' '\0'; } | sort -zu)
+  -> T06 or T12: 2 failed in 12.28s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Y12 untracked listing without -z, then quoted names unquoted with printf %b (C-quoting partly undone), branch
+    -    { git diff -z --name-only --no-renames "$MB"; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +    { git diff -z --name-only --no-renames "$MB"; git ls-files --others --exclude-standard | sed -E 's/^"(.*)"$/\1/' | tr '\n' '\0'; } | sort -zu)
+  -> T06 or T12: 1 failed, 1 passed in 13.08s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch]
+git status after: []
+
+real	3m28.211s
+user	3m9.875s
+sys	1m46.184s

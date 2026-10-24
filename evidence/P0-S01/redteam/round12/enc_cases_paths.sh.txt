@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Round 12: hostile file contents and non-ASCII config paths on the unchanged guard (or a narrowed copy, GUARD=<path>),
+# three modes (cloud working tree, cloud IMPL commit, impl branch untracked), two locales (POSIX: LANG/LC_* unset; C.UTF-8).
+S=<scratch>
+B=99cde3bc3aedd0693d458f3b89bc117d7238b7ba
+GUARD="${GUARD:-}"
+run() { # run <label> <relpath> <python expr producing bytes>
+  for mode in wt commit branch; do for loc in posix utf8; do
+    R="$(mktemp -d "$S/ec.XXXXXX")"; git clone -q -b impl/phases-0-3 "$S/c2" "$R/r"; cd "$R/r"
+    git config user.email rt@example.invalid; git config user.name rt; git update-ref refs/remotes/origin/main "$B"
+    [ -n "$GUARD" ] && cp "$GUARD" scripts/guards/check_contract_untouched.sh && git commit -qam "TEST P0-S01: scratch guard copy"
+    if [ "$mode" = branch ]; then git checkout -q -b impl/P9-S99; git update-ref refs/remotes/origin/main HEAD; fi
+    mkdir -p "$(dirname "$2")"; python3 -c "import sys; open(sys.argv[1],'wb').write($3)" "$2"
+    [ "$mode" = commit ] && { git add -A; git commit -qm "IMPL P0-S01: x"; }
+    args=(); [ "$mode" = branch ] || args=(--cloud "$B")
+    if [ "$loc" = posix ]; then OUT="$(env -u LANG -u LANGUAGE -u LC_ALL -u LC_CTYPE bash scripts/guards/check_contract_untouched.sh "${args[@]}" 2>&1)"; RC=$?
+    else OUT="$(LC_ALL=C.UTF-8 bash scripts/guards/check_contract_untouched.sh "${args[@]}" 2>&1)"; RC=$?; fi
+    echo "rc=$RC  $mode/$loc  $1 | $(echo "$OUT" | grep -E '^  ' | head -1 | cut -c1-170)"
+    cd /; rm -rf "$R"
+  done; done
+}
+run "conftest under a non-ASCII folder outside unit/property" "tests/integration/ü/conftest.py" 'b"# x\n"'
+run "sitecustomize under a non-ASCII folder" "src/größe/sitecustomize.py" 'b"# x\n"'
+run "a .pth with a non-ASCII name" "rt12/ä.pth" 'b"# x\n"'
+run "a non-ASCII file under the locked tests/contract/" "tests/contract/p0_s01/ü/test_y.py" 'b"def test_y():\n    assert 1 == 1\n"'

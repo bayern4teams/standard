@@ -1,0 +1,53 @@
+v2 HEAD 49f5c84 TEST P0-S01: scratch-only Z12 narrowing (red team round 12, never pushed); locale LC_CTYPE="POSIX"; status: [?? "tests/unit/test_gr\303\266\303\237e.py" ]
+verify.sh: mode=cloud step=P0-S01 seed=2902307645 run_dir=/tmp/std-verify.W3NN7u
+        r_edited = guard("check_contract_untouched.sh", edited)
+        r_other = guard("check_contract_untouched.sh", other_line)
+        r_own = guard("check_contract_untouched.sh", own_line)
+        r_quoted = guard("check_contract_untouched.sh", quoted)
+            r = guard("check_contract_untouched.sh", crepo)
+                r = guard("check_contract_untouched.sh", crepo, env=posix_env())
+        r_ruff = guard("check_contract_untouched.sh", ruff)
+            r = guard("check_contract_untouched.sh", brepo)
+        r_deps = guard("check_contract_untouched.sh", deps)
+        r_src_only = guard("check_contract_untouched.sh", src_only)
+        r_free = guard("check_contract_untouched.sh", free)
+        r_wt = guard("check_contract_untouched.sh", wt)
+        # RT-OWN-63: the cases with non-ASCII paths again in the cloud's POSIX locale (verify.sh)
+        r_quoted_posix = guard("check_contract_untouched.sh", quoted, env=posix_env())
+        r_wt_posix = guard("check_contract_untouched.sh", wt, env=posix_env())
+E       AssertionError: {'tests/unit/test_größe.py': (0, False)}
+tests/contract/p0_s01/test_p0_s01_guards.py:684: AssertionError
+        happy_guard = guard("check_contract_untouched.sh", repo, "--cloud", base)
+        dirty_guard = guard("check_contract_untouched.sh", repo, "--cloud", base)
+        # RT-OWN-63: the same tree in the cloud's POSIX locale (verify.sh)
+        dirty_posix = guard("check_contract_untouched.sh", repo, "--cloud", base, env=posix_env())
+        dirty_free = guard("check_contract_untouched.sh", free_repo, "--cloud", free_base)
+            r = guard("check_contract_untouched.sh", vrepo, "--cloud", vbase)
+                # RT-OWN-63: again in the cloud's POSIX locale (verify.sh)
+                r = guard("check_contract_untouched.sh", vrepo, "--cloud", vbase, env=posix_env())
+        ruff_guard = guard("check_contract_untouched.sh", ruff_repo, "--cloud", ruff_base)
+        deps_guard = guard("check_contract_untouched.sh", deps_repo, "--cloud", deps_base)
+        src_guard = guard("check_contract_untouched.sh", src_repo, "--cloud", src_base)
+            r = guard("check_contract_untouched.sh", frepo, "--cloud", fbase)
+        gone = guard("check_contract_untouched.sh", gone_repo, "--cloud", gone_base)
+        create_guard = guard("check_contract_untouched.sh", create_repo, "--cloud", create_base)
+        create_plugin = guard("check_contract_untouched.sh", create_plugin_repo, "--cloud", cp_base)
+        failed_red = (
+            tmp_path / "redteam-fail", [TEST_COMMIT, IMPL_COMMIT, failed_red, ACCEPT_COMMIT]
+E       AssertionError: check_contract_untouched: cloud mode, commits 100851d4a5316e40b666f2736b1109e71700cf24..HEAD
+E         check_contract_untouched: FAIL. Fix: split the commit so each prefix changes only its paths (60-cloud-run.md §4); a plan change is an owner question.
+tests/contract/p0_s01/test_p0_s01_guards.py:1405: AssertionError
+FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch
+FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit
+======================== 2 failed, 80 passed in 22.84s =========================
+NOT DEFERRABLE P0-S01-T06: AssertionError: {'tests/unit/test_größe.py': (0, False)}
+NOT DEFERRABLE P0-S01-T12: AssertionError: check_contract_untouched: cloud mode, commits 100851d4a5316e40b666f2736b1109e71700cf24..HEAD
+check_contract_ran: FAIL. These contract tests must run and pass in this stage (-m 'not gpu and not libpostal and not acceptance and not full_verify'). Find what deselected or changed them (a conftest.py, a plugin, addopts in pyproject.toml) and remove it.
+src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS
+verify.sh: failed; wrote evidence/P0-S01/verify.json
+rc=1
+probe: anyio registered: True anyio registered: True 
+verify.json: failed {'errors': 0, 'failed': 2, 'passed': 80, 'skipped': 0, 'tests': 82, 'xfailed': 0}
+## the unchanged guard on the same tree:
+  working tree: tests/unit/test_größe.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+check_contract_untouched: FAIL. Fix: split the commit so each prefix changes only its paths (60-cloud-run.md §4); a plan change is an owner question.

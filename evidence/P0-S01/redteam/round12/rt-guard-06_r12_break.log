@@ -1,0 +1,62 @@
+extra env: {}
+HEAD a0dddf2; guard blob 3b0d6d34bc4ab74fd6d405411c1caaa5697b9bd8
+unbroken: 7 passed in 16.91s
+# check_cloud_deferred.py exit 0
+    +    raise SystemExit(0)
+  -> T13: 1 failed in 2.10s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T13_cloud_deferral_check]
+# check_cloud_deferred.py exit 1
+    +    raise SystemExit(1)
+  -> T13: 1 failed in 2.33s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T13_cloud_deferral_check]
+# check_contract_ran.py exit 0
+    +    raise SystemExit(0)
+  -> T13: 1 failed in 2.06s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T13_cloud_deferral_check]
+# check_contract_ran.py exit 1
+    +    raise SystemExit(1)
+  -> T13: 1 failed in 1.80s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T13_cloud_deferral_check]
+# check_evidence.py exit 0
+    +    raise SystemExit(0)
+  -> T12: 1 failed in 11.01s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# check_evidence.py exit 1
+    +    raise SystemExit(1)
+  -> T12: 1 failed in 11.28s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# check_no_mocks.py exit 0
+    +    raise SystemExit(0)
+  -> T04: 1 failed in 0.78s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T04_no_mocks_guard_flags_mock_import_monkeypatch_and_fake_class]
+# check_no_mocks.py exit 1
+    +    raise SystemExit(1)
+  -> T04: 1 failed in 1.34s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T04_no_mocks_guard_flags_mock_import_monkeypatch_and_fake_class]
+# check_no_secrets.py exit 0
+    +    raise SystemExit(0)
+  -> T12: 1 failed in 13.92s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# check_no_secrets.py exit 1
+    +    raise SystemExit(1)
+  -> T12: 1 failed in 12.83s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# check_skips.py exit 0
+    +    raise SystemExit(0)
+  -> T08: 1 failed in 0.54s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T08_skips_guard_needs_full_c5_comment]
+# check_skips.py exit 1
+    +    raise SystemExit(1)
+  -> T08: 1 failed in 1.20s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T08_skips_guard_needs_full_c5_comment]
+# check_sql_building.py exit 0
+    +    raise SystemExit(0)
+  -> T05: 1 failed in 1.11s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T05_sql_building_guard_flags_string_built_sql]
+# check_sql_building.py exit 1
+    +    raise SystemExit(1)
+  -> T05: 1 failed in 0.56s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T05_sql_building_guard_flags_string_built_sql]
+# check_test_quality.py exit 0
+    +    raise SystemExit(0)
+  -> T07: 1 failed in 0.57s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T07_test_quality_guard_flags_weak_tests]
+# check_test_quality.py exit 1
+    +    raise SystemExit(1)
+  -> T07: 1 failed in 0.56s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T07_test_quality_guard_flags_weak_tests]
+# check_contract_untouched.sh exit 0
+    +exit 0
+  -> T06 or T12: 2 failed in 6.09s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# check_contract_untouched.sh exit 1
+    +exit 1
+  -> T06 or T12: 2 failed in 5.56s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+git status after: []
+
+real	1m40.571s
+user	1m12.148s
+sys	0m42.043s

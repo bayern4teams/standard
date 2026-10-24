@@ -1,0 +1,19 @@
+# RT-GUARD-05
+unmodified: 4 passed in 3.05s 
+gutted src/standard/config.py::check_env_file_mode -> return None: FAILED test_P0_S01_T01_env_mode_644_is_refused 1 failed, 3 passed in 1.16s 
+gutted src/standard/config.py::collect_sources -> return {}: FAILED test_P0_S01_T02_settings_discovers_source_blocks_and_hides_passwords FAILED test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds 2 failed, 2 passed in 1.18s 
+gutted src/standard/config.py::check_source_kind -> return value: FAILED test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds 1 failed, 3 passed in 1.20s 
+gutted src/standard/cli.py::redact -> return text: 4 passed in 1.16s 
+# RT-OWN-36 (T10 vs wrong implementations)
+(a) --verbose also prints STD_REF_URL: E       AssertionError: the STD_REF_URL password appears on stderr 1 failed, 3 deselected in 0.65s 
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+(d) case-sensitive child_env: E       AssertionError: child_env() keeps settings keys 1 failed, 3 deselected in 0.69s 
+# RT-OWN-37 (T09 vs reverted gate fixes)
+ls: cannot access 'tests/contract/p0_s01/test_p0_s01_mutation.py': No such file or directory
+unmodified: 1 passed, 1 deselected in 21.14s 
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+no clearing: E       AssertionError: mutation_gate.py --step kept an earlier run's copy of a deleted test in mutants/ 1 failed, 1 deselected in 21.92s 
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+-            re.match(rf"{re.escape(folder)}[^:]+\.py::test_{t.replace('-', '_')}(?:_|\[|$)", n)
++            re.match(rf"[^:]+\.py::test_{t.replace('-', '_')}(?:_|\[|$)", n)
+any node ID: E       AssertionError:     done 1 failed, 1 deselected in 23.55s 

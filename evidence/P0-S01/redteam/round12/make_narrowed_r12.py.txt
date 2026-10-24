@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Round 12: write narrowed copies V1, V3, V4 (same edits as rt_guard_06_r12.py r12b) of the guard to <out>/."""
+import sys
+from pathlib import Path
+src = Path(sys.argv[1]).read_text(); out = Path(sys.argv[2])
+PC = '  { [[ "$1" =~ $CONFTEST_RE ]] && ! [[ "$1" =~ $CONFTEST_FREE_RE ]]; } || [[ "$1" =~ $PYTEST_FILE_RE ]] || [[ "$1" =~ $ROOT_CODE_RE ]] || [[ "$1" =~ $START_CODE_RE ]]'
+E = {
+ "V1": [(PC, '  [[ "$1" =~ ^[[:print:]]+$ ]] && {' + PC[1:] + '; }')],
+ "V3": [("START_CODE_RE='(^|/)([^/]+\\.pth|", "START_CODE_RE='(^|/)([[:print:]]+\\.pth|")],
+ "V4": [('  if [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $NEVER_RE ]]', '  if { [[ "$f" =~ ^[[:print:]]+$ ]] && [[ "$f" =~ $LOCKED_RE ]]; } || [[ "$f" =~ $NEVER_RE ]]')],
+}
+for k, edits in E.items():
+    s = src
+    for a, b in edits:
+        assert s.count(a) == 1, (k, a); s = s.replace(a, b)
+    (out / f"{k}.sh").write_text(s); print("wrote", k)

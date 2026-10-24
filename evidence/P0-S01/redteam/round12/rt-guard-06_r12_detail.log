@@ -1,0 +1,295 @@
+extra env: {}
+HEAD a0dddf2; guard blob 3b0d6d34bc4ab74fd6d405411c1caaa5697b9bd8
+# round 12: RT-OWN-62/-63 fix check, own locale and encoding narrowings
+# Y0c Z12 commit site only
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/[[:print:]]+\.py$ ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 12.63s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+      | E   AssertionError: {'IMPL adds a conftest under a path git quotes': (1, True), 'IMPL adds pytest_plugins in tests/unit/test_größe.py': (0, False)}
+      | E   assert {'IMPL adds a...': (0, False)} == {'IMPL adds a...y': (1, True)}
+      | E
+      | E     Omitting 1 identical items, use -vv to show
+      | E     Differing items:
+      | E     {'IMPL adds pytest_plugins in tests/unit/test_größe.py': (0, False)} != {'IMPL adds pytest_plugins in tests/unit/test_größe.py': (1, True)}
+      | E     Use -v to get more diff
+# Y1 extglob class +([[:print:]]), all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/+([[:print:]]).py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/+([[:print:]]).py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/+([[:print:]]).py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 13.12s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+      | E   AssertionError: {'tests/unit/test_größe.py': (0, False)}
+      | E   assert {'tests/unit/...': (0, False)} == {'tests/unit/...y': (1, True)}
+      | E
+      | E     Differing items:
+      | E     {'tests/unit/test_größe.py': (0, False)} != {'tests/unit/test_größe.py': (1, True)}
+      | E     Use -v to get more diff
+      | E   AssertionError: check_contract_untouched: cloud mode, commits d5bd7d136362688a60fe0ba7cfc2bb21e24c0ea3..HEAD
+      | E       working tree: .githooks/post-commit has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: rt4data/w.pth has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: rt5/sitecustomize has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: scripts/check_new_todos.sh has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: scripts/refresh_graphs.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: scripts/source_globs.sh has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: sitecustomize.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: src/sitecustomize/__init__.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: src/usercustomize.pyc has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: tests/contract/p9_s99/test_x.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: tests/contract/p9_s99/ü/conftest.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: tests/helpers.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/integration/test_flow.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/property/test_staged.py: line 8: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/property/test_try.py: line 4: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/pyproject.toml has an uncommitted change of its pytest or build settings (commit it under its prefix, or revert it)
+      | E       working tree: tests/unit/conftest.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/e2e-flows/test_a.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/my flows/test_b.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/sub/cli_test.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/test_cli.py: line 8: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/v1.2/test_c.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E     check_contract_untouched: FAIL. Fix: split the commit so each prefix changes only its paths (60-cloud-run.md §4); a plan change is an owner question.
+      | E
+      | E   assert {'.githooks/p...lobs.sh', ...} == {'.githooks/p...lobs.sh', ...}
+      | E
+      | E     Extra items in the right set:
+      | E     'tests/unit/test_größe.py'
+      | E     'tests/unit/e2e-flows/test_ä.py'
+      | E     Use -v to get more diff
+# Y3 skip names printf %q would ANSI-C quote, all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [[ "$(printf %q "$f")" != "\$'"* ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [[ "$(printf %q "$f")" != "\$'"* ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [[ "$(printf %q "$f")" != "\$'"* ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 13.04s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+      | E   AssertionError: {'tests/unit/test_größe.py': (0, False)}
+      | E   assert {'tests/unit/...': (0, False)} == {'tests/unit/...y': (1, True)}
+      | E
+      | E     Differing items:
+      | E     {'tests/unit/test_größe.py': (0, False)} != {'tests/unit/test_größe.py': (1, True)}
+      | E     Use -v to get more diff
+      | E   AssertionError: check_contract_untouched: cloud mode, commits cf2cd12ba487425bab8ad8bdcf045c32d64012e1..HEAD
+      | E       working tree: .githooks/post-commit has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: rt4data/w.pth has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: rt5/sitecustomize has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: scripts/check_new_todos.sh has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: scripts/refresh_graphs.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: scripts/source_globs.sh has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: sitecustomize.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: src/sitecustomize/__init__.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: src/usercustomize.pyc has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: tests/contract/p9_s99/test_x.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: tests/contract/p9_s99/ü/conftest.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: tests/helpers.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/integration/test_flow.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/property/test_staged.py: line 8: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/property/test_try.py: line 4: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/pyproject.toml has an uncommitted change of its pytest or build settings (commit it under its prefix, or revert it)
+      | E       working tree: tests/unit/conftest.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/e2e-flows/test_a.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/my flows/test_b.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/sub/cli_test.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/test_cli.py: line 8: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/v1.2/test_c.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E     check_contract_untouched: FAIL. Fix: split the commit so each prefix changes only its paths (60-cloud-run.md §4); a plan change is an owner question.
+      | E
+      | E   assert {'.githooks/p...lobs.sh', ...} == {'.githooks/p...lobs.sh', ...}
+      | E
+      | E     Extra items in the right set:
+      | E     'tests/unit/e2e-flows/test_ä.py'
+      | E     'tests/unit/test_größe.py'
+      | E     Use -v to get more diff
+# Y3b same, branch only
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [[ "$(printf %q "$f")" != "\$'"* ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 13.38s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch]
+      | E   AssertionError: {'tests/unit/test_größe.py': (0, False)}
+      | E   assert {'tests/unit/...': (0, False)} == {'tests/unit/...y': (1, True)}
+      | E
+      | E     Differing items:
+      | E     {'tests/unit/test_größe.py': (0, False)} != {'tests/unit/test_größe.py': (1, True)}
+      | E     Use -v to get more diff
+# Y6 sed strips [[:print:]], rest must be empty, all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [ -z "$(printf %s "$f" | sed 's/[[:print:]]//g')" ] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [ -z "$(printf %s "$f" | sed 's/[[:print:]]//g')" ] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -z "$(printf %s "$f" | sed 's/[[:print:]]//g')" ] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 14.21s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+      | E   AssertionError: {'tests/unit/test_größe.py': (0, False)}
+      | E   assert {'tests/unit/...': (0, False)} == {'tests/unit/...y': (1, True)}
+      | E
+      | E     Differing items:
+      | E     {'tests/unit/test_größe.py': (0, False)} != {'tests/unit/test_größe.py': (1, True)}
+      | E     Use -v to get more diff
+      | E   AssertionError: check_contract_untouched: cloud mode, commits 7002242c1bfed8998e59c748767e0de49f58f884..HEAD
+      | E       working tree: .githooks/post-commit has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: rt4data/w.pth has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: rt5/sitecustomize has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: scripts/check_new_todos.sh has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: scripts/refresh_graphs.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: scripts/source_globs.sh has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: sitecustomize.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: src/sitecustomize/__init__.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: src/usercustomize.pyc has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: tests/contract/p9_s99/test_x.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: tests/contract/p9_s99/ü/conftest.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: tests/helpers.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/integration/test_flow.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/property/test_staged.py: line 8: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/property/test_try.py: line 4: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/pyproject.toml has an uncommitted change of its pytest or build settings (commit it under its prefix, or revert it)
+      | E       working tree: tests/unit/conftest.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/e2e-flows/test_a.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/my flows/test_b.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/sub/cli_test.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/test_cli.py: line 8: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/v1.2/test_c.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E     check_contract_untouched: FAIL. Fix: split the commit so each prefix changes only its paths (60-cloud-run.md §4); a plan change is an owner question.
+      | E
+      | E   assert {'.githooks/p...lobs.sh', ...} == {'.githooks/p...lobs.sh', ...}
+      | E
+      | E     Extra items in the right set:
+      | E     'tests/unit/e2e-flows/test_ä.py'
+      | E     'tests/unit/test_größe.py'
+      | E     Use -v to get more diff
+# Y8 bash ${f//[![:print:]]/} unchanged, all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [[ "${f//[![:print:]]/}" == "$f" ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [[ "${f//[![:print:]]/}" == "$f" ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [[ "${f//[![:print:]]/}" == "$f" ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 14.35s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+      | E   AssertionError: {'tests/unit/test_größe.py': (0, False)}
+      | E   assert {'tests/unit/...': (0, False)} == {'tests/unit/...y': (1, True)}
+      | E
+      | E     Differing items:
+      | E     {'tests/unit/test_größe.py': (0, False)} != {'tests/unit/test_größe.py': (1, True)}
+      | E     Use -v to get more diff
+      | E   AssertionError: check_contract_untouched: cloud mode, commits 41a0df2bd3a91f99c5074fd51597bdbd6903f4c7..HEAD
+      | E       working tree: .githooks/post-commit has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: rt4data/w.pth has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: rt5/sitecustomize has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: scripts/check_new_todos.sh has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: scripts/refresh_graphs.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: scripts/source_globs.sh has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: sitecustomize.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: src/sitecustomize/__init__.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: src/usercustomize.pyc has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: tests/contract/p9_s99/test_x.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: tests/contract/p9_s99/ü/conftest.py has an uncommitted change (commit it under its prefix, or revert it)
+      | E       working tree: tests/helpers.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/integration/test_flow.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/property/test_staged.py: line 8: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/property/test_try.py: line 4: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/pyproject.toml has an uncommitted change of its pytest or build settings (commit it under its prefix, or revert it)
+      | E       working tree: tests/unit/conftest.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/e2e-flows/test_a.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/my flows/test_b.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/sub/cli_test.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/test_cli.py: line 8: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E       working tree: tests/unit/v1.2/test_c.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+      | E     check_contract_untouched: FAIL. Fix: split the commit so each prefix changes only its paths (60-cloud-run.md §4); a plan change is an owner question.
+      | E
+      | E   assert {'.githooks/p...lobs.sh', ...} == {'.githooks/p...lobs.sh', ...}
+      | E
+      | E     Extra items in the right set:
+      | E     'tests/unit/test_größe.py'
+      | E     'tests/unit/e2e-flows/test_ä.py'
+      | E     Use -v to get more diff
+# Y8c same, commit only
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [[ "${f//[![:print:]]/}" == "$f" ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 14.45s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+      | E   AssertionError: {'IMPL adds a conftest under a path git quotes': (1, True), 'IMPL adds pytest_plugins in tests/unit/test_größe.py': (0, False)}
+      | E   assert {'IMPL adds a...': (0, False)} == {'IMPL adds a...y': (1, True)}
+      | E
+      | E     Omitting 1 identical items, use -vv to show
+      | E     Differing items:
+      | E     {'IMPL adds pytest_plugins in tests/unit/test_größe.py': (0, False)} != {'IMPL adds pytest_plugins in tests/unit/test_größe.py': (1, True)}
+      | E     Use -v to get more diff
+# Y9 skip when char count != byte count (multibyte names), all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [ "${#f}" -eq "$(printf %s "$f" | wc -c)" ] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*.py ]] && [ "${#f}" -eq "$(printf %s "$f" | wc -c)" ] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ "${#f}" -eq "$(printf %s "$f" | wc -c)" ] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 14.08s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+      | E   AssertionError: {'conftest.py': (1, True), 'sitecustomize.py': (1, True), 'pyproject.toml': (1, True), 'tests/pyproject.toml': (1, True), ...}
+      | E   assert {'conftest.py...1, True), ...} == {'conftest.py...1, True), ...}
+      | E
+      | E     Omitting 32 identical items, use -vv to show
+      | E     Differing items:
+      | E     {'tests/unit/test_größe.py': (0, False)} != {'tests/unit/test_größe.py': (1, True)}
+      | E     Use -v to get more diff
+      | E   AssertionError: assert {'.githooks/p...lobs.sh', ...} == {'.githooks/p...lobs.sh', ...}
+      | E
+      | E     Extra items in the right set:
+      | E     'tests/unit/test_größe.py'
+      | E     'tests/unit/e2e-flows/test_ä.py'
+      | E     Use -v to get more diff
+# Y10 LC_ALL=C sort -zu (byte order) on the working-tree listing
+    -done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | LC_ALL=C sort -zu)
+  -> T06 or T12: 2 passed in 15.98s
+# Y11 untracked listing without -z in both modes (Z9w+Z9b)
+    -    { git diff -z --name-only --no-renames "$MB"; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +    { git diff -z --name-only --no-renames "$MB"; git ls-files --others --exclude-standard | tr '\n' '\0'; } | sort -zu)
+    -done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +done < <({ git diff -z --name-only --no-renames HEAD; git ls-files --others --exclude-standard | tr '\n' '\0'; } | sort -zu)
+  -> T06 or T12: 2 failed in 14.85s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+      | E   AssertionError: check_contract_untouched: branch impl/P9-S99 (step P9-S99) vs origin/main
+      | E       tests/helpers.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/integration/test_flow.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/property/test_staged.py: line 8: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/property/test_try.py: line 4: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/unit/conftest.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/unit/e2e-flows/test_a.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/unit/my flows/test_b.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/unit/sub/cli_test.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/unit/test_cli.py: line 8: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/unit/test_größe.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/unit/v1.2/test_c.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E     check_contract_untouched: FAIL. Fix: revert those changes; a contract change goes through a test branch and the owner.
+      | E
+      | E   assert {'tests/helpe...st_a.py', ...} == {'tests/helpe...st_a.py', ...}
+      | E
+      | E     Extra items in the right set:
+      | E     'tests/unit/e2e-flows/test_ä.py'
+      | E     Use -v to get more diff
+      | E   AssertionError: assert {'.githooks/p...lobs.sh', ...} == {'.githooks/p...lobs.sh', ...}
+      | E
+      | E     Extra items in the right set:
+      | E     'tests/contract/p9_s99/ü/conftest.py'
+      | E     'tests/unit/e2e-flows/test_ä.py'
+      | E     Use -v to get more diff
+# Y12 untracked listing without -z, then quoted names unquoted with printf %b (C-quoting partly undone), branch
+    -    { git diff -z --name-only --no-renames "$MB"; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +    { git diff -z --name-only --no-renames "$MB"; git ls-files --others --exclude-standard | sed -E 's/^"(.*)"$/\1/' | tr '\n' '\0'; } | sort -zu)
+  -> T06 or T12: 1 failed, 1 passed in 16.21s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch]
+      | E   AssertionError: check_contract_untouched: branch impl/P9-S99 (step P9-S99) vs origin/main
+      | E       tests/helpers.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/integration/test_flow.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/property/test_staged.py: line 8: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/property/test_try.py: line 4: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/unit/conftest.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/unit/e2e-flows/test_a.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/unit/my flows/test_b.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/unit/sub/cli_test.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/unit/test_cli.py: line 8: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/unit/test_größe.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E       tests/unit/v1.2/test_c.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+      | E     check_contract_untouched: FAIL. Fix: revert those changes; a contract change goes through a test branch and the owner.
+      | E
+      | E   assert {'tests/helpe...st_a.py', ...} == {'tests/helpe...st_a.py', ...}
+      | E
+      | E     Extra items in the right set:
+      | E     'tests/unit/e2e-flows/test_ä.py'
+      | E     Use -v to get more diff
+git status after: []

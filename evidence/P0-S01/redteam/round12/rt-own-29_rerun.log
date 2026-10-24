@@ -1,0 +1,6 @@
+## RT-OWN-29 (re-run with mkdir -p tests/unit after git rm, as round 11): warm mutants/, then delete the free tests and add a no-op test
+warm rc=0: {'killed': 31} []
+after deleting the free tests, gate rc=0: {'killed': 28, 'survived': 3} []; mutants/tests/unit = __pycache__ test_noop.py 
+src/standard/config.py: kill_rate=0.903 threshold=0.75 PASS
+mutation_gate: OK (evidence/P0-S01/mutation.json)
+c3 status after: []
