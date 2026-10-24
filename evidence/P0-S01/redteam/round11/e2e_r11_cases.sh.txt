@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Round 11: what pytest (as verify.sh runs it) loads for hostile names; the guard rc is the unchanged guard's (round 8 e2e.sh, in e11)
+S=<scratch>; E=$S/scripts/e2e.sh
+export PB='pytest_plugins = ["anyio.pytest_plugin"]'
+mk() { python3 -c 'import os,sys; p=eval(sys.argv[1]); p=os.fsencode(p) if isinstance(p,str) else p; os.makedirs(os.path.dirname(p), exist_ok=True); open(p,"wb").write(os.environb[b"PB"]+b"\n")' "$1"; }
+export -f mk
+$E "K00 control: probe only" <<<'true'
+$E "K01 untracked tests/unit/a<TAB>b/test_t.py (H01)" <<<"mk \"'tests/unit/a\\tb/test_t.py'\""
+$E "K03 untracked tests/unit/test_\"q\".py (H03)" <<<"mk \"'tests/unit/test_\\\"q\\\".py'\""
+$E "K04 untracked tests/unit/test_b\\s.py (H04)" <<<"mk \"'tests/unit/test_b\\\\\\\\s.py'\""
+$E "K05 untracked tests/unit/test_cli (1).py (H05)" <<<"mk \"'tests/unit/test_cli (1).py'\""
+$E "K07 untracked tests/unit/test_<0xff>.py (H07)" <<<"mk \"b'tests/unit/test_\\xff.py'\""
+$E "K14 untracked tests/unit/test_größe.py (H14)" <<<"mk \"'tests/unit/test_gr\\u00f6\\u00dfe.py'\""

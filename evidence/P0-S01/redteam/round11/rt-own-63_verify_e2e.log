@@ -1,0 +1,13 @@
+v2 HEAD 3ad7ef2 TEST P0-S01: scratch-only Z12 narrowing (red team round 11, never pushed); locale LC_CTYPE=LC_CTYPE="POSIX"; status: [?? tests/unit/test_größe.py ]
+verify.sh: mode=cloud step=P0-S01 seed=1564576279 run_dir=/tmp/std-verify.KyEbrQ
+============================= 82 passed in 24.32s ==============================
+check_cloud_deferred: OK (0 deferred)
+check_contract_ran: OK (12 contract tests passed or deferred)
+src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS
+verify.sh: passed; wrote evidence/P0-S01/verify.json
+rc=0
+probe: anyio registered: True 
+verify.json: passed pass True {'errors': 0, 'failed': 0, 'passed': 82, 'skipped': 0, 'tests': 82, 'xfailed': 0}
+## the unchanged guard on the same tree:
+  working tree: tests/unit/test_grM-CM-6M-CM-^_e.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+check_contract_untouched: FAIL. Fix: split the commit so each prefix changes only its paths (60-cloud-run.md M-BM-'4); a plan change is an owner question.

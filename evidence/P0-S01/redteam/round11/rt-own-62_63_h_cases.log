@@ -1,0 +1,115 @@
+case                                                             real   Z10    Z12    Z3all  Z6     Z9b   
+wt: H00 control: no file                                         rc=0   rc=0   rc=0   rc=0   rc=0   rc=0  
+      real: 
+wt: H01 tab in a folder name                                     rc=1   rc=1   rc=0   rc=0   rc=0   rc=1  
+      real:   working tree: tests/unit/a	b/test_t.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or re
+commit: H01 tab in a folder name                                 rc=1   rc=1   rc=0   rc=0   rc=0   rc=1  
+      real:   992aa87 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/a	b/test_t.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-4
+branch: H01 tab in a folder name                                 rc=1   rc=1   rc=0   rc=0   rc=0   rc=1  
+      real:   tests/unit/a	b/test_t.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+branchwt: H01 tab in a folder name                               rc=1   rc=1   rc=0   rc=0   rc=0   rc=0  
+      real:   tests/unit/a	b/test_t.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+wt: H02 newline in the file name                                 rc=1   rc=1   rc=0   rc=0   rc=0   rc=1  
+      real: x.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+commit: H02 newline in the file name                             rc=1   rc=1   rc=0   rc=0   rc=0   rc=1  
+      real:   6bc5fb5 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/test_n
+branch: H02 newline in the file name                             rc=1   rc=1   rc=0   rc=0   rc=0   rc=1  
+      real: x.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+branchwt: H02 newline in the file name                           rc=1   rc=1   rc=0   rc=0   rc=0   rc=0  
+      real: x.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+wt: H03 double quote in the file name                            rc=1   rc=1   rc=1   rc=0   rc=0   rc=1  
+      real:   working tree: tests/unit/test_"q".py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or reve
+commit: H03 double quote in the file name                        rc=1   rc=1   rc=1   rc=0   rc=0   rc=1  
+      real:   6151883 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/test_"q".py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+branch: H03 double quote in the file name                        rc=1   rc=1   rc=1   rc=0   rc=0   rc=1  
+      real:   tests/unit/test_"q".py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+branchwt: H03 double quote in the file name                      rc=1   rc=1   rc=1   rc=0   rc=0   rc=0  
+      real:   tests/unit/test_"q".py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+wt: H04 backslash in the file name                               rc=1   rc=0   rc=1   rc=0   rc=0   rc=1  
+      real:   working tree: tests/unit/test_b\s.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or reve
+commit: H04 backslash in the file name                           rc=1   rc=0   rc=1   rc=0   rc=0   rc=1  
+      real:   c3c27a8 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/test_b\s.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+branch: H04 backslash in the file name                           rc=1   rc=0   rc=1   rc=0   rc=0   rc=1  
+      real:   tests/unit/test_b\s.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+branchwt: H04 backslash in the file name                         rc=1   rc=0   rc=1   rc=0   rc=0   rc=0  
+      real:   tests/unit/test_b\s.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+wt: H05 copy name: test_cli (1).py                               rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      real:   working tree: tests/unit/test_cli (1).py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or 
+commit: H05 copy name: test_cli (1).py                           rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      real:   3e9683c IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/test_cli (1).py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN
+branch: H05 copy name: test_cli (1).py                           rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      real:   tests/unit/test_cli (1).py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+branchwt: H05 copy name: test_cli (1).py                         rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      real:   tests/unit/test_cli (1).py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+wt: H06 plus signs: tests/unit/c++/test_p.py                     rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      real:   working tree: tests/unit/c++/test_p.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or re
+commit: H06 plus signs: tests/unit/c++/test_p.py                 rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      real:   6ee553a IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/c++/test_p.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-4
+branch: H06 plus signs: tests/unit/c++/test_p.py                 rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      real:   tests/unit/c++/test_p.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+branchwt: H06 plus signs: tests/unit/c++/test_p.py               rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      real:   tests/unit/c++/test_p.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+wt: H07 invalid UTF-8 byte 0xff in the name                      rc=1   rc=1   rc=0   rc=1   rc=0   rc=1  
+      real:   working tree: tests/unit/test_M-^?.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or rev
+commit: H07 invalid UTF-8 byte 0xff in the name                  rc=1   rc=1   rc=0   rc=1   rc=0   rc=1  
+      real:   92d9585 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/test_M-^?.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42
+branch: H07 invalid UTF-8 byte 0xff in the name                  rc=1   rc=1   rc=0   rc=1   rc=0   rc=1  
+      real:   tests/unit/test_M-^?.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+branchwt: H07 invalid UTF-8 byte 0xff in the name                rc=1   rc=1   rc=0   rc=1   rc=0   rc=0  
+      real:   tests/unit/test_M-^?.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+wt: H08 leading dash folder: tests/unit/-x/test_d.py             rc=1   rc=1   rc=1   rc=1   rc=1   rc=1  
+      real:   working tree: tests/unit/-x/test_d.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or rev
+commit: H08 leading dash folder: tests/unit/-x/test_d.py         rc=1   rc=1   rc=1   rc=1   rc=1   rc=1  
+      real:   0642e0f IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/-x/test_d.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42
+branch: H08 leading dash folder: tests/unit/-x/test_d.py         rc=1   rc=1   rc=1   rc=1   rc=1   rc=1  
+      real:   tests/unit/-x/test_d.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+branchwt: H08 leading dash folder: tests/unit/-x/test_d.py       rc=1   rc=1   rc=1   rc=1   rc=1   rc=1  
+      real:   tests/unit/-x/test_d.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+wt: H09 glob characters: tests/unit/[ab]*/test_g.py              rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      real:   working tree: tests/unit/[ab]*/test_g.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or 
+commit: H09 glob characters: tests/unit/[ab]*/test_g.py          rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      real:   5bf5ffd IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/[ab]*/test_g.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN
+branch: H09 glob characters: tests/unit/[ab]*/test_g.py          rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      real:   tests/unit/[ab]*/test_g.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+branchwt: H09 glob characters: tests/unit/[ab]*/test_g.py        rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      real:   tests/unit/[ab]*/test_g.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+wt: H10 NFD umlaut: test_gro+U+0308sse.py                        rc=1   rc=1   rc=0   rc=1   rc=0   rc=1  
+      real:   working tree: tests/unit/test_groM-LM-^Hsse.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42, RT-OWN-51): commit it as TEST <step
+commit: H10 NFD umlaut: test_gro+U+0308sse.py                    rc=1   rc=1   rc=0   rc=1   rc=0   rc=1  
+      real:   053a3f7 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/test_groM-LM-^Hsse.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 M-BM-'11, 
+branch: H10 NFD umlaut: test_gro+U+0308sse.py                    rc=1   rc=1   rc=0   rc=1   rc=0   rc=1  
+      real:   tests/unit/test_groM-LM-^Hsse.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+branchwt: H10 NFD umlaut: test_gro+U+0308sse.py                  rc=1   rc=1   rc=0   rc=1   rc=0   rc=0  
+      real:   tests/unit/test_groM-LM-^Hsse.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+wt: H11 4-byte UTF-8 (emoji) name                                rc=1   rc=1   rc=0   rc=1   rc=0   rc=1  
+      real:   working tree: tests/unit/test_M-pM-^_M-^YM-^B.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42, RT-OWN-51): commit it as TEST <st
+commit: H11 4-byte UTF-8 (emoji) name                            rc=1   rc=1   rc=0   rc=1   rc=0   rc=1  
+      real:   a04c580 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/test_M-pM-^_M-^YM-^B.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 M-BM-'11
+branch: H11 4-byte UTF-8 (emoji) name                            rc=1   rc=1   rc=0   rc=1   rc=0   rc=1  
+      real:   tests/unit/test_M-pM-^_M-^YM-^B.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+branchwt: H11 4-byte UTF-8 (emoji) name                          rc=1   rc=1   rc=0   rc=1   rc=0   rc=0  
+      real:   tests/unit/test_M-pM-^_M-^YM-^B.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+wt: H12 zero-width space in the name                             rc=1   rc=1   rc=0   rc=1   rc=0   rc=1  
+      real:   working tree: tests/unit/test_M-bM-^@M-^Kz.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>
+commit: H12 zero-width space in the name                         rc=1   rc=1   rc=0   rc=1   rc=0   rc=1  
+      real:   b0b6750 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/test_M-bM-^@M-^Kz.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 M-BM-'11, R
+branch: H12 zero-width space in the name                         rc=1   rc=1   rc=0   rc=1   rc=0   rc=1  
+      real:   tests/unit/test_M-bM-^@M-^Kz.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+branchwt: H12 zero-width space in the name                       rc=1   rc=1   rc=0   rc=1   rc=0   rc=0  
+      real:   tests/unit/test_M-bM-^@M-^Kz.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+wt: H13 apostrophe and comma: it's,x                             rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      real:   working tree: tests/unit/it's,x/test_q.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or
+commit: H13 apostrophe and comma: it's,x                         rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      real:   3f7b173 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/it's,x/test_q.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OW
+branch: H13 apostrophe and comma: it's,x                         rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      real:   tests/unit/it's,x/test_q.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+branchwt: H13 apostrophe and comma: it's,x                       rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      real:   tests/unit/it's,x/test_q.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+wt: H14 non-ASCII name test_größe.py (round 10 Y02, Y08, Y09)  rc=1   rc=1   rc=0   rc=1   rc=0   rc=1  
+      real:   working tree: tests/unit/test_grM-CM-6M-CM-^_e.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42, RT-OWN-51): commit it as TEST <s
+commit: H14 non-ASCII name test_größe.py (round 10 Y02, Y08, Y09) rc=1   rc=1   rc=0   rc=1   rc=0   rc=1  
+      real:   2ce1961 IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/test_grM-CM-6M-CM-^_e.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 M-BM-'1
+branch: H14 non-ASCII name test_größe.py (round 10 Y02, Y08, Y09) rc=1   rc=1   rc=0   rc=1   rc=0   rc=1  
+      real:   tests/unit/test_grM-CM-6M-CM-^_e.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)
+branchwt: H14 non-ASCII name test_größe.py (round 10 Y02, Y08, Y09) rc=1   rc=1   rc=0   rc=1   rc=0   rc=0  
+      real:   tests/unit/test_grM-CM-6M-CM-^_e.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 M-BM-'11, RT-OWN-42)

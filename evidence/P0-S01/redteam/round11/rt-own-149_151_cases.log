@@ -1,0 +1,23 @@
+# control
+rc=0 dirty=false  control: IMPL edits src only (expect 0) | 
+# #149 locks
+rc=1 dirty=false  IMPL edits .githooks/post-commit |   5153e8d IMPL P0-S01: x: an IMPL commit may not change .githooks/post-commit
+rc=1 dirty=false  IMPL adds .githooks/pre-push |   dbcc020 IMPL P0-S01: x: an IMPL commit may not change .githooks/pre-push
+rc=1 dirty=false  IMPL changes only the mode of .githooks/post-commit |   ab26797 IMPL P0-S01: x: an IMPL commit may not change .githooks/post-commit
+rc=1 dirty=false  IMPL replaces post-commit by a symlink |   7581eaa IMPL P0-S01: x: an IMPL commit may not change .githooks/post-commit
+rc=1 dirty=false  IMPL edits scripts/refresh_graphs.py |   d0ed18b IMPL P0-S01: x: an IMPL commit may not change scripts/refresh_graphs.py
+rc=1 dirty=false  WIP IMPL edits scripts/refresh_graphs.py |   255664a WIP IMPL P0-S01: x: an IMPL commit may not change scripts/refresh_graphs.py
+rc=1 dirty=false  IMPL edits scripts/check_docs.sh |   963b7ad IMPL P0-S01: x: an IMPL commit may not change scripts/check_docs.sh
+rc=1 dirty=false  IMPL edits scripts/check_docs_line.sh |   b822511 IMPL P0-S01: x: an IMPL commit may not change scripts/check_docs_line.sh
+rc=1 dirty=false  IMPL edits scripts/source_globs.sh (sourced by check_docs_line.sh) |   f5f33c1 IMPL P0-S01: x: an IMPL commit may not change scripts/source_globs.sh
+rc=1 dirty=false  IMPL edits scripts/check_new_todos.sh |   adb4440 IMPL P0-S01: x: an IMPL commit may not change scripts/check_new_todos.sh
+rc=1 dirty=false  IMPL renames refresh_graphs.py away |   3601197 IMPL P0-S01: x: an IMPL commit may not change scripts/refresh_graphs.py
+rc=1 dirty=false  IMPL deletes then renames a src file into refresh_graphs.py |   7558f02 IMPL P0-S01: a: an IMPL commit may not change scripts/refresh_graphs.py
+rc=1 dirty=true  uncommitted edit of refresh_graphs.py |   working tree: scripts/refresh_graphs.py has an uncommitted change (commit it under its prefix, or revert it)
+rc=1 dirty=true  untracked .githooks/pre-commit |   working tree: .githooks/pre-commit has an uncommitted change (commit it under its prefix, or revert it)
+# #151 exemption
+rc=1 dirty=false  IMPL subject names the exempt sha |   e416bbf IMPL P0-S01: 37a0f0506427c86fe34ad9e456360e37d26b3b1d: an IMPL commit may not change scripts/refresh_graphs.py
+rc=1 dirty=false  IMPL restores refresh_graphs.py to before 37a0f05 |   e5e7e00 IMPL P0-S01: x: an IMPL commit may not change scripts/refresh_graphs.py
+rc=1 dirty=false  side IMPL commit on 37a0f05 changes refresh_graphs.py, then merged |   0c4ae28 IMPL P0-S01: side: an IMPL commit may not change scripts/refresh_graphs.py
+rc=1 dirty=false  side IMPL commit on 37a0f05^ changes refresh_graphs.py, merged |   0c6506e IMPL P0-S01: side: an IMPL commit may not change scripts/refresh_graphs.py
+rc=1 dirty=false  copy of 37a0f05 with a new id changes refresh_graphs.py |   97bf258 IMPL P0-S01: re-apply: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of pyproject.toml (#145, #148)

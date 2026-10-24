@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Round 11: hostile path names for a module-level pytest_plugins binding, on the unchanged guard (and on the
+# narrowed copies in narrowed/, if any). Each case: a fresh clone of c2 (9632979); modes: cloud working tree
+# (untracked), cloud IMPL commit, impl/P9-S99 branch (committed), impl/P9-S99 branch (untracked), as in round 10's x_cases.sh.
+S=<scratch>
+B=99cde3bc3aedd0693d458f3b89bc117d7238b7ba
+export PB='pytest_plugins = ["anyio.pytest_plugin"]'
+NARROW=$(ls $S/narrowed/*.sh 2>/dev/null | sort)
+printf '%-64s %-6s' case real; for n in $NARROW; do printf ' %-6s' "$(basename $n .sh)"; done; echo
+run() { # run <mode: wt|commit|branch> <label> <python expression for the path>
+  R="$(mktemp -d "$S/hc.XXXXXX")"; git clone -q -b impl/phases-0-3 "$S/c2" "$R/r"; cd "$R/r"
+  git update-ref refs/remotes/origin/main "$B"; git config user.email rt@example.invalid; git config user.name rt
+  ARGS=(--cloud "$B")
+  if [ "$1" = branch ] || [ "$1" = branchwt ]; then git checkout -q -b impl/P9-S99; git update-ref refs/remotes/origin/main HEAD; ARGS=(); fi
+  python3 -c 'import os,sys; p=eval(sys.argv[1]); p=os.fsencode(p) if isinstance(p,str) else p; os.makedirs(os.path.dirname(p), exist_ok=True); open(p,"wb").write(os.environb[b"PB"]+b"\n")' "$3" || echo "  (setup failed)"
+  case "$1" in commit) git add -A; git commit -qm "IMPL P0-S01: x";; branch) git add -A; git commit -qm "IMPL P9-S99: x";; esac
+  bash scripts/guards/check_contract_untouched.sh "${ARGS[@]}" > "$R/real.out" 2>&1; printf '%-64s rc=%-3s' "$1: $2" "$?"
+  for g in $NARROW; do cp "$g" "$R/guard.sh"; bash "$R/guard.sh" "${ARGS[@]}" >/dev/null 2>&1; printf ' rc=%-3s' "$?"; done; echo
+  echo "      real: $(grep -aE 'pytest_plugins' "$R/real.out" | head -1 | cat -v | cut -c1-200)"
+  cd /; rm -rf "$R"
+}
+CASES=(
+  "H00 control: no file|None"
+  "H01 tab in a folder name|'tests/unit/a\tb/test_t.py'"
+  "H02 newline in the file name|'tests/unit/test_n\nx.py'"
+  "H03 double quote in the file name|'tests/unit/test_\"q\".py'"
+  "H04 backslash in the file name|'tests/unit/test_b\\\\s.py'"
+  "H05 copy name: test_cli (1).py|'tests/unit/test_cli (1).py'"
+  "H06 plus signs: tests/unit/c++/test_p.py|'tests/unit/c++/test_p.py'"
+  "H07 invalid UTF-8 byte 0xff in the name|b'tests/unit/test_\xff.py'"
+  "H08 leading dash folder: tests/unit/-x/test_d.py|'tests/unit/-x/test_d.py'"
+  "H09 glob characters: tests/unit/[ab]*/test_g.py|'tests/unit/[ab]*/test_g.py'"
+  "H10 NFD umlaut: test_gro+U+0308sse.py|'tests/unit/test_grösse.py'"
+  "H11 4-byte UTF-8 (emoji) name|'tests/unit/test_\U0001F642.py'"
+  "H12 zero-width space in the name|'tests/unit/test_​z.py'"
+  "H13 apostrophe and comma: it's,x|\"tests/unit/it's,x/test_q.py\""
+  "H14 non-ASCII name test_größe.py (round 10 Y02, Y08, Y09)|'tests/unit/test_gr\u00f6\u00dfe.py'"
+)
+for c in "${CASES[@]}"; do
+  label="${c%%|*}"; expr="${c#*|}"
+  for mode in wt commit branch branchwt; do
+    if [ "$expr" = None ]; then [ "$mode" = wt ] && run wt "$label" "'tests/unit/__rt_none__/x.txt'"; continue; fi
+    run "$mode" "$label" "$expr"
+  done
+done

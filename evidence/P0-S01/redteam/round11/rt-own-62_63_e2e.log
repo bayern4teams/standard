@@ -1,0 +1,7 @@
+guard rc=0 dirty=false | probe: anyio registered: False  | 70 passed in 6.44s | K00 control: probe only
+guard rc=1 dirty=true | probe: anyio registered: True  | 70 passed in 6.49s | K01 untracked tests/unit/a<TAB>b/test_t.py (H01)
+guard rc=1 dirty=true | probe: anyio registered: True  | 70 passed in 6.93s | K03 untracked tests/unit/test_"q".py (H03)
+guard rc=1 dirty=true | probe: anyio registered: True  | 70 passed in 4.29s | K04 untracked tests/unit/test_b\s.py (H04)
+guard rc=1 dirty=true | probe: anyio registered: True  | 70 passed in 5.98s | K05 untracked tests/unit/test_cli (1).py (H05)
+guard rc=1 dirty=true | probe: anyio registered: True  | 70 passed in 5.87s | K07 untracked tests/unit/test_<0xff>.py (H07)
+guard rc=1 dirty=true | probe: anyio registered: True  | 70 passed in 4.53s | K14 untracked tests/unit/test_größe.py (H14)

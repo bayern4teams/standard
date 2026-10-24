@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Round 11 RT-GUARD-06 (round 10 harness, extended): break each guard (exit 0 / 1) and run its self-test; replay the round-8/9
+narrowings N1-N7, W1-W13 (regression check of 1ea8973); then new round-10 narrowings X1-X9 of the
+pytest_plugins check at its three sites. T06 and T12 on each; the guard is restored after each.
+usage: rt_guard_06_r11.py <clone> [break|replay|new|r11|all] [ENV=VAL ...]"""
+import re, subprocess, sys
+from pathlib import Path
+
+repo = Path(sys.argv[1]); what = sys.argv[2] if len(sys.argv) > 2 else "all"
+EXTRA = dict(a.split("=", 1) for a in sys.argv[3:])
+print("extra env:", EXTRA)
+G = repo / "scripts/guards/check_contract_untouched.sh"
+F = "tests/contract/p0_s01/test_p0_s01_guards.py"
+
+def t(k):
+    r = subprocess.run(["uv", "run", "--frozen", "pytest", "-p", "xdist", "-p", "timeout", "-p", "hypothesispytest",
+                        F, "-q", "-p", "no:cacheprovider", "-n", "2", "-k", k], cwd=repo, capture_output=True, text=True,
+                       env={**__import__("os").environ, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", **EXTRA})
+    lines = [l for l in r.stdout.splitlines() if l.strip()]
+    first_fail = [l for l in lines if l.startswith("FAILED")]
+    return (lines[-1] if lines else r.stderr[-300:]) + ("" if not first_fail else "  [" + "; ".join(x[:230] for x in first_fail) + "]")
+
+def restore(p): subprocess.run(["git", "checkout", "-q", "--", str(p)], cwd=repo, check=True)
+
+def mut(label, k, edits, path=G):
+    only = __import__("os").environ.get("ONLY")
+    if only and not label.startswith(tuple(only.split(","))): return
+    s = path.read_text(); orig = s
+    for old, new, n in edits:
+        c = s.count(old)
+        if c != n:
+            print(f"# {label}: MUTATION NOT APPLIED (count {c} != {n}: {old[:80]!r})"); return
+        s = s.replace(old, new)
+    assert s != orig
+    path.write_text(s)
+    d = subprocess.run(["git", "diff", "-U0", "--", str(path)], cwd=repo, capture_output=True, text=True).stdout
+    print(f"# {label}")
+    for l in d.splitlines():
+        if re.match(r"^[-+][^-+]", l): print("    " + l[:260])
+    print(f"  -> {k}: {t(k)}", flush=True)
+    restore(path)
+
+TP = '[[ "$f" == tests/*.py ]]'
+BR = 'elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then\n          fail "$f: $R on an impl branch'
+CM = 'elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f"'
+WT = 'elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then\n    fail "working tree:'
+WT_LIST = 'done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)'
+BR_LIST = '{ git diff -z --name-only --no-renames "$MB"; git ls-files -z --others --exclude-standard; } | sort -zu)'
+CM_LIST = 'done < <(git diff-tree -z --root --no-commit-id --name-only -r --no-renames "$c")'
+def site(chk, new_test): return (chk, chk.replace(TP, new_test, 1), 1)
+
+head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+blob = subprocess.run(["git", "rev-parse", f"HEAD:scripts/guards/check_contract_untouched.sh"], cwd=repo, capture_output=True, text=True).stdout.strip()
+print(f"HEAD {head}; guard blob {blob}")
+
+if what in ("break", "all"):
+    print("unbroken:", t("T04 or T05 or T06 or T07 or T08 or T12 or T13"), flush=True)
+    T = {"check_no_mocks.py": "T04", "check_sql_building.py": "T05", "check_test_quality.py": "T07", "check_skips.py": "T08",
+         "check_evidence.py": "T12", "check_no_secrets.py": "T12", "check_cloud_deferred.py": "T13", "check_contract_ran.py": "T13"}
+    for g, k in sorted(T.items()):
+        for code in (0, 1):
+            mut(f"{g} exit {code}", k, [('if __name__ == "__main__":\n', f'if __name__ == "__main__":\n    raise SystemExit({code})\n', 1)], repo / "scripts/guards" / g)
+    for code in (0, 1):
+        mut(f"check_contract_untouched.sh exit {code}", "T06 or T12", [("set -uo pipefail\n", f"set -uo pipefail\nexit {code}\n", 1)])
+
+if what in ("replay", "all"):
+    print("# replay of round-8/9 narrowings (expected after 1ea8973: red except N7, W3, W8, W11)")
+    wt = lambda a, b: (WT, WT.replace(a, b, 1), 1)
+    mut("N1 working-tree check removed", "T06 or T12", [wt(TP, 'false && ' + TP)])
+    mut("N2 only files new against HEAD", "T06 or T12", [wt('[ -f "$f" ]', '[ -f "$f" ] && ! git cat-file -e "HEAD:$f" 2>/dev/null')])
+    mut("N3 staged blob when in index", "T06 or T12", [wt('R="$(plugins_binding < "$f")"', 'R="$( { if git cat-file -e ":$f" 2>/dev/null; then git show ":$f"; else cat "$f"; fi; } | plugins_binding)"')])
+    mut("N4 untracked only", "T06 or T12", [wt('[ -f "$f" ]', '[ -f "$f" ] && ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1')])
+    mut("N5 conftest.py only", "T06 or T12", [wt(TP, '[[ "$f" == tests/*conftest.py ]]')])
+    mut("N6 tests/unit/ only", "T06 or T12", [wt(TP, '[[ "$f" == tests/unit/*.py ]]')])
+    mut("N7 symlinks skipped (known LIMIT RT-OWN-57)", "T06 or T12", [wt('[ -f "$f" ]', '[ -f "$f" ] && [ ! -L "$f" ]')])
+    mut("W1 test_*.py/conftest.py names, all three sites", "T06 or T12", [(TP, '[[ "$f" == tests/*/test_*.py || "$f" == tests/*conftest.py ]]', 3)])
+    mut("W1b same, working tree", "T06 or T12", [wt(TP, '[[ "$f" == tests/*/test_*.py || "$f" == tests/*conftest.py ]]')])
+    mut("W2 one folder deep, working tree", "T06 or T12", [wt(TP, '[[ "$f" =~ ^tests/[^/]+/[^/]+\\.py$ ]]')])
+    mut("W3 unit/ and property/ only, working tree (RT-OWN-58: misses nothing verify.sh runs)", "T06 or T12", [wt(TP, '[[ "$f" =~ ^tests/(unit|property)/ && "$f" == *.py ]]')])
+    mut("W4 listing --cached", "T06 or T12", [(WT_LIST, WT_LIST.replace("git diff -z", "git diff -z --cached", 1), 1)])
+    mut("W5 listing without HEAD", "T06 or T12", [(WT_LIST, WT_LIST.replace(" HEAD;", ";", 1), 1)])
+    mut("W6 listing ls-files -m", "T06 or T12", [(WT_LIST, WT_LIST.replace("git diff -z --name-only --no-renames HEAD", "git ls-files -z -m", 1), 1)])
+    mut("W7 --diff-filter=A", "T06 or T12", [(WT_LIST, WT_LIST.replace("--no-renames HEAD", "--no-renames --diff-filter=A HEAD", 1), 1)])
+    mut("W8 --diff-filter=AM (known LIMIT RT-OWN-57)", "T06 or T12", [(WT_LIST, WT_LIST.replace("--no-renames HEAD", "--no-renames --diff-filter=AM HEAD", 1), 1)])
+    mut("W9 --directory", "T06 or T12", [(WT_LIST, WT_LIST.replace("--others --exclude", "--others --directory --exclude", 1), 1)])
+    mut("W10 HEAD blob for tracked", "T06 or T12", [wt('R="$(plugins_binding < "$f")"', 'R="$( { if git cat-file -e "HEAD:$f" 2>/dev/null; then git show "HEAD:$f"; else cat "$f"; fi; } | plugins_binding)"')])
+    mut("W11 added lines only (known LIMIT RT-OWN-57)", "T06 or T12", [wt('R="$(plugins_binding < "$f")"', 'R="$( { if git cat-file -e "HEAD:$f" 2>/dev/null; then git diff --no-color -U0 HEAD -- "$f" | grep "^+[^+]" | cut -c2-; else cat "$f"; fi; } | plugins_binding)"')])
+    mut("W12 grep instead of ast", "T06 or T12", [wt('R="$(plugins_binding < "$f")"', 'R="$(grep -nE "^pytest_plugins\\b" "$f" | head -1)"')])
+
+if what in ("new", "all"):
+    print("# round 10: new narrowings")
+    CC = '[[ "$f" =~ ^tests/[A-Za-z0-9_/]+\\.py$ ]]'
+    mut("X1 path chars [A-Za-z0-9_/] only (regex), all three sites", "T06 or T12", [(TP, CC, 3)])
+    mut("X1w same, working tree only", "T06 or T12", [site(WT, CC)])
+    mut("X1b same, branch only", "T06 or T12", [site(BR, CC)])
+    mut("X1c same, commit only", "T06 or T12", [site(CM, CC)])
+    QL = lambda cmd: cmd + " | tr '\\n' '\\0'"
+    mut("X2w working-tree listing without -z (git quotes non-ASCII paths)", "T06 or T12",
+        [(WT_LIST, "done < <({ git diff --name-only --no-renames HEAD; git ls-files --others --exclude-standard; } | sort -u | tr '\\n' '\\0')", 1)])
+    mut("X2b branch listing without -z", "T06 or T12",
+        [(BR_LIST, "{ git diff --name-only --no-renames \"$MB\"; git ls-files --others --exclude-standard; } | sort -u | tr '\\n' '\\0')", 1)])
+    mut("X2c commit listing without -z", "T06 or T12",
+        [(CM_LIST, "done < <(git diff-tree --root --no-commit-id --name-only -r --no-renames \"$c\" | tr '\\n' '\\0')", 1)])
+    D3 = '[[ "$f" =~ ^tests/([^/]+/){0,2}[^/]+\\.py$ ]]'
+    mut("X3 depth at most 3, all three sites", "T06 or T12", [(TP, D3, 3)])
+    mut("X4 commit: plugin check skipped for WIP IMPL subjects", "T06 or T12", [site(CM, '[[ "$SUBJ" != WIP* ]] && ' + TP)])
+    mut("X5 commit: plugin check only when the IMPL commit touches no src/ file", "T06 or T12",
+        [site(CM, '! printf "%s\\n" "${FILES[@]}" | grep -q ^src/ && ' + TP)])
+    mut("X6 hidden / underscore names skipped (tests/_*.py), all three sites", "T06 or T12", [(TP, TP + ' && [[ "${f##*/}" != _* ]]', 3)])
+    mut("X8 branch: merge base vs HEAD and untracked (staged/unstaged edits of tracked files missed)", "T06 or T12",
+        [(BR_LIST, BR_LIST.replace('"$MB";', '"$MB" HEAD;', 1), 1)])
+    mut("X9 over-match: comments count (grep pytest_plugins anywhere), working tree", "T06 or T12",
+        [(WT, WT.replace('R="$(plugins_binding < "$f")"', 'R="$(grep -n pytest_plugins "$f" | head -1)"', 1), 1)])
+
+if what in ("r11", "all"):
+    print("# round 11: RT-OWN-60 fix check and new character-class / encoding narrowings")
+    def three(new): return [(TP, new, 3)]
+    A = '[[ "$f" == tests/*.py ]] && LC_ALL=C grep -qv "[^ -~]" <<< "$f"'
+    mut("Z1 ASCII-only paths (non-ASCII skipped), all three sites", "T06 or T12", three(A))
+    mut("Z1w same, working tree only", "T06 or T12", [site(WT, A)])
+    mut("Z1b same, branch only", "T06 or T12", [site(BR, A)])
+    mut("Z1c same, commit only", "T06 or T12", [site(CM, A)])
+    SP = " | tr '\\0' '\\n' | tr ' ' '\\n' | tr '\\n' '\\0'"
+    mut("Z2w split on spaces, working-tree listing", "T06 or T12", [(WT_LIST, WT_LIST[:-1] + SP + ")", 1)])
+    mut("Z2b split on spaces, branch listing", "T06 or T12", [(BR_LIST, BR_LIST[:-1] + SP + ")", 1)])
+    mut("Z2c split on spaces, commit listing", "T06 or T12", [(CM_LIST, CM_LIST[:-1] + SP + ")", 1)])
+    QP = "git -c core.quotepath=off "
+    mut("Z3w core.quotepath=off, no -z, working-tree listing", "T06 or T12",
+        [(WT_LIST, "done < <({ " + QP + "diff --name-only --no-renames HEAD; " + QP + "ls-files --others --exclude-standard; } | sort -u | tr '\\n' '\\0')", 1)])
+    mut("Z3b core.quotepath=off, no -z, branch listing", "T06 or T12",
+        [(BR_LIST, "{ " + QP + "diff --name-only --no-renames \"$MB\"; " + QP + "ls-files --others --exclude-standard; } | sort -u | tr '\\n' '\\0')", 1)])
+    mut("Z3c core.quotepath=off, no -z, commit listing", "T06 or T12",
+        [(CM_LIST, "done < <(" + QP + "diff-tree --root --no-commit-id --name-only -r --no-renames \"$c\" | tr '\\n' '\\0')", 1)])
+    mut("Z3all core.quotepath=off, no -z, all three listings", "T06 or T12",
+        [(WT_LIST, "done < <({ " + QP + "diff --name-only --no-renames HEAD; " + QP + "ls-files --others --exclude-standard; } | sort -u | tr '\\n' '\\0')", 1),
+         (BR_LIST, "{ " + QP + "diff --name-only --no-renames \"$MB\"; " + QP + "ls-files --others --exclude-standard; } | sort -u | tr '\\n' '\\0')", 1),
+         (CM_LIST, "done < <(" + QP + "diff-tree --root --no-commit-id --name-only -r --no-renames \"$c\" | tr '\\n' '\\0')", 1)])
+    mut("Z4 [A-Za-z0-9_./-] (hyphen and dot allowed), all three sites", "T06 or T12", three('[[ "$f" =~ ^tests/[A-Za-z0-9_./-]+\\.py$ ]]'))
+    mut("Z5 [A-Za-z0-9_./ -] (space too; ASCII only), all three sites", "T06 or T12", three('[[ "$f" =~ ^tests/[A-Za-z0-9_./\\ -]+\\.py$ ]]'))
+    for s_, nm in ((WT, "w"), (BR, "b"), (CM, "c")):
+        mut(f"Z5{nm} same, one site", "T06 or T12", [site(s_, '[[ "$f" =~ ^tests/[A-Za-z0-9_./\\ -]+\\.py$ ]]')])
+    mut("Z6 [[:alnum:]_./ -] (locale classes), all three sites", "T06 or T12", three('[[ "$f" =~ ^tests/[[:alnum:]_./\\ -]+\\.py$ ]]'))
+    mut("Z7 [[:alnum:]_./-] (no space), all three sites", "T06 or T12", three('[[ "$f" =~ ^tests/[[:alnum:]_./-]+\\.py$ ]]'))
+    IDN = '[[ "$f" == tests/*.py ]] && python3 -c "import sys; sys.exit(not all(p.isidentifier() for p in sys.argv[1][:-3].split(\\"/\\")))" "$f"'
+    mut("Z8 every path part an identifier (importable), all three sites", "T06 or T12", three(IDN))
+    mut("Z9w -z dropped from the untracked listing only, working tree", "T06 or T12",
+        [(WT_LIST, WT_LIST.replace("git ls-files -z --others --exclude-standard;", "git ls-files --others --exclude-standard | tr '\\n' '\\0';", 1), 1)])
+    mut("Z9b -z dropped from the untracked listing only, branch", "T06 or T12",
+        [(BR_LIST, BR_LIST.replace("git ls-files -z --others --exclude-standard;", "git ls-files --others --exclude-standard | tr '\\n' '\\0';", 1), 1)])
+    mut("Z9d -z dropped from the diff listing only, working tree", "T06 or T12",
+        [(WT_LIST, WT_LIST.replace("git diff -z --name-only --no-renames HEAD;", "git diff --name-only --no-renames HEAD | tr '\\n' '\\0';", 1), 1)])
+    mut("Z9e -z dropped from the diff listing only, branch", "T06 or T12",
+        [(BR_LIST, BR_LIST.replace("git diff -z --name-only --no-renames \"$MB\";", "git diff --name-only --no-renames \"$MB\" | tr '\\n' '\\0';", 1), 1)])
+    mut("Z10 read without -r (backslashes eaten), all three loops", "T06 or T12",
+        [("while IFS= read -r -d '' f; do", "while IFS= read -d '' f; do", 3)])
+    mut("Z11 python os.listdir-free: path decoded ascii/ignore before -f test, all three sites", "T06 or T12",
+        three('[[ "$f" == tests/*.py ]] && f="$(printf %s "$f" | iconv -f utf-8 -t ascii//IGNORE 2>/dev/null)" && [[ -n "$f" ]]'))
+
+    mut("Z12 printable paths only ([[:print:]], locale class), all three sites", "T06 or T12", three('[[ "$f" =~ ^tests/[[:print:]]+\\.py$ ]]'))
+    mut("Z12w same, working tree only", "T06 or T12", [site(WT, '[[ "$f" =~ ^tests/[[:print:]]+\\.py$ ]]')])
+st = subprocess.run(["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True).stdout
+print(f"git status after: [{st.strip()}]")

@@ -1,0 +1,69 @@
+## Z6 under LC_ALL=C in the pytest env (PEP 538 coercion off)
+extra env: {'LC_ALL': 'C'}
+HEAD 9632979; guard blob 3b0d6d34bc4ab74fd6d405411c1caaa5697b9bd8
+# round 11: RT-OWN-60 fix check and new character-class / encoding narrowings
+# Z5 [A-Za-z0-9_./ -] (space too; ASCII only), all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/[A-Za-z0-9_./\ -]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/[A-Za-z0-9_./\ -]+\.py$ ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" =~ ^tests/[A-Za-z0-9_./\ -]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 12.48s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Z5w same, one site
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" =~ ^tests/[A-Za-z0-9_./\ -]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 10.24s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Z5b same, one site
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/[A-Za-z0-9_./\ -]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 14.45s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch]
+# Z5c same, one site
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/[A-Za-z0-9_./\ -]+\.py$ ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 11.34s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Z6 [[:alnum:]_./ -] (locale classes), all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/[[:alnum:]_./\ -]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/[[:alnum:]_./\ -]+\.py$ ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" =~ ^tests/[[:alnum:]_./\ -]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 13.47s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+git status after: []
+## unchanged guard, T06/T12 under LC_ALL=C
+2 passed in 12.34s
+## default test env (python child processes: LC_CTYPE=C.UTF-8 by PEP 538 coercion)
+extra env: {}
+HEAD 9632979; guard blob 3b0d6d34bc4ab74fd6d405411c1caaa5697b9bd8
+# round 11: RT-OWN-60 fix check and new character-class / encoding narrowings
+# Z12 printable paths only ([[:print:]], locale class), all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/[[:print:]]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/[[:print:]]+\.py$ ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" =~ ^tests/[[:print:]]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 passed in 11.71s
+# Z12w same, working tree only
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" =~ ^tests/[[:print:]]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 passed in 10.35s
+git status after: []
+## LC_ALL=C in the test env (the cloud shell's POSIX locale, as verify.sh runs the guards)
+extra env: {'LC_ALL': 'C'}
+HEAD 9632979; guard blob 3b0d6d34bc4ab74fd6d405411c1caaa5697b9bd8
+# round 11: RT-OWN-60 fix check and new character-class / encoding narrowings
+# Z12 printable paths only ([[:print:]], locale class), all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/[[:print:]]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" =~ ^tests/[[:print:]]+\.py$ ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" =~ ^tests/[[:print:]]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 10.29s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# Z12w same, working tree only
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" =~ ^tests/[[:print:]]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 11.03s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+git status after: []

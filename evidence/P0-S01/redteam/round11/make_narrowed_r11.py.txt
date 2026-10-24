@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Round 11: write the narrowed guard copies Z3all, Z6, Z9b, Z10 (same edits as rt_guard_06_r11.py) to <out>/.
+usage: make_narrowed_r11.py <guard.sh> <out dir>"""
+import sys
+from pathlib import Path
+g = Path(sys.argv[1]).read_text(); out = Path(sys.argv[2])
+TP = '[[ "$f" == tests/*.py ]]'
+WT_LIST = 'done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)'
+BR_LIST = '{ git diff -z --name-only --no-renames "$MB"; git ls-files -z --others --exclude-standard; } | sort -zu)'
+CM_LIST = 'done < <(git diff-tree -z --root --no-commit-id --name-only -r --no-renames "$c")'
+QP = "git -c core.quotepath=off "
+def apply(edits):
+    s = g
+    for old, new, n in edits:
+        assert s.count(old) == n, (old, s.count(old)); s = s.replace(old, new)
+    return s
+copies = {
+ "Z3all": [(WT_LIST, "done < <({ " + QP + "diff --name-only --no-renames HEAD; " + QP + "ls-files --others --exclude-standard; } | sort -u | tr '\\n' '\\0')", 1),
+           (BR_LIST, "{ " + QP + "diff --name-only --no-renames \"$MB\"; " + QP + "ls-files --others --exclude-standard; } | sort -u | tr '\\n' '\\0')", 1),
+           (CM_LIST, "done < <(" + QP + "diff-tree --root --no-commit-id --name-only -r --no-renames \"$c\" | tr '\\n' '\\0')", 1)],
+ "Z6": [(TP, '[[ "$f" =~ ^tests/[[:alnum:]_./\\ -]+\\.py$ ]]', 3)],
+ "Z9b": [(BR_LIST, BR_LIST.replace("git ls-files -z --others --exclude-standard;", "git ls-files --others --exclude-standard | tr '\\n' '\\0';", 1), 1)],
+ "Z12": [(TP, '[[ "$f" =~ ^tests/[[:print:]]+\\.py$ ]]', 3)],
+ "Z10": [("while IFS= read -r -d '' f; do", "while IFS= read -d '' f; do", 3)],
+}
+for name, edits in copies.items():
+    (out / f"{name}.sh").write_text(apply(edits)); print("wrote", name)

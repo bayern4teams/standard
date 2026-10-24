@@ -1,0 +1,44 @@
+sync rc=0
+96329791a673abcfc14a7ce1e395a480f196bba7
+verify.sh: mode=cloud step=P0-S01 seed=3464912475 run_dir=/tmp/std-verify.fcuBJ1
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+============================= test session starts ==============================
+platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
+std test seed: STD_TEST_SEED=3464912475 (set it to reproduce this run)
+rootdir: <scratch>/c1
+configfile: pyproject.toml
+plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
+timeout: 3600.0s
+timeout method: signal
+timeout func_only: False
+created: 4/4 workers
+4 workers [81 items]
+
+........................................................................ [ 88%]
+.........                                                                [100%]
+------------- generated xml file: /tmp/std-verify.fcuBJ1/junit.xml -------------
+============================= 81 passed in 24.29s ==============================
+check_cloud_deferred: OK (0 deferred)
+check_contract_ran: OK (12 contract tests passed or deferred)
+🎉 standard.config.x_collect_sources__mutmut_10
+🎉 standard.config.x_collect_sources__mutmut_11
+🎉 standard.config.x_collect_sources__mutmut_12
+🎉 standard.config.x_collect_sources__mutmut_13
+🎉 standard.config.x_collect_sources__mutmut_14
+🎉 standard.config.x_collect_sources__mutmut_15
+🎉 standard.config.x_collect_sources__mutmut_16
+🎉 standard.config.x_collect_sources__mutmut_17
+🎉 standard.config.x_collect_sources__mutmut_2
+🎉 standard.config.x_collect_sources__mutmut_3
+🎉 standard.config.x_collect_sources__mutmut_4
+🎉 standard.config.x_collect_sources__mutmut_5
+🎉 standard.config.x_collect_sources__mutmut_6
+🎉 standard.config.x_collect_sources__mutmut_7
+🎉 standard.config.x_collect_sources__mutmut_8
+🎉 standard.config.x_collect_sources__mutmut_9
+🎉 standard.config.xǁSettingsǁ__init____mutmut_1
+
+src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS
+mutation_gate: OK (evidence/P0-S01/mutation.json)
+verify.sh: passed; wrote evidence/P0-S01/verify.json
+rc=0

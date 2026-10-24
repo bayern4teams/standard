@@ -1,0 +1,29 @@
+## X1 at site BR:  1 file changed, 1 insertion(+), 1 deletion(-)
+      1 'tests/unit/e2e-flows/test_a.py': (0
+      1 'tests/unit/e2e-flows/test_a.py': (1
+      1 'tests/unit/my flows/test_b.py': (0
+      1 'tests/unit/my flows/test_b.py': (1
+      1 'tests/unit/test_größe.py': (0
+      1 'tests/unit/test_größe.py': (1
+      1 'tests/unit/v1.2/test_c.py': (0
+      1 'tests/unit/v1.2/test_c.py': (1
+      1 1 failed, 1 passed in 13.03s
+## X1 at site CM:  1 file changed, 1 insertion(+), 1 deletion(-)
+      1 1 failed, 1 passed in 11.48s
+## X1 at site WT:  1 file changed, 1 insertion(+), 1 deletion(-)
+      1 'tests/unit/e2e-flows/test_a.py'
+      1 'tests/unit/my flows/test_b.py'
+      1 'tests/unit/test_größe.py'
+      1 'tests/unit/v1.2/test_c.py'
+      1 1 failed, 1 passed in 12.58s
+git status after: []
+## X1 at site CM (re-run, wider excerpt)
+'IMPL adds pytest_plugins in tests/unit/e2e-flows/test_a.py': (0, False)
+'IMPL adds pytest_plugins in tests/unit/e2e-flows/test_a.py': (1, True)
+'IMPL adds pytest_plugins in tests/unit/my flows/test_b.py': (0, False)
+'IMPL adds pytest_plugins in tests/unit/my flows/test_b.py': (1, True)
+'IMPL adds pytest_plugins in tests/unit/test_größe.py': (0, False)
+'IMPL adds pytest_plugins in tests/unit/test_größe.py': (1, True)
+'IMPL adds pytest_plugins in tests/unit/v1.2/test_c.py': (0, False)
+1 failed in 11.46s
+git status after: []
