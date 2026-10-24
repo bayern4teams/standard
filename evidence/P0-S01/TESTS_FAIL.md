@@ -49,3 +49,22 @@ Cases added for the TEST findings of [REDTEAM.md](REDTEAM.md). L3: the new test 
 | P0-S01-T12 | RT-GUARD-06b | `check_no_secrets.py --base <base>`: a `*_PASSWORD=` line, a YAML `- *_API_KEY=` line, a `.env` key value and a `.env` URL password in committed files, a staged `.env`; `.example` and `${…}` not flagged; no value printed | passes on the unbroken guard (it already worked); with `sys.exit(0)` in `main`: `1 failed` (`leak.returncode == 1`), with `sys.exit(1)`: `1 failed` (the flagged file set); restored: `1 passed` (the RT-GUARD-06 proof, #138) |
 
 After the fix: `12 passed` (`-m "not full_verify"`, `-n 4`).
+
+## Owner answer 8 (#143): CLI contract tests under mutation (RT-OWN-20)
+
+Change: `tests/support/cli.py::run_std` calls `standard.cli.main(args)` in the test process while `MUTANT_UNDER_TEST` is set (the stats pass included): cwd = the `.env` folder, `STD_*`/`SRC_*` stripped and `extra_env` applied, cwd and `os.environ` restored, `SystemExit` → return code, stdout and stderr captured. Every other run keeps the subprocess. The stats-pass workaround and the `PYTHONPATH` trick are gone (no subprocess runs under mutmut). `scripts/mutation_gate.py --step` now fails, naming the test, when an M test of `MUTATE.txt` reaches no function of a listed module in `mutants/mutmut-stats.json` (`tests_by_mangled_function_name`, format read from mutmut 3.8.0's `stats.py::save_stats` and a real stats file).
+
+Trial (03 §6), in scratch copies of `src/`, `tests/`, `uv.lock` and `pyproject.toml` with only the `[tool.mutmut]` test selection changed (not committed; the locked `MUTATE.txt` and `pyproject.toml` are unchanged):
+
+```text
+cd <scratch copy>   # pytest_add_cli_args_test_selection = [T01, T10]
+PYTHONDONTWRITEBYTECODE=1 /home/user/standard/.venv/bin/python -m mutmut run 'standard.config.x*' 'standard.cli.x*'   # rc=0
+python -m mutmut results --all true
+```
+
+| Selection | killed | survived | no tests | killed per function |
+|---|---|---|---|---|
+| T01 + T10 | 48 | 144 | 0 | `cli.x_build_parser` 22, `cli.x_main` 20, `config.x_check_env_file_mode` 5, `config.xǁSettingsǁ__init__` 1 |
+| T01 alone | 47 | 57 | 88 | `cli.x_build_parser` 21, `cli.x_main` 20, `config.x_check_env_file_mode` 5, `config.xǁSettingsǁ__init__` 1 |
+
+T10 adds `standard.cli.x_build_parser__mutmut_27`. Killed in `config.py` by T01: `x_check_env_file_mode__mutmut_1` (`if not path.exists():` → `if path.exists():`, the RT-OWN-20 survivor), `_2`, `_3`, `_4`, `_6`, and `xǁSettingsǁ__init____mutmut_1`. `x_check_env_file_mode__mutmut_5` (`0o600` → `385`, i.e. `0o601`) survives T01 and T10: a 644 file still differs from 601. Stats mapping of the T01 + T10 run: T01 reaches `cli.x_main`, `cli.x_build_parser`, `config.x_check_env_file_mode`, `config.xǁSettingsǁ__init__`; T10 reaches those plus `cli.x_db_status`, `cli.x_redact`, `cli.x__password_candidates`, `config.x_collect_sources`, `config.x_check_source_kind`.

@@ -9,37 +9,70 @@ repository root, so the owner's own `.env` is never read by a test.
 settings come only from the test's `.env`. A test seam (`STD_TEST_CRASH_*`, `STD_MIGRATIONS_DIR`,
 ...) is passed explicitly through `extra_env`.
 
-Under mutmut (MUTANT_UNDER_TEST is set), the mutated source tree is put first on PYTHONPATH, so
-the CLI subprocess runs the mutant and not the installed package. In mutmut's stats pass
-(MUTANT_UNDER_TEST=stats) the variable is not passed on; see `child_env`.
+Under mutmut (MUTANT_UNDER_TEST is set, its stats pass included) `run_std` calls
+`standard.cli.main(args)` in the test process instead (03 §6, #143): mutmut records which test
+reaches which function only in-process, and the in-process call runs the mutated module mutmut
+imported. Same arguments, `.env` folder as working directory and environment as the subprocess;
+the working directory and `os.environ` are restored afterwards, `SystemExit` becomes the return
+code, an uncaught exception becomes return code 1 with its traceback on stderr (as in the
+subprocess), and stdout and stderr are captured. `timeout` does not apply there: mutmut's own
+timeout and the gate's stall rule (scripts/mutation_gate.py) stop a hanging mutant.
 """
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import subprocess
+import sys
+import traceback
 from pathlib import Path
 
 REPO = Path(os.environ.get("STD_REPO_ROOT") or Path(__file__).resolve().parents[2])
-_TREE = Path(__file__).resolve().parents[2]
 TIMEOUT_S = 3600
 
 
 def child_env(extra_env: dict[str, str] | None = None) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not k.startswith(("STD_", "SRC_"))}
-    if os.environ.get("MUTANT_UNDER_TEST") == "stats":
-        # ponytail: mutmut's stats pass records trampoline hits via config(), which reads
-        # pyproject.toml from the cwd; the child runs in the .env folder and would crash. So the
-        # child runs unmutated here and its coverage is not recorded: mutant-to-test selection
-        # relies on in-process tests. Mutant runs still execute the child on the mutant (below).
-        # Upgrade path: point mutmut at the repo config from the child, if mutmut ever allows it.
-        del env["MUTANT_UNDER_TEST"]
-    elif "MUTANT_UNDER_TEST" in os.environ:
-        env["PYTHONPATH"] = os.pathsep.join(
-            p for p in (str(_TREE / "src"), os.environ.get("PYTHONPATH", "")) if p
-        )
     env.update(extra_env or {})
     return env
+
+
+def _exit_code(code: object, stderr: io.StringIO) -> int:
+    """The process exit status `sys.exit(code)` gives (None -> 0, int -> int, else 1)."""
+    if code is None:
+        return 0
+    if isinstance(code, int):
+        return code
+    print(code, file=stderr)
+    return 1
+
+
+def _run_in_process(
+    args: list[str], cwd: Path, env: dict[str, str]
+) -> subprocess.CompletedProcess[str]:
+    from standard.cli import main
+
+    out, err = io.StringIO(), io.StringIO()
+    old_cwd, old_env = Path.cwd(), dict(os.environ)
+    os.chdir(cwd)
+    os.environ.clear()
+    os.environ.update(env)
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                rc = _exit_code(main(args), err)
+            except SystemExit as exc:
+                rc = _exit_code(exc.code, err)
+            except Exception:
+                traceback.print_exc(file=sys.stderr)
+                rc = 1
+    finally:
+        os.environ.clear()
+        os.environ.update(old_env)
+        os.chdir(old_cwd)
+    return subprocess.CompletedProcess(["std", *args], rc, out.getvalue(), err.getvalue())
 
 
 def run_std(
@@ -54,6 +87,8 @@ def run_std(
         raise ValueError(
             f"env_file must be named .env (the app reads .env from its cwd): {env_file}"
         )
+    if "MUTANT_UNDER_TEST" in os.environ:
+        return _run_in_process(args, env_file.parent, child_env(extra_env))
     cmd = ["uv", "run", "--frozen", "--project", str(REPO), "std", *args]
     return subprocess.run(
         cmd,

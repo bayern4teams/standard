@@ -11,8 +11,10 @@ runs `mutmut run` limited to each listed module, and parses `mutmut results`. Pe
     kill_rate = (killed + timeout) / (killed + timeout + survived + no_tests + suspicious)
 
 It fails when a core module (02 §2) is below 0.90 or another module below 0.75, when a mutant is
-still "not checked" (the run did not finish), or when a surviving mutant of a core module is not
-named in evidence/<step>/SURVIVORS.md. It writes evidence/<step>/mutation.json.
+still "not checked" (the run did not finish), when a surviving mutant of a core module is not
+named in evidence/<step>/SURVIVORS.md, or when a listed M test reaches no function of a listed
+module in mutmut's stats (mutants/mutmut-stats.json, `tests_by_mangled_function_name`), so it
+never runs against a mutant (03 §6, #143). It writes evidence/<step>/mutation.json.
 
 --probe: the P0-S01 spike. Mutates tests/support/mutation_probe.py with the probe test
 tests/support/mutation_probe_check.py (which uses the src_pg fixture, #136) in a temporary copy of
@@ -252,6 +254,26 @@ def module_name(path: str) -> str:
     return dotted.removesuffix(".__init__")
 
 
+def unreached_tests(tests: list[str], modules: list[str]) -> list[str]:
+    """The M tests that reach no function of the listed modules in mutmut's stats (#143)."""
+    stats_file = REPO / "mutants" / "mutmut-stats.json"
+    try:
+        stats = json.loads(stats_file.read_text(encoding="utf-8"))
+        hits = stats["tests_by_mangled_function_name"]
+    except (OSError, ValueError, KeyError) as e:
+        raise GateError(f"cannot read mutmut's stats {stats_file}: {e}") from e
+    names = [module_name(m) for m in modules]
+    reached: set[str] = set()
+    for function, node_ids in hits.items():
+        if any(function.startswith(n + ".") and "." not in function[len(n) + 1 :] for n in names):
+            reached |= set(node_ids)
+    return [
+        t
+        for t in tests
+        if not any(re.search(rf"::test_{t.replace('-', '_')}(?:_|\[|$)", n) for n in reached)
+    ]
+
+
 def is_core(path: str) -> bool:
     rel = path.removeprefix("src/standard/")
     return any(rel == c or (c.endswith("/*") and rel.startswith(c[:-1])) for c in CORE)
@@ -280,12 +302,23 @@ def step_gate(step: str) -> int:
             raise GateError(f"mutmut run for {mod} made no progress for {STALL_S} s (hang)")
         if rc != 0 and "nothing matches" not in output:
             raise GateError(f"mutmut run for {mod} exited {rc}")
+    unreached = unreached_tests(tests, modules)
     results = mutmut_results(REPO, env)
     survivors_md = REPO / "evidence" / step / "SURVIVORS.md"
     justified = survivors_md.read_text(encoding="utf-8") if survivors_md.is_file() else ""
     modules_report: dict[str, object] = {}
-    report: dict[str, object] = {"step": step, "modules": modules_report}
-    ok = True
+    report: dict[str, object] = {
+        "step": step,
+        "modules": modules_report,
+        "unreached_tests": unreached,
+    }
+    ok = not unreached
+    for test in unreached:
+        print(
+            f"{test}: reaches no function of {', '.join(modules)} in mutants/mutmut-stats.json, "
+            "so no mutant runs against it. Fix: make the test call that code in the pytest "
+            "process (tests/support/cli.py::run_std does so under mutmut, #143)"
+        )
     for mod in modules:
         name = module_name(mod)
         keys = {
