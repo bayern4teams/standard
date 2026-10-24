@@ -1,9 +1,4 @@
 warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
-Using CPython 3.13.17 interpreter at: /usr/bin/python3
-Creating virtual environment at: .venv
-   Building standard @ file:///tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/leadclone
-      Built standard @ file:///tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/leadclone
-Installed 83 packages in 98ms
 All checks passed!
 warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
 27 files already formatted

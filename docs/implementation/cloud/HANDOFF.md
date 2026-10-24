@@ -2,11 +2,11 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-24T11:10:45Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T11:10:45Z
+**Lock:** 2026-10-24T11:20:09Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T11:20:09Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
-**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01 lead takeover after red-team round 2; owner answers 10-12 in) · **Argilla in cloud:** not checked yet (P0-S02, #133)
+**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01 red-team round 4 fixes in; owner question 13 open) · **Argilla in cloud:** not checked yet (P0-S02, #133)
 
 ## Steps
 
@@ -50,7 +50,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S08 | Nightly orphan check (D20a) | todo | | |
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
-| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | 9e4d40d | red-team round 3 (5b15b1f): 26 PASS, 3 FAIL, all round-2 FAILs closed. TEST 515e876 (RT-OWN-02c), 9e4d40d (RT-OWN-34, -35) fix the three. Lead re-ran `verify.sh --cloud --step P0-S01` in a clean clone of 9e4d40d: rc 0, 81 passed, 0 skipped, config.py kill_rate 1.0, unreached_tests []. Owner question 13 open (plugins from dependencies). Next: red-team round 4 |
+| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | cb274fa | red-team round 4 (5cb418d): 23 PASS, 2 FAIL (RT-OWN-38, -39), all round-3 FAILs closed. TEST cb274fa locks `*.pth`, `sitecustomize.py`, `usercustomize.py` at any path (lead call below). Lead re-ran `verify.sh --cloud --step P0-S01` in a clean clone of cb274fa: rc 0, 81 passed, 0 skipped, config.py kill_rate 1.0, unreached_tests []; lead's own guard cases: IMPL `src/sitecustomize.py` rc 1, IMPL `rt4data/m.pth` rc 1, src-only control rc 0. Owner question 13 open. Next: red-team round 5 |
 | P0-S02 | Docker services | todo | | |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
@@ -70,9 +70,11 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S01: red-team round 4 on 9e4d40d (owner question 13 is a known open gap, not to be re-reported as new); ACCEPT P0-S01 only when round 4 passes and question 13 is answered or its answer needs no change. Every other step depends on P0-S01.
+P0-S01: red-team round 5 on cb274fa (owner question 13 is a known open gap, not to be re-reported as new); ACCEPT P0-S01 only when round 5 passes and question 13 is answered or its answer needs no change. Every other step depends on P0-S01.
 
 Implementer choices the plan does not make, accepted by the lead for owner review at the end: `uv_build` backend; pycountry in main deps (02 §1.1 lists it there); `[tool.pytest.ini_options] strict = true`; ruff `extend-exclude = ["*.md"]` (ruff 0.17 rewrote a locked plan file); the three DSNs as `SecretStr`; `std db status` exits 2 after a successful connect until P0-S04; version 0.1.0. Harness fix 5d7c603 (mutmut stats pass) by the test writer, accepted by the lead. Leftover untracked `evidence/full/` from T11 is kept (deleting needs the owner's yes).
+
+Lead call in fix round 4, for owner review: 03 §4 (#145) locks a `.py` or `.pth` file only in the repository root; the guard now also locks any `*.pth`, `sitecustomize.py` and `usercustomize.py` at any path, because #145's reason (they run at interpreter start) holds there too: `src/` is on `sys.path` through the editable install (RT-OWN-38), and uv_build can install a nested `.pth` through `[tool.uv.build-backend] data` (RT-OWN-39). `[tool.uv.build-backend]` itself is not parsed.
 
 Lead calls in fix round 3, for owner review: the #145 lock also covers pytest11 entry points (`[project.entry-points.pytest11]`, `[tool.poetry.plugins.pytest11]`, `setup.cfg`) and a new non-root `pyproject.toml` with a `[tool.pytest]` table (RT-OWN-34, -35); `check_sql_building.py` now flags built SQL anywhere inside the argument expression (RT-OWN-02c). Still not caught by it: `string.Template(...).substitute`, `*args`.
 
