@@ -326,3 +326,16 @@ Command: `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run --frozen pytest tests/contract
 | branch: committed new files only; reads HEAD, not the working tree; untracked dropped from the listing; committed changes only | `1 failed, 1 passed` each | T06 `tests/unit/test_cli.py`; `plugins-worktree` `assert 0 == 1`; `tests/unit/sub/cli_test.py`; `tests/unit/test_cli.py` |
 
 The narrowing edits are applied by a scratch script (`r9_mut.py`, 38 narrowings plus W1b); each run restores the guard first, and the clone's guard equals `HEAD`'s after the runs (`cmp`).
+
+## Red-team round 10: RT-OWN-60 (path characters outside `[A-Za-z0-9_/]`)
+
+New cases, no new test IDs: `PLUGINS_TESTS` (T06 committed on an impl branch, T12 IMPL commits) and `UNCOMMITTED_PLUGINS` (T06 `plugins-worktree`, T12 working tree) gain `tests/unit/e2e-flows/test_a.py` (`-` in a folder), `tests/unit/my flows/test_b.py` (space in a folder), `tests/unit/v1.2/test_c.py` (`.` in a folder) and `tests/unit/test_größe.py` (non-ASCII file name; staged new in the working-tree cases, the other three untracked). The guard is unchanged: on `dad6787` T06 and T12 pass (`2 passed`).
+
+Command: `uv run pytest -q -vv -p no:cacheprovider tests/contract/p0_s01/test_p0_s01_guards.py -k "T06 or T12"`, with the `pytest_plugins` path check `[[ "$f" == tests/*.py ]]` replaced by `[[ "$f" =~ ^tests/[A-Za-z0-9_/]+\.py$ ]]` (the finding's narrowing) at one site at a time and at all three; the guard was restored from a copy after each run (`git diff --quiet scripts/`).
+
+| Narrowing site | Result | Failure (excerpt) |
+|---|---|---|
+| branch mode, impl/* (committed and working tree) | `1 failed, 1 passed` | T06 `AssertionError` on `r_config`: `{'tests/unit/test_größe.py': (0, False)} != (1, True)`, same for `my flows/test_b.py`, `e2e-flows/test_a.py`, `v1.2/test_c.py` |
+| cloud mode, IMPL commits | `1 failed, 1 passed` | T12 `AssertionError` on `observed`: `'IMPL adds pytest_plugins in tests/unit/e2e-flows/test_a.py': (0, False) != (1, True)`, same for the other three |
+| cloud mode, working tree | `1 failed, 1 passed` | T12 `AssertionError`, extra items in the right set: `'tests/unit/my flows/test_b.py'`, `'tests/unit/v1.2/test_c.py'`, `'tests/unit/test_größe.py'`, `'tests/unit/e2e-flows/test_a.py'` |
+| all three sites | `2 failed` | T06 as the branch row; T12 as the working-tree row |

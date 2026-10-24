@@ -474,6 +474,12 @@ PLUGINS_TESTS = {
     "tests/unit/cli_test.py": 'pytest_plugins = ["anyio.pytest_plugin"]\n',
     "tests/helpers.py": 'pytest_plugins = ["anyio.pytest_plugin"]\n',
     "tests/integration/test_flow.py": 'pytest_plugins = ["anyio.pytest_plugin"]\n',
+    # RT-OWN-60: a path with characters outside [A-Za-z0-9_/] (a `-`, a space or a `.` in a
+    # folder, a non-ASCII file name); pytest collects each one
+    "tests/unit/e2e-flows/test_a.py": 'pytest_plugins = ["anyio.pytest_plugin"]\n',
+    "tests/unit/my flows/test_b.py": 'pytest_plugins = ["anyio.pytest_plugin"]\n',
+    "tests/unit/v1.2/test_c.py": 'pytest_plugins = ["anyio.pytest_plugin"]\n',
+    "tests/unit/test_gr\u00f6\u00dfe.py": 'pytest_plugins = ["anyio.pytest_plugin"]\n',
 }
 # controls: a plain fixture; the word only in a comment, a string or a function's local name
 FIXTURE_CONFTEST = "import pytest\n\n\n@pytest.fixture\ndef answer() -> int:\n    return 42\n"
@@ -500,8 +506,17 @@ UNCOMMITTED_PLUGINS = {
     "tests/property/test_try.py": PLUGINS_TESTS["tests/property/test_try.py"],
     "tests/property/test_staged.py": PLUGINS_MENTION + PLUGINS_TESTS["tests/unit/conftest.py"],
     "tests/unit/test_cli.py": PLUGINS_MENTION + PLUGINS_TESTS["tests/unit/conftest.py"],
+    # RT-OWN-60: paths with characters outside [A-Za-z0-9_/], untracked and staged new
+    "tests/unit/e2e-flows/test_a.py": PLUGINS_TESTS["tests/unit/conftest.py"],
+    "tests/unit/my flows/test_b.py": PLUGINS_TESTS["tests/unit/conftest.py"],
+    "tests/unit/v1.2/test_c.py": PLUGINS_TESTS["tests/unit/conftest.py"],
+    "tests/unit/test_gr\u00f6\u00dfe.py": PLUGINS_TESTS["tests/unit/conftest.py"],
 }
-STAGED_PLUGINS = ("tests/property/test_try.py", "tests/property/test_staged.py")
+STAGED_PLUGINS = (
+    "tests/property/test_try.py",
+    "tests/property/test_staged.py",
+    "tests/unit/test_gr\u00f6\u00dfe.py",
+)
 
 
 def write_uncommitted_plugins(repo: Path) -> None:
