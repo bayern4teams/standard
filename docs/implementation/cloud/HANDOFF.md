@@ -6,7 +6,7 @@ The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh sessi
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
-**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01 red-team round 5 fixes in; owner answers #148-#149 to apply) · **Argilla in cloud:** not checked yet (P0-S02, #133)
+**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01 red-team round 5 fixes in; owner answers #148-#150 to apply) · **Argilla in cloud:** not checked yet (P0-S02, #133)
 
 ## Steps
 
@@ -70,7 +70,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S01: apply owner answers #148 and #149 (03 §4, §11, 60 §4, 10-phase-0 T09 and T12) (TEST commits), then red-team round 6 on the new head; ACCEPT P0-S01 only when a round passes. Every other step depends on P0-S01.
+P0-S01: apply owner answers #148 and #149 (03 §4, §11, 60 §4, 10-phase-0 T09 and T12) (TEST commits), then red-team round 6 on the new head, under the LIMIT verdict of #150 (50-red-team-playbook.md; list LIMITs under "Known guard limits"); ACCEPT P0-S01 only when a round passes. Every other step depends on P0-S01.
 
 Implementer choices the plan does not make, accepted by the lead for owner review at the end: `uv_build` backend; pycountry in main deps (02 §1.1 lists it there); `[tool.pytest.ini_options] strict = true`; ruff `extend-exclude = ["*.md"]` (ruff 0.17 rewrote a locked plan file); the three DSNs as `SecretStr`; `std db status` exits 2 after a successful connect until P0-S04; version 0.1.0. Harness fix 5d7c603 (mutmut stats pass) by the test writer, accepted by the lead. Leftover untracked `evidence/full/` from T11 is kept (deleting needs the owner's yes).
 
@@ -86,16 +86,23 @@ Lead call in applying #143, for owner review: `mutation_gate.py` reads "an M tes
 
 Lead calls in fix round 1, for owner review: the new guard self-tests sit inside existing test IDs (secrets in T12; Ryuk loopback and Hypothesis profiles in T09; run-time skip check in T08), because new IDs would change the plan. Profile `deep` keeps Hypothesis's default 200 ms deadline, because 03 §7 names only `max_examples=5000` for it. Ryuk now starts from `tests/support/containers.py::_ryuk` on 127.0.0.1 with testcontainers' own reaper off (RT-OWN-21). Still not caught by `check_sql_building.py` (outside 03 §4's stated forms): a helper returning SQL, `getattr(cur, "execute")`, `*args`.
 
+## Known guard limits
+
+New routes around the guards that the red team rated LIMIT (#150), for the owner's review at the end.
+
+(none yet)
+
 ## Owner questions
 
 (none open)
 
-Questions 13-14 were answered "13 a′ 14 a" on 2026-10-24 (#148-#149); questions 10-12 "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
+The red-team verdict question was answered "a" on 2026-10-24 (#150). Questions 13-14 were answered "13 a′ 14 a" on 2026-10-24 (#148-#149); questions 10-12 "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
 
 ## Notifications
 
 Append `[PHASE n DONE]`, `[BLOCKED]` and `[PHASES 0-3 COMPLETE]` entries here; the same tags go in the commit subjects.
 
+- 2026-10-24 owner answer #150 (LIMIT verdict) merged into the branch.
 - 2026-10-24 owner answers #148-#149 merged into the branch; run continues.
 - 2026-10-24 [BLOCKED] P0-S01: red-team rounds 4 and 5 found 6 guard gaps; 4 fixed (TEST cb274fa, f3daeae; verify.sh --cloud --step P0-S01 passes in a clean clone of f3daeae). RT-OWN-39b (in-tree build backend writes a .pth) needs owner question 13 (updated), RT-OWN-41 (implementer can edit git hooks and session-start scripts) needs new question 14. All other steps depend on P0-S01.
 - 2026-10-24 owner answers #145-#147 merged into the branch; run continues.
