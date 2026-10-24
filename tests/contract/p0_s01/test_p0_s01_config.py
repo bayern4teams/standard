@@ -6,14 +6,17 @@
 from __future__ import annotations
 
 import contextlib
+import json
 import os
 import socket
+import subprocess
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from support import gen
-from support.cli import run_std
+from support.cli import REPO, run_std
 
 # Keys of 02 §3.2 that Settings reads from the environment as well as from .env.
 SETTINGS_KEYS = [
@@ -166,6 +169,14 @@ def test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds(tmp_path: Path) -> N
     assert "postgres, clickhouse" in str(excinfo.value), f"message: {excinfo.value}"
 
 
+CHILD_ENV_SCRIPT = (
+    "import json, sys\n"
+    "sys.path.insert(0, sys.argv[1])\n"
+    "from support.cli import child_env\n"
+    "print(json.dumps(child_env()))\n"
+)
+
+
 def test_P0_S01_T10_verbose_connect_failure_does_not_leak_password(tmp_path: Path) -> None:
     password, ref_password = gen.secret(24), gen.secret(24)
     values = base_env(tmp_path)
@@ -190,3 +201,36 @@ def test_P0_S01_T10_verbose_connect_failure_does_not_leak_password(tmp_path: Pat
     assert password not in r.stderr, "the SRC_A password appears on stderr"
     assert ref_password not in r.stdout, "the STD_REF_URL password appears on stdout"
     assert ref_password not in r.stderr, "the STD_REF_URL password appears on stderr"
+
+    # The child environment run_std builds (#147, RT-OWN-28b): pydantic-settings reads names in
+    # any case, and BACKUP_DIR has no prefix (02 §3.2), so none of these may reach `std`. It is
+    # read in a fresh interpreter started with them set, so this process stays unchanged.
+    planted = {
+        name: gen.secret(24)
+        for name in (
+            "BACKUP_DIR",
+            "backup_dir",
+            "std_ref_url",
+            "Std_Data_Dir",
+            "src_a_password",
+            "Src_A_Kind",
+        )
+    }
+    unrelated = {"P0_S01_T10_UNRELATED": gen.secret(24)}
+    caller = {
+        k: v
+        for k, v in os.environ.items()
+        if not (k.upper().startswith(("STD_", "SRC_")) or k.upper() == "BACKUP_DIR")
+    }
+    shown = subprocess.run(
+        [sys.executable, "-c", CHILD_ENV_SCRIPT, str(REPO / "tests")],
+        env={**caller, **planted, **unrelated},
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    assert shown.returncode == 0, shown.stderr[-2000:]
+    child = json.loads(shown.stdout)
+    assert sorted(set(planted) & set(child)) == [], "child_env() keeps settings keys"
+    assert child.get("P0_S01_T10_UNRELATED") == unrelated["P0_S01_T10_UNRELATED"]

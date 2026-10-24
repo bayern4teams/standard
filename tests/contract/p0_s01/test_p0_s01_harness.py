@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
 import tomllib
+from pathlib import Path
 
 import pytest
 from support.containers import PgServer
@@ -18,8 +20,51 @@ def tail(text: str, n: int = 40) -> str:
     return "\n".join(text.splitlines()[-n:])
 
 
+# A scratch repository for `mutation_gate.py --step P9-S99` (#147): one module, an M test that
+# reaches it (T01), an M test that does not (T02), a unit test that borrows T02's name and reaches
+# the module (RT-OWN-26), and a stale mutants/ from an earlier run holding the copy of a deleted
+# unit test (RT-OWN-29).
+GATE_REPO_FILES = {
+    "src/standard/__init__.py": "",
+    "src/standard/m.py": "def add(a, b):\n    return a + b\n",
+    "tests/contract/p9_s99/MUTATE.txt": (
+        "module src/standard/m.py\ntest P9-S99-T01\ntest P9-S99-T02\n"
+    ),
+    "tests/contract/p9_s99/test_p9_s99.py": (
+        "from standard.m import add\n\n\n"
+        "def test_P9_S99_T01_add():\n    assert add(2, 3) == 5\n\n\n"
+        "def test_P9_S99_T02_constant():\n    assert sorted([2, 1]) == [1, 2]\n"
+    ),
+    "tests/unit/test_shadow.py": (
+        "from standard.m import add\n\n\ndef test_P9_S99_T02_shadow():\n    assert add(1, 1) == 2\n"
+    ),
+    "mutants/tests/unit/test_deleted.py": "def test_deleted():\n    assert 1 + 1 == 2\n",
+}
+
+
+def gate_repo(path: Path, process_isolation: str) -> Path:
+    for rel, content in GATE_REPO_FILES.items():
+        (path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (path / rel).write_text(content, encoding="utf-8")
+    (path / "scripts").mkdir()
+    shutil.copy(REPO / "scripts" / "mutation_gate.py", path / "scripts" / "mutation_gate.py")
+    (path / "pyproject.toml").write_text(
+        "[tool.mutmut]\n"
+        'source_paths = ["src/standard"]\n'
+        "pytest_add_cli_args_test_selection = [\n"
+        '  "tests/contract/p9_s99/test_p9_s99.py::test_P9_S99_T01_add",\n'
+        '  "tests/contract/p9_s99/test_p9_s99.py::test_P9_S99_T02_constant",\n'
+        '  "tests/unit",\n'
+        "]\n"
+        'pytest_add_cli_args = ["-p", "no:cacheprovider"]\n'
+        f'process_isolation = "{process_isolation}"\n',
+        encoding="utf-8",
+    )
+    return path
+
+
 def test_P0_S01_T09_mutation_probe_kills_every_mutant_without_hang(
-    src_pg: PgServer, request: pytest.FixtureRequest
+    src_pg: PgServer, request: pytest.FixtureRequest, tmp_path: Path
 ) -> None:
     from hypothesis import settings
     from testcontainers.core.labels import SESSION_ID
@@ -64,6 +109,30 @@ def test_P0_S01_T09_mutation_probe_kills_every_mutant_without_hang(
         "mutmut"
     ]
     assert recorded["process_isolation"] == summary["process_isolation"]
+
+    # #147: a --step run clears earlier results in mutants/ first (RT-OWN-29), and its reach
+    # check counts only the step's own contract tests, not a unit test that borrows a contract
+    # test's name (RT-OWN-26).
+    repo = gate_repo(tmp_path / "gate", recorded["process_isolation"])
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST_", "MUTANT_"))}
+    gate = subprocess.run(
+        [sys.executable, str(repo / "scripts" / "mutation_gate.py"), "--step", "P9-S99"],
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=3600,
+        check=False,
+    )
+    report = json.loads((repo / "evidence" / "P9-S99" / "mutation.json").read_text("utf-8"))
+
+    assert (repo / "mutants" / "mutmut-stats.json").is_file(), tail(gate.stdout + gate.stderr)
+    assert not (repo / "mutants" / "tests" / "unit" / "test_deleted.py").exists(), (
+        "mutation_gate.py --step kept an earlier run's copy of a deleted test in mutants/"
+    )
+    assert report["unreached_tests"] == ["P9-S99-T02"], tail(gate.stdout)
+    assert gate.returncode == 1, tail(gate.stdout + gate.stderr)
+    assert "P9-S99-T02: reaches no function of src/standard/m.py" in gate.stdout
 
 
 @pytest.mark.full_verify

@@ -103,3 +103,13 @@ Change: T10 also sets `STD_REF_URL=postgresql://u:<gen.secret(24)>@127.0.0.1:<cl
 | real `redact`, and the verbose `detail:` line prints `STD_REF_URL` | `1 passed` | `redact` removes it |
 
 So T10 now fails against an implementation that prints the reference URL unredacted, which the old Given could not show (RT-GUARD-05). It still kills no mutant of `redact` while `db_status` prints only the driver's message, because that message never holds the password.
+
+### #147: self-tests for the harness fixes of `42135fb`
+
+The harness already had the behaviour (`42135fb`); this commit adds only the assertions. T09 runs `scripts/mutation_gate.py --step P9-S99` in a scratch repository: one module `src/standard/m.py`, M test T01 that calls it, M test T02 that does not, `tests/unit/test_shadow.py::test_P9_S99_T02_shadow` that borrows T02's name and calls it, and a stale `mutants/tests/unit/test_deleted.py`. Expected, from that input: the stale file is gone, `unreached_tests == ["P9-S99-T02"]`, exit 1 naming T02. T10 starts a fresh interpreter with `BACKUP_DIR`, `backup_dir`, `std_ref_url`, `Std_Data_Dir`, `src_a_password`, `Src_A_Kind` and one unrelated variable set, and reads `support.cli.child_env()`: none of the six, the unrelated one kept. Command: `uv run pytest tests/contract/p0_s01 -k "T09 or T10" -p no:cacheprovider`. Old files were swapped in locally and restored (`git show HEAD:<path> > <path>`; not committed).
+
+| Harness | Result | Excerpt |
+|---|---|---|
+| current (`42135fb`) | `2 passed` | |
+| `mutation_gate.py` and `tests/support/cli.py` of `a8aceb7` (before `42135fb`) | `2 failed` | T10: `AssertionError: child_env() keeps settings keys` (`assert ['BACKUP_DIR', … 'std_ref_url'] == []`, 6 kept); T09: `AssertionError: mutation_gate.py --step kept an earlier run's copy of a deleted test in mutants/` |
+| current `mutation_gate.py` with only the reach check of `a8aceb7` (`re.search("::test_<ID>…")`) | `1 failed` (T09) | `assert [] == ['P9-S99-T02']`; the gate printed `mutation_gate: OK` |
