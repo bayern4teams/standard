@@ -92,6 +92,40 @@ HOSTILE_REF_URLS = [
 ]
 
 
+# Round 2 of RT-OWN-13: a password with a space or a raw `@` must not leak, whole or in part.
+HALF_A, HALF_B = "sEcrPartA7", "sEcrPartB8"  # distinctive test values
+SPLIT_REF_URLS = [
+    f"postgresql://u:{HALF_A} {HALF_B}@127.0.0.1:1/db",
+    f"postgresql://u:{HALF_A}@{HALF_B}@127.0.0.1:1/db",
+    f"postgresql://u:{HALF_A}\t{HALF_B}@127.0.0.1:1/db",
+    f"host=127.0.0.1 port=1 password={HALF_A} {HALF_B}",
+    f"host=127.0.0.1 port=1 password='{HALF_A} {HALF_B}'",
+]
+
+
+@pytest.mark.parametrize("ref_url", SPLIT_REF_URLS)
+def test_db_status_verbose_never_prints_part_of_the_secret(
+    ref_url: str,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    (tmp_path / ".env").write_text(
+        f"STD_ADMIN_URL=postgresql://a:adminpw@h:1/postgres\nSTD_REF_URL={ref_url}\n"
+        "STD_WORK_URL=postgresql://a:workpw@h:1/stdwork\n",
+        encoding="utf-8",
+    )
+    (tmp_path / ".env").chmod(0o600)
+    with contextlib.chdir(tmp_path):
+        code = main(["db", "status", "--verbose"])
+
+    out, err = capsys.readouterr()
+    seen = out + err
+    assert code == 1
+    assert "detail:" in err
+    assert HALF_A not in seen
+    assert HALF_B not in seen
+
+
 @pytest.mark.parametrize("ref_url", HOSTILE_REF_URLS)
 def test_db_status_verbose_never_prints_the_secret(
     ref_url: str,

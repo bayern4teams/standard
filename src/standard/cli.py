@@ -59,10 +59,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 # A password in a connection string: `user:password@` in a URI, or `password=...` in a URI query
-# or in key/value conninfo. Over-redacting is safe, a leak is not.
-_URI_PASSWORD_LAST = re.compile(r"://[^:/?#@\s]*:(\S*)@")  # up to the last `@`
-_URI_PASSWORD_FIRST = re.compile(r"://[^:/?#@\s]*:([^@\s]*)@")  # up to the first `@`
-_KEY_PASSWORD = re.compile(r"password\s*=\s*['\"]?([^&\s'\"]+)")
+# or in key/value conninfo. A malformed password may hold spaces or a raw `@`. Over-redacting is
+# safe, a leak is not.
+_URI_PASSWORD_LAST = re.compile(r"://[^:/?#@\s]*:(.*)@")  # up to the last `@`
+_URI_PASSWORD_FIRST = re.compile(r"://[^:/?#@\s]*:([^@]*)@")  # up to the first `@`
+_KEY_PASSWORD = re.compile(r"password\s*=\s*['\"]?([^&'\"\n]+)")
+# An error message may echo only a part of a malformed password (RT-OWN-13 round 2).
+_FRAGMENT_SPLIT = re.compile(r"[\s@]+")
+# ponytail: fragments shorter than 4 characters are not redacted (they would blank out ordinary
+# words); a password that leaks only in such short pieces stays visible in part.
+_MIN_FRAGMENT = 4
 
 
 def _password_candidates(url: str) -> set[str]:
@@ -71,7 +77,10 @@ def _password_candidates(url: str) -> set[str]:
     for pattern in (_URI_PASSWORD_LAST, _URI_PASSWORD_FIRST, _KEY_PASSWORD):
         found |= {m[1] for m in pattern.finditer(url)}
     # A tool may print the password as typed (percent-encoded) or decoded.
-    return found | {unquote(f) for f in found}
+    found |= {unquote(f) for f in found}
+    return found | {
+        part for f in found for part in _FRAGMENT_SPLIT.split(f) if len(part) >= _MIN_FRAGMENT
+    }
 
 
 def redact(text: str, settings: Settings) -> str:
