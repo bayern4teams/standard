@@ -79,7 +79,20 @@ def new_repo(path: Path, files: dict[str, str | None]) -> Path:
     return path
 
 
-def guard(name: str, repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+def posix_env() -> dict[str, str]:
+    """The cloud's locale (RT-OWN-63): verify.sh runs the guards with no LANG or LC_* set, so in
+    POSIX, while Python's locale coercion (PEP 538) hands this process's children C.UTF-8."""
+    env = {
+        k: v
+        for k, v in clean_env().items()
+        if not k.startswith("LC_") and k not in ("LANG", "LANGUAGE")
+    }
+    return {**env, "LC_ALL": "C"}
+
+
+def guard(
+    name: str, repo: Path, *args: str, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     script = GUARDS / name
     cmd = ["bash", str(script)] if name.endswith(".sh") else [sys.executable, str(script)]
     return subprocess.run(
@@ -87,8 +100,9 @@ def guard(name: str, repo: Path, *args: str) -> subprocess.CompletedProcess[str]
         cwd=repo,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         timeout=300,
-        env=clean_env(),
+        env=clean_env() if env is None else env,
         check=False,
     )
 
@@ -511,6 +525,8 @@ UNCOMMITTED_PLUGINS = {
     "tests/unit/my flows/test_b.py": PLUGINS_TESTS["tests/unit/conftest.py"],
     "tests/unit/v1.2/test_c.py": PLUGINS_TESTS["tests/unit/conftest.py"],
     "tests/unit/test_gr\u00f6\u00dfe.py": PLUGINS_TESTS["tests/unit/conftest.py"],
+    # RT-OWN-62: a non-ASCII path that stays untracked (the listing of untracked files)
+    "tests/unit/e2e-flows/test_\u00e4.py": PLUGINS_TESTS["tests/unit/conftest.py"],
 }
 STAGED_PLUGINS = (
     "tests/property/test_try.py",
@@ -605,11 +621,15 @@ def test_P0_S01_T06_contract_untouched_guard_on_impl_branch(tmp_path: Path) -> N
         },
     }
     r_config = {}
+    r_config_posix = {}
     for i, (path, files) in enumerate(config_cases.items()):
         crepo = impl_branch_repo(tmp_path / f"config{i}")
         commit(crepo, "IMPL P9-S99: config", files)
         r = guard("check_contract_untouched.sh", crepo)
         r_config[path] = (r.returncode, f"  {path}:" in r.stdout)
+        if not path.isascii():
+            r = guard("check_contract_untouched.sh", crepo, env=posix_env())
+            r_config_posix[path] = (r.returncode, f"  {path}:" in r.stdout)
     ruff = impl_branch_repo(tmp_path / "ruff")
     commit(ruff, "IMPL P9-S99: ruff", {"pyproject.toml": PYPROJECT_RUFF})
     r_ruff = guard("check_contract_untouched.sh", ruff)
@@ -639,6 +659,9 @@ def test_P0_S01_T06_contract_untouched_guard_on_impl_branch(tmp_path: Path) -> N
     wt = impl_branch_repo(tmp_path / "plugins-worktree")
     write_uncommitted_plugins(wt)
     r_wt = guard("check_contract_untouched.sh", wt)
+    # RT-OWN-63: the cases with non-ASCII paths again in the cloud's POSIX locale (verify.sh)
+    r_quoted_posix = guard("check_contract_untouched.sh", quoted, env=posix_env())
+    r_wt_posix = guard("check_contract_untouched.sh", wt, env=posix_env())
 
     assert (r_edited.returncode, r_other.returncode, r_own.returncode) == (1, 1, 0), (
         r_edited.stdout + r_other.stdout + r_own.stdout
@@ -654,6 +677,15 @@ def test_P0_S01_T06_contract_untouched_guard_on_impl_branch(tmp_path: Path) -> N
     assert r_free.returncode == 0, r_free.stdout
     assert r_wt.returncode == 1, r_wt.stdout
     assert named_plugin_files(r_wt.stdout) == set(UNCOMMITTED_PLUGINS), r_wt.stdout
+    assert r_quoted_posix.returncode == 1 and QUOTED_CONFTEST in r_quoted_posix.stdout, (
+        r_quoted_posix.stdout
+    )
+    assert any(not path.isascii() for path in config_cases), config_cases
+    assert r_config_posix == {path: (1, True) for path in config_cases if not path.isascii()}, (
+        r_config_posix
+    )
+    assert r_wt_posix.returncode == 1, r_wt_posix.stdout
+    assert named_plugin_files(r_wt_posix.stdout) == set(UNCOMMITTED_PLUGINS), r_wt_posix.stdout
 
 
 # --------------------------------------------------------------------------- T07
@@ -1131,6 +1163,8 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
     write(repo, uncommitted)
     git(repo, "add", "--", *STAGED_PLUGINS)
     dirty_guard = guard("check_contract_untouched.sh", repo, "--cloud", base)
+    # RT-OWN-63: the same tree in the cloud's POSIX locale (verify.sh)
+    dirty_posix = guard("check_contract_untouched.sh", repo, "--cloud", base, env=posix_env())
     # control: uncommitted free test files (a fixture conftest, the word in a comment) pass
     free_repo, free_base, _ = cloud_history(tmp_path / "happy-free", happy)
     write(free_repo, PLUGINS_FREE)
@@ -1274,11 +1308,24 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         },
     }
     observed = {}
+    observed_posix = {}
+    non_ascii_variants = {
+        name
+        for name, commits in variants.items()
+        if any(not path.isascii() for _, files in commits for path in files)
+    }
     for i, (name, commits) in enumerate(variants.items()):
         vrepo, vbase, bad_sha = cloud_history(tmp_path / f"variant{i}", commits)
         bad_subject = commits[-1][0]
         r = guard("check_contract_untouched.sh", vrepo, "--cloud", vbase)
         observed[name] = (r.returncode, bad_sha[:7] in r.stdout and bad_subject in r.stdout)
+        if name in non_ascii_variants:
+            # RT-OWN-63: again in the cloud's POSIX locale (verify.sh)
+            r = guard("check_contract_untouched.sh", vrepo, "--cloud", vbase, env=posix_env())
+            observed_posix[name] = (
+                r.returncode,
+                bad_sha[:7] in r.stdout and bad_subject in r.stdout,
+            )
 
     # #145: an IMPL commit that changes another pyproject.toml table still passes
     ruff_repo, ruff_base, _ = cloud_history(
@@ -1354,8 +1401,15 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
     assert dirty_guard.returncode == 1
     assert {p for p in uncommitted if p in dirty_guard.stdout} == set(uncommitted)
     assert named_plugin_files(dirty_guard.stdout) == set(UNCOMMITTED_PLUGINS), dirty_guard.stdout
+    assert dirty_posix.returncode == 1, dirty_posix.stdout
+    assert {p for p in uncommitted if p in dirty_posix.stdout} == set(uncommitted), (
+        dirty_posix.stdout
+    )
+    assert named_plugin_files(dirty_posix.stdout) == set(UNCOMMITTED_PLUGINS), dirty_posix.stdout
     assert dirty_free.returncode == 0, dirty_free.stdout
     assert observed == {name: (1, True) for name in variants}
+    assert non_ascii_variants, variants
+    assert observed_posix == dict.fromkeys(non_ascii_variants, (1, True)), observed_posix
     assert ruff_guard.returncode == 0, ruff_guard.stdout
     assert deps_guard.returncode == 0, deps_guard.stdout
     assert src_guard.returncode == 0, src_guard.stdout

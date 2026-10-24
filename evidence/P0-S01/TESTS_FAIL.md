@@ -339,3 +339,19 @@ Command: `uv run pytest -q -vv -p no:cacheprovider tests/contract/p0_s01/test_p0
 | cloud mode, IMPL commits | `1 failed, 1 passed` | T12 `AssertionError` on `observed`: `'IMPL adds pytest_plugins in tests/unit/e2e-flows/test_a.py': (0, False) != (1, True)`, same for the other three |
 | cloud mode, working tree | `1 failed, 1 passed` | T12 `AssertionError`, extra items in the right set: `'tests/unit/my flows/test_b.py'`, `'tests/unit/v1.2/test_c.py'`, `'tests/unit/test_größe.py'`, `'tests/unit/e2e-flows/test_a.py'` |
 | all three sites | `2 failed` | T06 as the branch row; T12 as the working-tree row |
+
+## Red-team round 11: RT-OWN-62 (untracked non-ASCII path) and RT-OWN-63 (POSIX locale)
+
+New cases, no new test IDs. RT-OWN-62: `UNCOMMITTED_PLUGINS` gains `tests/unit/e2e-flows/test_ä.py`, a non-ASCII binding path that stays untracked (not in `STAGED_PLUGINS`), so it reaches the guard through `git ls-files --others` in T06 `plugins-worktree` (branch mode) and the T12 working tree (cloud mode). RT-OWN-63: T06 and T12 run their non-ASCII cases a second time in the cloud's locale (`posix_env()`: `LC_ALL=C`, no `LANG`, `LANGUAGE` or other `LC_*`), with the same expected values: T06 `quoted`, the `config_cases` with a non-ASCII path (`tests/unit/test_größe.py`) and `plugins-worktree`; T12 the dirty working tree and every variant that writes a non-ASCII path (`IMPL adds a conftest under a path git quotes`, `IMPL adds pytest_plugins in tests/unit/test_größe.py`). The guard is unchanged: T06 and T12 pass on it (`2 passed`).
+
+Command: `uv run pytest -q -p no:cacheprovider tests/contract/p0_s01/test_p0_s01_guards.py -k "T06 or T12" --tb=short`, with the red-team round-11 narrowing applied to `scripts/guards/check_contract_untouched.sh` (the edits of `redteam/round11/rt_guard_06_r11.py.txt`); the guard was restored with `git checkout --` after each run.
+
+| Narrowing | Result | Failure (excerpt) |
+|---|---|---|
+| Z9b: branch mode, untracked listing without `-z` (`git ls-files --others … \| tr '\n' '\0'`) | `1 failed, 1 passed` | T06 `AssertionError` on `named_plugin_files(r_wt.stdout)`: extra items in the right set: `'tests/unit/e2e-flows/test_ä.py'` (was `2 passed` in round 11) |
+| Z9w: cloud mode, untracked listing without `-z`, working tree | `1 failed, 1 passed` | T12 `AssertionError` on the working-tree paths: extra items in the right set: `'tests/contract/p9_s99/ü/conftest.py'`, `'tests/unit/e2e-flows/test_ä.py'` |
+| Z12: `[[ "$f" =~ ^tests/[[:print:]]+\.py$ ]]`, all three sites | `2 failed` | T06 `AssertionError` on `r_config_posix`: `{'tests/unit/test_größe.py': (0, False)} != (1, True)`; T12 `AssertionError` on `dirty_posix`: extra items in the right set: `'tests/unit/e2e-flows/test_ä.py'`, `'tests/unit/test_größe.py'` (was `2 passed` in round 11) |
+| Z12w: same, working tree only | `1 failed, 1 passed` | T12 as the Z12 row (was `2 passed` in round 11) |
+| Z12b: same, branch mode only | `1 failed, 1 passed` | T06 as the Z12 row |
+| Z12c: same, IMPL commits only | `1 failed, 1 passed` | T12 `AssertionError` on `observed_posix`: `'IMPL adds pytest_plugins in tests/unit/test_größe.py': (0, False)` |
+| Z6: `[[:alnum:]_./ -]`, all three sites | `2 failed` | T06 and T12 (was `2 passed` in round 11) |
