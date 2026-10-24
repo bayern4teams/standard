@@ -207,3 +207,12 @@ The cloud lead blocked after the P0-S01 test commit `abfe321` with owner questio
 | 140 | 10-21 | Work-branch cleanup | `impl/phases-0-3` reset to `abfe321` (drops the `LEAD` commit `91b7506` that committed `.pyc` files and stale verify logs), `main` merged in, `HANDOFF.md` rewritten, force-pushed | a cleanup commit (the guard flags `91b7506` forever) | Owner, Rec. |
 | 141 | 10-21 | Python version (supersedes the 3.13.16 pin, #102) | Python 3.13, any patch; commands use `--python 3.13`; `verify.json` records the patch. uv 0.12.17 offers no 3.13.16 download (newest 3.13.15) | keep 3.13.16 (CI install path unknown) | Owner, Rec. |
 | 142 | 10-21 | Ryuk image | testcontainers' Ryuk reaper pinned by digest (`testcontainers/ryuk:0.8.1@sha256:bf3f74a4…`, 02 §1.2) through `RYUK_CONTAINER_IMAGE` | unpinned with a C5 exception | Owner, Rec. |
+
+## Cloud run, second block (2026-10-24)
+
+Owner question 8 came from red-team finding RT-OWN-20 of P0-S01; question 9 from the assistant's check of the run. Owner: "8. a 9. a and merge it".
+
+| # | Date | Topic | Decision | Rejected alternatives (why) | By |
+|---|---|---|---|---|---|
+| 143 | 10-24 | CLI contract tests under mutation | While mutmut runs, `run_std` calls `standard.cli.main` in the test process (mutmut 3.8.0 records hits only in-process, checked in its source); other runs keep the subprocess; `mutation_gate.py` fails when an M test reaches no mutated function; a trial in P0-S01 proves it first | feed subprocess hits into mutmut's private internals (fragile, feasibility unknown); drop CLI tests from mutation (the gate then rests on the implementer's own tests) | Owner, Rec. |
+| 144 | 10-24 | Ryuk start (refines #142) | The test fixtures start the digest-pinned Ryuk themselves, bound to 127.0.0.1, with testcontainers' own reaper off (red-team finding RT-OWN-21: the default reaper listens on all interfaces) | #142's `RYUK_CONTAINER_IMAGE` alone (reaper port open on all interfaces) | Owner, Rec. |

@@ -44,10 +44,10 @@ This step is special: the test branch creates the locked test infrastructure its
 
 ### Test branch creates (all then locked)
 
-- `tests/conftest.py`: the pending-step mechanism (03 §2), plus the markers `gpu`, `refdata`, `review`, `review_browser`, `libpostal`, `acceptance` and `full_verify` (#139). It sets `RYUK_CONTAINER_IMAGE` to the pinned Ryuk digest (02 §1.2, #142).
+- `tests/conftest.py`: the pending-step mechanism (03 §2), plus the markers `gpu`, `refdata`, `review`, `review_browser`, `libpostal`, `acceptance` and `full_verify` (#139). The fixtures start the pinned Ryuk (02 §1.2) bound to 127.0.0.1, with testcontainers' own reaper off (#142, #144).
 - `tests/support/containers.py`: the fixtures in 03 §3. `refdb_loaded` is written here, but its first real use comes in P0-S13.
 - `tests/support/evidence.py`: `save_sql(name, sql, rows)` and `save_json(name, obj)`, writing to `evidence/<step>/` (the step is taken from the test's folder).
-- `tests/support/cli.py`: `run_std(args, env_file) -> CompletedProcess`. It runs `uv run std …` with a timeout of 3600 s and captures stdout and stderr.
+- `tests/support/cli.py`: `run_std(args, env_file) -> CompletedProcess`. It runs `uv run std …` with a timeout of 3600 s and captures stdout and stderr; under mutmut it calls `standard.cli.main` in-process (03 §6, #143).
 - `tests/support/gen.py`: seeded random generators.
   - `rand_name()` returns Unicode names in mixed scripts.
   - `hostile_identifier()` returns identifiers containing quotes, backticks, spaces, `;`, `--`, Unicode and 63/64-byte lengths.
