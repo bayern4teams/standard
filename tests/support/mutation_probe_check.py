@@ -18,7 +18,6 @@ from __future__ import annotations
 import importlib.metadata
 import json
 import os
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -32,10 +31,10 @@ if TYPE_CHECKING:
 
 
 def write_plugin_report(path: str, pm: pytest.PytestPluginManager) -> None:
-    plugins = pm.get_plugins()
+    modules = {getattr(plugin, "__name__", None) for plugin in pm.get_plugins()}
     entry_points = []
     for ep in importlib.metadata.entry_points(group="pytest11"):
-        registered = pm.get_plugin(ep.name) is not None or sys.modules.get(ep.module) in plugins
+        registered = pm.get_plugin(ep.name) is not None or ep.module in modules
         dist = ep.dist.name if ep.dist else ""
         entry_points.append({"dist": dist, "name": ep.name, "registered": registered})
     report = {
