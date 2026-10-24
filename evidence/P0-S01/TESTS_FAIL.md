@@ -288,3 +288,41 @@ Command: as in round 7, in a scratch clone with the new test, against the guard 
 | N3: the staged blob is read when the path is in the index | `1 failed, 1 passed` | T12 `Extra items in the right set: 'tests/unit/test_cli.py'` |
 
 Before this change, T06 and T12 passed on both N2 and N3 (`2 passed`, [rt-guard-06_narrowed.log](redteam/round8/rt-guard-06_narrowed.log)).
+
+## Red-team round 9: RT-OWN-56 (name pattern and depth), and every filter dimension of the check
+
+Change (tests only; the guard is unchanged). The `pytest_plugins` check runs at three sites of `check_contract_untouched.sh`: the impl/* branch mode (committed and uncommitted changes vs the merge base, read from the working tree), the cloud-mode IMPL commit (each commit's own blob), and the cloud-mode working tree (RT-OWN-51). Its filter dimensions, and the cases that now vary each one at every site:
+
+| Dimension | Values covered | Cases |
+|---|---|---|
+| file name | `conftest.py`, `test_*.py`, `*_test.py`, another name | `PLUGINS_TESTS` + `tests/unit/cli_test.py`, `tests/helpers.py`; `UNCOMMITTED_PLUGINS` + `tests/unit/sub/cli_test.py`, `tests/helpers.py` |
+| depth below `tests/` | 1, 2, 3 | `tests/helpers.py`; `tests/unit/…`; `tests/unit/sub/conftest.py`, `tests/unit/sub/cli_test.py` |
+| folder | `unit/`, `property/`, another (`integration/`), none | `tests/integration/test_flow.py` (commits and working tree) |
+| git status, working tree (both modes) | untracked, staged new, staged edit of a tracked file, unstaged edit of a tracked file | `UNCOMMITTED_PLUGINS` with `TRACKED_TESTS` (`tests/property/test_staged.py` staged edit is new) |
+| git status, commits | added, edit of a tracked file | `IMPL appends pytest_plugins to a tracked test file` (T12); T06 `tests/unit/test_cli.py` committed edit |
+| content read | the commit's blob (cloud), the working tree (branch) | T12 `plugins-gone`: a binding added by one IMPL commit and removed by the next still names the first; T06 `plugins-worktree` |
+| mode | cloud, impl/* branch | T12, T06 (T06 `plugins-worktree` is new: uncommitted bindings on an impl branch) |
+| binding form and exclusions | as rounds 6 and 7 (`PLUGINS_TESTS`, `PLUGINS_FREE`, `dirty_free`) | unchanged |
+
+Out of scope: symlinks, `--diff-filter` type changes and added-lines-only reading (RT-OWN-57, LIMIT).
+
+Command: `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run --frozen pytest tests/contract/p0_s01/test_p0_s01_guards.py -k "T06 or T12" -vv -p no:cacheprovider -p xdist -p timeout -p hypothesispytest -n 2`, in a scratch clone with the new tests, against the guard of `3b6f871` (unchanged: `2 passed`) and then with one narrowing at a time. Before this change T06 and T12 passed on W1, W1b and W2 (`2 passed`, [rt-guard-06_r9.log](redteam/round9/rt-guard-06_r9.log)).
+
+| Narrowing (site) | Result | First missed case named in the failure |
+|---|---|---|
+| W1, red team: `tests/*/test_*.py` or `*conftest.py` (all three sites) | `2 failed` | T06 `tests/unit/cli_test.py: (0, False)`; T12 `tests/helpers.py` |
+| W1b, red team: the same (working tree) | `1 failed, 1 passed` | T12 `'tests/unit/sub/cli_test.py' 'tests/helpers.py'` |
+| check removed (branch / commit / working tree) | `1 failed, 1 passed` each | T06 / T12 / T12 |
+| names `test_*.py`, `conftest.py` only (branch / commit / working tree) | `1 failed, 1 passed` each | `tests/helpers.py` / `tests/unit/cli_test.py` / `tests/helpers.py`, `tests/unit/sub/cli_test.py` |
+| names pytest collects only (`test_*`, `*_test`, `conftest`) (each site) | `1 failed, 1 passed` each | `tests/helpers.py` |
+| W2: depth exactly 2 (branch / commit / working tree) | `1 failed, 1 passed` each | `tests/helpers.py` (working tree also `tests/unit/sub/cli_test.py`) |
+| depth at most 2 (branch / commit / working tree) | `1 failed, 1 passed` each | `tests/unit/sub/conftest.py` / same / `tests/unit/sub/cli_test.py` |
+| depth at least 2 (each site) | `1 failed, 1 passed` each | `tests/helpers.py` |
+| folders `unit/`, `property/` and top level only (each site) | `1 failed, 1 passed` each | `tests/integration/test_flow.py` |
+| working tree: N2 new against HEAD; N3 staged blob; N4 untracked only; W10 HEAD blob for tracked | `1 failed, 1 passed` each | `tests/unit/test_cli.py` (N4: `tests/property/test_try.py`) |
+| working-tree listing: W4 `--cached`; W5 no `HEAD`; W6 `ls-files -m`; W7 `--diff-filter=A`; W9 `--directory`; staged edits dropped | `1 failed, 1 passed` each | W4 `tests/unit/test_cli.py`; W5, W6 `tests/property/test_try.py`; W7 `tests/unit/test_cli.py`; W9 `tests/integration/test_flow.py`, `tests/unit/sub/cli_test.py`; staged edits `tests/property/test_staged.py` |
+| commit: added files only | `1 failed, 1 passed` | T12 `IMPL appends pytest_plugins to a tracked test file: (0, False)` |
+| commit: reads HEAD, not the commit | `1 failed, 1 passed` | T12 `plugins-gone`: `assert 0 == 1` |
+| branch: committed new files only; reads HEAD, not the working tree; untracked dropped from the listing; committed changes only | `1 failed, 1 passed` each | T06 `tests/unit/test_cli.py`; `plugins-worktree` `assert 0 == 1`; `tests/unit/sub/cli_test.py`; `tests/unit/test_cli.py` |
+
+The narrowing edits are applied by a scratch script (`r9_mut.py`, 38 narrowings plus W1b); each run restores the guard first, and the clone's guard equals `HEAD`'s after the runs (`cmp`).
