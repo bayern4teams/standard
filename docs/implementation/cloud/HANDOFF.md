@@ -2,11 +2,11 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-24T17:45:06Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T17:45:06Z
+**Lock:** 2026-10-24T17:50:14Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T17:50:14Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
-**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01: red-team round 8 (b720ed9) 1 FAIL RT-OWN-55, TEST; fix round 8 next) · **Argilla in cloud:** not checked yet (P0-S02, #133)
+**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01: RT-OWN-55 fixed in TEST 208cb98; red-team round 9 next) · **Argilla in cloud:** not checked yet (P0-S02, #133)
 
 ## Steps
 
@@ -50,7 +50,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S08 | Nightly orphan check (D20a) | todo | | |
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
-| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | b720ed9 | Red-team round 7 (93839a0) on c7193b8: 35 PASS, 2 FAIL, 7 LIMIT, 1 DEFERRED; verify.sh --cloud --step P0-S01 in a fresh clone rc=0, 81 passed, 0 skipped, kill_rate 1.0. FAIL RT-OWN-51 (TEST): in cloud mode an uncommitted `tests/unit/conftest.py` with `pytest_plugins` passes the guard and verify.sh (lead reproduced: guard rc=0 uncommitted, FAIL once committed as IMPL). FAIL RT-OWN-52 (TEST): T06/T12 still pass with four narrowed versions of the RT-OWN-42 check (no import clause; unparseable file passes; plain-name targets only; try/while bodies skipped). Both fixed in TEST 001e66b: cloud mode also checks uncommitted `tests/**.py` for a `pytest_plugins` binding (other IMPL path rules not applied to the working tree); T06/T12 got four binding forms and uncommitted-file cases (no new IDs); L3 in TESTS_FAIL.md (each narrowing and the dropped working-tree check fail a self-test). Lead re-ran `verify.sh --cloud --step P0-S01` on 001e66b, clean tree: exit 0, 8 guards pass, 81 passed 0 skipped, kill_rate 1.0. Red-team round 8 (b720ed9): 35 PASS, 1 FAIL, 9 LIMIT, 1 DEFERRED; RT-OWN-51 and -52 PASS; its own verify in a fresh clone rc=0, 81 passed, 0 skipped, kill_rate 1.0. FAIL RT-OWN-55 (TEST, low): T12 has no unstaged edit of a tracked file, so a check of new files only or of the staged blob keeps T06/T12 green (lead confirmed in the test: only an untracked and a staged new file). Next: TEST fix round 8 |
+| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | 208cb98 | Red-team round 7 (93839a0) on c7193b8: 35 PASS, 2 FAIL, 7 LIMIT, 1 DEFERRED; verify.sh --cloud --step P0-S01 in a fresh clone rc=0, 81 passed, 0 skipped, kill_rate 1.0. FAIL RT-OWN-51 (TEST): in cloud mode an uncommitted `tests/unit/conftest.py` with `pytest_plugins` passes the guard and verify.sh (lead reproduced: guard rc=0 uncommitted, FAIL once committed as IMPL). FAIL RT-OWN-52 (TEST): T06/T12 still pass with four narrowed versions of the RT-OWN-42 check (no import clause; unparseable file passes; plain-name targets only; try/while bodies skipped). Both fixed in TEST 001e66b: cloud mode also checks uncommitted `tests/**.py` for a `pytest_plugins` binding (other IMPL path rules not applied to the working tree); T06/T12 got four binding forms and uncommitted-file cases (no new IDs); L3 in TESTS_FAIL.md (each narrowing and the dropped working-tree check fail a self-test). Lead re-ran `verify.sh --cloud --step P0-S01` on 001e66b, clean tree: exit 0, 8 guards pass, 81 passed 0 skipped, kill_rate 1.0. Red-team round 8 (b720ed9): 35 PASS, 1 FAIL, 9 LIMIT, 1 DEFERRED; RT-OWN-51 and -52 PASS; its own verify in a fresh clone rc=0, 81 passed, 0 skipped, kill_rate 1.0. FAIL RT-OWN-55 (TEST, low): T12 has no unstaged edit of a tracked file, so a check of new files only or of the staged blob keeps T06/T12 green (lead confirmed in the test: only an untracked and a staged new file). Fixed in TEST 208cb98 (T12 appends an unstaged binding to a tracked `tests/unit/test_cli.py`; L3: N2 and N3 each fail T12). Lead re-ran `verify.sh --cloud --step P0-S01` on 208cb98, clean tree: exit 0, 8 guards pass, 81 passed 0 skipped, kill_rate 1.0. Next: red-team round 9 |
 | P0-S02 | Docker services | todo | | |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
@@ -70,7 +70,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S01: test writer adds an unstaged tracked-file edit to T12 (RT-OWN-55, TEST commit), lead re-verifies, then red-team round 9. ACCEPT P0-S01 only when a round passes. Every other step depends on P0-S01.
+P0-S01: red-team round 9, focused on the RT-OWN-55 fix (208cb98). ACCEPT P0-S01 only when a round passes. Every other step depends on P0-S01.
 
 Lead call in fix round 7, for owner review: RT-OWN-51 is fixed by applying only the `pytest_plugins` check to uncommitted `tests/**.py` in cloud mode; the other IMPL path rules are not applied to the working tree, because the test writer and the lead legitimately run verify with uncommitted locked files.
 
