@@ -1061,11 +1061,14 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         ".githooks/post-commit": LEAD_TOOLS_EDITED[".githooks/post-commit"],
         "scripts/refresh_graphs.py": LEAD_TOOLS_EDITED["scripts/refresh_graphs.py"],
     }
-    # RT-OWN-51: an uncommitted .py file under tests/ that binds pytest_plugins, untracked and
-    # staged; it needs a TEST commit (03 §11)
+    # RT-OWN-51: an uncommitted .py file under tests/ that binds pytest_plugins, untracked,
+    # staged, and (RT-OWN-55) an unstaged edit appending it to a tracked file; it needs a TEST
+    # commit (03 §11)
+    commit(repo, "TEST P9-S99: unit tests", {"tests/unit/test_cli.py": PLUGINS_MENTION})
     uncommitted_plugins = {
         "tests/unit/conftest.py": PLUGINS_TESTS["tests/unit/conftest.py"],
         "tests/property/test_try.py": PLUGINS_TESTS["tests/property/test_try.py"],
+        "tests/unit/test_cli.py": PLUGINS_MENTION + PLUGINS_TESTS["tests/unit/conftest.py"],
     }
     uncommitted.update(uncommitted_plugins)
     write(repo, uncommitted)

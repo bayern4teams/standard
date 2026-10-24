@@ -274,3 +274,17 @@ Command: `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run --frozen pytest tests/contract
 | new, `try`/`while`/`for`/`with` bodies skipped (`skip_try_loops`) | `2 failed` | T06 `tests/property/test_try.py: (0, False)`; T12 `Extra items in the right set: 'tests/property/test_try.py'` (the uncommitted case is asserted first) |
 | new, working-tree check removed (RT-OWN-51) | `1 failed, 1 passed` | T12 `Extra items in the right set: 'tests/property/test_try.py' 'tests/unit/conftest.py'` |
 | new, over-match: every uncommitted `tests/*.py` fails | `1 failed, 1 passed` | T12 `dirty_free`: `assert 1 == 0` |
+
+## Red-team round 8: RT-OWN-55 (unstaged edit of a tracked file)
+
+Change (tests only; the guard is unchanged): T12's dirty repository first gets a `TEST P9-S99: unit tests` commit with a free `tests/unit/test_cli.py` (`PLUGINS_MENTION`), then the binding `pytest_plugins = ["anyio.pytest_plugin"]` is appended to that tracked file without staging it. The guard must name it on a line that names `pytest_plugins` and `TEST commit`, as for the untracked and the staged case of round 7.
+
+Command: as in round 7, in a scratch clone with the new test, against the guard of `e337778` unchanged and then with the round-8 narrowings N2 and N3 of `redteam/round8/rt_guard_06_r8.sh.txt`.
+
+| Guard | Result | Excerpt |
+|---|---|---|
+| `e337778`, unbroken | `2 passed` | |
+| N2: only files new against HEAD | `1 failed, 1 passed` | T12 `Extra items in the right set: 'tests/unit/test_cli.py'` |
+| N3: the staged blob is read when the path is in the index | `1 failed, 1 passed` | T12 `Extra items in the right set: 'tests/unit/test_cli.py'` |
+
+Before this change, T06 and T12 passed on both N2 and N3 (`2 passed`, [rt-guard-06_narrowed.log](redteam/round8/rt-guard-06_narrowed.log)).
