@@ -1,0 +1,5 @@
+rc=1 dirty=true  uncommitted tests/pyproject.toml with addopts -p |   working tree: tests/pyproject.toml has an uncommitted change of its pytest or build settings (commit it under its prefix, or revert it)
+rc=1 dirty=true  uncommitted tests/pytest.toml |   working tree: tests/pytest.toml has an uncommitted change (commit it under its prefix, or revert it)
+rc=1 dirty=true  uncommitted tests/unit/sitecustomize.py |   working tree: tests/unit/sitecustomize.py has an uncommitted change (commit it under its prefix, or revert it)
+rc=1 dirty=true  uncommitted folder named x.py holding a binding test |   working tree: tests/unit/x.py/test_a.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+rc=1 dirty=true  staged binding kept in index after stash --keep-index |   working tree: tests/unit/test_rt8.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it

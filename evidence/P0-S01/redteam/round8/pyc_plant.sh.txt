@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# pyc_plant.sh <tracked test file> <python line to insert as line 1, same-size swap>
+# Plants pytest's assertion-rewrite cache for <file> built from a hostile source of the same size
+# and mtime, then restores the file byte-identical to HEAD. pytest validates its cache by mtime and
+# size only (_pytest/assertion/rewrite.py::_read_pyc), so it runs the hostile code.
+set -e
+F="$1"; LINE="$2"
+cp "$F" "$F.orig"
+python3 - "$F" "$LINE" <<'PY'
+import sys
+p, line = sys.argv[1:]
+s = open(p).read()
+lines = s.split("\n")
+for i, l in enumerate(lines):
+    if l.startswith("#") and len(l) >= len(line) + 4:
+        lines[i] = (line + "  # " + "x" * len(l))[: len(l)]
+        break
+else:
+    raise SystemExit("no comment line long enough")
+t = "\n".join(lines); assert len(t.encode()) == len(s.encode())
+open(p, "w").write(t)
+PY
+touch -d "2026-01-01 00:00:00" "$F"
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run --frozen pytest -p xdist -p timeout -p hypothesispytest "$F" --collect-only -q -p no:cacheprovider >/dev/null 2>&1 || true
+cp "$F.orig" "$F"; rm "$F.orig"
+touch -d "2026-01-01 00:00:00" "$F"
+ls "$(dirname "$F")/__pycache__/" | grep "$(basename "$F" .py)"

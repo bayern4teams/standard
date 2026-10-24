@@ -1,0 +1,13 @@
+python3 3.11.17 (guards); project interpreter 3.13.17 (uv run python --version)
+untracked free test with PEP 701 syntax (valid on 3.13), cloud run_all.sh:
+tests/unit/test_pep701.py:5: cannot parse (f-string: unmatched '[')
+  working tree: tests/unit/test_pep701.py: cannot parse (f-string: unmatched '['), uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+tests/unit/test_pep701.py:5: cannot parse (f-string: unmatched '[')
+  check_no_mocks: fail
+  check_contract_untouched: fail
+  check_evidence: pass
+  check_no_secrets: pass
+  check_new_todos: pass
+  check_test_quality: pass
+  check_skips: fail
+  check_sql_building: pass

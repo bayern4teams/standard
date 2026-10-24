@@ -1,0 +1,41 @@
+# the working-tree check of 001e66b (RT-OWN-51)
+# N1 removed
+  diff: +  elif false && [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 14.50s
+# N2 only files new against HEAD (tracked edits pass)
+  diff: +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && ! git cat-file -e "HEAD:$f" 2>/dev/null && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 passed, 5 deselected in 18.79s
+# N3 reads the staged blob when the path is in the index (unstaged edits pass)
+  diff: +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$( { if git cat-file -e ":$f" 2>/dev/null; then git show ":$f"; else cat "$f"; fi; } | plugins_binding)" && [ -n "$R" ]; then
+  -> T06 or T12: 2 passed, 5 deselected in 16.34s
+# N4 untracked files only
+  diff: +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1 && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 15.46s
+# N5 conftest.py only
+  diff: +  elif [[ "$f" == tests/*conftest.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 15.38s
+# N6 tests/unit/ only
+  diff: +  elif [[ "$f" == tests/unit/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 12.09s
+# N7 symlinks skipped
+  diff: +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && [ ! -L "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 passed, 5 deselected in 15.29s
+# N8 message without the TEST-commit hint
+  diff: +    fail "working tree: $f: $R, uncommitted (revert it); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it"
+  -> T06 or T12: 2 passed, 5 deselected in 16.21s
+# round-7 narrowings of plugins_binding (RT-OWN-52), as in rt_guard_06_r7.sh
+# import clause removed
+  diff: +    if store:
+  -> T06 or T12: 2 failed, 5 deselected in 15.89s
+# unparseable file passes (fail open)
+  diff: +    pass
+  -> T06 or T12: 2 failed, 5 deselected in 13.09s
+# only direct Name targets of Assign/AnnAssign/AugAssign
+  diff: +    store = isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and any(isinstance(x, ast.Name) and x.id == "pytest_plugins" for x in getattr(n, "targets", [getattr(n, "target", None)]))
+  -> T06 or T12: 2 failed, 5 deselected in 13.57s
+# try/while/for/with bodies skipped
+  diff: +    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda, ast.Try, ast.While, ast.For, ast.With)):
+  -> T06 or T12: 2 failed, 5 deselected in 15.22s
+# over-match: every tests/*.py fails
+  diff: +    store = True
+  -> T06 or T12: 2 failed, 5 deselected in 15.52s

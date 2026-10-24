@@ -1,0 +1,51 @@
+# NOTE (red team, round 8): the narrowing part of this first run is INVALID: the script's w() used an unquoted
+# bash pattern substitution, so [[ and * were read as glob characters and most narrowings changed nothing.
+# Only the 'unbroken' and 'exit 0 / exit 1' lines are used; the narrowings were re-run with a fixed w() and a
+# printed diff per mutant in rt-guard-06_narrowed.log.
+unbroken: 7 passed in 17.32s
+check_cloud_deferred.py exit 0 -> T13: 1 failed, 6 deselected in 0.18s
+check_cloud_deferred.py exit 1 -> T13: 1 failed, 6 deselected in 0.16s
+check_contract_ran.py exit 0 -> T13: 1 failed, 6 deselected in 1.80s
+check_contract_ran.py exit 1 -> T13: 1 failed, 6 deselected in 0.80s
+check_evidence.py exit 0 -> T12: 1 failed, 6 deselected in 7.90s
+check_evidence.py exit 1 -> T12: 1 failed, 6 deselected in 7.98s
+check_no_mocks.py exit 0 -> T04: 1 failed, 6 deselected in 0.33s
+check_no_mocks.py exit 1 -> T04: 1 failed, 6 deselected in 0.82s
+check_no_secrets.py exit 0 -> T12: 1 failed, 6 deselected in 10.08s
+check_no_secrets.py exit 1 -> T12: 1 failed, 6 deselected in 9.66s
+check_skips.py exit 0 -> T08: 1 failed, 6 deselected in 0.25s
+check_skips.py exit 1 -> T08: 1 failed, 6 deselected in 0.72s
+check_sql_building.py exit 0 -> T05: 1 failed, 6 deselected in 0.80s
+check_sql_building.py exit 1 -> T05: 1 failed, 6 deselected in 0.21s
+check_test_quality.py exit 0 -> T07: 1 failed, 6 deselected in 0.18s
+check_test_quality.py exit 1 -> T07: 1 failed, 6 deselected in 0.19s
+check_contract_untouched.sh exit 0 -> T06,T12: 2 failed, 5 deselected in 8.30s
+check_contract_untouched.sh exit 1 -> T06,T12: 2 failed, 5 deselected in 5.82s
+# the working-tree check of 001e66b (RT-OWN-51)
+# N1 removed
+  -> T06 or T12: 2 passed, 5 deselected in 12.26s
+# N2 only files new against HEAD (tracked edits pass)
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 10.37s
+# N3 reads the staged blob when the path is in the index (unstaged edits pass)
+  -> T06 or T12: 2 passed, 5 deselected in 15.93s
+# N4 untracked files only
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 12.30s
+# N5 conftest.py only
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 11.74s
+# N6 tests/unit/ only
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 11.88s
+# N7 symlinks skipped
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 14.42s
+# N8 message without the TEST-commit hint
+  -> T06 or T12: 2 passed, 5 deselected in 14.59s
+# round-7 narrowings of plugins_binding (RT-OWN-52), as in rt_guard_06_r7.sh
+# import clause removed
+  -> T06 or T12: 2 failed, 5 deselected in 12.73s
+# unparseable file passes (fail open)
+  -> T06 or T12: 2 failed, 5 deselected in 12.45s
+# only direct Name targets of Assign/AnnAssign/AugAssign
+  -> T06 or T12: 2 failed, 5 deselected in 16.23s
+# try/while/for/with bodies skipped
+  -> T06 or T12: 2 failed, 5 deselected in 13.91s
+# over-match: every tests/*.py fails
+  -> T06 or T12: 2 failed, 5 deselected in 13.84s

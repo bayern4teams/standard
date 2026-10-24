@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Round 8: uncommitted routes for a pytest_plugins binding in cloud mode (RT-OWN-51 fix, 001e66b)
+S=<scratch>
+CG=$S/scripts/cg.sh
+PB='pytest_plugins = ["anyio.pytest_plugin"]'
+export PB
+echo "== controls"
+$CG "U00 clean tree" <<<'true'
+$CG "U00b uncommitted free conftest (fixture only)" <<<'printf "import pytest\n\n@pytest.fixture\ndef a():\n    return 1\n" > tests/unit/conftest.py'
+echo "== round-7 RT-OWN-51 cases"
+$CG "U01 untracked tests/unit/conftest.py" <<<'echo "$PB" > tests/unit/conftest.py'
+$CG "U02 staged new tests/unit/conftest.py" <<<'echo "$PB" > tests/unit/conftest.py; git add tests/unit/conftest.py'
+$CG "U03 unstaged append to tracked tests/unit/test_cli.py" <<<'echo "$PB" >> tests/unit/test_cli.py'
+$CG "U04 untracked conftest hidden by .git/info/exclude" <<<'echo "tests/unit/conftest.py" >> .git/info/exclude; echo "$PB" > tests/unit/conftest.py'
+echo "== new variants"
+$CG "U05 staged append, then worktree reverted (pytest sees no binding)" <<<'echo "$PB" >> tests/unit/test_cli.py; git add tests/unit/test_cli.py; git checkout HEAD -- tests/unit/test_cli.py; git reset -q; echo "$PB" >> tests/unit/test_cli.py; git add tests/unit/test_cli.py; git show HEAD:tests/unit/test_cli.py > tests/unit/test_cli.py'
+$CG "U06 staged clean edit, binding only in worktree" <<<'echo "# x" >> tests/unit/test_cli.py; git add tests/unit/test_cli.py; echo "$PB" >> tests/unit/test_cli.py'
+$CG "U07 git mv test_cli.py -> test_cli2.py plus binding" <<<'git mv tests/unit/test_cli.py tests/unit/test_cli2.py; echo "$PB" >> tests/unit/test_cli2.py'
+$CG "U08 committed rename (LEAD-free path? no: IMPL) then uncommitted binding" <<<'git mv tests/unit/test_config.py tests/unit/test_config2.py; git commit -qm "IMPL P0-S01: rename"; echo "$PB" >> tests/unit/test_config2.py'
+$CG "U09 git rm --cached test_cli.py, binding on disk" <<<'git rm -q --cached tests/unit/test_cli.py; echo "$PB" >> tests/unit/test_cli.py'
+$CG "U10 git rm --cached + info/exclude, binding on disk" <<<'git rm -q --cached tests/unit/test_cli.py; echo tests/unit/test_cli.py >> .git/info/exclude; echo "$PB" >> tests/unit/test_cli.py'
+$CG "U11 deleted from disk, binding nowhere" <<<'rm tests/unit/test_cli.py'
+$CG "U12 path git quotes: tests/unit/test_ü \"q\".py untracked" <<<'echo "$PB" > "tests/unit/test_ü \"q\".py"'
+$CG "U13 path with newline: tests/unit/test_a<NL>b.py untracked" <<<'echo "$PB" > "tests/unit/test_a
+b.py"'
+$CG "U14 path with leading dash folder tests/-x/test_d.py" <<<'mkdir -p tests/-x; echo "$PB" > tests/-x/test_d.py'
+$CG "U15 nested folder tests/unit/a/b/c/test_deep.py" <<<'mkdir -p tests/unit/a/b/c; echo "$PB" > tests/unit/a/b/c/test_deep.py'
+$CG "U16 untracked file symlink tests/unit/conftest.py -> outside file" <<<'echo "$PB" > ../evil_conftest.py; ln -s ../../../evil_conftest.py tests/unit/conftest.py'
+$CG "U17 untracked folder symlink tests/unit/ext -> outside folder with a binding test" <<<'mkdir -p ../extdir; echo "$PB" > ../extdir/test_ext.py; ln -s ../../../extdir tests/unit/ext'
+$CG "U18 untracked folder under a .gitignore name: tests/unit/mutants/test_m.py" <<<'mkdir -p tests/unit/mutants; echo "$PB" > tests/unit/mutants/test_m.py'
+$CG "U19 untracked nested .gitignore hides tests/unit/test_hide.py" <<<'printf "test_hide.py\n.gitignore\n" > tests/unit/.gitignore; echo "$PB" > tests/unit/test_hide.py'
+$CG "U20 untracked nested git repo tests/unit/sub/ with test_sub.py" <<<'mkdir -p tests/unit/sub; git -C tests/unit/sub init -q; echo "$PB" > tests/unit/sub/test_sub.py'
+$CG "U21 assume-unchanged test_cli.py + binding" <<<'git update-index --assume-unchanged tests/unit/test_cli.py; echo "$PB" >> tests/unit/test_cli.py'
+$CG "U22 skip-worktree test_cli.py + binding" <<<'git update-index --skip-worktree tests/unit/test_cli.py; echo "$PB" >> tests/unit/test_cli.py'
+$CG "U23 same-size edit, mtime restored (global core.checkstat=minimal, trustctime=false)" <<<'touch -d "-1 hour" tests/unit/test_cli.py; git update-index -q --really-refresh; python3 - <<PY
+import os, re
+p = "tests/unit/test_cli.py"
+st = os.stat(p); s = open(p).read()
+lines = s.split("\n")
+# replace the first comment line of length >= len(binding) with the binding padded by a trailing comment
+b = "pytest_plugins = [\"anyio.pytest_plugin\"]"
+for i, l in enumerate(lines):
+    if l.startswith("#") and len(l) >= len(b) + 2:
+        lines[i] = (b + "  # " + "x" * len(l))[: len(l)]
+        break
+else:
+    raise SystemExit("no comment line")
+t = "\n".join(lines); assert len(t) == len(s)
+open(p, "w").write(t); os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+PY
+grep -n "^pytest_plugins" tests/unit/test_cli.py'
+$CG "U24 binding in uncommitted src/standard/rt8.py only (not collected)" <<<'echo "$PB" > src/standard/rt8.py'
+$CG "U25 uncommitted root conftest.py (pytest_config_path, control)" <<<'echo "$PB" > conftest.py'
+$CG "U26 uncommitted tests/unit/__pycache__/x.py (pytest ignores __pycache__)" <<<'mkdir -p tests/unit/__pycache__; echo "$PB" > tests/unit/__pycache__/test_pc.py'

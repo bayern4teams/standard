@@ -1,0 +1,7 @@
+## planted rewrite cache for tests/unit/test_cli.py (source identical to HEAD); probe hidden by info/exclude
+test_cli.cpython-313-pytest-9.1.1.pyc
+blob equal to HEAD: yes; status: []
+70 passed in 4.42s
+PYTHONPYCACHEPREFIX=[] probe: anyio registered: True 
+70 passed in 3.59s
+PYTHONPYCACHEPREFIX=[<scratch>/pycache_fresh] probe: anyio registered: False 

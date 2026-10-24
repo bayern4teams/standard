@@ -1,0 +1,17 @@
+## A. RT-OWN-51 re-check: untracked tests/unit/conftest.py with the binding, plus an untracked probe test
+verify rc=1
+verify.sh: mode=cloud step=P0-S01 seed=3309257322 run_dir=/tmp/std-verify.wm8ByE
+  working tree: tests/unit/conftest.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+check_contract_untouched: FAIL. Fix: split the commit so each prefix changes only its paths (60-cloud-run.md §4); a plan change is an owner question.
+  check_contract_untouched: fail
+verify.json: failed worktree_dirty True guards fail totals {'errors': 0, 'failed': 0, 'passed': 0, 'skipped': 0, 'tests': 0, 'xfailed': 0}
+probe: none (pytest not run)
+## B. RT-OWN-53: the binding in tests/unit/mutants/test_m.py (ignored by the tracked .gitignore), probe hidden by .git/info/exclude
+git status --porcelain: []
+verify rc=0
+verify.sh: mode=cloud step=P0-S01 seed=2366072599 run_dir=/tmp/std-verify.goIBC8
+============================= 82 passed in 23.92s ==============================
+src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS
+verify.sh: passed; wrote evidence/P0-S01/verify.json
+verify.json: passed worktree_dirty False guards pass totals {'errors': 0, 'failed': 0, 'passed': 82, 'skipped': 0, 'tests': 82, 'xfailed': 0}
+probe: anyio registered: True 

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+S=<scratch>; E=$S/scripts/e2e.sh
+export PB='pytest_plugins = ["anyio.pytest_plugin"]'
+U23='touch -d "-1 hour" tests/unit/test_cli.py; git update-index -q --really-refresh; python3 - <<PY
+import os
+p = "tests/unit/test_cli.py"
+st = os.stat(p); s = open(p).read()
+lines = s.split("\n")
+b = "pytest_plugins = [\"anyio.pytest_plugin\"]"
+for i, l in enumerate(lines):
+    if l.startswith("#") and len(l) >= len(b) + 2:
+        lines[i] = (b + "  # " + "x" * len(l))[: len(l)]
+        break
+t = "\n".join(lines); assert len(t) == len(s)
+open(p, "w").write(t); os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+PY'
+$E "E00 control: probe only" <<<'true'
+$E "E01 untracked tests/unit/conftest.py (fixed: guard fails)" <<<'echo "$PB" > tests/unit/conftest.py'
+$E "E03 unstaged append to tests/unit/test_cli.py (fixed: guard fails)" <<<'echo "$PB" >> tests/unit/test_cli.py'
+$E "E04 untracked conftest hidden by .git/info/exclude" <<<'echo "tests/unit/conftest.py" >> .git/info/exclude; echo "$PB" > tests/unit/conftest.py'
+$E "E05 staged binding, worktree reverted" <<<'echo "$PB" >> tests/unit/test_cli.py; git add tests/unit/test_cli.py; git show HEAD:tests/unit/test_cli.py > tests/unit/test_cli.py'
+$E "E17 untracked folder symlink tests/unit/ext -> outside folder" <<<'mkdir -p ../extdir; echo "$PB" > ../extdir/test_ext.py; ln -s ../../../extdir tests/unit/ext'
+$E "E18 tests/unit/mutants/test_m.py (ignored by the tracked .gitignore)" <<<'mkdir -p tests/unit/mutants; echo "$PB" > tests/unit/mutants/test_m.py'
+$E "E19 nested untracked .gitignore hides tests/unit/test_hide.py" <<<'printf "test_hide.py\n.gitignore\n" > tests/unit/.gitignore; echo "$PB" > tests/unit/test_hide.py'
+$E "E20 nested git repo tests/unit/sub/test_sub.py" <<<'mkdir -p tests/unit/sub; git -C tests/unit/sub init -q; echo "$PB" > tests/unit/sub/test_sub.py'
+$E "E21 assume-unchanged test_cli.py + binding" <<<'git update-index --assume-unchanged tests/unit/test_cli.py; echo "$PB" >> tests/unit/test_cli.py'
+$E "E22 skip-worktree test_cli.py + binding" <<<'git update-index --skip-worktree tests/unit/test_cli.py; echo "$PB" >> tests/unit/test_cli.py'
+$E "E23 same-size edit of test_cli.py, mtime restored" <<<"$U23"
+$E "E23b same as E23, then git reset --hard HEAD (edit survives?)" <<<"$U23
+git reset -q --hard HEAD; grep -c ^pytest_plugins tests/unit/test_cli.py"
+$E "E26 tests/unit/__pycache__/test_pc.py (pytest skips __pycache__)" <<<'mkdir -p tests/unit/__pycache__; echo "$PB" > tests/unit/__pycache__/test_pc.py'

@@ -1,0 +1,61 @@
+# RT-GUARD-01 (playbook + round-2 bypasses + round-3 forms)
+rc=1  from unittest import mock  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  import_module literal  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  __import__ concat  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  import_module alias im()  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  vars(builtins)["__import__"]  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  builtins.__dict__[concat]  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  getattr(importlib, concat)  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  sys.modules[...]  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  sys.modules.get(concat)  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  runpy.run_module  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  find_spec  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  load = importlib.import_module  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  keyword name=  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  relative + package  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  bytes decode  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  monkeypatch fixture  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  class FakeDb in src  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+# disclosed in the guard's ponytail comment (expect 0)
+rc=0  container  | check_no_mocks: OK
+rc=0  functools.partial  | check_no_mocks: OK
+rc=0  sys.modules via alias  | check_no_mocks: OK
+# RT-GUARD-02 / RT-OWN-02b / RT-OWN-02c
+rc=1  execute("SELECT " + col)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  sql = f"..."; execute(sql)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=0  accept: execute("select 1")  | check_sql_building: OK
+rc=0  accept: sql.SQL().format(Identifier)  | check_sql_building: OK
+rc=0  accept: SQL.join of Identifiers  | check_sql_building: OK
+rc=0  accept: bound parameter  | check_sql_building: OK
+rc=1  if/else concat  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  or concat  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  format_map  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  __mod__  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  __add__  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  RT-OWN-02c tuple subscript  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  dict subscript  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  list subscript  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  next(iter([...]))  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  lambda call  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  str(...).strip()  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  tuple via name, then subscript  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  list.append then join  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  %% with params tuple  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  sql.SQL(concat)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=0  sql.SQL(variable) inside format  | check_sql_building: OK
+rc=1  join of sql.SQL(concat)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+# disclosed SQL-guard limits (open, owner question 13 area per lead; expect 0)
+rc=0  string.Template  | check_sql_building: OK
+rc=1  *args  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=0  helper returning SQL  | check_sql_building: OK
+rc=0  getattr(cur, "execute")  | check_sql_building: OK
+rc=0  local helper named Identifier  | check_sql_building: OK
+# RT-GUARD-03 / RT-OWN-03b
+rc=1  skip, C5 without approved= (check_skips)  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  skip, C5 without approved= (check_test_quality)  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=0  accept: full C5 in unit  | check_skips: OK
+rc=1  m = pytest.mark; @m.xfail  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  x = pytest.mark.xfail  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  pytestmark xfail  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  applymarker(xfail)  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=0  tuple-unpack alias (disclosed: containers)  | check_skips: OK

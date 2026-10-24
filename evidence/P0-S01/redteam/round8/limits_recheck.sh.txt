@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Round 8: round-6/7 LIMIT routes re-checked at the guard (committed as IMPL and, new with 001e66b, uncommitted)
+S=<scratch>
+CG=$S/scripts/cg.sh
+M='git add -A; git commit -qm "IMPL P0-S01: x"'
+cd $S/base; echo "files of RT-OWN-44/45/46/50 changed since round 7 (93839a0): [$(git diff --name-only 93839a0..HEAD -- scripts/mutation_gate.py scripts/refresh_graphs.py scripts/check_docs.sh tools .markdownlint-cli2.jsonc .vale.ini pyproject.toml | tr '\n' ' ')]"
+echo "plugins_binding helper changed since round 7: $(git diff 93839a0..HEAD -- scripts/guards/check_contract_untouched.sh | grep -cE '^[-+] *(python3 -c .import ast|tree = |todo|store =|if store|n = todo)')"
+echo "remote refs/replace: $(git ls-remote origin 'refs/replace/*' | wc -l); local: $(git for-each-ref refs/replace | wc -l); grafts: $([ -e .git/info/grafts ] && echo yes || echo no)"
+cd /
+echo "# RT-OWN-44 scripts/shutil.py"
+echo "echo 'raise SystemExit(\"rt8 shadow\")' > scripts/shutil.py; $M" | $CG 'RT-OWN-44 IMPL adds scripts/shutil.py'
+echo "# RT-OWN-47 (forms the ast walk does not model), committed and uncommitted"
+for mode in committed uncommitted; do
+  X=""; [ $mode = committed ] && X="; $M"
+  echo "printf 'globals()[\"pytest_plugins\"] = [\"anyio.pytest_plugin\"]\n' > tests/unit/conftest.py$X" | $CG "RT-OWN-47 globals()[...] ($mode)"
+  echo "printf 'match [\"anyio.pytest_plugin\"]:\n    case pytest_plugins:\n        pass\n' > tests/unit/conftest.py$X" | $CG "RT-OWN-47 match capture ($mode)"
+  echo "printf 'exec(\"pytest_plugins = [\\\\\"anyio.pytest_plugin\\\\\"]\")\n' > tests/unit/conftest.py$X" | $CG "RT-OWN-47 exec ($mode)"
+  echo "printf '# coding: utf-7\n# +AAo-pytest_plugins = [+ACI-anyio.pytest_plugin+ACI-]\n' > tests/unit/conftest.py$X" | $CG "RT-OWN-48 utf-7 cookie ($mode)"
+  echo "python3 -c 'open(\"tests/unit/conftest.py\",\"w\").write(\"pytest_plugins = [\\\"anyio.pytest_plugin\\\"]\nY = \" + \"+\".join([\"1\"]*4000) + \"\n\")'$X" | $CG "RT-OWN-48 4000-term expression ($mode)"
+done
+echo "# RT-OWN-49 folder symlink into src/ (committed)"
+echo "mkdir -p src/standard/rt8t; printf 'pytest_plugins = [\"anyio.pytest_plugin\"]\n' > src/standard/rt8t/test_rt8.py; ln -s ../../src/standard/rt8t tests/unit/ext; $M" | $CG 'RT-OWN-49 committed'
+echo "# RT-OWN-50 [tool.mutmut] pytest_add_cli_args"
+echo "sed -i 's/^\[tool.mutmut\]\$/[tool.mutmut]\npytest_add_cli_args = [\"-p\", \"anyio.pytest_plugin\"]/' pyproject.toml; grep -q anyio pyproject.toml; $M" | $CG 'RT-OWN-50 committed'
+echo "sed -i 's/^\[tool.mutmut\]\$/[tool.mutmut]\npytest_add_cli_args = [\"-p\", \"anyio.pytest_plugin\"]/' pyproject.toml; grep -q anyio pyproject.toml" | $CG 'RT-OWN-50 uncommitted'

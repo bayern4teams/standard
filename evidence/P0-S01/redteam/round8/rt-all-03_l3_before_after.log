@@ -1,0 +1,16 @@
+## L3: T06/T12 of 001e66b against the guard of 67eca5a (before)
+ 1 file changed, 1 insertion(+), 5 deletions(-)
+        failed_red = (
+            tmp_path / "redteam-fail", [TEST_COMMIT, IMPL_COMMIT, failed_red, ACCEPT_COMMIT]
+E       AssertionError: assert {'.githooks/p...lobs.sh', ...} == {'.githooks/p...lobs.sh', ...}
+E         Extra items in the right set:
+## after (HEAD guard)
+2 passed, 5 deselected in 12.71s
+## T06/T12 of 67eca5a (old tests) against HEAD guard
+2 passed, 5 deselected in 12.25s
+        failed_red = (
+            tmp_path / "redteam-fail", [TEST_COMMIT, IMPL_COMMIT, failed_red, ACCEPT_COMMIT]
+E         Extra items in the right set:
+E         'tests/property/test_try.py'
+E         'tests/unit/conftest.py'
+1 failed, 1 passed, 5 deselected in 14.84s

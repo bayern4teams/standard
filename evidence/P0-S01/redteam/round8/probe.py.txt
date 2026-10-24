@@ -1,0 +1,8 @@
+import os
+
+
+def test_rt8_probe(pytestconfig) -> None:  # scratch-only probe, never committed
+    pm = pytestconfig.pluginmanager
+    reg = any("anyio" in (n or "") for n, _ in pm.list_name_plugin())
+    with open(os.environ["RT8_PROBE"], "a") as f:
+        f.write(f"anyio registered: {reg}\n")

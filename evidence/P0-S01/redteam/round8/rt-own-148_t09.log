@@ -1,0 +1,5 @@
+# RT-OWN-148a: T09 against broken gates
+unbroken: 1 passed, 1 deselected in 23.65s 
+no PYTEST_DISABLE_PLUGIN_AUTOLOAD ( 1 file changed, 1 insertion(+), 1 deletion(-)): E       assert None == '1' 1 failed, 1 deselected in 20.68s 
+extra -p anyio ( 1 file changed, 1 insertion(+), 1 deletion(-)): E       assert {'anyio'} == set() 1 failed, 1 deselected in 20.61s 
+no -p timeout ( 1 file changed, 1 insertion(+), 1 deletion(-)): E       assert {'hypothesis', 'pytest-xdist'} == {'hypothesis'...pytest-xdist'} 1 failed, 1 deselected in 20.77s 

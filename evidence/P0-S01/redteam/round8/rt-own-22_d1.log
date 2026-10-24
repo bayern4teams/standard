@@ -1,0 +1,7 @@
+containers before: 0
+RT3D1 {"server": ["16.15 (Debian 16.15-1.pgdg13+2)", "src_admin", "src"], "image": "postgres:16.15-trixie@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d", "ports": {"5432/tcp": [{"HostIp": "127.0.0.1", "HostPort": ""}]}, "mem_limit": 1073741824, "ok": {"rc": 2, "stdout": "std db status: connected to stdref. Migration list: not implemented in this version", "sessions_before": 0, "sessions_after": 1, "pw_in_output": false}, "wrong": {"rc": 1, "last_stderr": "detail: OperationalError: connection failed: connection to server at \"127.0.0.1\", port 32910 failed: FATAL:  password authentication failed for user \"std_app\"", "secret_in_output": false}}
+1 passed in 5.93s
+RT5D1B containers [{"name": "/elastic_borg", "image": "postgres:16.15-trixie@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d", "label": "1", "repo_digests": ["postgres@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d"], "host_ips": ["127.0.0.1"]}, {"name": "/testcontainers-ryuk-a8ee9e92-4154-491a-ade5-ca64eddf849c", "image": "testcontainers/ryuk:0.8.1@sha256:bf3f74a47dee0acda89aba4b2fc9c7fdcf994a084db02a2d06566f07baae022e", "label": "1", "repo_digests": ["testcontainers/ryuk@sha256:bf3f74a47dee0acda89aba4b2fc9c7fdcf994a084db02a2d06566f07baae022e"], "host_ips": ["127.0.0.1"]}]
+RT5D1B std {"rc": 2, "stdout": "std db status: connected to stdref. Migration list: not implemented in this version", "rt5_app_backends_left": 0, "stdref_sessions": 1, "pw_in_output": false}
+1 passed in 5.92s
+containers after: 0

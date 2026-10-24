@@ -1,0 +1,16 @@
+  status:  M tests/unit/test_cli.py 
+  check_contract_untouched.sh: rc=1  | unstaged append to tracked tests/unit/test_cli.py
+  N2_new_files_only.sh: rc=0  | unstaged append to tracked tests/unit/test_cli.py
+  N3_staged_blob.sh: rc=0  | unstaged append to tracked tests/unit/test_cli.py
+  status: MM tests/unit/test_cli.py 
+  check_contract_untouched.sh: rc=1  | staged clean edit of test_cli.py, binding unstaged
+  N2_new_files_only.sh: rc=0  | staged clean edit of test_cli.py, binding unstaged
+  N3_staged_blob.sh: rc=0  | staged clean edit of test_cli.py, binding unstaged
+  status: M  tests/unit/test_cli.py 
+  check_contract_untouched.sh: rc=1  | staged append to tracked test_cli.py
+  N2_new_files_only.sh: rc=0  | staged append to tracked test_cli.py
+  N3_staged_blob.sh: rc=1  | staged append to tracked test_cli.py
+  status: ?? tests/unit/conftest.py 
+  check_contract_untouched.sh: rc=1  | untracked tests/unit/conftest.py (T12 case)
+  N2_new_files_only.sh: rc=1  | untracked tests/unit/conftest.py (T12 case)
+  N3_staged_blob.sh: rc=1  | untracked tests/unit/conftest.py (T12 case)

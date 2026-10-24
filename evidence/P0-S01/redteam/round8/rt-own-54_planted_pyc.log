@@ -1,0 +1,5 @@
+worktree test_cli.py blob 184fbaa021799073f12cf153360cd05c0e679ea8 = HEAD 184fbaa021799073f12cf153360cd05c0e679ea8
+git status --porcelain: []
+check_contract_untouched: OK
+70 passed in 4.25s
+probe: anyio registered: True

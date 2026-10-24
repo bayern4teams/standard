@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# each case in a fresh clone of base; the unchanged guard and the two narrowed copies (N2, N3)
+S=<scratch>
+B=99cde3bc3aedd0693d458f3b89bc117d7238b7ba
+PB='pytest_plugins = ["anyio.pytest_plugin"]'
+run() { # run <label> <snippet>
+  R="$(mktemp -d "$S/nc.XXXXXX")"; git clone -q -b impl/phases-0-3 "$S/base" "$R/r"; cd "$R/r"
+  git update-ref refs/remotes/origin/main "$B"
+  ( set -e; eval "$2" ) >/dev/null 2>&1 || echo "  (setup rc=$?)"; echo "  status: $(git status --porcelain | tr "\n" " ")"
+  for g in scripts/guards/check_contract_untouched.sh "$S/narrowed/N2_new_files_only.sh" "$S/narrowed/N3_staged_blob.sh"; do
+    cp "$g" "$R/guard.sh"; bash "$R/guard.sh" --cloud "$B" >/dev/null 2>&1; GRC=$?; echo "  $(basename "$g"): rc=$GRC  | $1"
+  done
+  cd /; rm -rf "$R"
+}
+run "unstaged append to tracked tests/unit/test_cli.py" 'echo "$PB" >> tests/unit/test_cli.py'
+run "staged clean edit of test_cli.py, binding unstaged" 'echo "# x" >> tests/unit/test_cli.py; git add tests/unit/test_cli.py; echo "$PB" >> tests/unit/test_cli.py'
+run "staged append to tracked test_cli.py" 'echo "$PB" >> tests/unit/test_cli.py; git add tests/unit/test_cli.py'
+run "untracked tests/unit/conftest.py (T12 case)" 'echo "$PB" > tests/unit/conftest.py'

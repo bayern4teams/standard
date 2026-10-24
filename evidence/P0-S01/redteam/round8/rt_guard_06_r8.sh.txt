@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# RT-GUARD-06, round 8: break each guard (exit 0 / exit 1) and run its self-test; then remove or
+# narrow the new working-tree pytest_plugins check of 001e66b (RT-OWN-51) and the four round-7
+# narrowings (RT-OWN-52), run T06 and T12 on each; restore after each.
+S=<scratch>
+cd $S/g8 || exit 9
+F=tests/contract/p0_s01/test_p0_s01_guards.py
+t() { PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run --frozen pytest -p xdist -p timeout -p hypothesispytest "$F" -q -p no:cacheprovider -k "$1" 2>&1 | grep -v UV_NATIVE | tail -1; }
+G=scripts/guards/check_contract_untouched.sh
+NEW='  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    fail "working tree: $f: $R, uncommitted;'
+mut() { # mut <label> <tests> <old> <new>
+  python3 - "$G" "$3" "$4" <<'PY'
+import sys
+p, old, new = sys.argv[1:]
+s = open(p).read(); assert s.count(old) == 1, old
+open(p, "w").write(s.replace(old, new))
+PY
+  echo "# $1"; echo "  diff: $(git diff -U0 -- "$G" | grep -E '^[+]  ' | cut -c1-230)"; echo "  -> $2: $(t "$2")"; git checkout -q -- "$G"
+}
+w() { echo "${NEW/"$1"/"$2"}"; }  # the new check with one substring replaced
+if [ "${1:-all}" = all ]; then
+echo "unbroken: $(t 'T04 or T05 or T06 or T07 or T08 or T12 or T13')"
+declare -A T=([check_no_mocks.py]=T04 [check_sql_building.py]=T05 [check_test_quality.py]=T07 [check_skips.py]=T08 [check_evidence.py]=T12 [check_no_secrets.py]=T12 [check_cloud_deferred.py]=T13 [check_contract_ran.py]=T13)
+for g in $(echo "${!T[@]}" | tr ' ' '\n' | sort); do for code in 0 1; do
+  sed -i "s/^if __name__ == \"__main__\":$/if __name__ == \"__main__\":\n    raise SystemExit($code)/" scripts/guards/$g
+  echo "$g exit $code -> ${T[$g]}: $(t "${T[$g]}")"; git checkout -q -- scripts/guards/$g
+done; done
+for code in 0 1; do
+  sed -i "s/^set -uo pipefail$/set -uo pipefail\nexit $code/" $G
+  echo "check_contract_untouched.sh exit $code -> T06,T12: $(t 'T06 or T12')"; git checkout -q -- $G
+done
+fi
+echo "# the working-tree check of 001e66b (RT-OWN-51)"
+mut 'N1 removed' 'T06 or T12' "$NEW" "$(w 'elif [[ "$f" == tests/*.py ]]' 'elif false && [[ "$f" == tests/*.py ]]')"
+mut 'N2 only files new against HEAD (tracked edits pass)' 'T06 or T12' "$NEW" "$(w '[ -f "$f" ]' '[ -f "$f" ] && ! git cat-file -e "HEAD:$f" 2>/dev/null')"
+mut 'N3 reads the staged blob when the path is in the index (unstaged edits pass)' 'T06 or T12' "$NEW" "$(w 'R="$(plugins_binding < "$f")"' 'R="$( { if git cat-file -e ":$f" 2>/dev/null; then git show ":$f"; else cat "$f"; fi; } | plugins_binding)"')"
+mut 'N4 untracked files only' 'T06 or T12' "$NEW" "$(w '[ -f "$f" ]' '[ -f "$f" ] && ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1')"
+mut 'N5 conftest.py only' 'T06 or T12' "$NEW" "$(w '[[ "$f" == tests/*.py ]]' '[[ "$f" == tests/*conftest.py ]]')"
+mut 'N6 tests/unit/ only' 'T06 or T12' "$NEW" "$(w '[[ "$f" == tests/*.py ]]' '[[ "$f" == tests/unit/*.py ]]')"
+mut 'N7 symlinks skipped' 'T06 or T12' "$NEW" "$(w '[ -f "$f" ]' '[ -f "$f" ] && [ ! -L "$f" ]')"
+mut 'N8 message without the TEST-commit hint' 'T06 or T12' "$NEW" "$(w 'uncommitted;' 'uncommitted (revert it);')"
+echo "# round-7 narrowings of plugins_binding (RT-OWN-52), as in rt_guard_06_r7.sh"
+mut 'import clause removed' 'T06 or T12' ' or (isinstance(n, ast.alias) and (n.asname or n.name.split(".")[0]) == "pytest_plugins")' ''
+mut 'unparseable file passes (fail open)' 'T06 or T12' '    print("cannot parse (" + str(getattr(e, "msg", e)) + ")")' '    pass'
+mut 'only direct Name targets of Assign/AnnAssign/AugAssign' 'T06 or T12' '    store = isinstance(n, ast.Name) and n.id == "pytest_plugins" and isinstance(n.ctx, ast.Store)' '    store = isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and any(isinstance(x, ast.Name) and x.id == "pytest_plugins" for x in getattr(n, "targets", [getattr(n, "target", None)]))'
+mut 'try/while/for/with bodies skipped' 'T06 or T12' '    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):' '    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda, ast.Try, ast.While, ast.For, ast.With)):'
+mut 'over-match: every tests/*.py fails' 'T06 or T12' '    store = isinstance(n, ast.Name) and n.id == "pytest_plugins" and isinstance(n.ctx, ast.Store)' '    store = True'
+git status --short
