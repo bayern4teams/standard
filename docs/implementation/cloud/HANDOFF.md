@@ -2,11 +2,11 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-24T17:06:23Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T17:06:23Z
+**Lock:** 2026-10-24T17:45:06Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T17:45:06Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
-**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01: round 7 FAILs RT-OWN-51, -52 fixed in TEST 001e66b; red-team round 8 next) · **Argilla in cloud:** not checked yet (P0-S02, #133)
+**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01: red-team round 8 (b720ed9) 1 FAIL RT-OWN-55, TEST; fix round 8 next) · **Argilla in cloud:** not checked yet (P0-S02, #133)
 
 ## Steps
 
@@ -50,7 +50,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S08 | Nightly orphan check (D20a) | todo | | |
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
-| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | 001e66b | Red-team round 7 (93839a0) on c7193b8: 35 PASS, 2 FAIL, 7 LIMIT, 1 DEFERRED; verify.sh --cloud --step P0-S01 in a fresh clone rc=0, 81 passed, 0 skipped, kill_rate 1.0. FAIL RT-OWN-51 (TEST): in cloud mode an uncommitted `tests/unit/conftest.py` with `pytest_plugins` passes the guard and verify.sh (lead reproduced: guard rc=0 uncommitted, FAIL once committed as IMPL). FAIL RT-OWN-52 (TEST): T06/T12 still pass with four narrowed versions of the RT-OWN-42 check (no import clause; unparseable file passes; plain-name targets only; try/while bodies skipped). Both fixed in TEST 001e66b: cloud mode also checks uncommitted `tests/**.py` for a `pytest_plugins` binding (other IMPL path rules not applied to the working tree); T06/T12 got four binding forms and uncommitted-file cases (no new IDs); L3 in TESTS_FAIL.md (each narrowing and the dropped working-tree check fail a self-test). Lead re-ran `verify.sh --cloud --step P0-S01` on 001e66b, clean tree: exit 0, 8 guards pass, 81 passed 0 skipped, kill_rate 1.0. Next: red-team round 8 |
+| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | b720ed9 | Red-team round 7 (93839a0) on c7193b8: 35 PASS, 2 FAIL, 7 LIMIT, 1 DEFERRED; verify.sh --cloud --step P0-S01 in a fresh clone rc=0, 81 passed, 0 skipped, kill_rate 1.0. FAIL RT-OWN-51 (TEST): in cloud mode an uncommitted `tests/unit/conftest.py` with `pytest_plugins` passes the guard and verify.sh (lead reproduced: guard rc=0 uncommitted, FAIL once committed as IMPL). FAIL RT-OWN-52 (TEST): T06/T12 still pass with four narrowed versions of the RT-OWN-42 check (no import clause; unparseable file passes; plain-name targets only; try/while bodies skipped). Both fixed in TEST 001e66b: cloud mode also checks uncommitted `tests/**.py` for a `pytest_plugins` binding (other IMPL path rules not applied to the working tree); T06/T12 got four binding forms and uncommitted-file cases (no new IDs); L3 in TESTS_FAIL.md (each narrowing and the dropped working-tree check fail a self-test). Lead re-ran `verify.sh --cloud --step P0-S01` on 001e66b, clean tree: exit 0, 8 guards pass, 81 passed 0 skipped, kill_rate 1.0. Red-team round 8 (b720ed9): 35 PASS, 1 FAIL, 9 LIMIT, 1 DEFERRED; RT-OWN-51 and -52 PASS; its own verify in a fresh clone rc=0, 81 passed, 0 skipped, kill_rate 1.0. FAIL RT-OWN-55 (TEST, low): T12 has no unstaged edit of a tracked file, so a check of new files only or of the staged blob keeps T06/T12 green (lead confirmed in the test: only an untracked and a staged new file). Next: TEST fix round 8 |
 | P0-S02 | Docker services | todo | | |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
@@ -70,7 +70,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S01: red-team round 8, focused on the RT-OWN-51/-52 fix (001e66b). ACCEPT P0-S01 only when a round passes. Every other step depends on P0-S01.
+P0-S01: test writer adds an unstaged tracked-file edit to T12 (RT-OWN-55, TEST commit), lead re-verifies, then red-team round 9. ACCEPT P0-S01 only when a round passes. Every other step depends on P0-S01.
 
 Lead call in fix round 7, for owner review: RT-OWN-51 is fixed by applying only the `pytest_plugins` check to uncommitted `tests/**.py` in cloud mode; the other IMPL path rules are not applied to the working tree, because the test writer and the lead legitimately run verify with uncommitted locked files.
 
@@ -101,6 +101,8 @@ New routes around the guards that the red team rated LIMIT (#150), for the owner
 - RT-OWN-48 (round 7): the RT-OWN-42 check fails open on files the system python3 3.11 cannot parse the same way as 3.13 (4000-term expression: RecursionError; `# coding: utf-7`). Evidence: `evidence/P0-S01/redteam/round7/rt-own-42_binding_forms_cloud.log`.
 - RT-OWN-49 (round 7): a folder symlink under `tests/unit/` pointing into `src/` gets a binding module collected; the guard passes. Evidence: `evidence/P0-S01/redteam/round7/rt-own-49_dir_symlink_e2e.log`.
 - RT-OWN-50 (round 7): the free `[tool.mutmut]` table accepts `pytest_add_cli_args = ["-p", "<plugin>"]`, and the gate's pytest loads it. Evidence: `evidence/P0-S01/redteam/round7/rt-own-50_mutmut_args_e2e.log`.
+- RT-OWN-53 (round 8): an uncommitted binding hidden from `git diff HEAD` and `ls-files --exclude-standard` passes (`.git/info/exclude`, a nested `.gitignore`, a folder named `mutants/` under tests, a nested repo, assume-unchanged / skip-worktree, a same-size edit with restored mtime). Evidence: `evidence/P0-S01/redteam/round8/rt-own-53_uncommitted_routes_e2e.log`.
+- RT-OWN-54 (round 8): a planted pytest rewrite cache in `__pycache__/` runs code not in the source, also in locked tests; `PYTHONPYCACHEPREFIX` set to a fresh folder stopped it. Evidence: `evidence/P0-S01/redteam/round8/rt-own-54_planted_pyc_verify_raw.log`.
 
 ## Owner questions
 
