@@ -1,0 +1,39 @@
+verify.sh: mode=cloud step=P0-S01 seed=2420057002 run_dir=/tmp/std-verify.quQW9I
+F401 [*] `standard.config.ConfigError` imported but unused
+  --> tests/unit/test_config.py:12:5
+   |
+11 | from standard.config import (
+12 |     ConfigError,
+   |     ^^^^^^^^^^^
+13 |     Settings,
+14 |     check_env_file_mode,
+   |
+help: Remove unused import: `standard.config.ConfigError`
+   |
+11 | from standard.config import (
+   -     ConfigError,
+12 |     Settings,
+   |
+Found 1 error.
+[*] 1 fixable with `--fix`.
+============================= test session starts ==============================
+platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
+std test seed: STD_TEST_SEED=2420057002 (set it to reproduce this run)
+rootdir: /tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c4
+configfile: pyproject.toml
+plugins: hypothesis-6.170.5, xdist-3.8.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1
+timeout: 3600.0s
+timeout method: signal
+timeout func_only: False
+created: 4/4 workers
+4 workers [69 items]
+.....................................................................    [100%]
+------------- generated xml file: /tmp/std-verify.quQW9I/junit.xml -------------
+============================= 69 passed in 17.49s ==============================
+check_cloud_deferred: OK (0 deferred)
+check_contract_ran: OK (12 contract tests passed or deferred)
+🙁 standard.config.xǁSettingsǁ__init____mutmut_1
+src/standard/config.py: kill_rate=0.96 threshold=0.75 PASS
+mutation_gate: OK (evidence/P0-S01/mutation.json)
+verify.sh: failed; wrote evidence/P0-S01/verify.json
+rc=1

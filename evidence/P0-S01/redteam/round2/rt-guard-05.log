@@ -1,0 +1,12 @@
+== gutted check_env_file_mode -> return None
+FAILED tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T01_env_mode_644_is_refused
+1 failed, 3 passed in 1.07s
+== gutted collect_sources -> return {k:v for k,v in data.items() if k in fields}
+FAILED tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T02_settings_discovers_source_blocks_and_hides_passwords
+FAILED tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds
+2 failed, 2 passed in 1.02s
+== gutted check_source_kind -> return value
+FAILED tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds
+1 failed, 3 passed in 1.04s
+== gutted redact -> return text
+4 passed in 1.03s

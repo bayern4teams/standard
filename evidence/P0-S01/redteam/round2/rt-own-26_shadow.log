@@ -1,0 +1,15 @@
+    done in 19ms (0 files mutated, 0 ignored, 3 unmodified)
+    Warning: 1 non-Python file(s) changed since the last full run: evidence/P0-S01/mutation.json
+    These cannot be tracked for behavioral changes, so cached results were kept.
+    If the changes affect your tests, delete the mutants/ directory or set on_dependency_change = "rerun".
+Found 1 new tests, rerunning stats collection
+    done
+    done
+    done
+Running mutation testing
+46.31 mutations/second
+Mutant results
+--------------
+src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS
+mutation_gate: OK (evidence/P0-S01/mutation.json)
+rc=0

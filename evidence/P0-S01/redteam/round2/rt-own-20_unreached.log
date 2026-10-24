@@ -1,0 +1,12 @@
+    done in 378ms (3 files mutated, 0 ignored, 0 unmodified)
+    done
+    done
+    done
+Running mutation testing
+40.64 mutations/second
+Mutant results
+--------------
+P0-S01-T01: reaches no function of src/standard/config.py in mutants/mutmut-stats.json, so no mutant runs against it. Fix: make the test call that code in the pytest process (tests/support/cli.py::run_std does so under mutmut, #143)
+src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS
+mutation_gate: FAIL (evidence/P0-S01/mutation.json)
+rc=1

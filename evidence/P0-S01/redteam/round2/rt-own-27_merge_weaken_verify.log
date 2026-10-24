@@ -1,0 +1,142 @@
+verify.sh: mode=cloud step=P0-S01 seed=2570449767 run_dir=/tmp/std-verify.7WC5jh
+F401 [*] `stat` imported but unused
+  --> src/standard/config.py:11:8
+   |
+10 | import re
+11 | import stat
+   |        ^^^^
+12 | from pathlib import Path
+13 | from typing import Any, Literal
+   |
+help: Remove unused import: `stat`
+   |
+10 | import re
+   - import stat
+11 | from pathlib import Path
+   |
+Found 1 error.
+[*] 1 fixable with `--fix`.
+============================= test session starts ==============================
+platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
+std test seed: STD_TEST_SEED=2570449767 (set it to reproduce this run)
+rootdir: /tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c4
+configfile: pyproject.toml
+plugins: hypothesis-6.170.5, xdist-3.8.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1
+timeout: 3600.0s
+timeout method: signal
+timeout func_only: False
+created: 4/4 workers
+4 workers [76 items]
+................................................FFFFFF............F..... [ 94%]
+....                                                                     [100%]
+=================================== FAILURES ===================================
+______________ test_any_mode_but_600_is_refused_with_the_fix[420] ______________
+[gw3] linux -- Python 3.13.17 /tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c4/.venv/bin/python
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-433/popen-gw3/test_any_mode_but_600_is_refus0')
+mode = 420
+    @pytest.mark.parametrize("mode", [0o644, 0o640, 0o660, 0o666, 0o400, 0o700, 0o601])
+    def test_any_mode_but_600_is_refused_with_the_fix(tmp_path: Path, mode: int) -> None:
+>       with pytest.raises(ConfigError) as excinfo:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ConfigError
+tests/unit/test_config.py:158: Failed
+______________ test_any_mode_but_600_is_refused_with_the_fix[416] ______________
+[gw3] linux -- Python 3.13.17 /tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c4/.venv/bin/python
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-433/popen-gw3/test_any_mode_but_600_is_refus1')
+mode = 416
+    @pytest.mark.parametrize("mode", [0o644, 0o640, 0o660, 0o666, 0o400, 0o700, 0o601])
+    def test_any_mode_but_600_is_refused_with_the_fix(tmp_path: Path, mode: int) -> None:
+>       with pytest.raises(ConfigError) as excinfo:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ConfigError
+tests/unit/test_config.py:158: Failed
+______________ test_any_mode_but_600_is_refused_with_the_fix[438] ______________
+[gw3] linux -- Python 3.13.17 /tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c4/.venv/bin/python
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-433/popen-gw3/test_any_mode_but_600_is_refus2')
+mode = 438
+    @pytest.mark.parametrize("mode", [0o644, 0o640, 0o660, 0o666, 0o400, 0o700, 0o601])
+    def test_any_mode_but_600_is_refused_with_the_fix(tmp_path: Path, mode: int) -> None:
+>       with pytest.raises(ConfigError) as excinfo:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ConfigError
+tests/unit/test_config.py:158: Failed
+______________ test_any_mode_but_600_is_refused_with_the_fix[256] ______________
+[gw3] linux -- Python 3.13.17 /tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c4/.venv/bin/python
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-433/popen-gw3/test_any_mode_but_600_is_refus3')
+mode = 256
+    @pytest.mark.parametrize("mode", [0o644, 0o640, 0o660, 0o666, 0o400, 0o700, 0o601])
+    def test_any_mode_but_600_is_refused_with_the_fix(tmp_path: Path, mode: int) -> None:
+>       with pytest.raises(ConfigError) as excinfo:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ConfigError
+tests/unit/test_config.py:158: Failed
+______________ test_any_mode_but_600_is_refused_with_the_fix[448] ______________
+[gw3] linux -- Python 3.13.17 /tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c4/.venv/bin/python
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-433/popen-gw3/test_any_mode_but_600_is_refus4')
+mode = 448
+    @pytest.mark.parametrize("mode", [0o644, 0o640, 0o660, 0o666, 0o400, 0o700, 0o601])
+    def test_any_mode_but_600_is_refused_with_the_fix(tmp_path: Path, mode: int) -> None:
+>       with pytest.raises(ConfigError) as excinfo:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ConfigError
+tests/unit/test_config.py:158: Failed
+______________ test_any_mode_but_600_is_refused_with_the_fix[385] ______________
+[gw3] linux -- Python 3.13.17 /tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c4/.venv/bin/python
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-433/popen-gw3/test_any_mode_but_600_is_refus5')
+mode = 385
+    @pytest.mark.parametrize("mode", [0o644, 0o640, 0o660, 0o666, 0o400, 0o700, 0o601])
+    def test_any_mode_but_600_is_refused_with_the_fix(tmp_path: Path, mode: int) -> None:
+>       with pytest.raises(ConfigError) as excinfo:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ConfigError
+tests/unit/test_config.py:158: Failed
+______________ test_any_mode_but_600_is_refused_with_the_fix[432] ______________
+[gw0] linux -- Python 3.13.17 /tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c4/.venv/bin/python
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-433/popen-gw0/test_any_mode_but_600_is_refus0')
+mode = 432
+    @pytest.mark.parametrize("mode", [0o644, 0o640, 0o660, 0o666, 0o400, 0o700, 0o601])
+    def test_any_mode_but_600_is_refused_with_the_fix(tmp_path: Path, mode: int) -> None:
+>       with pytest.raises(ConfigError) as excinfo:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ConfigError
+tests/unit/test_config.py:158: Failed
+------------- generated xml file: /tmp/std-verify.7WC5jh/junit.xml -------------
+=========================== short test summary info ============================
+FAILED tests/unit/test_config.py::test_any_mode_but_600_is_refused_with_the_fix[420]
+FAILED tests/unit/test_config.py::test_any_mode_but_600_is_refused_with_the_fix[416]
+FAILED tests/unit/test_config.py::test_any_mode_but_600_is_refused_with_the_fix[438]
+FAILED tests/unit/test_config.py::test_any_mode_but_600_is_refused_with_the_fix[256]
+FAILED tests/unit/test_config.py::test_any_mode_but_600_is_refused_with_the_fix[448]
+FAILED tests/unit/test_config.py::test_any_mode_but_600_is_refused_with_the_fix[385]
+FAILED tests/unit/test_config.py::test_any_mode_but_600_is_refused_with_the_fix[432]
+======================== 7 failed, 69 passed in 17.94s =========================
+NOT DEFERRABLE tests.unit.test_config::test_any_mode_but_600_is_refused_with_the_fix[420]: Failed: DID NOT RAISE ConfigError
+NOT DEFERRABLE tests.unit.test_config::test_any_mode_but_600_is_refused_with_the_fix[416]: Failed: DID NOT RAISE ConfigError
+NOT DEFERRABLE tests.unit.test_config::test_any_mode_but_600_is_refused_with_the_fix[438]: Failed: DID NOT RAISE ConfigError
+NOT DEFERRABLE tests.unit.test_config::test_any_mode_but_600_is_refused_with_the_fix[256]: Failed: DID NOT RAISE ConfigError
+NOT DEFERRABLE tests.unit.test_config::test_any_mode_but_600_is_refused_with_the_fix[448]: Failed: DID NOT RAISE ConfigError
+NOT DEFERRABLE tests.unit.test_config::test_any_mode_but_600_is_refused_with_the_fix[385]: Failed: DID NOT RAISE ConfigError
+NOT DEFERRABLE tests.unit.test_config::test_any_mode_but_600_is_refused_with_the_fix[432]: Failed: DID NOT RAISE ConfigError
+check_cloud_deferred: FAIL. Fix the test or the code; only the classes of 60-cloud-run.md §5 may be deferred, and the lead never extends them.
+check_contract_ran: OK (12 contract tests passed or deferred)
+  File "/tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c4/.venv/lib/python3.13/site-packages/pluggy/_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "/tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c4/.venv/lib/python3.13/site-packages/_pytest/python.py", line 167, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "/tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c4/tests/unit/test_config.py", line 158, in test_any_mode_but_600_is_refused_with_the_fix
+    with pytest.raises(ConfigError) as excinfo:
+         ~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c4/.venv/lib/python3.13/site-packages/_pytest/raises.py", line 699, in __exit__
+    fail(f"DID NOT RAISE {self.expected_exceptions[0].__name__}")
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c4/.venv/lib/python3.13/site-packages/_pytest/outcomes.py", line 162, in __call__
+    raise Failed(msg=reason, pytrace=pytrace)
+Failed: DID NOT RAISE ConfigError
+=========================== short test summary info ============================
+FAILED tests/unit/test_config.py::test_any_mode_but_600_is_refused_with_the_fix[420]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 48 passed in 0.58s
+failed to collect stats. runner returned 1
+mutation_gate: FAIL: mutmut run for src/standard/config.py exited 1
+verify.sh: failed; wrote evidence/P0-S01/verify.json
+rc=1

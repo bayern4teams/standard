@@ -1,0 +1,51 @@
+# playbook RT-GUARD-02 and phase T05
+rc=1  execute("SELECT " + col)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  sql = f"..."; execute(sql)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  execute("..%%s" %% x)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=0  execute("select 1") (accept)  | check_sql_building: OK
+rc=0  sql.SQL().format(Identifier) (accept)  | check_sql_building: OK
+# round-1 RT-OWN-02 forms
+rc=1  annotated assignment  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  walrus  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  tuple assignment  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  name + col  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  fmt.format(col)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  fmt %% col  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  str.format(lit, col)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  sql.SQL(f-string)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  module-level f-string  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  nested def uses enclosing  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=0  loop var from comprehension  | check_sql_building: OK
+rc=1  join  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+# new forms
+rc=0  helper returns f-string  | check_sql_building: OK
+rc=0  getattr(cur,"execute")  | check_sql_building: OK
+rc=0  *args  | check_sql_building: OK
+rc=1  keyword query=  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  augmented +=  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=0  format_map  | check_sql_building: OK
+rc=0  string.Template  | check_sql_building: OK
+rc=1  "".join via name  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=0  conditional expr  | check_sql_building: OK
+rc=1  list append then join  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  conn.execute(f)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  copy(f)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  clickhouse command(f)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  clickhouse query(+)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  %% dict  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  sql.SQL(concat)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=0  format(sql.SQL(col)) raw inject  | check_sql_building: OK
+rc=0  sql.SQL(name)  | check_sql_building: OK
+rc=0  self.q attribute  | check_sql_building: OK
+rc=0  dict subscript  | check_sql_building: OK
+rc=1  alias chain q2=q  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=0  raw parameter  | check_sql_building: OK
+rc=0  direct IfExp with concat  | check_sql_building: OK
+rc=0  BoolOp with concat  | check_sql_building: OK
+rc=1  for q in [f, f]  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  for q in (f,)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=0  direct format_map  | check_sql_building: OK
+rc=0  __mod__  | check_sql_building: OK
+rc=0  __add__  | check_sql_building: OK
+rc=1  join tuple direct  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)
+rc=1  f-string w/o placeholder (constant)  | check_sql_building: FAIL (02 §6.1: values are bound parameters, identifiers go through db/ident.py)

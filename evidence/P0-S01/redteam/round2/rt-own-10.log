@@ -1,0 +1,35 @@
+# phase T07 forms
+rc=1  no assert  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=1  assert True  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=1  except: pass  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+# round-1 RT-OWN-10 forms
+rc=1  assert tuple  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=1  except ValueError: ...  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=1  uncalled nested assert  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=1  assert 1 == 1  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=1  assert x or 1  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=1  contextlib.suppress  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=1  raises(BaseException) around assert  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+# new forms
+rc=0  assert x == x (tautology)  | check_test_quality: OK
+rc=0  assert x is x  | check_test_quality: OK
+rc=0  assert not False  | check_test_quality: OK
+rc=1  assert "nonempty"  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=1  assert [x] list display  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=0  assert len(lit) == 2  | check_test_quality: OK
+rc=0  assert p or not p  | check_test_quality: OK
+rc=0  assert ... if False else True  | check_test_quality: OK
+rc=0  assert under if False  | check_test_quality: OK
+rc=0  assert after return  | check_test_quality: OK
+rc=1  suppress alias  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=0  except AssertionError: x = 2  | check_test_quality: OK
+rc=0  except Exception: print(e)  | check_test_quality: OK
+rc=0  finally: return swallows  | check_test_quality: OK
+rc=1  raises((ValueError, AssertionError)) tuple  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=1  raises(Exception, match=)  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=0  raises(alias of AssertionError)  | check_test_quality: OK
+rc=0  assert in loop over empty list  | check_test_quality: OK
+rc=0  __test__ = False  | check_test_quality: OK
+rc=0  parametrize empty list  | check_test_quality: OK
+rc=0  assert isinstance(x, object)  | check_test_quality: OK
+rc=1  helper referenced not called  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)

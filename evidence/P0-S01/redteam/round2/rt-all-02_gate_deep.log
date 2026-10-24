@@ -1,0 +1,18 @@
+   Building standard @ file:///tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c1
+      Built standard @ file:///tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c1
+Uninstalled 1 package in 1ms
+Installed 1 package in 2ms
+    done in 390ms (3 files mutated, 0 ignored, 0 unmodified)
+    done
+    done
+    done
+Running mutation testing
+39.07 mutations/second
+Mutant results
+--------------
+src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS
+mutation_gate: OK (evidence/P0-S01/mutation.json)
+real	1m53.061s
+user	1m47.382s
+sys	0m2.790s
+rc=0

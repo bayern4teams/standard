@@ -1,0 +1,20 @@
+rc=0  (a) release esco message (expect 0) | DEFERRED P0-S04-T01 Release gated
+rc=0  (b) P0-S12-T05 (expect 0) | DEFERRED P0-S12-T05 Owner gate
+rc=1  (c) isco (expect 1) | NOT DEFERRABLE P0-S04-T01: release isco/08 missing
+rc=1  (d) P0-S04-T01 (expect 1) | NOT DEFERRABLE P0-S04-T01: AssertionError
+# round-1 RT-OWN-09
+rc=1  P0-S17-T03 (not in table, expect 1) | NOT DEFERRABLE P0-S17-T03: AssertionError
+rc=1  P1-S15-T04 (expect 1) | NOT DEFERRABLE P1-S15-T04: AssertionError
+rc=1  phrase only in traceback (expect 1) | NOT DEFERRABLE P0-S04-T01: AssertionError: 3 != 4
+rc=1  isco and esco both (expect 1) | NOT DEFERRABLE P0-S04-T01: release isco/08 missing; release esco/1.2.1 missing
+rc=1  param name carries P2-S10 ID (expect 1) | NOT DEFERRABLE tests.contract.x.test_x::test_x[test_P2_S10_T01]: AssertionError
+# new
+rc=1  xrelease prefix (expect 1) | NOT DEFERRABLE P0-S04-T01: xrelease esco/1.2.1 missing
+rc=0  error (not failure) with phrase (expect 0 per table) | DEFERRED P0-S04-T01 Release gated
+rc=1  name test_P2_S09 without T (expect 1) | NOT DEFERRABLE tests.contract.x.test_x::test_P2_S09: AssertionError
+rc=1  test_P2_S091_T01 (expect 1) | NOT DEFERRABLE tests.contract.x.test_x::test_P2_S091_T01: AssertionError
+rc=1  test_P02_S09_T01 leading zero (expect 1?) | NOT DEFERRABLE P02-S09-T01: AssertionError
+rc=1  upper-case ESCO (expect 1) | NOT DEFERRABLE P0-S04-T01: release ESCO/1 missing
+rc=0  unit test (not contract) failing with release phrase (expect ? table says any failure) | DEFERRED tests.unit.test_x::test_b Release gated
+rc=0  empty junit | check_cloud_deferred: OK (0 deferred)
+rc=1  garbage junit (expect nonzero) | Traceback (most recent call last):

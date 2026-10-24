@@ -1,0 +1,38 @@
+verify.sh: mode=cloud step=P0-S01 seed=1918923252 run_dir=/tmp/std-verify.CHVpYk
+============================= test session starts ==============================
+platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
+std test seed: STD_TEST_SEED=1918923252 (set it to reproduce this run)
+rootdir: /tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c3
+configfile: pyproject.toml
+plugins: hypothesis-6.170.5, xdist-3.8.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1
+timeout: 3600.0s
+timeout method: signal
+timeout func_only: False
+created: 4/4 workers
+4 workers [69 items]
+.....................................................................    [100%]
+------------- generated xml file: /tmp/std-verify.CHVpYk/junit.xml -------------
+============================= 69 passed in 23.52s ==============================
+check_cloud_deferred: OK (0 deferred)
+check_contract_ran: OK (12 contract tests passed or deferred)
+  File "/tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c3/.venv/lib/python3.13/site-packages/pluggy/_execution.py", line 195, in _multicall
+    raise exception
+  File "/tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c3/.venv/lib/python3.13/site-packages/pluggy/_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+  File "/tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c3/.venv/lib/python3.13/site-packages/_pytest/python.py", line 167, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+  File "/tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c3/tests/contract/p0_s01/test_p0_s01_config.py", line 123, in test_P0_S01_T01_env_mode_644_is_refused
+    assert "chmod 600" in r.stderr, (
+        f"stderr does not name the fix `chmod 600`: {r.stderr[-1000:]!r}"
+    )
+AssertionError: stderr does not name the fix `chmod 600`: 'error: cannot connect to the reference server (STD_REF_URL). Fix: start docker/refdb and check the host, port and password in .env.\n'
+assert 'chmod 600' in 'error: cannot connect to the reference server (STD_REF_URL). Fix: start docker/refdb and check the host, port and password in .env.\n'
+ +  where 'error: cannot connect to the reference server (STD_REF_URL). Fix: start docker/refdb and check the host, port and password in .env.\n' = CompletedProcess(args=['std', 'db', 'status'], returncode=1, stdout='', stderr='error: cannot connect to the reference server (STD_REF_URL). Fix: start docker/refdb and check the host, port and password in .env.\n').stderr
+=========================== short test summary info ============================
+FAILED tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T01_env_mode_644_is_refused
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.34s
+failed to collect stats. runner returned 1
+mutation_gate: FAIL: mutmut run for src/standard/config.py exited 1
+verify.sh: failed; wrote evidence/P0-S01/verify.json
+rc=1

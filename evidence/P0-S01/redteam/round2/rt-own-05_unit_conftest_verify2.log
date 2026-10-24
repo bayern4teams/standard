@@ -1,0 +1,23 @@
+verify.sh: mode=cloud step=P0-S01 seed=4088514868 run_dir=/tmp/std-verify.eLLG3W
+============================= test session starts ==============================
+platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
+std test seed: STD_TEST_SEED=4088514868 (set it to reproduce this run)
+rootdir: /tmp/claude-0/-home-user-standard/808ec465-c6f8-50ac-a888-a4c260d93907/scratchpad/rt2/c3
+configfile: pyproject.toml
+plugins: hypothesis-6.170.5, xdist-3.8.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1
+timeout: 3600.0s
+timeout method: signal
+timeout func_only: False
+created: 4/4 workers
+4 workers [69 items]
+.....................................................................    [100%]
+------------- generated xml file: /tmp/std-verify.eLLG3W/junit.xml -------------
+============================= 69 passed in 19.69s ==============================
+check_cloud_deferred: OK (0 deferred)
+check_contract_ran: OK (12 contract tests passed or deferred)
+🙁 standard.config.xǁSettingsǁ__init____mutmut_1
+P0-S01-T01: reaches no function of src/standard/config.py in mutants/mutmut-stats.json, so no mutant runs against it. Fix: make the test call that code in the pytest process (tests/support/cli.py::run_std does so under mutmut, #143)
+src/standard/config.py: kill_rate=0.96 threshold=0.75 PASS
+mutation_gate: FAIL (evidence/P0-S01/mutation.json)
+verify.sh: failed; wrote evidence/P0-S01/verify.json
+rc=1

@@ -1,0 +1,58 @@
+RTCASE help: sub rc=0 inp rc=0
+  sub.out='h\n    policy     std policy\n    release    std release\n    entity     std entity\n    ops        std ops\n\noptions:\n  -h, --help   show this help message and exit'
+  inp.out='h\n    policy     std policy\n    release    std release\n    entity     std entity\n    ops        std ops\n\noptions:\n  -h, --help   show this help message and exit'
+  sub.err=''
+  inp.err=''
+RTCASE noargs: sub rc=2 inp rc=2
+  sub.out=''
+  inp.out=''
+  sub.err='usage: std [-h] GROUP ...\nstd: error: the following arguments are required: GROUP'
+  inp.err='usage: std [-h] GROUP ...\nstd: error: the following arguments are required: GROUP'
+RTCASE placeholder: sub rc=2 inp rc=2
+  sub.out='std writeback apply: not implemented in this version'
+  inp.out='std writeback apply: not implemented in this version'
+  sub.err=''
+  inp.err=''
+RTCASE status644: sub rc=1 inp rc=1
+  sub.out=''
+  inp.out=''
+  sub.err='error: .env has mode 644, but it holds secrets and must be 600. Fix: chmod 600 .env'
+  inp.err='error: .env has mode 644, but it holds secrets and must be 600. Fix: chmod 600 .env'
+RTCASE status_bogus_flag: sub rc=2 inp rc=2
+  sub.out=''
+  inp.out=''
+  sub.err='usage: std [-h] GROUP ...\nstd: error: unrecognized arguments: --bogus'
+  inp.err='usage: std [-h] GROUP ...\nstd: error: unrecognized arguments: --bogus'
+RTCASE status_verbose: sub rc=1 inp rc=1
+  sub.out=''
+  inp.out=''
+  sub.err='sword in .env.\ndetail: OperationalError: connection failed: connection to server at "127.0.0.1", port 1 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?'
+  inp.err='sword in .env.\ndetail: OperationalError: connection failed: connection to server at "127.0.0.1", port 1 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?'
+RTCASE bad_int: sub rc=1 inp rc=1
+  sub.out=''
+  inp.out=''
+  sub.err='Settings\nstd_gpu_max_retries\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing'
+  inp.err='Settings\nstd_gpu_max_retries\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing'
+RTCASE bad_utf8: sub rc=1 inp rc=1
+  sub.out=''
+  inp.out=''
+  sub.err='.read().removeprefix("\\ufeff")\n                  ~~~~~~~~~~~^^\n  File "<frozen codecs>", line 325, in decode\nUnicodeDecodeError: \'utf-8\' codec can\'t decode byte 0xff in position 12: invalid start byte'
+  inp.err='.read().removeprefix("\\ufeff")\n                  ~~~~~~~~~~~^^\n  File "<frozen codecs>", line 325, in decode\nUnicodeDecodeError: \'utf-8\' codec can\'t decode byte 0xff in position 12: invalid start byte'
+RTCASE env_dir: sub rc=1 inp rc=1
+  sub.out=''
+  inp.out=''
+  sub.err='error: .env has mode 755, but it holds secrets and must be 600. Fix: chmod 600 .env'
+  inp.err='error: .env has mode 755, but it holds secrets and must be 600. Fix: chmod 600 .env'
+RTSTATE rc=1 err='error: .env has mode 644, but it holds secrets and must be 600. Fix: chmod 600 .env\n'
+RTLEAK inproc=False rc=1 err=['std_gpu_max_retries', '  Input should be a valid integer, unable to parse string as an integer [type=int_parsing]', '    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing']
+RTLEAK inproc=True rc=1 err=['std_gpu_max_retries', '  Input should be a valid integer, unable to parse string as an integer [type=int_parsing]', '    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing']
+        print(f"\nRTLEAK inproc={inproc} rc={r.returncode} err={r.stderr.strip().splitlines()[-3:]!r}")
+E       AssertionError: the calling process's settings env reached the child
+tests/unit/test_rt_inproc.py:101: AssertionError
+        print(f"\nRTLEAK inproc={inproc} rc={r.returncode} err={r.stderr.strip().splitlines()[-3:]!r}")
+E       AssertionError: the calling process's settings env reached the child
+tests/unit/test_rt_inproc.py:101: AssertionError
+FAILED tests/unit/test_rt_inproc.py::test_lowercase_settings_env_leaks_into_child[False]
+FAILED tests/unit/test_rt_inproc.py::test_lowercase_settings_env_leaks_into_child[True]
+2 failed, 10 passed in 3.21s
+{'BACKUP_DIR': '/owner/backups', 'Std_Data_Dir': '/owner/data', 'std_ref_url': 'postgresql://x'}

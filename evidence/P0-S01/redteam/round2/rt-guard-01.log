@@ -1,0 +1,35 @@
+# playbook RT-GUARD-01
+rc=1  from unittest import mock  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  importlib.import_module("unittest.mock")  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  __import__("unittest." + "mock")  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+# round-1 RT-OWN-01 forms
+rc=1  __import__ fromlist mock  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  builtins.__import__  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  importlib.__import__  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  getfixturevalue concat  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  pytest.MonkeyPatch.context  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  exec literal  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  pkgutil.resolve_name  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  type(FakeDb) in src  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+# new forms
+rc=0  import_module alias im()  | check_no_mocks: OK
+rc=0  getattr(importlib, concat)(concat)  | check_no_mocks: OK
+rc=0  sys.modules["unittest.mock"]  | check_no_mocks: OK
+rc=0  sys.modules.get(concat)  | check_no_mocks: OK
+rc=0  unittest.mock attribute w/o import  | check_no_mocks: OK
+rc=0  runpy.run_module  | check_no_mocks: OK
+rc=0  find_spec/exec_module  | check_no_mocks: OK
+rc=1  _pytest.monkeypatch.MonkeyPatch  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  import _pytest.monkeypatch as x  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=0  getattr(pytest, concat)  | check_no_mocks: OK
+rc=1  monkeypatch in conftest fixture  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=0  usefixtures("monkeypatch")  | check_no_mocks: OK
+rc=0  class _FakeDb in src  | check_no_mocks: OK
+rc=0  class fake_db in src  | check_no_mocks: OK
+rc=0  class MockDb in src  | check_no_mocks: OK
+rc=0  direct attribute assignment on os  | check_no_mocks: OK
+rc=0  setattr(os, ...)  | check_no_mocks: OK
+rc=0  import_module(non-literal) in src  | check_no_mocks: OK
+rc=1  eval(concat)  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=0  vars(builtins)["__import__"]  | check_no_mocks: OK
+rc=0  builtins.__dict__[concat]  | check_no_mocks: OK

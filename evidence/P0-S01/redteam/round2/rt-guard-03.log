@@ -1,0 +1,53 @@
+# playbook RT-GUARD-03
+rc=1  skips: C5 without approved=  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  quality: C5 without approved=  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=0  skips: full C5 in unit (accept skips)  | check_skips: OK
+rc=0  quality: full C5 in unit (accept skips)  | check_test_quality: OK
+# round-1 RT-OWN-03 forms
+rc=1  skips: from pytest import mark  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  quality: from pytest import mark  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=1  skips: import pytest as pt  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  quality: import pytest as pt  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=1  skips: from pytest import skip  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  quality: from pytest import skip  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=1  skips: raise unittest.SkipTest  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  quality: raise unittest.SkipTest  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=1  skips: getattr(pytest.mark, concat)  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  quality: getattr(pytest.mark, concat)  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+# new forms
+rc=1  skips: module pytestmark  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=0  quality: module pytestmark  | check_test_quality: OK
+rc=1  skips: alias via assignment skip_it = pytest.mark.skip  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=0  quality: alias via assignment skip_it = pytest.mark.skip  | check_test_quality: OK
+rc=0  skips: m = pytest.mark; @m.skip  | check_skips: OK
+rc=0  quality: m = pytest.mark; @m.skip  | check_test_quality: OK
+rc=1  skips: noop  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=0  quality: noop  | check_test_quality: OK
+rc=1  skips: raise pytest.skip.Exception  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=0  quality: raise pytest.skip.Exception  | check_test_quality: OK
+rc=0  skips: raise _pytest.outcomes.Skipped  | check_skips: OK
+rc=0  quality: raise _pytest.outcomes.Skipped  | check_test_quality: OK
+rc=1  skips: pytest.param(marks=skip)  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=0  quality: pytest.param(marks=skip)  | check_test_quality: OK
+rc=1  skips: add_marker(skip) in conftest  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=0  quality: add_marker(skip) in conftest  | check_test_quality: OK
+rc=0  skips: add_marker("skip") string  | check_skips: OK
+rc=0  quality: add_marker("skip") string  | check_test_quality: OK
+rc=0  skips: pytest.exit  | check_skips: OK
+rc=0  quality: pytest.exit  | check_test_quality: OK
+rc=0  skips: self.skipTest  | check_skips: OK
+rc=0  quality: self.skipTest  | check_test_quality: OK
+rc=0  skips: C5 with review date in the past  | check_skips: OK
+rc=0  quality: C5 with review date in the past  | check_test_quality: OK
+rc=0  skips: C5 approved=bot (not owner)  | check_skips: OK
+rc=0  quality: C5 approved=bot (not owner)  | check_test_quality: OK
+rc=1  skips: hand-written pending-step xfail in tests/unit  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  skips: pytest.xfail("pending step") call  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=0  skips: m=pytest.mark; @m.xfail  | check_skips: OK
+XFAIL tests/unit/test_rt_skip.py::test_alias_xfail_hides_failure
+XFAIL tests/unit/test_rt_skip.py::test_literal_pending_xfail_hides_failure
+XFAIL tests/unit/test_rt_skip.py::test_xfail_call
+ERROR tests/unit/test_rt_skip.py::test_alias_mark_skip
+FAILED tests/unit/test_rt_skip.py::test_raise_skipped
+FAILED tests/unit/test_rt_skip.py::T::test_skiptest
+==================== 2 failed, 3 xfailed, 1 error in 0.03s =====================

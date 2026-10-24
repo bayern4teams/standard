@@ -1,0 +1,17 @@
+    done in 419ms (3 files mutated, 0 ignored, 0 unmodified)
+    done
+    done
+    done
+Running mutation testing
+41.03 mutations/second
+Mutant results
+--------------
+🙁 standard.config.x_check_source_kind__mutmut_5
+🙁 standard.config.x_check_source_kind__mutmut_6
+🙁 standard.config.x_check_source_kind__mutmut_7
+src/standard/config.py: kill_rate=0.903 threshold=0.75 PASS
+mutation_gate: OK (evidence/P0-S01/mutation.json)
+real	0m7.044s
+user	0m6.502s
+sys	0m0.999s
+rc=0
