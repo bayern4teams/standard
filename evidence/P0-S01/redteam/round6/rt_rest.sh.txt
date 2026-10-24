@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Round 6: RT-ALL-02 (deep), RT-OWN-24 (concurrent gates, SIGKILL), RT-OWN-29 (stale mutants/), RT-OWN-32 (contract folder) in scratch clone c3.
+S=<scratch>/rt6
+cd $S/c3 || exit 9
+stats() { python3 -c 'import json; d=json.load(open("evidence/P0-S01/mutation.json")); m=d["modules"]["src/standard/config.py"]; print(m["totals"], d.get("unreached_tests"))'; }
+echo "## RT-ALL-02: pytest tests/property --hypothesis-profile deep"
+uv run --frozen pytest tests/property --hypothesis-profile deep -p no:cacheprovider --hypothesis-show-statistics -q 2>&1 | grep -E "passing|Stopped|passed|failed" | head -4
+echo "## RT-ALL-02: mutation_gate.py --step P0-S01 with profile deep (scratch pyproject edit)"
+sed -i 's/^\[tool.mutmut\]$/[tool.mutmut]\npytest_add_cli_args = ["--hypothesis-profile", "deep"]/' pyproject.toml; git diff --stat | tail -1
+( time uv run --frozen python scripts/mutation_gate.py --step P0-S01 ) 2>&1 | grep -E "kill_rate|mutation_gate|real"; stats
+git checkout -q -- pyproject.toml evidence
+echo "## RT-OWN-24: two gates 3 s apart"
+T0=$(date +%s)
+( uv run --frozen python scripts/mutation_gate.py --step P0-S01 > $S/conc_a.log 2>&1; echo "A rc=$? end=+$(( $(date +%s)-T0 ))s" ) &
+sleep 3
+( uv run --frozen python scripts/mutation_gate.py --step P0-S01 > $S/conc_b.log 2>&1; echo "B rc=$? end=+$(( $(date +%s)-T0 ))s" ) &
+wait
+echo "A: $(grep -E 'kill_rate|mutation_gate:' $S/conc_a.log | tr '\n' ' ')"; echo "B: $(grep -E 'kill_rate|mutation_gate:' $S/conc_b.log | tr '\n' ' ')"; echo "final mutation.json: $(stats)"
+echo "## RT-OWN-24: SIGKILL of the gate's process group at 8 s, then a re-run"
+setsid uv run --frozen python scripts/mutation_gate.py --step P0-S01 > $S/killed.log 2>&1 & P=$!; sleep 8; kill -KILL -- -$P; wait $P 2>/dev/null
+sleep 2; echo "leftover gate/mutmut processes: [$(pgrep -f 'mutation_gate.py|mutmut run' | tr '\n' ' ')]"
+uv run --frozen python scripts/mutation_gate.py --step P0-S01 > $S/rerun.log 2>&1; echo "re-run rc=$?: $(stats)"
+echo "## RT-OWN-29: warm mutants/, then delete the free tests and add a no-op test"
+uv run --frozen python scripts/mutation_gate.py --step P0-S01 >/dev/null 2>&1; echo "warm rc=$?: $(stats)"
+git rm -q tests/unit/test_cli.py tests/unit/test_config.py; printf 'def test_noop() -> None:\n    assert 1 + 1 == 2\n' > tests/unit/test_noop.py
+uv run --frozen python scripts/mutation_gate.py --step P0-S01 >/dev/null 2>&1; echo "after deleting the free tests, gate rc=$?: $(stats); mutants/tests/unit = $(ls mutants/tests/unit | tr '\n' ' ')"
+git reset -q --hard; rm -f tests/unit/test_noop.py; git checkout -q -- evidence
+echo "## RT-OWN-32: the step's contract folder (T11 included)"
+uv run --frozen pytest tests/contract/p0_s01 -p no:cacheprovider -q 2>&1 | tail -1
+git checkout -q -- evidence 2>/dev/null; git status --short

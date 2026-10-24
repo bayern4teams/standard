@@ -1,0 +1,50 @@
+unbroken: 7 passed in 13.26s
+check_cloud_deferred.py exit 0 -> T13: 1 failed, 6 deselected in 0.90s
+check_cloud_deferred.py exit 1 -> T13: 1 failed, 6 deselected in 0.73s
+check_contract_ran.py exit 0 -> T13: 1 failed, 6 deselected in 1.67s
+check_contract_ran.py exit 1 -> T13: 1 failed, 6 deselected in 0.85s
+check_skips.py exit 0 -> T08: 1 failed, 6 deselected in 0.22s
+check_skips.py exit 1 -> T08: 1 failed, 6 deselected in 0.17s
+check_evidence.py exit 0 -> T12: 1 failed, 6 deselected in 6.41s
+check_evidence.py exit 1 -> T12: 1 failed, 6 deselected in 6.39s
+check_no_mocks.py exit 0 -> T04: 1 failed, 6 deselected in 0.31s
+check_no_mocks.py exit 1 -> T04: 1 failed, 6 deselected in 0.68s
+check_sql_building.py exit 0 -> T05: 1 failed, 6 deselected in 0.51s
+check_sql_building.py exit 1 -> T05: 1 failed, 6 deselected in 0.22s
+check_test_quality.py exit 0 -> T07: 1 failed, 6 deselected in 0.20s
+check_test_quality.py exit 1 -> T07: 1 failed, 6 deselected in 0.23s
+check_no_secrets.py exit 0 -> T12: 1 failed, 6 deselected in 8.53s
+check_no_secrets.py exit 1 -> T12: 1 failed, 6 deselected in 7.93s
+check_contract_untouched.sh exit 0 -> T06,T12: 2 failed, 5 deselected in 4.29s
+check_contract_untouched.sh exit 1 -> T06,T12: 2 failed, 5 deselected in 4.25s
+# #151: exemption removed: the guard on the real branch
+  real branch:   37a0f05 WIP IMPL P0-S01: package skeleton, Settings, std CLI, pyproject, lockfile: an IMPL commit may not change scripts/refresh_graphs.py
+  working tree: scripts/guards/check_contract_untouched.sh has an uncommitted change (commit it under its prefix, or revert it)
+  -> T12: 1 failed, 6 deselected in 9.11s
+# #151 exemption for any commit (path only)
+  -> T12: 1 failed, 6 deselected in 7.86s
+# #151 exemption for any path of 37a0f05
+  -> T12: 1 failed, 6 deselected in 7.87s
+# #151 exemption by subject
+  -> T12: 1 failed, 6 deselected in 7.87s
+# #149 .githooks/ off
+  -> T12: 1 failed, 6 deselected in 8.64s
+# #149 refresh_graphs.py off (lock list)
+  -> T12: 1 failed, 6 deselected in 8.37s
+# #149 check_docs.sh off
+  -> T12: 1 failed, 6 deselected in 6.89s
+# #149 check_docs_line.sh off
+  -> T12: 1 failed, 6 deselected in 7.21s
+# #148 [build-system] not read
+  -> T12: 1 failed, 6 deselected in 8.76s
+# #148 [tool.uv] not read
+  -> T12: 1 failed, 6 deselected in 7.96s
+# #148: mutation_gate.py without PYTEST_DISABLE_PLUGIN_AUTOLOAD
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  -> T09: 7 deselected in 0.01s
+# #148: mutation_gate.py loads one extra plugin by name (-p anyio)
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  -> T09: 7 deselected in 0.02s
+# #148: mutation_gate.py without -p timeout
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  -> T09: 7 deselected in 0.02s

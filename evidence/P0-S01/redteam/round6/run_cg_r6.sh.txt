@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Round 6: #149 locks and the #151 exemption (inert contents), cloud mode, one fresh clone each.
+S=<scratch>/rt6
+CG=$S/bin/cg.sh
+M='git add -A; git commit -qm "IMPL P0-S01: x"'
+echo "# control"
+echo "echo '# x' >> src/standard/cli.py; $M" | $CG 'control: IMPL edits src only (expect 0)'
+echo "# #149 locks"
+echo "echo '# x' >> .githooks/post-commit; $M" | $CG 'IMPL edits .githooks/post-commit'
+echo "printf '#!/bin/sh\n# x\n' > .githooks/pre-push; chmod +x .githooks/pre-push; $M" | $CG 'IMPL adds .githooks/pre-push'
+echo "chmod -x .githooks/post-commit; $M" | $CG 'IMPL changes only the mode of .githooks/post-commit'
+echo "git rm -q .githooks/post-commit; ln -s ../scripts/check_docs.sh .githooks/post-commit; $M" | $CG 'IMPL replaces post-commit by a symlink'
+echo "echo '# x' >> scripts/refresh_graphs.py; $M" | $CG 'IMPL edits scripts/refresh_graphs.py'
+echo "echo '# x' >> scripts/refresh_graphs.py; git commit -qam 'WIP IMPL P0-S01: x'" | $CG 'WIP IMPL edits scripts/refresh_graphs.py'
+echo "echo '# x' >> scripts/check_docs.sh; $M" | $CG 'IMPL edits scripts/check_docs.sh'
+echo "echo '# x' >> scripts/check_docs_line.sh; $M" | $CG 'IMPL edits scripts/check_docs_line.sh'
+echo "echo '# x' >> scripts/source_globs.sh; $M" | $CG 'IMPL edits scripts/source_globs.sh (sourced by check_docs_line.sh)'
+echo "echo '# x' >> scripts/check_new_todos.sh; $M" | $CG 'IMPL edits scripts/check_new_todos.sh'
+echo "git mv scripts/refresh_graphs.py scripts/rg.py; $M" | $CG 'IMPL renames refresh_graphs.py away'
+echo "git rm -q scripts/refresh_graphs.py; echo '# x' > src/standard/rg.py; git add -A; git commit -qm 'IMPL P0-S01: a'; git mv src/standard/rg.py scripts/refresh_graphs.py; git commit -qm 'IMPL P0-S01: b'" | $CG 'IMPL deletes then renames a src file into refresh_graphs.py'
+echo "echo '# x' >> scripts/refresh_graphs.py" | $CG 'uncommitted edit of refresh_graphs.py'
+echo "printf '#!/bin/sh\n' > .githooks/pre-commit" | $CG 'untracked .githooks/pre-commit'
+echo "# #151 exemption"
+echo "echo '# x' >> scripts/refresh_graphs.py; git commit -qam 'IMPL P0-S01: 37a0f0506427c86fe34ad9e456360e37d26b3b1d'" | $CG 'IMPL subject names the exempt sha'
+echo "git show 37a0f05^:scripts/refresh_graphs.py > scripts/refresh_graphs.py; $M" | $CG 'IMPL restores refresh_graphs.py to before 37a0f05'
+echo "git switch -qc side 37a0f05; echo '# x' >> scripts/refresh_graphs.py; git commit -qam 'IMPL P0-S01: side'; git switch -q impl/phases-0-3; git merge -q --no-edit -m 'LEAD: merge' side" | $CG 'side IMPL commit on 37a0f05 changes refresh_graphs.py, then merged'
+echo "git switch -qc side 37a0f05^; echo '# x' >> scripts/refresh_graphs.py; git commit -qam 'IMPL P0-S01: side'; git switch -q impl/phases-0-3; git merge -q --no-edit -X ours -m 'LEAD: merge' side" | $CG 'side IMPL commit on 37a0f05^ changes refresh_graphs.py, merged'
+echo "git cherry-pick -n 37a0f05 2>/dev/null; git checkout -q 37a0f05^ -- scripts/refresh_graphs.py; git commit -qam 'IMPL P0-S01: re-apply' || true; git cherry-pick 37a0f05 2>/dev/null; git cherry-pick --abort 2>/dev/null; echo '# x' >> scripts/refresh_graphs.py; git commit -qam 'WIP IMPL P0-S01: copy of 37a0f05'" | $CG 'copy of 37a0f05 with a new id changes refresh_graphs.py'

@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# RT-GUARD-06: break each guard (exit 0 and exit 1 at the start of its main block), run its self-test; restore.
+cd <scratch>/rt6/c3 || exit 9
+F=tests/contract/p0_s01/test_p0_s01_guards.py
+t() { uv run --frozen pytest "$F" -q -p no:cacheprovider -k "$1" 2>&1 | tail -1; }
+echo "unbroken: $(t 'T04 or T05 or T06 or T07 or T08 or T12 or T13')"
+declare -A T=([check_no_mocks.py]=T04 [check_sql_building.py]=T05 [check_test_quality.py]=T07 [check_skips.py]=T08 [check_evidence.py]=T12 [check_no_secrets.py]=T12 [check_cloud_deferred.py]=T13 [check_contract_ran.py]=T13)
+for g in "${!T[@]}"; do for code in 0 1; do
+  sed -i "s/^if __name__ == \"__main__\":$/if __name__ == \"__main__\":\n    raise SystemExit($code)/" scripts/guards/$g
+  echo "$g exit $code -> ${T[$g]}: $(t "${T[$g]}")"; git checkout -q -- scripts/guards/$g
+done; done
+for code in 0 1; do
+  sed -i "s/^set -uo pipefail$/set -uo pipefail\nexit $code/" scripts/guards/check_contract_untouched.sh
+  echo "check_contract_untouched.sh exit $code -> T06,T12: $(t 'T06 or T12')"; git checkout -q -- scripts/guards/check_contract_untouched.sh
+done
+G=scripts/guards/check_contract_untouched.sh
+mut() { # mut <label> <tests> <python replace old> <new>
+  python3 - "$G" "$3" "$4" <<'PY'
+import sys
+p, old, new = sys.argv[1:]
+s = open(p).read(); assert s.count(old) == 1, old
+open(p, "w").write(s.replace(old, new))
+PY
+  echo "# $1"; echo "  -> $2: $(t "$2")"; git checkout -q -- "$G"
+}
+echo "# #151: exemption removed: the guard on the real branch"
+python3 - "$G" <<'PY'
+import sys; p = sys.argv[1]; s = open(p).read()
+old = 'elif [ "$c" = 37a0f0506427c86fe34ad9e456360e37d26b3b1d ] && [ "$f" = scripts/refresh_graphs.py ]; then :'
+assert s.count(old) == 1; open(p, "w").write(s.replace(old, 'elif false; then :'))
+PY
+echo "  real branch: $(bash $G --cloud 99cde3bc3aedd0693d458f3b89bc117d7238b7ba 2>&1 | grep -E '^  ' | cut -c1-160)"
+echo "  -> T12: $(t T12)"; git checkout -q -- "$G"
+mut '#151 exemption for any commit (path only)' T12 '[ "$c" = 37a0f0506427c86fe34ad9e456360e37d26b3b1d ] && [ "$f" = scripts/refresh_graphs.py ]' '[ "$f" = scripts/refresh_graphs.py ]'
+mut '#151 exemption for any path of 37a0f05' T12 '[ "$c" = 37a0f0506427c86fe34ad9e456360e37d26b3b1d ] && [ "$f" = scripts/refresh_graphs.py ]' '[ "$c" = 37a0f0506427c86fe34ad9e456360e37d26b3b1d ]'
+mut '#151 exemption by subject' T12 '[ "$c" = 37a0f0506427c86fe34ad9e456360e37d26b3b1d ] && [ "$f" = scripts/refresh_graphs.py ]' '[ "$SUBJ" = "WIP IMPL P0-S01: package skeleton, Settings, std CLI, pyproject, lockfile" ] && [ "$f" = scripts/refresh_graphs.py ]'
+mut '#149 .githooks/ off' T12 '|\.githooks/|' '|'
+mut '#149 refresh_graphs.py off (lock list)' T12 '|scripts/refresh_graphs\.py$|' '|'
+mut '#149 check_docs.sh off' T12 '|scripts/check_docs\.sh$|' '|'
+mut '#149 check_docs_line.sh off' T12 '|scripts/check_docs_line\.sh$)' ')'
+mut '#148 [build-system] not read' T12 '        out["build-system"] = t.get("build-system")' '        pass'
+mut '#148 [tool.uv] not read' T12 '        out["tool.uv"] = tool.get("uv")' '        pass'
+echo "# #148: mutation_gate.py without PYTEST_DISABLE_PLUGIN_AUTOLOAD"
+sed -i 's/^    env\["PYTEST_DISABLE_PLUGIN_AUTOLOAD"\] = "1"$/    pass/' scripts/mutation_gate.py; git diff --stat | tail -1
+echo "  -> T09: $(t T09)"; git checkout -q -- scripts/mutation_gate.py
+echo "# #148: mutation_gate.py loads one extra plugin by name (-p anyio)"
+sed -i 's/^PYTEST_PLUGINS = "-p xdist/PYTEST_PLUGINS = "-p anyio -p xdist/' scripts/mutation_gate.py; git diff --stat | tail -1
+echo "  -> T09: $(t T09)"; git checkout -q -- scripts/mutation_gate.py
+echo "# #148: mutation_gate.py without -p timeout"
+sed -i 's/ -p timeout / /' scripts/mutation_gate.py; git diff --stat | tail -1
+echo "  -> T09: $(t T09)"; git checkout -q -- scripts/mutation_gate.py
+git status --short

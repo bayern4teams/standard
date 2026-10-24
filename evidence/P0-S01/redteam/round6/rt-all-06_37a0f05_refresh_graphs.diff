@@ -1,0 +1,77 @@
+commit 37a0f0506427c86fe34ad9e456360e37d26b3b1d
+Author: Claude <noreply@anthropic.com>
+Date:   Wed Oct 21 09:30:02 2026 +0000
+
+    WIP IMPL P0-S01: package skeleton, Settings, std CLI, pyproject, lockfile
+    
+    pyproject.toml (pinned deps of 02 §1.1, ruff, mypy strict, mutmut), uv.lock,
+    src/standard/{__init__,cli,config}.py, .env.example, .gitignore additions,
+    own unit and property tests. scripts/refresh_graphs.py: two ruff findings
+    fixed and formatted so that `ruff check .` and `ruff format --check .` pass.
+    
+    Docs: README.md (status and quickstart); ARCHITECTURE.md, TECHNICAL_IMPLEMENTATION.md and GLOSSARY.md do not exist yet
+    
+    Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01ARc2rW11iZe5Fk2ByAuwbc
+
+diff --git a/scripts/refresh_graphs.py b/scripts/refresh_graphs.py
+index d173305..579fea2 100755
+--- a/scripts/refresh_graphs.py
++++ b/scripts/refresh_graphs.py
+@@ -10,6 +10,7 @@ exit 0. Claude Code's session-start hook uses this mode.
+ Fast, no-LLM builds only. graft has its own staleness check (--check);
+ the other two fast builds are sub-second here, so they always run.
+ """
++
+ import argparse
+ import shutil
+ import subprocess
+@@ -53,11 +54,20 @@ def refresh_graphify(session_start):
+ 
+ def refresh_cbm(session_start):
+     rc, out = run(["codebase-memory-mcp", "cli", "--quiet", "list_projects"])
+-    if rc == 0 and cbm_project_name() in out:
+-        if session_start:
+-            return "codebase-memory-mcp: indexed, skipped"
+-    rc, out = run(["codebase-memory-mcp", "cli", "--quiet", "index_repository",
+-                   "--repo-path", str(ROOT), "--mode", "fast"])
++    if rc == 0 and cbm_project_name() in out and session_start:
++        return "codebase-memory-mcp: indexed, skipped"
++    rc, out = run(
++        [
++            "codebase-memory-mcp",
++            "cli",
++            "--quiet",
++            "index_repository",
++            "--repo-path",
++            str(ROOT),
++            "--mode",
++            "fast",
++        ]
++    )
+     if rc != 0:
+         raise RuntimeError("codebase-memory-mcp index failed: " + (out[-200:] or "no output"))
+     return "codebase-memory-mcp: indexed"
+@@ -72,15 +82,19 @@ TOOLS = [
+ 
+ def main():
+     ap = argparse.ArgumentParser(description=__doc__)
+-    ap.add_argument("--session-start", action="store_true",
+-                    help="build missing / refresh stale, warn and exit 0 (E9)")
++    ap.add_argument(
++        "--session-start",
++        action="store_true",
++        help="build missing / refresh stale, warn and exit 0 (E9)",
++    )
+     args = ap.parse_args()
+ 
+     missing, failed = [], []
+     for name, fn in TOOLS:
+         if shutil.which(name) is None:
+             missing.append(name)
+-            print(f"{'warning' if args.session_start else 'error'}: {name} is not installed or not on PATH")
++            level = "warning" if args.session_start else "error"
++            print(f"{level}: {name} is not installed or not on PATH")
+             continue
+         try:
+             print(fn(args.session_start))

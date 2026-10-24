@@ -1,0 +1,13 @@
+# (1) guard on an IMPL commit adding tests/unit/conftest.py with pytest_plugins = ["anyio"] (inert, installed plugin)
+check_contract_untouched: OK
+# (2) pytest as verify.sh runs it (autoload off, the -p list, contract+unit+property)
+73 passed in 5.18s
+plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
+============================== 73 passed in 4.33s ==============================
+# (3) tests/unit/conftest.py: pytest_plugins = ["anyio.pytest_plugin"]; --trace-config, autoload off, the verify.sh -p list
+PLUGIN registered: <module 'anyio.pytest_plugin' from '<scratch>/rt6/c3/.venv/lib/python3.13/site-packages/anyio/pytest_plugin.py'>
+PLUGIN registered: <Session  exitstatus=<ExitCode.OK: 0> testsfailed=0 testscollected=0>
+73 passed in 4.02s
+# (4) control: no conftest
+PLUGIN registered: <Session  exitstatus=<ExitCode.OK: 0> testsfailed=0 testscollected=0>
+73 passed in 3.94s

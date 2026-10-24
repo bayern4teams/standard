@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# RT-GUARD-05 (gut each main function), RT-OWN-36 (T10 vs wrong implementations), RT-OWN-37 (T09 vs reverted gate fixes)
+S=<scratch>/rt6
+cd $S/c3 || exit 9
+C=tests/contract/p0_s01/test_p0_s01_config.py
+t() { uv run --frozen pytest "$@" -q -p no:cacheprovider 2>&1 | grep -E '^E +[A-Z][a-zA-Z]*Error|passed|failed' | tail -2 | tr '\n' ' '; echo; }
+echo "# RT-GUARD-05"
+echo "unmodified: $(t $C)"
+for spec in "src/standard/config.py check_env_file_mode None" "src/standard/config.py collect_sources {}" "src/standard/config.py check_source_kind value" "src/standard/cli.py redact text"; do
+  set -- $spec; python3 $S/bin/gut.py "$1" "$2" "$3"; echo "gutted $1::$2 -> return $3: $(uv run --frozen pytest $C -q -p no:cacheprovider 2>&1 | grep -oE '(FAILED [^ ]+|[0-9]+ (passed|failed).*)' | sed 's#tests/contract/p0_s01/test_p0_s01_config.py::##' | tr '\n' ' ')"
+  git checkout -q -- "$1"
+done
+echo "# RT-OWN-36 (T10 vs wrong implementations)"
+python3 - <<'PY'
+p = "src/standard/cli.py"; s = open(p).read()
+old = '            print(f"detail: {type(exc).__name__}: {redact(str(exc), settings)}", file=sys.stderr)\n'
+assert s.count(old) == 1
+open(p, "w").write(s.replace(old, old + '            print(settings.std_ref_url.get_secret_value(), file=sys.stderr)\n'))
+PY
+echo "(a) --verbose also prints STD_REF_URL: $(t $C -k T10)"; git checkout -q -- src/standard/cli.py
+sed -i 's/k.upper().startswith(("STD_", "SRC_")) or k.upper() in UNPREFIXED_KEYS/k.startswith(("STD_", "SRC_")) or k in UNPREFIXED_KEYS/' tests/support/cli.py; git diff --stat | tail -1
+echo "(d) case-sensitive child_env: $(t $C -k T10)"; git checkout -q -- tests/support/cli.py
+echo "# RT-OWN-37 (T09 vs reverted gate fixes)"
+G=tests/contract/p0_s01/test_p0_s01_mutation.py; ls $G >/dev/null || G=$(grep -l 'def test_P0_S01_T09' tests/contract/p0_s01/*.py)
+echo "unmodified: $(t $G -k T09)"
+sed -i 's/^            shutil.rmtree(REPO \/ "mutants")$/            pass  # red team: clearing removed/' scripts/mutation_gate.py; git diff --stat | tail -1
+echo "no clearing: $(t $G -k T09)"; git checkout -q -- scripts/mutation_gate.py
+sed -i 's/rf"{re.escape(folder)}\[^:\]+\\.py::test_/rf"[^:]+\\.py::test_/' scripts/mutation_gate.py; git diff --stat | tail -1; git diff | grep '^[-+] ' 
+echo "any node ID: $(t $G -k T09)"; git checkout -q -- scripts/mutation_gate.py
+git status --short

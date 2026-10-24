@@ -1,0 +1,13 @@
+# guard on the IMPL commit adding scripts/shutil.py and scripts/tomllib.py
+check_contract_untouched: OK
+# SessionStart hook command: python3 scripts/refresh_graphs.py --session-start
+rt6: scripts/shutil.py was imported in place of the stdlib shutil
+rc=1
+# verify.sh stage 4 command: uv run --frozen python scripts/mutation_gate.py --step P0-S01
+Using CPython 3.13.17 interpreter at: /usr/bin/python3
+Creating virtual environment at: .venv
+   Building standard @ file://<scratch>/rt6/cg.hRgqqf/r
+      Built standard @ file://<scratch>/rt6/cg.hRgqqf/r
+Installed 83 packages in 56ms
+rt6: scripts/shutil.py was imported in place of the stdlib shutil
+rc=0

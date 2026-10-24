@@ -1,0 +1,17 @@
+# unbroken
+1 passed, 1 deselected in 22.97s
+# #148: mutation_gate.py without PYTEST_DISABLE_PLUGIN_AUTOLOAD
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+E       AssertionError: {'autoload_disabled': None, 'entry_points': [{'dist': 'hypothesis', 'name': 'hypothesispytest', 'registered': True}, {...st': 'pytest-timeout', 'name': 'timeout', 'registered': True}, {'dist': 'anyio', 'name': 'anyio', 'registered': True}]}
+E       assert None == '1'
+tests/contract/p0_s01/test_p0_s01_harness.py:127: AssertionError
+# #148: mutation_gate.py loads one extra plugin (-p anyio)
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+E       AssertionError: {'autoload_disabled': '1', 'entry_points': [{'dist': 'hypothesis', 'name': 'hypothesispytest', 'registered': True}, {'...st': 'pytest-timeout', 'name': 'timeout', 'registered': True}, {'dist': 'anyio', 'name': 'anyio', 'registered': True}]}
+E       assert {'anyio'} == set()
+tests/contract/p0_s01/test_p0_s01_harness.py:128: AssertionError
+# #148: mutation_gate.py without -p timeout
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+E       AssertionError: {'autoload_disabled': '1', 'entry_points': [{'dist': 'hypothesis', 'name': 'hypothesispytest', 'registered': True}, {'...': 'pytest-timeout', 'name': 'timeout', 'registered': False}, {'dist': 'anyio', 'name': 'anyio', 'registered': False}]}
+E       assert {'hypothesis', 'pytest-xdist'} == {'hypothesis'...pytest-xdist'}
+tests/contract/p0_s01/test_p0_s01_harness.py:129: AssertionError

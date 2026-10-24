@@ -1,0 +1,5 @@
+# guard on an IMPL commit adding customRules to .markdownlint-cli2.jsonc and tools/rt6/rule.js
+check_contract_untouched: OK
+# check_docs.sh markdownlint with the repo's installed tools (node_modules linked from the main checkout)
+error: markdownlint-cli2 not installed; run: npm ci --prefix tools
+rc=1

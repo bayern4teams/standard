@@ -1,0 +1,8 @@
+# guard on IMPL adding uv.toml
+check_contract_untouched: OK
+# uv.toml: [sources]
+error: Failed to parse: `uv.toml`. The `sources` field is not allowed in a `uv.toml` file. `sources` is only applicable in the context of a project, and should be placed in a `pyproject.toml` file instead.
+# uv.toml: [build-backend]
+error: Failed to parse: `uv.toml`. The `build-backend` field is not allowed in a `uv.toml` file. `build-backend` is only applicable in the context of a project, and should be placed in a `pyproject.toml` file instead.
+# uv.toml: compile-bytecode = true
+Bytecode compiled 5625 files in 3.99s
