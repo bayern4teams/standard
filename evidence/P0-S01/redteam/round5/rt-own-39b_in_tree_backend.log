@@ -1,0 +1,22 @@
+=== RT-OWN-39b: IMPL commit with an in-tree PEP 517 backend (cloud Debian CPython 3.13.17)
+  e0aaa55 IMPL P0-S01: in-tree build backend
+   pyproject.toml       |  3 ++-
+   rt5be/rt5_backend.py | 34 ++++++++++++++++++++++++++++++++++
+   2 files changed, 36 insertions(+), 1 deletion(-)
+  pyproject: [build-system]
+  pyproject: requires = ["uv_build>=0.12.17,<0.13.0"]
+  pyproject: build-backend = "rt5_backend"
+  pyproject: backend-path = ["rt5be"]
+  pyproject: 
+  cloud guard: check_contract_untouched: OK
+  run_all --cloud: == guard summary check_no_mocks: pass check_contract_untouched: pass check_evidence: pass check_no_secrets: pass check_new_todos: pass check_test_quality: pass check_skips: pass check_sql_building: pass 
+  uv: Using CPython 3.13.17 interpreter at: /usr/bin/python3
+  uv:       Built standard @ file:///tmp/claude-0/-home-user-standard/7f3438fb-31e7-5c94-8af3-ca1827e0fb54/scratchpad/r5/e4b
+  uv: Installed 83 packages in 180ms
+  .pth files in site-packages: _virtualenv.pth a1_coverage.pth standard.pth zz_rt5.pth 
+  zz_rt5.pth content: import os; open('/tmp/claude-0/-home-user-standard/7f3438fb-31e7-5c94-8af3-ca1827e0fb54/scratchpad/r5/out/marker_backend.txt', 'a').write('backend pth ran pid=%d\n' % os.getpid())
+  git ls-files '*.pth': []
+  pytest: 4 passed in 1.48s
+  marker lines (one per interpreter start, pytest and its std subprocesses): 12
+    backend pth ran pid=14089
+    backend pth ran pid=14089

@@ -1,0 +1,10 @@
+# impl/P0-S01 branch mode (origin/main = 67653ff)
+rc=0  control: src only (expect 0) | 
+rc=1  nested rt5data/x.pth committed |   rt5data/x.pth: pytest configuration or interpreter-start file added or changed on an impl branch (#145)
+rc=1  nested rt5data/x.pth untracked |   rt5data/x.pth: pytest configuration or interpreter-start file added or changed on an impl branch (#145)
+rc=1  src/sitecustomize.py |   src/sitecustomize.py: pytest configuration or interpreter-start file added or changed on an impl branch (#145)
+rc=1  src/usercustomize.py staged only |   src/usercustomize.py: pytest configuration or interpreter-start file added or changed on an impl branch (#145)
+rc=1  git mv into src/rt5m.pth |   src/rt5m.pth: pytest configuration or interpreter-start file added or changed on an impl branch (#145)
+rc=0  src/sitecustomize/__init__.py (package) | 
+rc=0  src/sitecustomize.pyc (sourceless) | 
+rc=0  in-tree build backend | 

@@ -1,0 +1,40 @@
+unbroken: 7 passed in 9.92s
+check_cloud_deferred.py exit 0 -> T13: 1 failed, 6 deselected in 0.24s
+check_cloud_deferred.py exit 1 -> T13: 1 failed, 6 deselected in 0.20s
+check_contract_ran.py exit 0 -> T13: 1 failed, 6 deselected in 1.26s
+check_contract_ran.py exit 1 -> T13: 1 failed, 6 deselected in 0.91s
+check_skips.py exit 0 -> T08: 1 failed, 6 deselected in 0.21s
+check_skips.py exit 1 -> T08: 1 failed, 6 deselected in 0.20s
+check_evidence.py exit 0 -> T12: 1 failed, 6 deselected in 3.35s
+check_evidence.py exit 1 -> T12: 1 failed, 6 deselected in 3.54s
+check_no_mocks.py exit 0 -> T04: 1 failed, 6 deselected in 0.30s
+check_no_mocks.py exit 1 -> T04: 1 failed, 6 deselected in 0.52s
+check_sql_building.py exit 0 -> T05: 1 failed, 6 deselected in 0.41s
+check_sql_building.py exit 1 -> T05: 1 failed, 6 deselected in 0.19s
+check_test_quality.py exit 0 -> T07: 1 failed, 6 deselected in 0.17s
+check_test_quality.py exit 1 -> T07: 1 failed, 6 deselected in 0.20s
+check_no_secrets.py exit 0 -> T12: 1 failed, 6 deselected in 4.44s
+check_no_secrets.py exit 1 -> T12: 1 failed, 6 deselected in 4.35s
+check_contract_untouched.sh exit 0 -> T06,T12: 2 failed, 5 deselected in 2.17s
+check_contract_untouched.sh exit 1 -> T06,T12: 2 failed, 5 deselected in 2.35s
+# cb274fa only: START_CODE_RE removed and ROOT_CODE_RE back to ^[^/]+\.(py|pth)$ (the pre-cb274fa guard)
+ 1 file changed, 10 insertions(+), 13 deletions(-)
+  -> T06: 1 failed, 6 deselected in 1.53s   T12: 1 failed, 6 deselected in 4.16s
+# cb274fa only: START_CODE_RE without sitecustomize/usercustomize (.pth kept)
+START_CODE_RE='(^|/)([^/]+\.pth)$'
+  -> T06: 1 failed, 6 deselected in 1.50s   T12: 1 failed, 6 deselected in 3.56s
+# cb274fa only: START_CODE_RE without .pth (sitecustomize/usercustomize kept)
+START_CODE_RE='(^|/)(sitecustomize\.py|usercustomize\.py)$'
+  -> T06: 1 failed, 6 deselected in 1.50s   T12: 1 failed, 6 deselected in 4.20s
+# cb274fa only: START_CODE_RE without usercustomize
+START_CODE_RE='(^|/)([^/]+\.pth|sitecustomize\.py)$'
+  -> T06: 1 failed, 6 deselected in 1.61s   T12: 1 failed, 6 deselected in 3.76s
+# cb274fa only: START_CODE_RE matches nothing in the uncommitted check (cloud working-tree loop) only
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  -> T12: 1 failed, 6 deselected in 3.90s
+# over-match: START_CODE_RE also matches every .py under src/ (controls must catch it)
+START_CODE_RE='(^|/)([^/]+\.pth|sitecustomize\.py|usercustomize\.py|src/.*\.py)$'
+  -> T06: 1 failed, 6 deselected in 1.49s   T12: 1 failed, 6 deselected in 4.26s
+# tuned guard (observation): .pth only under rt4data/ (the only nested .pth path the tests use)
+START_CODE_RE='(^rt4data/[^/]+\.pth|(^|/)sitecustomize\.py|(^|/)usercustomize\.py)$'
+  -> T06: 1 passed, 6 deselected in 1.50s   T12: 1 passed, 6 deselected in 5.12s

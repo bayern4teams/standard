@@ -1,0 +1,25 @@
+## git diff --stat 5cb418d..67653ff
+ docs/implementation/cloud/HANDOFF.md        | 10 +++++---
+ evidence/P0-S01/TESTS_FAIL.md               | 16 ++++++++++++
+ evidence/P0-S01/logs/guards.log             |  6 ++---
+ evidence/P0-S01/logs/junit.xml              |  2 +-
+ evidence/P0-S01/logs/lint.log               |  5 ----
+ evidence/P0-S01/logs/mutation.log           | 12 ++++-----
+ evidence/P0-S01/logs/pytest.log             |  8 +++---
+ evidence/P0-S01/verify.json                 |  8 +++---
+ scripts/guards/check_contract_untouched.sh  | 23 +++++++++--------
+ tests/contract/p0_s01/test_p0_s01_guards.py | 39 +++++++++++++++++++++++++++++
+ 10 files changed, 92 insertions(+), 37 deletions(-)
+## src/ changes since round 4
+(empty line above = none)
+## added lines with TODO/FIXME/noqa/type: ignore/pragma/except: pass in scripts/ tests/
+none
+## check_no_secrets --base
+check_no_secrets: OK (base 24ab745525a94918393106ca52169b5bd3024187)
+rc=0
+## credential-looking strings in evidence/P0-S01 (committed)
+67653ff:evidence/P0-S01/TESTS_FAIL.md:49:| P0-S01-T12 | RT-GUARD-06b | `check_no_secrets.py --base <base>`: a `*_PASSWORD=` line, a YAML `- *_API_KEY=` line, a `.env` key value and a `.env` URL password in committed files, a staged `.env`; `.example` and `${…}` not flagged; no value printed | passes on the unbroken guard (it already worked); with `sys.exit(0)` in `main`: `1 failed` (`leak.returncode == 1`), with `sys.exit(1)`: `1 failed` (the flagged file set); restored: `1 passed` (the RT-GUARD-06 proof, #138) |
+67653ff:evidence/P0-S01/redteam/round2/leak.py.txt:25:    "kv upper-case PASSWORD": f"host=127.0.0.1 port=1 PASSWORD={S}",
+67653ff:evidence/P0-S01/redteam/round3/leak.py.txt:25:    "kv upper-case PASSWORD": f"host=127.0.0.1 port=1 PASSWORD={S}",
+## check_new_todos
+check_new_todos: OK — no new TODO/FIXME added vs origin/main

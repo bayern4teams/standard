@@ -1,0 +1,77 @@
+{
+  "cloud": true,
+  "deferred": [],
+  "end": "2026-10-24T11:23:24Z",
+  "git_sha": "67653ffd11bcef1f142da751e785a9338fb7615f",
+  "gpu_models": {},
+  "guard_base": "24ab745525a94918393106ca52169b5bd3024187",
+  "guards": {
+    "check_contract_untouched": "pass",
+    "check_evidence": "pass",
+    "check_new_todos": "pass",
+    "check_no_mocks": "pass",
+    "check_no_secrets": "pass",
+    "check_skips": "pass",
+    "check_sql_building": "pass",
+    "check_test_quality": "pass"
+  },
+  "host": "vm",
+  "images": {
+    "ryuk": "testcontainers/ryuk:0.8.1@sha256:bf3f74a47dee0acda89aba4b2fc9c7fdcf994a084db02a2d06566f07baae022e",
+    "src_pg": "postgres:16.15-trixie@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d"
+  },
+  "mode": "cloud",
+  "mutation": {
+    "modules": {
+      "src/standard/config.py": {
+        "core": false,
+        "kill_rate": 1.0,
+        "pass": true,
+        "problems": [],
+        "survivors": [],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 31
+        }
+      }
+    },
+    "pass": true,
+    "step": "P0-S01",
+    "unreached_tests": []
+  },
+  "no_gpu": false,
+  "seed": 3135100887,
+  "stages": {
+    "accept": "skipped",
+    "contract": "pass",
+    "deferral": "pass",
+    "full_verify": "skipped",
+    "guards": "pass",
+    "lint": "pass",
+    "mutation": "pass",
+    "pytest": "pass",
+    "secrets": "pass"
+  },
+  "start": "2026-10-24T11:22:45Z",
+  "status": "passed",
+  "step": "P0-S01",
+  "suites": {
+    "pytest": {
+      "errors": 0,
+      "failed": 0,
+      "passed": 81,
+      "skipped": 0,
+      "tests": 81,
+      "xfailed": 0
+    }
+  },
+  "totals": {
+    "errors": 0,
+    "failed": 0,
+    "passed": 81,
+    "skipped": 0,
+    "tests": 81,
+    "xfailed": 0
+  },
+  "worktree_dirty": false
+}

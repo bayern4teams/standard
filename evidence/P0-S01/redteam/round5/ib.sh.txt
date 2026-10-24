@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# usage: ib.sh <label>  impl/<step> branch mode: fresh clone, branch impl/P0-S01 from origin/main=c2 HEAD; snippet on stdin
+S=/tmp/claude-0/-home-user-standard/7f3438fb-31e7-5c94-8af3-ca1827e0fb54/scratchpad/r5
+LABEL="$1"; SNIP="$(cat)"
+R="$(mktemp -d "$S/ib.XXXXXX")"
+git clone -q -b impl/phases-0-3 "$S/c2" "$R/r" && cd "$R/r" || exit 9
+git update-ref refs/remotes/origin/main HEAD; git switch -q -c impl/P0-S01
+git config user.email rt@example.invalid; git config user.name rt
+( set -e; eval "$SNIP" ) >/dev/null 2>&1 || echo "  (setup rc=$?)"
+OUT="$(bash scripts/guards/check_contract_untouched.sh 2>&1)"; RC=$?
+echo "rc=$RC  $LABEL | $(echo "$OUT" | grep -E '^  ' | head -1 | cut -c1-170)"
+cd /; rm -rf "$R"

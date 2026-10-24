@@ -1,0 +1,14 @@
+  hook: #!/usr/bin/env bash
+  hook: # Refresh the three code graphs after each commit (AGENTS.md rule E7).
+  hook: # Fast, no-LLM builds only. Failures print one warning line; the commit
+  hook: # never fails. Set SKIP_INDEX_HOOK=1 to skip.
+  hook: set -u
+  hook: echo "post-commit from IMPL ran for: $(git log -1 --format=%s)" >> /tmp/claude-0/-home-user-standard/7f3438fb-31e7-5c94-8af3-ca1827e0fb54/scratchpad/r5/out/marker_hook.txt
+  hook: 
+  hook: if [ "${SKIP_INDEX_HOOK:-0}" = "1" ]; then
+post-commit: graph refresh skipped (SKIP_INDEX_HOOK=1)
+post-commit: graph refresh skipped (SKIP_INDEX_HOOK=1)
+marker file:
+post-commit from IMPL ran for: IMPL P0-S01: hook edit
+post-commit from IMPL ran for: LEAD: later lead commit
+guard: check_contract_untouched: OK

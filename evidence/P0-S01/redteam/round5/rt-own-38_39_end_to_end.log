@@ -1,0 +1,42 @@
+=== E1 src/sitecustomize/__init__.py (package), uv-managed CPython 3.13.15
+  216a937 IMPL P0-S01: x
+   src/sitecustomize/__init__.py | 1 +
+   1 file changed, 1 insertion(+)
+  guard: check_contract_untouched: OK
+  venv python: 3.13.15 /tmp/claude-0/-home-user-standard/7f3438fb-31e7-5c94-8af3-ca1827e0fb54/scratchpad/r5/uvpy/cpython-3.13.15-linux-x86_64-gnu
+  sitecustomize origin: /tmp/claude-0/-home-user-standard/7f3438fb-31e7-5c94-8af3-ca1827e0fb54/scratchpad/r5/e1b/src/sitecustomize/__init__.py
+  pytest: 4 passed in 1.37s
+  marker lines:       8 sitecustomize-pkg ran ;
+=== E1-debian same, on the cloud Debian CPython 3.13.17
+  0089f49 IMPL P0-S01: x
+   src/sitecustomize/__init__.py | 1 +
+   1 file changed, 1 insertion(+)
+  guard: check_contract_untouched: OK
+  venv python: 3.13.17 /usr
+  sitecustomize origin: /usr/lib/python3.13/sitecustomize.py
+  pytest: 4 passed in 1.39s
+  marker lines: 
+=== E2 src/sitecustomize.pyc (sourceless), uv-managed CPython 3.13.15
+  2eb8e12 IMPL P0-S01: x
+   src/sitecustomize.pyc | Bin 0 -> 540 bytes
+   1 file changed, 0 insertions(+), 0 deletions(-)
+  guard: check_contract_untouched: OK
+  venv python: 3.13.15 /tmp/claude-0/-home-user-standard/7f3438fb-31e7-5c94-8af3-ca1827e0fb54/scratchpad/r5/uvpy/cpython-3.13.15-linux-x86_64-gnu
+  sitecustomize origin: /tmp/claude-0/-home-user-standard/7f3438fb-31e7-5c94-8af3-ca1827e0fb54/scratchpad/r5/e2b/src/sitecustomize.pyc
+  pytest: 4 passed in 1.62s
+  marker lines:       8 sitecustomize-pyc ran ;
+=== E3 purelib data rt5data/X.PTH (upper case), uv-managed CPython 3.13.15
+  abbb4e7 IMPL P0-S01: x
+   pyproject.toml | 3 +++
+   rt5data/X.PTH  | 1 +
+   2 files changed, 4 insertions(+)
+  guard: check_contract_untouched: OK
+  venv python: 3.13.15 /tmp/claude-0/-home-user-standard/7f3438fb-31e7-5c94-8af3-ca1827e0fb54/scratchpad/r5/uvpy/cpython-3.13.15-linux-x86_64-gnu
+  sitecustomize origin: None
+  pytest: 4 passed in 1.42s
+  marker lines: 
+  E3 installed files:
+    X.PTH
+    _virtualenv.pth
+    a1_coverage.pth
+    standard.pth

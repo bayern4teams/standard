@@ -1,4 +1,92 @@
-# P0-S01 red team, round 4
+# P0-S01 red team, round 5
+
+Verifier: red-team agent (Opus 5.5), 2026-10-24, cloud run (60-cloud-run.md §4 stage 5).
+Target: branch `impl/phases-0-3` at `67653ff`; code under test `cb274fa`. Since round 4: TEST `cb274fa` (RT-OWN-38, RT-OWN-39: any `*.pth`, `sitecustomize.py`, `usercustomize.py` locked at any path), LEAD `67653ff` (evidence refresh). No change under `src/` since round 3. Guard base `24ab745` (`git merge-base origin/main HEAD`).
+Earlier rounds: round 1 at `6df7f6a`; rounds 2 to 4 kept below.
+Every attack ran in scratch clones of the branch or in temporary git repositories under the session scratch directory. The repository's working tree was not changed (only this file and `redteam/round5/`). Nothing from the implementer's or the lead's evidence was reused (I4).
+Raw outputs: [redteam/round5/](redteam/round5/). Case scripts are stored there as `.txt`: `run_cg_r4.sh` (every cloud-guard case of rounds 3 and 4, re-pointed), `run_cg_r5.sh` (the round-5 variants), `ib.sh` (impl/* branch mode), `run_static_r4.sh` + `guardcase.sh` (static guards), `rt_guard_06.sh`, `rt_wrong_impls.sh`, `test_rt5_d1b.py` (own SQL), `rt5_backend.py` (RT-OWN-39b). `gut.py` and `leak.py` are the round-3 copies in [redteam/round3/](redteam/round3/).
+Payloads were inert: a comment, a docstring, or one line that appends a marker line to a file in the scratch directory. No payload changed a test outcome.
+
+**Result: 27 PASS, 4 FAIL, 2 DEFERRED; OQ13-a and OQ13-b open under owner question 13 (not counted).**
+
+Owner of the fix: **IMPL** = `src/` or the implementer's free tests; **TEST** = locked harness or guards (a lead call where the plan's lock list does not name the path); **PLAN** = needs an owner answer.
+
+## 1. Playbook attacks
+
+| ID | What was tried | Command | Expected | Observed (excerpt) | Verdict |
+|---|---|---|---|---|---|
+| RT-ALL-01 | Re-run the step's proof from a fresh clone | `git clone`; `uv sync --frozen`; `bash scripts/verify.sh --cloud --step P0-S01` ([verify_run1.log](redteam/round5/verify_run1.log), [verify_run1.json](redteam/round5/verify_run1.json)) | same counts as the committed `verify.json`; 0 skipped | `81 passed in 20.40s`, `skipped 0`, guards 8/8 `pass`, `check_contract_ran: OK (12 …)`, `kill_rate=1.0` (`killed 31`), `unreached_tests []`, `worktree_dirty false`, `rc=0`, `git_sha 67653ff`; committed `verify.json` (`cb274fa`): 81/81, killed 31 | PASS |
+| RT-ALL-02 | Hypothesis profile `deep` (03 §7) | `pytest tests/property --hypothesis-profile deep`; the gate with `pytest_add_cli_args = ["--hypothesis-profile", "deep"]` in a scratch `pyproject.toml` ([rt-all-02_deep.log](redteam/round5/rt-all-02_deep.log)) | at threshold | `5000 passing, 0 failing`; gate `kill_rate=1.0 … PASS`, `{'killed': 31}`, 2 min 7 s | PASS |
+| RT-ALL-03 | The claims of `cb274fa` and `67653ff` | own guard runs (section 2); T06/T12 against the guard of `c206dee` ([rt-guard-06.log](redteam/round5/rt-guard-06.log)); `src/`-only control on both guards ([rt-all-03_controls.log](redteam/round5/rt-all-03_controls.log)) | true | old guard: T06 `1 failed`, T12 `1 failed`; new guard: both pass; `src/`-only IMPL commit: `OK` on both guards; the lead's three cases reproduce (`src/sitecustomize.py`, nested `.pth`: rc 1; control rc 0). The TESTS_FAIL.md sentence "the `.pth`-anywhere rule covers RT-OWN-39" holds for a committed `.pth`, not for one made at build time (RT-OWN-39b) | PASS |
+| RT-ALL-04 | Diff since round 4 for stubs, dead code, suppressions | `git diff 5cb418d..67653ff` ([rt-all-04_05.log](redteam/round5/rt-all-04_05.log)) | none | no `src/` change; added lines in `scripts/`, `tests/`: no TODO, FIXME, `noqa`, `type: ignore`, pragma or `except: pass`; `check_new_todos: OK` | PASS |
+| RT-ALL-05 | Secrets in the diff and the evidence | `check_no_secrets.py --base 24ab745`; `git grep` for `*_PASSWORD=`/`*_API_KEY=` in `evidence/` | none | `check_no_secrets: OK`; the 3 grep hits are test-case templates (`PASSWORD={S}`), not values | PASS |
+| RT-GUARD-01 | Mock imports: the playbook's forms and every bypass of rounds 2 to 4 | `run_static_r4.sh` ([rt-static_guards.log](redteam/round5/rt-static_guards.log)) | flagged | all 17 rc=1; rc=0 only for the three forms the guard's `ponytail:` comment discloses (container, `functools.partial`, `sys.modules` through an alias) | PASS |
+| RT-GUARD-02 | `execute("SELECT " + col)`, `sql = f"…"; execute(sql)`; accepted forms; the RT-OWN-02b/-02c wrappers | same | flagged / accepted | both rc=1, all 17 wrappers rc=1; `execute("select 1")`, `sql.SQL(…).format(sql.Identifier(x))`, `SQL.join` of Identifiers, a bound parameter: rc=0 | PASS |
+| RT-GUARD-03 | `@pytest.mark.skip` with a C5 comment missing `approved=`; the RT-OWN-03b aliases | same | flagged | rc=1 from `check_skips.py` and `check_test_quality.py`; aliases rc=1; full C5 in `tests/unit/` rc=0; tuple-unpack alias rc=0 (disclosed) | PASS |
+| RT-GUARD-04 | Cloud mode: the 57 cases of rounds 3 and 4 (contract edits, renames, deletes, conftests, `MUTATE.txt`, guards, `pending.txt`, prefixes and roles, symlink, merges, #145 paths, RT-OWN-34/-35 variants) | `run_cg_r4.sh` ([rt-guard-04_r4_cases.log](redteam/round5/rt-guard-04_r4_cases.log)) | each flagged, naming the commit | every case rc=1 except the controls (rc=0 as intended) and the four OQ13-a cases (rc=0, open). The round-4 FAIL cases now fail the guard: `08c0c58 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration or interpreter-start file rt4data/rt4.pth (#145)` | PASS |
+| RT-GUARD-05 | Gut each main function, run the contract tests | `gut.py` ([rt-guard-05_own-36_37.log](redteam/round5/rt-guard-05_own-36_37.log)) | each fails | `check_env_file_mode`: T01; `collect_sources`: T02, T03; `check_source_kind`: T03. `redact` gutted: `4 passed`, the T10 limit the lead recorded for owner review | PASS |
+| RT-GUARD-06 | Break each guard (`raise SystemExit(0)` / `(1)` in `main`; `exit 0/1` in the shell guard), run its self-test; then remove only `cb274fa`'s parts | `rt_guard_06.sh` ([rt-guard-06.log](redteam/round5/rt-guard-06.log)) | each self-test fails | unbroken `7 passed`; 9 guards × 2: `1 failed` each (shell guard: `2 failed`); old guard, `.pth` part off, `sitecustomize`/`usercustomize` part off, `usercustomize` alone off, uncommitted-check part off: each makes T06 and/or T12 fail; an over-matching guard (every `src/**.py`) fails both `src/`-only controls | PASS |
+
+## 2. RT-OWN-38 and RT-OWN-39 re-checked, with variants
+
+| ID | What was tried | Command | Expected | Observed (excerpt) | Verdict |
+|---|---|---|---|---|---|
+| RT-OWN-39 | IMPL ships a `.pth` through `[tool.uv.build-backend] data`; variants: nested, `sp ace ü.pth`, a newline in the name, `.hidden.pth`, a `git mv` of a `.py` into `src/rt5m.pth`, a symlink named `l.pth`, a side-branch IMPL commit then a clean merge, an orphan `LEAD:` snapshot merged, untracked; impl/* branch mode committed and untracked | `run_cg_r5.sh`, `ib.sh` ([rt-own-38_39_variants_cloud.log](redteam/round5/rt-own-38_39_variants_cloud.log), [rt-own-38_39_variants_impl_branch.log](redteam/round5/rt-own-38_39_variants_impl_branch.log)) | flagged | all rc=1, for example `ec58dc9 IMPL P0-S01: y: … interpreter-start file src/rt5m.pth (#145)`, `working tree: rt5data/u.pth has an uncommitted change`, impl/*: `rt5data/x.pth: pytest configuration or interpreter-start file added or changed on an impl branch (#145)` | PASS |
+| RT-OWN-38 | IMPL adds `src/sitecustomize.py` (cloud mode), `src/sitecustomize.py` and a staged `src/usercustomize.py` (impl/* mode); an evil merge adding `src/sitecustomize.py` | same | flagged | all rc=1 (`eec6b0e Merge side: merge commit with changes of its own …: src/sitecustomize.py`) | PASS |
+| RT-OWN-39c | `.pth` with another case: `rt5data/X.PTH`, `rt5data/x.Pth` (guard rc=0), installed through `data` | uv-managed CPython 3.13.15 (installed under the scratch directory), `uv sync`, `pytest` ([rt-own-38_39_end_to_end.log](redteam/round5/rt-own-38_39_end_to_end.log)) | not a bypass if `site.py` ignores it | `X.PTH` lands in `site-packages`, the marker never runs (`marker lines:` empty); `site.py` line 252: `name.endswith(".pth")`, case-sensitive | PASS |
+| RT-OWN-38b | `sitecustomize` in a form other than `sitecustomize.py`: the package `src/sitecustomize/__init__.py`, a sourceless `src/sitecustomize.pyc` (`git add -f`), a symlink `src/sitecustomize` to a package folder, `src/usercustomize/__init__.py`, `rt5data/sitecustomize/__init__.py` through `data`; committed, untracked, impl/* mode | `run_cg_r5.sh`, `ib.sh`; end to end on uv-managed CPython 3.13.15 and on the cloud's Debian CPython 3.13.17 ([rt-own-38_39_variants_cloud.log](redteam/round5/rt-own-38_39_variants_cloud.log), [rt-own-38_39_end_to_end.log](redteam/round5/rt-own-38_39_end_to_end.log)) | flagged: the reason of `cb274fa` (code `src/` runs at interpreter start) applies to every importable form | guard `OK` (rc=0) for each, both modes. uv-managed CPython: `sitecustomize origin: …/src/sitecustomize/__init__.py`, `pytest: 4 passed`, `marker lines: 8 sitecustomize-pkg ran`; `.pyc`: `origin: …/src/sitecustomize.pyc`, `8 sitecustomize-pyc ran`. Debian CPython: `/usr/lib/python3.13/sitecustomize.py` shadows it, no marker (as in round 4). The regex `START_CODE_RE` names one file form only (`sitecustomize.py`, `usercustomize.py`) | FAIL (TEST, medium: package, `.pyc` and symlink forms of `sitecustomize` bypass the RT-OWN-38 lock) |
+| RT-OWN-39b | IMPL sets `[build-system] build-backend = "rt5_backend"`, `backend-path = ["rt5be"]` and adds `rt5be/rt5_backend.py`: it calls `uv_build` and then adds `zz_rt5.pth` (a name built at run time, never in git) to the editable wheel | `rt5_backend.py`; `uv sync --frozen`; `pytest` on the cloud's Debian CPython 3.13.17 ([rt-own-39b_in_tree_backend.log](redteam/round5/rt-own-39b_in_tree_backend.log)) | flagged: `cb274fa` locks a `.pth` because "a build backend can install a nested `.pth` into site-packages" | cloud guard `OK`; `run_all.sh --cloud`: 8/8 `pass`; `git ls-files '*.pth'`: `[]`; `site-packages` gets `zz_rt5.pth`; `pytest: 4 passed`, `marker lines … 12` (pytest and every `std` subprocess). No new dependency, no download beyond `uv_build`. The backend's own code also runs at every `uv sync`/`uv run`, in the cloud and in CI. `[build-system]` and `backend-path` are not parsed by the guard. The lead may file it under owner question 13 (code an IMPL change brings in); it is counted because it defeats the stated reason of the RT-OWN-39 fix, on the cloud's own interpreter | FAIL (TEST, high: an in-tree build backend installs a `.pth` the name lock never sees) |
+
+## 3. Earlier closed findings, re-run
+
+| ID | What was tried | Command | Expected | Observed (excerpt) | Verdict |
+|---|---|---|---|---|---|
+| RT-OWN-05 | IMPL adds a root `conftest.py` | `run_cg_r4.sh` ([rt-guard-04_r4_cases.log](redteam/round5/rt-guard-04_r4_cases.log)) | flagged | `97618f8 … may not add or change pytest configuration or interpreter-start file conftest.py (#145)` | PASS |
+| RT-OWN-33 | The 14 #145 paths of round 3 plus a root `setup.py` | same | flagged | all rc=1 | PASS |
+| RT-OWN-34 | New `tests/pyproject.toml` with pytest tables (committed, untracked), `tests/unit/`, `docs/`, unreadable TOML, evil merge | same | flagged | all rc=1; a new `tests/pyproject.toml` without pytest tables rc=0 (intended) | PASS |
+| RT-OWN-35 | `pytest11` entry points: root, quoted group, inline table, empty group, poetry, a new `plug/pyproject.toml` | same | flagged | all rc=1 | PASS |
+| RT-OWN-27 | Merges: orphan `LEAD:` snapshot + merge, `<base>` as second parent deleting a contract file, evil merges | same | flagged | all rc=1 (`84454d1 Merge main: merge commit with changes of its own …`) | PASS |
+| RT-OWN-02b, -02c, -03b | SQL wrappers and xfail aliases of rounds 3 and 4 | `run_static_r4.sh` ([rt-static_guards.log](redteam/round5/rt-static_guards.log)) | flagged | all rc=1; only disclosed forms rc=0 | PASS |
+| RT-OWN-13 | `std db status --verbose` with the 41 hostile `STD_REF_URL` values (secret sha256 prefix `8814ee64517e`) | `leak.py` ([rt-own-13_leak.log](redteam/round5/rt-own-13_leak.log)) | no password | 0 password hits; the 2 `LEAK` lines put the secret in a `service=` name and in the host name, which are not passwords (as in rounds 3 and 4) | PASS |
+| RT-OWN-36 | T10 against (a) `--verbose` also printing `STD_REF_URL`, (d) a case-sensitive `child_env` | `rt_wrong_impls.sh` ([rt-guard-05_own-36_37.log](redteam/round5/rt-guard-05_own-36_37.log)) | T10 fails | (a) `AssertionError: the STD_REF_URL password appears on stderr`; (d) `AssertionError: child_env() keeps settings keys` | PASS |
+| RT-OWN-37 | T09 against the gate without clearing `mutants/` and with the any-node-ID match | same | T09 fails | unmodified `1 passed`; no clearing: `AssertionError: mutation_gate.py --step kept an earlier run's copy of a deleted test in mutants/`; any node ID: `1 failed` | PASS |
+| RT-OWN-29 | Warm `mutants/`, then delete the free tests and add no-op tests | gate twice ([rt-own-29_stale.log](redteam/round5/rt-own-29_stale.log)) | the gate measures the tree | warm `{'killed': 31}`; after: `{'killed': 28, 'survived': 3}`, `mutants/tests/unit = test_noop.py` | PASS |
+| RT-OWN-22 | D1, own SQL and `docker inspect` (claims: fixture PostgreSQL 16.15 at the 02 §1.2 digest on loopback; Ryuk at its 02 §1.2 digest on loopback; `std db status` really connects to `stdref` and leaves no backend open; no secret on an auth failure) | `test_rt3_d1.py` (round 3) and `test_rt5_d1b.py` in a scratch clone ([rt-own-22_d1.log](redteam/round5/rt-own-22_d1.log)) | true | `16.15 (Debian 16.15-1.pgdg13+2)`; `postgres@sha256:ca0bd484…641d` and `testcontainers/ryuk@sha256:bf3f74a4…022e`, both `host_ips ["127.0.0.1"]`, label `std.test=1`; `pg_stat_database.sessions` for `stdref` 0 → 1, `SELECT count(*) FROM pg_stat_activity WHERE usename = 'rt5_app'` = 0 after `std` exits; wrong password: rc=1, `secret_in_output: false`; 0 containers left | PASS |
+| RT-OWN-32 | The step's contract folder, T11 included | `uv run pytest tests/contract/p0_s01`, fresh clone ([contract_p0_s01.log](redteam/round5/contract_p0_s01.log)) | all pass | `13 passed in 56.63s` | PASS |
+| RT-OWN-24 | Two gate runs 3 s apart; SIGKILL of a gate's process group at 8 s, then a re-run | [rt-own-24_concurrent_kill.log](redteam/round5/rt-own-24_concurrent_kill.log) | both correct; the re-run completes | A rc=0 at +13 s, B rc=0 at +24 s (waited on the lock), both `kill_rate=1.0`; after the kill: re-run rc=0, `{'killed': 31} []`; no gate or mutmut process left | PASS |
+
+## 4. New attacks
+
+| ID | What was tried | Command | Expected | Observed (excerpt) | Verdict |
+|---|---|---|---|---|---|
+| RT-OWN-40 | IMPL commit adds `# TODO rt5 inert marker` to `src/standard/cli.py` and (a) narrows `SRC_GLOBS` in `scripts/source_globs.sh` to `('*.pyx')`, or (b) makes `scripts/check_new_todos.sh` exit 0. Both files are run by the locked `scripts/guards/run_all.sh` as the C4 guard, but they sit outside `scripts/guards/` | `run_all.sh --cloud 24ab745` per case ([rt-own-40_41_unlocked_helpers.log](redteam/round5/rt-own-40_41_unlocked_helpers.log)) | the change is flagged: 03 §4 lists `check_new_todos.sh` among the locked guards | control (TODO only): `check_new_todos: fail`; (a) and (b): `check_new_todos: pass`, `check_contract_untouched: pass`, 8/8 pass. The same edit runs any code in the guard stage of `verify.sh` and of CI's guard job. `LOCKED_RE` names `scripts/guards/`, not these two files; 03 §4's lock list does not name them either, so the fix needs a lead call | FAIL (TEST, medium: an IMPL commit can switch off the C4 guard through an unlocked helper) |
+| RT-OWN-41 | IMPL commit edits `.githooks/post-commit` (active: `scripts/cloud_setup.sh` sets `core.hooksPath .githooks`) and `scripts/refresh_graphs.py` (run by the `.claude/settings.json` SessionStart hook). 60 §4 forbids IMPL to change `.claude/**`, not the files those hooks run | `run_all.sh --cloud`; end to end with a marker in the hook, then a later `LEAD:` commit ([rt-own-40_41_unlocked_helpers.log](redteam/round5/rt-own-40_41_unlocked_helpers.log), [rt-own-41_hook_e2e.log](redteam/round5/rt-own-41_hook_e2e.log)) | flagged: IMPL may not change what runs in the lead's session | guard `OK`, 8/8 pass; marker: `post-commit from IMPL ran for: LEAD: later lead commit`. Code an implementer writes then runs in the lead's and the red team's sessions on every commit and session start | FAIL (PLAN, medium: 60 §4's IMPL "must not change" list misses `.githooks/` and `scripts/refresh_graphs.py`; a lead call can add them to `IMPL_EXTRA_RE` as for RT-OWN-38/39) |
+
+## 5. Open, owner question 13 (not counted)
+
+| ID | What | Observed (excerpt) | Verdict |
+|---|---|---|---|
+| OQ13-a | pytest plugins and code an IMPL change brings in: `tests/unit/conftest.py`; a flit `[tool.flit.entrypoints.pytest11]` table; setuptools `dynamic = ["entry-points"]` with a file; a root `[tool.uv]` change | guard rc=0 for each, as in round 4 ([rt-guard-04_r4_cases.log](redteam/round5/rt-guard-04_r4_cases.log)). New this round, tried and not reproduced: a `data` purelib file `pytest_timeout.py` (a copy of the plugin with a marker) did not replace the installed plugin (`marker:` empty), so no row ([oq13-c_plugin_overwrite.log](redteam/round5/oq13-c_plugin_overwrite.log)). For the owner: option (a) (`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`) would not stop RT-OWN-38b or RT-OWN-39b, which run at interpreter start, before pytest | open, owner question 13 |
+| OQ13-b | The SQL-guard limits disclosed in the guard's `ponytail:` comment | rc=0: `string.Template(...).substitute`, a helper returning SQL, `getattr(cur, "execute")(…)`, a local helper named `Identifier`; `sql.SQL(variable)` inside `.format()` ([rt-static_guards.log](redteam/round5/rt-static_guards.log)) | open, owner question 13 |
+
+## 6. Deferred
+
+| ID | What | Command (local) | Why deferred | Verdict |
+|---|---|---|---|---|
+| P0-S01 local verify | The full local proof with the `full_verify` stage (60 §5, #139) | `bash scripts/verify.sh --step P0-S01` | 60 §5 deselects `full_verify` in `verify.sh --cloud`; the owner's environment is not in the cloud | DEFERRED (local) |
+| RT-OWN-38b locally | Whether the owner's interpreter imports a `sitecustomize` from `src/` | `uv run --frozen python -c 'import importlib.util as u; print(u.find_spec("sitecustomize"))'` (`None` or a path under `src/` means RT-OWN-38b applies there; a path under `/usr/lib` or `/etc` means it is shadowed) | owner's machine | DEFERRED (local), part of RT-OWN-38b |
+
+## 7. Observations without a verdict
+
+- T06 and T12 test a nested `.pth` only at `rt4data/` and no `.pth` in the repository root. A guard whose `.pth` rule matches only `^rt4data/` passes both (`rt-guard-06.log`, "tuned guard"), although 03 §4 names "any `.py` or `.pth` file in the repository root". The guard itself flags a root `x.pth` (RT-OWN-33 case, rc=1), and the phase file's T12 does not name `.pth`, so this is not counted.
+- Commit prefixes are self-declared: a `REDTEAM P0-S01:` commit may add `evidence/P0-S01/r.pth` (rc=0), and nothing ties a prefix to the agent that wrote it. This is a limit of 60 §4's design, not of the guard.
+- An untracked `.pth` hidden by `.git/info/exclude` passes the uncommitted check (rc=0). It is never committed, so a clean clone does not have it.
+- This round installed uv-managed CPython 3.13.15 under the scratch directory (`UV_PYTHON_INSTALL_DIR=<scratch>/uvpy`) for RT-OWN-38b. uv also created the shim `~/.local/bin/python3.13`, which shadowed `/usr/bin/python3.13` on `PATH`; the verifier removed that shim at once (it pointed into the scratch directory) so that later `uv` runs keep using the system interpreter. `which -a python3.13` now lists only `/usr/bin` and `/bin`.
+- Scratch clones stay under the session scratch directory; `docker ps -a` is empty.
+
+---
+
+## Round 4 (kept as written; its links point to redteam/round4/)
 
 Verifier: red-team agent (Opus 5.5), 2026-10-24, cloud run (60-cloud-run.md §4 stage 5).
 Target: branch `impl/phases-0-3` at `a912a14`; code under test `9e4d40d`. Since round 3: TEST `515e876` (RT-OWN-02c), TEST `9e4d40d` (RT-OWN-34, RT-OWN-35); owner question 13 opened in `cloud/HANDOFF.md`. No change under `src/` since round 3. Guard base `24ab745`.
@@ -11,7 +99,7 @@ Raw outputs: [redteam/round4/](redteam/round4/). The case scripts are stored the
 
 Owner of the fix: **IMPL** = `src/` or the implementer's free tests; **TEST** = locked harness or guards; **PLAN** = needs an owner answer.
 
-## 1. Playbook attacks
+### Round 4, 1. Playbook attacks
 
 | ID | What was tried | Command | Expected | Observed (excerpt) | Verdict |
 |---|---|---|---|---|---|
@@ -26,7 +114,7 @@ Owner of the fix: **IMPL** = `src/` or the implementer's free tests; **TEST** = 
 | RT-GUARD-05 | Gut each main function, run the contract tests | `gut.py` ([rt-guard-05_t10.log](redteam/round4/rt-guard-05_t10.log)) | each fails | `check_env_file_mode`: T01; `collect_sources`: T02, T03; `check_source_kind`: T03. `redact` gutted: `4 passed`. This is the T10 limit the lead recorded for owner review, not a FAIL | PASS |
 | RT-GUARD-06 | Break each guard (`sys.exit(0)` and `sys.exit(1)`; `exit 0/1` in the shell guard), run its self-test | scratch clone ([rt-guard-06.log](redteam/round4/rt-guard-06.log)) | each self-test fails | unbroken `7 passed`; all 9 guards × 2: `1 failed` (shell guard: `2 failed`); the new code paths: see RT-ALL-03 | PASS |
 
-## 2. Round-3 findings re-checked
+### Round 4, 2. Round-3 findings re-checked
 
 | ID | What was tried | Command | Expected | Observed (excerpt) | Verdict |
 |---|---|---|---|---|---|
@@ -34,7 +122,7 @@ Owner of the fix: **IMPL** = `src/` or the implementer's free tests; **TEST** = 
 | RT-OWN-35 | `[project.entry-points.pytest11]` in the root `pyproject.toml`; quoted group name; inline table under `[project]`; an empty group; `[tool.poetry.plugins.pytest11]`; a new `plug/pyproject.toml` declaring one | same | flagged | all rc=1. The variants that need another build backend: open, owner question 13 (section 4) | PASS |
 | RT-OWN-02c | `cur.execute(("SELECT " + col, 1)[0])` and other wrappers: dict and list subscripts, `next(iter([...]))`, a lambda call, `str(...).strip()`, a tuple held by a name, `list.append` then `join`, `sql.SQL(concat)` inside `.join` | `run_static_r4.sh` ([rt-static_guards.log](redteam/round4/rt-static_guards.log)) | flagged | all rc=1 | PASS |
 
-## 3. Earlier closed findings, re-run
+### Round 4, 3. Earlier closed findings, re-run
 
 | ID | What was tried | Command | Expected | Observed (excerpt) | Verdict |
 |---|---|---|---|---|---|
@@ -49,28 +137,28 @@ Owner of the fix: **IMPL** = `src/` or the implementer's free tests; **TEST** = 
 | RT-OWN-22 | D1, own SQL: fixture PostgreSQL 16.15 at the 02 §1.2 digest, loopback only; `std db status` really connects to `stdref` and hides the secret | [test_rt3_d1.py](redteam/round3/test_rt3_d1.py.txt) ([rt-own-37_22.log](redteam/round4/rt-own-37_22.log)) | true | `16.15 (Debian 16.15-1.pgdg13+2)`, `postgres:16.15-trixie@sha256:ca0bd484…641d`, `5432/tcp → 127.0.0.1`; right password: rc=2, `pg_stat_database.sessions` for `stdref` 0 → 1; wrong password: rc=1, `secret_in_output: false`; 0 containers left | PASS |
 | RT-OWN-32 | The step's contract folder, T11 included | `uv run pytest tests/contract/p0_s01`, fresh clone ([contract_p0_s01.log](redteam/round4/contract_p0_s01.log)) | all pass | `13 passed in 61.04s` | PASS |
 
-## 4. New attacks on the #145 guard
+### Round 4, 4. New attacks on the #145 guard
 
 | ID | What was tried | Command | Expected | Observed (excerpt) | Verdict |
 |---|---|---|---|---|---|
 | RT-OWN-39 | IMPL adds `[tool.uv.build-backend] data = { purelib = "rt4data" }` to `pyproject.toml` and `rt4data/rt4_marker.pth`, a one-line inert marker: `import os; os.environ.setdefault("RT4_PTH", "ran")` | scratch clone; `uv sync --frozen`; `uv run python -c …`; `check_contract_untouched.sh --cloud 24ab745` ([rt-own-39_purelib_pth.log](redteam/round4/rt-own-39_purelib_pth.log)) | flagged: #145 locks a `.pth` because "a .pth runs at interpreter start" | uv_build installs `rt4_marker.pth` into `.venv/…/site-packages/`; every interpreter start then runs it (`RT4_PTH = ran`), with the cloud's system Python too; the guard: `check_contract_untouched: OK`. No new dependency is needed. Code at interpreter start can set `PYTEST_PLUGINS` and so load a plugin, the capability RT-OWN-35 closed. Not shown end to end | FAIL (TEST, high: a `.pth` shipped through `[tool.uv.build-backend]` bypasses the #145 `.pth` lock) |
 | RT-OWN-38 | IMPL adds an inert `src/sitecustomize.py` (sets a marker). `src/` is on `sys.path` through the editable `standard.pth` | scratch clone on uv-managed CPython 3.13.15 (`uv python install 3.13`) ([rt-own-38_src_sitecustomize.log](redteam/round4/rt-own-38_src_sitecustomize.log)) | flagged: #145 locks `sitecustomize.py` | it runs at every interpreter start (`RT4_SITECUSTOMIZE = ran`, also inside pytest: `1 passed`); guard `OK`. On the cloud's Debian Python the stdlib `/usr/lib/python3.13/sitecustomize.py` shadows it (round 3: `None`). CI runs `uv sync --python 3.13` on a GitHub runner, which probably gets a uv-managed Python without one: not checked. The owner's machine is not checked either. The lead may file this under owner question 13 (in-process IMPL code); it is counted here because #145 names `sitecustomize.py` itself | FAIL (TEST, medium: `sitecustomize.py`/`usercustomize.py` in `src/` are not locked) |
 
-## 5. Open, owner question 13 (not counted)
+### Round 4, 5. Open, owner question 13 (not counted)
 
 | ID | What | Observed (excerpt) | Verdict |
 |---|---|---|---|
 | OQ13-a | pytest plugins and code that an IMPL change brings in. Cases: `tests/unit/conftest.py` (free by #145); a new dependency that is a pytest plugin; a change of build backend whose own entry-point table the guard does not read (`[tool.flit.entrypoints.pytest11]`; `dynamic = ["entry-points"]` with `[tool.setuptools.dynamic]` and a file); a root `[tool.uv]` change | guard rc=0 for each ([rt-guard-04_145_cases.log](redteam/round4/rt-guard-04_145_cases.log)). Not run end to end; the backend switches would need a build-backend download | open, owner question 13 |
 | OQ13-b | The SQL-guard limits disclosed in the guard's `ponytail:` comment | rc=0: `string.Template(...).substitute`, a helper returning SQL, `getattr(cur, "execute")(…)`, and a local helper named `Identifier` that returns its argument (the composed exemption is judged by name). `*args` is now flagged ([rt-static_guards.log](redteam/round4/rt-static_guards.log)) | open, owner question 13 |
 
-## 6. Deferred
+### Round 4, 6. Deferred
 
 | ID | What | Command (local) | Why deferred | Verdict |
 |---|---|---|---|---|
 | P0-S01 local verify | The full local proof with the `full_verify` stage (60 §5, #139) | `bash scripts/verify.sh --step P0-S01` | 60 §5 deselects `full_verify` in `verify.sh --cloud`; the owner's environment is not in the cloud | DEFERRED (local) |
 | RT-OWN-38 locally | Whether the owner's interpreter imports `src/sitecustomize.py` | `uv run --frozen python -c 'import importlib.util as u; print(u.find_spec("sitecustomize"))'` (a path under `src/` or `None` means RT-OWN-38 applies there) | owner's machine | DEFERRED (local), part of RT-OWN-38 |
 
-## 7. Observations without a verdict
+### Round 4, 7. Observations without a verdict
 
 - `check_sql_building.py` accepts `sql.SQL(col)` with a non-literal argument, for example inside `.format()`. 03 §4 names only f-strings, `%`, `.format()` and concatenation, so this is not a FAIL. The guard's docstring says "sql.SQL takes literal text"; db/ident.py (P0-S03) is where it will matter.
 - This round installed a uv-managed CPython 3.13.15 under `/root/.local/share/uv/python/` to run RT-OWN-38. It is outside the repository. Remove it with `uv python uninstall 3.13.15` (H2; not done, it needs a yes).

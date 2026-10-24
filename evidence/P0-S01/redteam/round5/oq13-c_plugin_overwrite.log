@@ -1,0 +1,7 @@
+  file: 
+  file: import os as _rt5_os
+  file: open('/tmp/claude-0/-home-user-standard/7f3438fb-31e7-5c94-8af3-ca1827e0fb54/scratchpad/r5/out/marker_plugin.txt', "a").write("pytest_timeout copy from IMPL data dir ran pid=%d\n" % _rt5_os.getpid())
+guard: check_contract_untouched: OK
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+4 passed in 1.38s
+marker: 

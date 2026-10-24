@@ -1,0 +1,19 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+============================= test session starts ==============================
+platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
+std test seed: STD_TEST_SEED=581212951 (set it to reproduce this run)
+rootdir: /tmp/claude-0/-home-user-standard/7f3438fb-31e7-5c94-8af3-ca1827e0fb54/scratchpad/r5/c4
+configfile: pyproject.toml
+plugins: hypothesis-6.170.5, xdist-3.8.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1
+collected 13 items
+
+tests/contract/p0_s01/test_p0_s01_config.py ....                         [ 30%]
+tests/contract/p0_s01/test_p0_s01_guards.py .......                      [ 84%]
+tests/contract/p0_s01/test_p0_s01_harness.py ..                          [100%]
+
+============================= 13 passed in 56.63s ==============================
+
+real	0m58.555s
+user	0m41.585s
+sys	0m8.552s
+rc=0

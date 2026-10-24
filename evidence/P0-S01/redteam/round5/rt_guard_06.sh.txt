@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# RT-GUARD-06: break each guard (exit 0 and exit 1 at the start of its main block), run its self-test; restore.
+cd /tmp/claude-0/-home-user-standard/7f3438fb-31e7-5c94-8af3-ca1827e0fb54/scratchpad/r5/c3 || exit 9
+F=tests/contract/p0_s01/test_p0_s01_guards.py
+t() { uv run --frozen pytest "$F" -q -p no:cacheprovider -k "$1" 2>&1 | tail -1; }
+echo "unbroken: $(t 'T04 or T05 or T06 or T07 or T08 or T12 or T13')"
+declare -A T=([check_no_mocks.py]=T04 [check_sql_building.py]=T05 [check_test_quality.py]=T07 [check_skips.py]=T08 [check_evidence.py]=T12 [check_no_secrets.py]=T12 [check_cloud_deferred.py]=T13 [check_contract_ran.py]=T13)
+for g in "${!T[@]}"; do for code in 0 1; do
+  sed -i "s/^if __name__ == \"__main__\":$/if __name__ == \"__main__\":\n    raise SystemExit($code)/" scripts/guards/$g
+  echo "$g exit $code -> ${T[$g]}: $(t "${T[$g]}")"; git checkout -q -- scripts/guards/$g
+done; done
+for code in 0 1; do
+  sed -i "s/^set -uo pipefail$/set -uo pipefail\nexit $code/" scripts/guards/check_contract_untouched.sh
+  echo "check_contract_untouched.sh exit $code -> T06,T12: $(t 'T06 or T12')"; git checkout -q -- scripts/guards/check_contract_untouched.sh
+done
+echo "# cb274fa only: START_CODE_RE removed and ROOT_CODE_RE back to ^[^/]+\.(py|pth)$ (the pre-cb274fa guard)"
+git show c206dee:scripts/guards/check_contract_untouched.sh > scripts/guards/check_contract_untouched.sh
+git diff --stat | tail -1
+echo "  -> T06: $(t T06)   T12: $(t T12)"
+git checkout -q -- scripts/guards/check_contract_untouched.sh
+echo "# cb274fa only: START_CODE_RE without sitecustomize/usercustomize (.pth kept)"
+sed -i 's/^START_CODE_RE=.*/START_CODE_RE='"'"'(^|\/)([^\/]+\\.pth)$'"'"'/' scripts/guards/check_contract_untouched.sh; grep '^START_CODE_RE' scripts/guards/check_contract_untouched.sh
+echo "  -> T06: $(t T06)   T12: $(t T12)"
+git checkout -q -- scripts/guards/check_contract_untouched.sh
+echo "# cb274fa only: START_CODE_RE without .pth (sitecustomize/usercustomize kept)"
+sed -i 's/^START_CODE_RE=.*/START_CODE_RE='"'"'(^|\/)(sitecustomize\\.py|usercustomize\\.py)$'"'"'/' scripts/guards/check_contract_untouched.sh; grep '^START_CODE_RE' scripts/guards/check_contract_untouched.sh
+echo "  -> T06: $(t T06)   T12: $(t T12)"
+git checkout -q -- scripts/guards/check_contract_untouched.sh
+echo "# cb274fa only: START_CODE_RE without usercustomize"
+sed -i 's/^START_CODE_RE=.*/START_CODE_RE='"'"'(^|\/)([^\/]+\\.pth|sitecustomize\\.py)$'"'"'/' scripts/guards/check_contract_untouched.sh; grep '^START_CODE_RE' scripts/guards/check_contract_untouched.sh
+echo "  -> T06: $(t T06)   T12: $(t T12)"
+git checkout -q -- scripts/guards/check_contract_untouched.sh
+echo "# cb274fa only: START_CODE_RE matches nothing in the uncommitted check (cloud working-tree loop) only"
+python3 - <<'PY'
+p = "scripts/guards/check_contract_untouched.sh"
+s = open(p).read()
+old = '[ "$f" = tests/pending.txt ] || pytest_config_path "$f"; then'
+assert s.count(old) == 1
+s = s.replace(old, '[ "$f" = tests/pending.txt ] || { pytest_config_path "$f" && ! [[ "$f" =~ $START_CODE_RE ]]; }; then')
+open(p, "w").write(s)
+PY
+git diff --stat | tail -1
+echo "  -> T12: $(t T12)"
+git checkout -q -- scripts/guards/check_contract_untouched.sh
+git status --short

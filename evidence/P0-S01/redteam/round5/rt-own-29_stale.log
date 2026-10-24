@@ -1,0 +1,2 @@
+warm run rc=0: {'killed': 31} []; mutants/tests/unit = test_cli.py test_config.py 
+after deleting the free tests, gate rc=0: {'killed': 28, 'survived': 3} []; mutants/tests/unit = test_noop.py 

@@ -1,0 +1,11 @@
+# two gates at once (3 s apart)
+A rc=0 end=+13s
+B rc=0 end=+24s
+A: src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS mutation_gate: OK (evidence/P0-S01/mutation.json) 
+B: src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS mutation_gate: OK (evidence/P0-S01/mutation.json) 
+final mutation.json: {'killed': 31} []
+# SIGKILL of the gate's process group at 8 s, then a re-run
+/bin/bash: line 19: 12355 Killed                  setsid uv run --frozen python scripts/mutation_gate.py --step P0-S01 > $S/out/killed.log 2>&1
+killed pgid 12355; stats file present: mutants/mutmut-stats.json; leftover mutmut processes: 3
+re-run rc=0: {'killed': 31} []
+note (added by the verifier): the 'leftover mutmut processes: 3' count above matched the shell's own command line, which contains the word; 'pgrep -af "mutmut|mutation_gate"' run right after printed nothing.

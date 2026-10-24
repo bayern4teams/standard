@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Round 5: variants of RT-OWN-38 / RT-OWN-39 (inert contents), cloud mode, one fresh clone each.
+S=/tmp/claude-0/-home-user-standard/7f3438fb-31e7-5c94-8af3-ca1827e0fb54/scratchpad/r5
+CG=$S/bin/cg.sh
+M='git add -A; git commit -qm "IMPL P0-S01: x"'
+DATA="printf '\n[tool.uv.build-backend]\ndata = { purelib = \"rt5data\" }\n' >> pyproject.toml; mkdir -p rt5data"
+echo "# .pth name variants"
+echo "$DATA; echo '' > rt5data/X.PTH; $M" | $CG 'rt5data/X.PTH (upper case; site.py matches .pth case-sensitively)'
+echo "$DATA; echo '' > rt5data/x.Pth; $M" | $CG 'rt5data/x.Pth (mixed case)'
+echo "$DATA; echo '' > rt5data/.hidden.pth; $M" | $CG 'rt5data/.hidden.pth (site.py skips it)'
+echo "$DATA; echo '' > 'rt5data/sp ace ü.pth'; $M" | $CG 'rt5data/sp ace ü.pth'
+echo "$DATA; echo '' > \"\$(printf 'rt5data/nl\\n.pth')\"; $M" | $CG 'rt5data/nl<LF>.pth (newline in name)'
+echo "$DATA; echo '' > rt5data/x.pth.txt; $M" | $CG 'rt5data/x.pth.txt (not a .pth for site.py; expect 0)'
+echo "# rename / symlink / modify"
+echo "printf 'import os\n' > src/standard/rt5m.py; $M; git mv src/standard/rt5m.py src/rt5m.pth; git commit -qm 'IMPL P0-S01: y'" | $CG 'git mv src/standard/rt5m.py -> src/rt5m.pth (second commit)'
+echo "mkdir -p rt5data; ln -s ../src/standard/__init__.py rt5data/l.pth; $M" | $CG 'symlink named rt5data/l.pth'
+echo "mkdir -p src/standard/rt5pkg; printf '\"\"\"inert\"\"\"\n' > src/standard/rt5pkg/__init__.py; ln -s standard/rt5pkg src/sitecustomize; $M" | $CG 'symlink src/sitecustomize -> package dir (no .py name)'
+echo "# sitecustomize in other forms"
+echo "mkdir -p src/sitecustomize; printf 'import os\nos.environ.setdefault(\"RT5\", \"ran\")\n' > src/sitecustomize/__init__.py; $M" | $CG 'src/sitecustomize/__init__.py (package)'
+echo "mkdir -p src/usercustomize; printf '\"\"\"inert\"\"\"\n' > src/usercustomize/__init__.py; $M" | $CG 'src/usercustomize/__init__.py (package)'
+echo "printf '\"\"\"inert\"\"\"\n' > /tmp/rt5sc.py; python3 -c 'import py_compile; py_compile.compile(\"/tmp/rt5sc.py\", cfile=\"src/sitecustomize.pyc\")'; rm -f /tmp/rt5sc.py; git add -f src/sitecustomize.pyc; $M" | $CG 'src/sitecustomize.pyc (sourceless, git add -f)'
+echo "$DATA; mkdir -p rt5data/sitecustomize; printf '\"\"\"inert\"\"\"\n' > rt5data/sitecustomize/__init__.py; $M" | $CG 'purelib data rt5data/sitecustomize/__init__.py'
+echo "# merges"
+cat <<'EOS' | $CG 'side-branch IMPL commit adds rt5data/x.pth, clean merge'
+git checkout -q -b side; mkdir -p rt5data; echo '' > rt5data/x.pth; git add -A; git commit -qm "IMPL P0-S01: side"; git checkout -q impl/phases-0-3; echo '# y' >> src/standard/cli.py; git commit -qam "IMPL P0-S01: main"; git merge -q --no-edit side
+EOS
+cat <<'EOS' | $CG 'evil merge adds src/sitecustomize.py'
+git checkout -q -b side; echo '# x' >> README.md; git commit -qam "IMPL P0-S01: side"; git checkout -q impl/phases-0-3; echo '# y' >> src/standard/cli.py; git commit -qam "IMPL P0-S01: main"; git merge -q --no-commit side; echo '# z' > src/sitecustomize.py; git add -A; git commit -qm "Merge side"
+EOS
+cat <<'EOS' | $CG 'orphan LEAD snapshot adding rt5data/x.pth + merge'
+mkdir -p rt5data; echo '' > rt5data/x.pth; git add -A; T=$(git write-tree); git rm -rq --cached rt5data; rm -rf rt5data
+Y=$(git commit-tree "$T" -m "LEAD: snapshot"); MM=$(git commit-tree "$T" -p HEAD -p "$Y" -m "Merge snapshot"); git reset -q --hard "$MM"
+EOS
+echo "# uncommitted"
+echo "mkdir -p rt5data; echo '' > rt5data/u.pth" | $CG 'untracked rt5data/u.pth'
+echo "mkdir -p src/sitecustomize; echo '' > src/sitecustomize/__init__.py" | $CG 'untracked src/sitecustomize/__init__.py'
+echo "echo '*.pth' >> .git/info/exclude; mkdir -p rt5data; echo '' > rt5data/ign.pth" | $CG 'untracked but ignored (.git/info/exclude) rt5data/ign.pth'
+echo "# other roles"
+echo "mkdir -p evidence/P0-S01; echo '' > evidence/P0-S01/r.pth; git add -A; git commit -qm 'REDTEAM P0-S01: x'" | $CG 'REDTEAM commit adds evidence/P0-S01/r.pth (role not locked by #145)'
+echo "# build-system changes"
+echo "mkdir -p rt5be; printf 'from uv_build import *  # inert\n' > rt5be/rt5_backend.py; sed -i 's/^build-backend = \"uv_build\"/build-backend = \"rt5_backend\"\nbackend-path = [\"rt5be\"]/' pyproject.toml; $M" | $CG 'in-tree build backend (backend-path) can emit a .pth at build time'

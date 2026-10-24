@@ -1,0 +1,4 @@
+## src-only IMPL commit, pre-cb274fa guard (c206dee):
+check_contract_untouched: OK
+## same, current guard:
+check_contract_untouched: OK

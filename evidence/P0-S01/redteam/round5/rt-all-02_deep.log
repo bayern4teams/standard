@@ -1,0 +1,16 @@
+## pytest tests/property --hypothesis-profile deep
+    - 5000 passing, 0 failing, and 29 invalid test cases
+  - Stopped because settings.max_examples=5000
+1 passed in 59.66s
+89:pytest_add_cli_args = ["--hypothesis-profile", "deep"]
+## mutation_gate.py --step P0-S01 with profile deep
+--------------
+
+src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS
+mutation_gate: OK (evidence/P0-S01/mutation.json)
+
+real	2m7.079s
+user	1m59.544s
+sys	0m3.417s
+rc=0
+{'modules': {'src/standard/config.py': {'core': False, 'kill_rate': 1.0, 'pass': True, 'problems': [], 'survivors': [], 'threshold': 0.75, 'totals': {'killed': 31}}}, 'pass': True, 'step': 'P0-S01', 'unreached_tests': []}
