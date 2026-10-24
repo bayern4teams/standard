@@ -27,12 +27,13 @@
 #                what an install runs; #148, RT-OWN-39b). Other pyproject.toml tables stay free. A
 #                new pyproject.toml counts as a change from none, except the [tool.pytest],
 #                [build-system] and [tool.uv] tables of the root pyproject.toml when it did not exist
-#                before (IMPL P0-S01 creates it, 10-phase-0.md; RT-OWN-34).
+#                before (IMPL P0-S01 creates it, 10-phase-0.md; RT-OWN-34). It also fails when a .py
+#                file under tests/ binds pytest_plugins at module level (03 §11, RT-OWN-42).
 #   test/<step>  fails on any change under src/.
 #
 # Cloud mode (--cloud <base>, 60-cloud-run.md §4, #132): checks every commit in <base>..HEAD by its
 # subject prefix and the paths it changes; a root commit by every file it adds. An IMPL commit may
-# not add or change pytest configuration (as in the impl/* mode above, #145). A merge commit may
+# not add or change pytest configuration or pytest_plugins (as in the impl/* mode above, #145). A merge commit may
 # not carry changes of its own: its tree must equal `git merge-tree` of its two parents (git 2.38 or
 # later), so it brings only changes of checked commits or of main (RT-OWN-27). An
 # uncommitted change (staged, unstaged or untracked) to a locked path, to tests/pending.txt or to a
@@ -108,6 +109,27 @@ pytest_settings_changed() {
   else new=deleted; fi
   [ "$old" != "$new" ]
 }
+# plugins_binding < file.py: prints why, when the module binds the name pytest_plugins outside
+# function and class bodies (any assignment form, an import), or cannot be parsed. A new pytest
+# plugin needs a TEST commit (03 §11, RT-OWN-42). Comments and strings do not count (ast).
+plugins_binding() {
+  python3 -c 'import ast, sys
+try:
+    tree = ast.parse(sys.stdin.read())
+except (SyntaxError, ValueError) as e:
+    print("cannot parse (" + str(getattr(e, "msg", e)) + ")")
+    sys.exit()
+todo = list(ast.iter_child_nodes(tree))
+while todo:
+    n = todo.pop()
+    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+        continue
+    store = isinstance(n, ast.Name) and n.id == "pytest_plugins" and isinstance(n.ctx, ast.Store)
+    if store or (isinstance(n, ast.alias) and (n.asname or n.name.split(".")[0]) == "pytest_plugins"):
+        print(f"line {n.lineno}: module-level pytest_plugins")
+        sys.exit()
+    todo.extend(ast.iter_child_nodes(n))'
+}
 
 # pending.txt line changes in a diff: prints "+line" / "-line" for each added / removed line.
 pending_changes() { git diff --no-color -U0 "$@" -- tests/pending.txt | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | sed -E 's/[[:space:]]+$//'; }
@@ -130,6 +152,8 @@ if [ "$MODE" = branch ]; then
         elif pytest_config_path "$f"; then fail "$f: pytest configuration or interpreter-start file added or changed on an impl branch (#145)"
         elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_settings_changed "$MB:$f" "$f" "$f"; then
           fail "$f: its pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) added or changed on an impl branch (#145, #148)"
+        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+          fail "$f: $R on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)"
         fi
       done
       CH="$(pending_changes "$MB")"
@@ -208,6 +232,8 @@ for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
         elif pytest_config_path "$f"; then fail "$TAG: an IMPL commit may not add or change pytest configuration or interpreter-start file $f (#145)"
         elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_settings_changed "${PARENTS[0]:-$EMPTY_TREE}:$f" "$c:$f" "$f"; then
           fail "$TAG: an IMPL commit may not add or change the pytest settings ([tool.pytest], pytest11 entry points) or build settings ([build-system], [tool.uv]) of $f (#145, #148)"
+        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+          fail "$TAG: an IMPL commit may not define pytest_plugins in $f ($R); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)"
         fi ;;
       REDTEAM)
         [[ "$f" == "evidence/$STEP/"* ]] || fail "$TAG: a REDTEAM commit may change only evidence/$STEP/, not $f" ;;

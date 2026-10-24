@@ -455,6 +455,24 @@ LEAD_TOOLS = {
     "scripts/check_docs_line.sh": "#!/usr/bin/env bash\nexit 0\n",
 }
 LEAD_TOOLS_EDITED = {path: content + "echo changed\n" for path, content in LEAD_TOOLS.items()}
+# RT-OWN-42: a module-level pytest_plugins in a free .py file under tests/ loads a plugin; a new
+# plugin needs a TEST commit (03 §11). -> {path: content} per form of the binding.
+PLUGINS_TESTS = {
+    "tests/unit/conftest.py": 'pytest_plugins = ["anyio.pytest_plugin"]\n',
+    "tests/unit/test_y.py": 'pytest_plugins: tuple[str, ...] = ("anyio.pytest_plugin",)\n',
+    "tests/property/conftest.py": 'pytest_plugins += "anyio.pytest_plugin"\n',
+    "tests/unit/sub/conftest.py": 'if True:\n    pytest_plugins = ["anyio.pytest_plugin"]\n',
+}
+# controls: a plain fixture; the word only in a comment, a string or a function's local name
+FIXTURE_CONFTEST = "import pytest\n\n\n@pytest.fixture\ndef answer() -> int:\n    return 42\n"
+PLUGINS_MENTION = (
+    "# pytest_plugins = ['anyio.pytest_plugin'] is not set here (03 §11)\n"
+    "NOTE = \"pytest_plugins = ['anyio.pytest_plugin']\"\n\n\n"
+    "def test_note() -> None:\n"
+    "    pytest_plugins = NOTE\n"
+    '    assert "pytest_plugins" in pytest_plugins\n'
+)
+PLUGINS_FREE = {"tests/unit/conftest.py": FIXTURE_CONFTEST, "tests/unit/test_z.py": PLUGINS_MENTION}
 
 
 def impl_branch_repo(path: Path) -> Path:
@@ -519,6 +537,8 @@ def test_P0_S01_T06_contract_untouched_guard_on_impl_branch(tmp_path: Path) -> N
         "scripts/source_globs.sh": GLOBS_NARROW,
         # #149
         **{path: {path: content} for path, content in LEAD_TOOLS_EDITED.items()},
+        # RT-OWN-42
+        **{path: {path: content} for path, content in PLUGINS_TESTS.items()},
     }
     r_config = {}
     for i, (path, files) in enumerate(config_cases.items()):
@@ -547,6 +567,10 @@ def test_P0_S01_T06_contract_untouched_guard_on_impl_branch(tmp_path: Path) -> N
         {"src/standard/a.py": "A = 3\n", "src/standard/b.py": "B = 1\n"},
     )
     r_src_only = guard("check_contract_untouched.sh", src_only)
+    # RT-OWN-42 controls: a fixture conftest and the word pytest_plugins in a comment or string
+    free = impl_branch_repo(tmp_path / "plugins-free")
+    commit(free, "IMPL P9-S99: unit tests", PLUGINS_FREE)
+    r_free = guard("check_contract_untouched.sh", free)
 
     assert (r_edited.returncode, r_other.returncode, r_own.returncode) == (1, 1, 0), (
         r_edited.stdout + r_other.stdout + r_own.stdout
@@ -559,6 +583,7 @@ def test_P0_S01_T06_contract_untouched_guard_on_impl_branch(tmp_path: Path) -> N
     assert r_build == {0: (1, True), 1: (1, True), 2: (1, True)}, r_build
     assert r_deps.returncode == 0, r_deps.stdout
     assert r_src_only.returncode == 0, r_src_only.stdout
+    assert r_free.returncode == 0, r_free.stdout
 
 
 # --------------------------------------------------------------------------- T07
@@ -1136,6 +1161,14 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
             TEST_COMMIT,
             ("IMPL P9-S99: uv sources", {"pyproject.toml": PYPROJECT_UV_SOURCES}),
         ],
+        # RT-OWN-42: a module-level pytest_plugins under tests/ (03 §11)
+        **{
+            f"IMPL adds pytest_plugins in {path}": [
+                TEST_COMMIT,
+                ("IMPL P9-S99: unit conftest", {path: content}),
+            ]
+            for path, content in PLUGINS_TESTS.items()
+        },
         # #149 (RT-OWN-41)
         **{
             f"IMPL edits {path}": [TEST_COMMIT, ("IMPL P9-S99: tooling", {path: content})]
@@ -1180,6 +1213,15 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         ],
     )
     src_guard = guard("check_contract_untouched.sh", src_repo, "--cloud", src_base)
+    # RT-OWN-42 controls: (b) a fixture conftest, (c) pytest_plugins only in a comment or string
+    free_guards = {}
+    for path, content in PLUGINS_FREE.items():
+        frepo, fbase, _ = cloud_history(
+            tmp_path / f"plugins-free-{len(free_guards)}",
+            [TEST_COMMIT, ("IMPL P9-S99: unit tests", {path: content})],
+        )
+        r = guard("check_contract_untouched.sh", frepo, "--cloud", fbase)
+        free_guards[path] = (r.returncode, r.stdout)
     # Only the root pyproject.toml, new in an IMPL commit (IMPL P0-S01 creates it), may bring its
     # [tool.pytest] and [build-system] tables (#148); a pytest11 entry point in it still fails
     # (RT-OWN-34, RT-OWN-35).
@@ -1217,6 +1259,9 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
     assert ruff_guard.returncode == 0, ruff_guard.stdout
     assert deps_guard.returncode == 0, deps_guard.stdout
     assert src_guard.returncode == 0, src_guard.stdout
+    assert {p: rc for p, (rc, _) in free_guards.items()} == dict.fromkeys(PLUGINS_FREE, 0), (
+        free_guards
+    )
     assert create_guard.returncode == 0, create_guard.stdout
     assert create_plugin.returncode == 1, create_plugin.stdout
     assert f"{cp_sha[:7]} IMPL P9-S99: create" in create_plugin.stdout, create_plugin.stdout

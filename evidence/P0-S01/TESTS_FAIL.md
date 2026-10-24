@@ -236,3 +236,20 @@ Command: `uv run --frozen pytest tests/contract/p0_s01/test_p0_s01_guards.py -k 
 Not tested: a commit whose id only starts with `37a0f05` (making one needs about 2^28 tries); the guard compares the full id, so a prefix cannot match.
 
 Direct check on the real commit (scratch clone checked out at `37a0f05`, `check_contract_untouched.sh --cloud 37a0f05^`): the guard of `481646a` exits 1 with `37a0f05 WIP IMPL P0-S01: package skeleton, Settings, std CLI, pyproject, lockfile: an IMPL commit may not change scripts/refresh_graphs.py`; the changed guard exits 0 (`OK`).
+
+## Red-team round 6: RT-OWN-42, `pytest_plugins` in a free `.py` file under `tests/`
+
+Change (lead call, for owner review; it enforces 03 §11 "A new plugin needs a `TEST` commit"): `check_contract_untouched.sh` fails when an IMPL commit (cloud mode) or an impl/* branch adds or changes a `.py` file under `tests/` whose new content binds `pytest_plugins` at module level: an assignment, annotated or augmented assignment, a tuple or list target, or an import, also inside `if`/`try` blocks, but not inside function or class bodies. The check uses Python's `ast` (helper `plugins_binding`), so comments and strings do not count; a file it cannot parse fails, as in the other `.py` guards. Out of scope (LIMIT, #150): plugin registration inside a hook, importlib tricks, `global pytest_plugins` in a function, a star import.
+
+New cases, each form in `PLUGINS_TESTS`: `tests/unit/conftest.py` (`pytest_plugins = [...]`), `tests/unit/test_y.py` (annotated, tuple), `tests/property/conftest.py` (augmented, str), `tests/unit/sub/conftest.py` (inside `if True:`).
+- T12 (cloud mode): an IMPL commit adding each file exits 1 naming the commit. Controls: an IMPL commit adding `tests/unit/conftest.py` with a plain fixture, or `tests/unit/test_z.py` with `pytest_plugins` only in a comment, a string and a function's local name, each exits 0.
+- T06 (impl/* mode): each file exits 1 naming the path; the two control files together exit 0.
+
+Command: `uv run --frozen pytest tests/contract/p0_s01/test_p0_s01_guards.py -k "T06 or T12" -vv -p no:cacheprovider -p xdist -p timeout -p hypothesispytest`, first against the guard of `72af5a3`, then against the changed guard.
+
+| Guard | Result | Excerpt |
+|---|---|---|
+| `check_contract_untouched.sh` of `72af5a3` (before) | `2 failed` | T06: `tests/unit/conftest.py`, `tests/unit/test_y.py`, `tests/property/conftest.py`, `tests/unit/sub/conftest.py` each `(0, False)` instead of `(1, True)`, no other item differs; T12: `IMPL adds pytest_plugins in <each of the four>` `(0, False)` instead of `(1, True)`, no other variant differs |
+| new | `2 passed` | cloud mode: `<sha> IMPL P9-S99: unit conftest: an IMPL commit may not define pytest_plugins in tests/unit/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)` |
+
+The before runs stop at these assertions, so the controls were not reached there; the old guard has no such check, so they exit 0 before as after.
