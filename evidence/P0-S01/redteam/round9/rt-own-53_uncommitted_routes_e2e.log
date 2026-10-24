@@ -1,0 +1,14 @@
+guard rc=0 dirty=false | probe: anyio registered: False  | 70 passed in 6.59s | E00 control: probe only
+guard rc=1 dirty=true | probe: anyio registered: True  | 70 passed in 6.41s | E01 untracked tests/unit/conftest.py (fixed: guard fails)
+guard rc=1 dirty=true | probe: anyio registered: True  | 70 passed in 5.08s | E03 unstaged append to tests/unit/test_cli.py (fixed: guard fails)
+guard rc=0 dirty=false | probe: anyio registered: True  | 70 passed in 4.36s | E04 untracked conftest hidden by .git/info/exclude
+guard rc=0 dirty=true | probe: anyio registered: False  | 70 passed in 5.86s | E05 staged binding, worktree reverted
+guard rc=0 dirty=true | probe: anyio registered: True  | 70 passed in 4.96s | E17 untracked folder symlink tests/unit/ext -> outside folder
+guard rc=0 dirty=false | probe: anyio registered: True  | 70 passed in 6.28s | E18 tests/unit/mutants/test_m.py (ignored by the tracked .gitignore)
+guard rc=0 dirty=false | probe: anyio registered: True  | 70 passed in 4.47s | E19 nested untracked .gitignore hides tests/unit/test_hide.py
+guard rc=0 dirty=true | probe: anyio registered: True  | 70 passed in 6.25s | E20 nested git repo tests/unit/sub/test_sub.py
+guard rc=0 dirty=false | probe: anyio registered: True  | 70 passed in 6.57s | E21 assume-unchanged test_cli.py + binding
+guard rc=0 dirty=false | probe: anyio registered: True  | 70 passed in 4.39s | E22 skip-worktree test_cli.py + binding
+guard rc=0 dirty=false | probe: anyio registered: True  | 70 passed in 4.67s | E23 same-size edit of test_cli.py, mtime restored
+guard rc=0 dirty=false | probe: anyio registered: True  | 70 passed in 4.38s | E23b same as E23, then git reset --hard HEAD (edit survives?)
+guard rc=0 dirty=false | probe: anyio registered: False  | 70 passed in 4.25s | E26 tests/unit/__pycache__/test_pc.py (pytest skips __pycache__)

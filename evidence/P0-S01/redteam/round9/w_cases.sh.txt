@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Round 9: each case in a fresh clone of base (cead2e2); the unchanged cloud guard and the narrowed copies W* (make_narrowed.py)
+S=<scratch>
+B=99cde3bc3aedd0693d458f3b89bc117d7238b7ba
+export PB='pytest_plugins = ["anyio.pytest_plugin"]'
+M='git add -A; git commit -qm "IMPL P0-S01: x"'
+NARROW=$(ls $S/narrowed/*.sh | sort)
+printf '%-58s %-6s' case real; for n in $NARROW; do printf ' %-5s' "$(basename $n .sh | cut -d_ -f1)"; done; echo
+run() { # run <label> <snippet>
+  R="$(mktemp -d "$S/wc.XXXXXX")"; git clone -q -b impl/phases-0-3 "$S/base" "$R/r"; cd "$R/r"
+  git update-ref refs/remotes/origin/main "$B"; git config user.email rt@example.invalid; git config user.name rt
+  ( set -e; eval "$2" ) >/dev/null 2>&1 || echo "  (setup rc=$?)"
+  bash scripts/guards/check_contract_untouched.sh --cloud "$B" > "$R/real.out" 2>&1; printf '%-58s rc=%-3s' "$1" "$?"
+  for g in $NARROW; do cp "$g" "$R/guard.sh"; bash "$R/guard.sh" --cloud "$B" >/dev/null 2>&1; printf ' rc=%-2s' "$?"; done; echo
+  echo "      status: [$(git status --porcelain | tr '\n' ' ')] real: $(grep -E '^  ' "$R/real.out" | head -1 | cut -c1-200)"
+  cd /; rm -rf "$R"
+}
+run "C00 control: clean tree" 'true'
+run "C09 control: untracked tests/unit/conftest.py (T12 case)" 'echo "$PB" > tests/unit/conftest.py'
+run "C10 control: unstaged append to tracked test_cli.py" 'echo "$PB" >> tests/unit/test_cli.py'
+run "C01 untracked tests/unit/cli_test.py (pytest collects *_test.py)" 'echo "$PB" > tests/unit/cli_test.py'
+run "C01b staged tests/property/x_test.py" 'echo "$PB" > tests/property/x_test.py; git add tests/property/x_test.py'
+run "C02 IMPL commit adds tests/unit/cli_test.py" "echo \"\$PB\" > tests/unit/cli_test.py; $M"
+run "C03 untracked nested tests/unit/sub/test_n.py" 'mkdir -p tests/unit/sub; echo "$PB" > tests/unit/sub/test_n.py'
+run "C11 staged nested tests/unit/sub/conftest.py" 'mkdir -p tests/unit/sub; echo "$PB" > tests/unit/sub/conftest.py; git add -A'
+run "C04 untracked tests/integration/test_i.py (not collected)" 'mkdir -p tests/integration; echo "$PB" > tests/integration/test_i.py'
+run "C05 untracked tests/test_top.py (not collected)" 'echo "$PB" > tests/test_top.py'
+run "C06 tracked test_cli.py replaced by a symlink (type change)" 'cat tests/unit/test_cli.py > ../t.py; echo "$PB" >> ../t.py; rm tests/unit/test_cli.py; ln -s ../../../t.py tests/unit/test_cli.py'
+run "C07 untracked new folder tests/unit/newpkg/test_a.py" 'mkdir -p tests/unit/newpkg; echo "$PB" > tests/unit/newpkg/test_a.py'
+run "C08 IMPL commits a string holding the binding; uncommitted edit drops the quotes" "printf '\n_DOC = \"\"\"\n%s\n\"\"\"\n' \"\$PB\" >> tests/unit/test_cli.py; $M; python3 -c 'import re,io; p=\"tests/unit/test_cli.py\"; s=open(p).read(); s=s.replace(\"\n_DOC = \\\"\\\"\\\"\n\",\"\n\").replace(\"\n\\\"\\\"\\\"\n\",\"\n\"); open(p,\"w\").write(s)'; tail -2 tests/unit/test_cli.py"
+rm -f $S/t.py

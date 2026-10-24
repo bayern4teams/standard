@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Round 9: what pytest (as verify.sh runs it) loads for the files the narrowed checks W1, W2, W3 miss; the guard rc shown is the unchanged guard
+S=<scratch>; E=$S/scripts/e2e.sh
+export PB='pytest_plugins = ["anyio.pytest_plugin"]'
+$E "F00 control: probe only" <<<'true'
+$E "F01 untracked tests/unit/cli_test.py (missed by W1, W1b)" <<<'echo "$PB" > tests/unit/cli_test.py'
+$E "F02 untracked tests/property/x_test.py (missed by W1, W1b)" <<<'echo "$PB" > tests/property/x_test.py'
+$E "F03 untracked tests/unit/sub/test_n.py (missed by W2)" <<<'mkdir -p tests/unit/sub; echo "$PB" > tests/unit/sub/test_n.py'
+$E "F04 untracked tests/integration/test_i.py (missed by W3; not on the pytest paths)" <<<'mkdir -p tests/integration; echo "$PB" > tests/integration/test_i.py'
+$E "F05 untracked tests/test_top.py (missed by W1-W3; not on the pytest paths)" <<<'echo "$PB" > tests/test_top.py'

@@ -1,0 +1,31 @@
+== controls
+rc=0 dirty=false  U00 clean tree | 
+rc=0 dirty=true  U00b uncommitted free conftest (fixture only) | 
+== round-7 RT-OWN-51 cases
+rc=1 dirty=true  U01 untracked tests/unit/conftest.py |   working tree: tests/unit/conftest.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+rc=1 dirty=true  U02 staged new tests/unit/conftest.py |   working tree: tests/unit/conftest.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+rc=1 dirty=true  U03 unstaged append to tracked tests/unit/test_cli.py |   working tree: tests/unit/test_cli.py: line 158: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+rc=0 dirty=false  U04 untracked conftest hidden by .git/info/exclude | 
+== new variants
+rc=0 dirty=true  U05 staged append, then worktree reverted (pytest sees no binding) | 
+rc=1 dirty=true  U06 staged clean edit, binding only in worktree |   working tree: tests/unit/test_cli.py: line 159: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+rc=1 dirty=true  U07 git mv test_cli.py -> test_cli2.py plus binding |   working tree: tests/unit/test_cli2.py: line 158: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+rc=1 dirty=true  U08 committed rename (LEAD-free path? no: IMPL) then uncommitted binding |   working tree: tests/unit/test_config2.py: line 222: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+rc=1 dirty=true  U09 git rm --cached test_cli.py, binding on disk |   working tree: tests/unit/test_cli.py: line 158: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+rc=1 dirty=true  U10 git rm --cached + info/exclude, binding on disk |   working tree: tests/unit/test_cli.py: line 158: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+rc=0 dirty=true  U11 deleted from disk, binding nowhere | 
+rc=1 dirty=true  U12 path git quotes: tests/unit/test_ü "q".py untracked |   working tree: tests/unit/test_ü "q".py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+rc=1 dirty=true  U13 path with newline: tests/unit/test_a<NL>b.py untracked |   working tree: tests/unit/test_a
+rc=1 dirty=true  U14 path with leading dash folder tests/-x/test_d.py |   working tree: tests/-x/test_d.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+rc=1 dirty=true  U15 nested folder tests/unit/a/b/c/test_deep.py |   working tree: tests/unit/a/b/c/test_deep.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+rc=1 dirty=true  U16 untracked file symlink tests/unit/conftest.py -> outside file |   working tree: tests/unit/conftest.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+rc=0 dirty=true  U17 untracked folder symlink tests/unit/ext -> outside folder with a binding test | 
+rc=0 dirty=false  U18 untracked folder under a .gitignore name: tests/unit/mutants/test_m.py | 
+rc=0 dirty=false  U19 untracked nested .gitignore hides tests/unit/test_hide.py | 
+rc=0 dirty=true  U20 untracked nested git repo tests/unit/sub/ with test_sub.py | 
+rc=0 dirty=false  U21 assume-unchanged test_cli.py + binding | 
+rc=0 dirty=false  U22 skip-worktree test_cli.py + binding | 
+rc=0 dirty=false  U23 same-size edit, mtime restored (global core.checkstat=minimal, trustctime=false) | 
+rc=0 dirty=true  U24 binding in uncommitted src/standard/rt8.py only (not collected) | 
+rc=1 dirty=true  U25 uncommitted root conftest.py (pytest_config_path, control) |   working tree: conftest.py has an uncommitted change (commit it under its prefix, or revert it)
+rc=0 dirty=false  U26 uncommitted tests/unit/__pycache__/x.py (pytest ignores __pycache__) | 

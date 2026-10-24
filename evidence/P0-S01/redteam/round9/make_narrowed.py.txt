@@ -1,0 +1,21 @@
+# writes the round-9 narrowed copies of the cloud guard used by w_cases.sh (same edits as rt_guard_06_r9.sh)
+import sys, pathlib
+src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+g = src.read_text()
+NEW = '  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then\n    fail "working tree: $f: $R, uncommitted;'
+LIST = 'done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)'
+COND = '[[ "$f" == tests/*.py ]]'
+def rep(s, old, new, n):
+    assert s.count(old) == n, (s.count(old), old); return s.replace(old, new)
+cases = {
+  "W1_names_all_three": rep(g, COND, '[[ "$f" == tests/*/test_*.py || "$f" == tests/*conftest.py ]]', 3),
+  "W1b_names_worktree": rep(g, NEW, NEW.replace(COND, '[[ "$f" == tests/*/test_*.py || "$f" == tests/*conftest.py ]]'), 1),
+  "W2_one_level_worktree": rep(g, NEW, NEW.replace(COND, '[[ "$f" =~ ^tests/[^/]+/[^/]+\\.py$ ]]'), 1),
+  "W3_unit_property_worktree": rep(g, NEW, NEW.replace(COND, '[[ "$f" =~ ^tests/(unit|property)/ && "$f" == *.py ]]'), 1),
+  "W8_filter_AM": rep(g, LIST, LIST.replace('--no-renames HEAD', '--no-renames --diff-filter=AM HEAD'), 1),
+  "W9_others_directory": rep(g, LIST, LIST.replace('--others --exclude-standard', '--others --directory --exclude-standard'), 1),
+  "W11_added_lines": rep(g, NEW, NEW.replace('R="$(plugins_binding < "$f")"', 'R="$( { if git cat-file -e "HEAD:$f" 2>/dev/null; then git diff --no-color -U0 HEAD -- "$f" | grep "^+[^+]" | cut -c2-; else cat "$f"; fi; } | plugins_binding)"'), 1),
+}
+out.mkdir(exist_ok=True)
+for name, text in cases.items():
+    (out / f"{name}.sh").write_text(text); print(name)

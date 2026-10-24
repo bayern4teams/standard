@@ -1,0 +1,7 @@
+T12 of b720ed9, unchanged guard: 1 passed, 6 deselected in 9.68s 
+T12 of b720ed9, N2: 1 passed, 6 deselected in 8.76s 
+T12 of b720ed9, N3: 1 passed, 6 deselected in 9.23s 
+T12 of HEAD, unchanged guard: 1 passed, 6 deselected in 8.58s 
+T12 of HEAD, N2:         failed_red = (             tmp_path / "redteam-fail", [TEST_COMMIT, IMPL_COMMIT, failed_red, ACCEPT_COMMIT] E         Extra items in the right set: E         'tests/unit/test_cli.py' 
+T12 of HEAD, N3:         failed_red = (             tmp_path / "redteam-fail", [TEST_COMMIT, IMPL_COMMIT, failed_red, ACCEPT_COMMIT] E         Extra items in the right set: E         'tests/unit/test_cli.py' 
+status: []

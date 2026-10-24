@@ -1,0 +1,27 @@
+case                                                       real   W11   W1    W1b   W2    W3    W8    W9   
+C00 control: clean tree                                    rc=0   rc=0  rc=0  rc=0  rc=0  rc=0  rc=0  rc=0 
+      status: [] real: 
+C09 control: untracked tests/unit/conftest.py (T12 case)   rc=1   rc=1  rc=1  rc=1  rc=1  rc=1  rc=1  rc=1 
+      status: [?? tests/unit/conftest.py ] real:   working tree: tests/unit/conftest.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert i
+C10 control: unstaged append to tracked test_cli.py        rc=1   rc=1  rc=1  rc=1  rc=1  rc=1  rc=1  rc=1 
+      status: [ M tests/unit/test_cli.py ] real:   working tree: tests/unit/test_cli.py: line 158: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert
+C01 untracked tests/unit/cli_test.py (pytest collects *_test.py) rc=1   rc=1  rc=0  rc=0  rc=1  rc=1  rc=1  rc=1 
+      status: [?? tests/unit/cli_test.py ] real:   working tree: tests/unit/cli_test.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert i
+C01b staged tests/property/x_test.py                       rc=1   rc=1  rc=0  rc=0  rc=1  rc=1  rc=1  rc=1 
+      status: [A  tests/property/x_test.py ] real:   working tree: tests/property/x_test.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert
+C02 IMPL commit adds tests/unit/cli_test.py                rc=1   rc=1  rc=0  rc=1  rc=1  rc=1  rc=1  rc=1 
+      status: [] real:   3e8b20d IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/cli_test.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+C03 untracked nested tests/unit/sub/test_n.py              rc=1   rc=1  rc=1  rc=1  rc=0  rc=1  rc=1  rc=0 
+      status: [?? tests/unit/sub/ ] real:   working tree: tests/unit/sub/test_n.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert
+C11 staged nested tests/unit/sub/conftest.py               rc=1   rc=1  rc=1  rc=1  rc=0  rc=1  rc=1  rc=1 
+      status: [A  tests/unit/sub/conftest.py ] real:   working tree: tests/unit/sub/conftest.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or reve
+C04 untracked tests/integration/test_i.py (not collected)  rc=1   rc=1  rc=1  rc=1  rc=1  rc=0  rc=1  rc=0 
+      status: [?? tests/integration/ ] real:   working tree: tests/integration/test_i.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or rev
+C05 untracked tests/test_top.py (not collected)            rc=1   rc=1  rc=0  rc=0  rc=0  rc=0  rc=1  rc=1 
+      status: [?? tests/test_top.py ] real:   working tree: tests/test_top.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it
+C06 tracked test_cli.py replaced by a symlink (type change) rc=1   rc=1  rc=1  rc=1  rc=1  rc=1  rc=0  rc=1 
+      status: [ T tests/unit/test_cli.py ] real:   working tree: tests/unit/test_cli.py: line 158: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert
+C07 untracked new folder tests/unit/newpkg/test_a.py       rc=1   rc=1  rc=1  rc=1  rc=0  rc=1  rc=1  rc=0 
+      status: [?? tests/unit/newpkg/ ] real:   working tree: tests/unit/newpkg/test_a.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or rev
+C08 IMPL commits a string holding the binding; uncommitted edit drops the quotes rc=1   rc=0  rc=1  rc=1  rc=1  rc=1  rc=1  rc=1 
+      status: [ M tests/unit/test_cli.py ] real:   working tree: tests/unit/test_cli.py: line 159: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert

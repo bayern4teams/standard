@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# RT-ALL-03: the reason T12 fails on N2 and N3 (TESTS_FAIL.md round-8 claim), and old T12 (b720ed9) vs new T12 on each
+S=<scratch>
+cd $S/g9 || exit 9
+G=scripts/guards/check_contract_untouched.sh; F=tests/contract/p0_s01/test_p0_s01_guards.py
+NEW='[ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    fail "working tree:'
+t() { PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run --frozen pytest -p xdist -p timeout -p hypothesispytest $F -q -p no:cacheprovider -k T12 2>&1 | grep -E "Extra items|^E  +'tests|passed|failed" | head -4 | cut -c1-200 | tr '\n' ' '; echo; }
+mk() { python3 - "$G" "$1" "$2" <<'PY'
+import sys; p, o, n = sys.argv[1:]; s = open(p).read(); assert s.count(o) == 1; open(p, "w").write(s.replace(o, n))
+PY
+}
+for T in b720ed9 HEAD; do
+  git show $T:$F > $F
+  echo "T12 of $T, unchanged guard: $(t)"
+  mk "$NEW" "${NEW/'[ -f "$f" ]'/'[ -f "$f" ] && ! git cat-file -e "HEAD:$f" 2>/dev/null'}"; echo "T12 of $T, N2: $(t)"; git checkout -q -- $G
+  mk "$NEW" "${NEW/'R="$(plugins_binding < "$f")"'/'R="$( { if git cat-file -e ":$f" 2>/dev/null; then git show ":$f"; else cat "$f"; fi; } | plugins_binding)"'}"; echo "T12 of $T, N3: $(t)"; git checkout -q -- $G
+done
+git checkout -q -- $F; echo "status: [$(git status --porcelain)]"

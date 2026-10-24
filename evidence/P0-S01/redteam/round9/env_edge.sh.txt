@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Round 9, own attacks: empty / NUL / odd .env inputs to `std db status` (no secret values; the "secret" is a fixed marker)
+S=<scratch>; E=$S/e9; W=$S/envcases
+run() { d=$(mktemp -d $W/c.XXXX); printf "$2" > $d/.env; chmod ${3:-600} $d/.env
+  out=$(cd $d && env -i PATH=/usr/bin:/bin HOME=$HOME timeout 60 $E/.venv/bin/std db status --verbose 2>&1); rc=$?
+  echo "rc=$rc tb=$(echo "$out" | grep -c Traceback) marker_hits=$(echo "$out" | grep -c RTMARKERPW9) | $1 | $(echo "$out" | head -2 | tr '\n' ' ' | cut -c1-200)"; }
+run "no .env at all" "" 600; rm -f $(ls -d $W/c.* | tail -1)/.env
+run "empty .env" ""
+run "STD_REF_URL empty" "STD_REF_URL=\n"
+run "STD_REF_URL only spaces" "STD_REF_URL=   \n"
+run "STD_REF_URL with NUL byte" "STD_REF_URL=postgresql://u:RTMARKERPW9@127.0.0.1:1/x\x00y\n"
+run "STD_REF_URL with CR" "STD_REF_URL=postgresql://u:RTMARKERPW9@127.0.0.1:1/x\r\n"
+run "binary garbage .env" "\xff\xfe\x00\x01=\x02\n"
+run "SRC_ block with empty kind" "SRC_A_KIND=\nSRC_A_PASSWORD=RTMARKERPW9\n"
+run "SRC_ name with hostile chars" "SRC_A-B;DROP_KIND=postgres\n"
+run "duplicate STD_REF_URL keys" "STD_REF_URL=postgresql://u:RTMARKERPW9@127.0.0.1:1/x\nSTD_REF_URL=postgresql://u:RTMARKERPW9@127.0.0.1:2/x\n"
+run "mode 400" "STD_REF_URL=postgresql://u:RTMARKERPW9@127.0.0.1:1/x\n" 400
+run "mode 640" "STD_REF_URL=postgresql://u:RTMARKERPW9@127.0.0.1:1/x\n" 640

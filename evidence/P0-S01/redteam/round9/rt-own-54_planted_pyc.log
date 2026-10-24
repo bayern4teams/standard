@@ -1,0 +1,8 @@
+# RT-OWN-54 re-check (round 9): plant pytest's rewrite cache for free tests/unit/test_cli.py, source restored to HEAD
+test_cli.cpython-313-pytest-9.1.1.pyc
+worktree blob 184fbaa021799073f12cf153360cd05c0e679ea8 HEAD 184fbaa021799073f12cf153360cd05c0e679ea8
+git status --porcelain: []
+guard: check_contract_untouched: OK
+70 passed in 4.99s
+probe: anyio registered: True
+cleanup status: [] pycache dirs left: 0

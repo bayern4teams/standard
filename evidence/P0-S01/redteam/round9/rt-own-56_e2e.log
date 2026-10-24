@@ -1,0 +1,6 @@
+guard rc=0 dirty=false | probe: anyio registered: False  | 70 passed in 4.51s | F00 control: probe only
+guard rc=1 dirty=true | probe: anyio registered: True  | 70 passed in 4.59s | F01 untracked tests/unit/cli_test.py (missed by W1, W1b)
+guard rc=1 dirty=true | probe: anyio registered: True  | 70 passed in 4.51s | F02 untracked tests/property/x_test.py (missed by W1, W1b)
+guard rc=1 dirty=true | probe: anyio registered: True  | 70 passed in 4.23s | F03 untracked tests/unit/sub/test_n.py (missed by W2)
+guard rc=1 dirty=true | probe: anyio registered: False  | 70 passed in 4.40s | F04 untracked tests/integration/test_i.py (missed by W3; not on the pytest paths)
+guard rc=1 dirty=true | probe: anyio registered: False  | 70 passed in 4.65s | F05 untracked tests/test_top.py (missed by W1-W3; not on the pytest paths)

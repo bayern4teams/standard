@@ -1,0 +1,12 @@
+rc=1 tb=0 marker_hits=0 | no .env at all | error: 3 validation errors for Settings std_admin_url 
+rc=1 tb=0 marker_hits=0 | empty .env | error: 3 validation errors for Settings std_admin_url 
+rc=1 tb=0 marker_hits=0 | STD_REF_URL empty | error: 3 validation errors for Settings std_admin_url 
+rc=1 tb=0 marker_hits=0 | STD_REF_URL only spaces | error: 3 validation errors for Settings std_admin_url 
+rc=1 tb=0 marker_hits=0 | STD_REF_URL with NUL byte | error: 2 validation errors for Settings std_admin_url 
+rc=1 tb=0 marker_hits=0 | STD_REF_URL with CR | error: 2 validation errors for Settings std_admin_url 
+rc=1 tb=1 marker_hits=0 | binary garbage .env | Traceback (most recent call last):   File "<scratch>/e9/.venv/bin/std", line 10, in <module> 
+rc=1 tb=0 marker_hits=0 | SRC_ block with empty kind | error: 3 validation errors for Settings std_admin_url 
+rc=1 tb=0 marker_hits=0 | SRC_ name with hostile chars | error: 3 validation errors for Settings std_admin_url 
+rc=1 tb=0 marker_hits=0 | duplicate STD_REF_URL keys | error: 2 validation errors for Settings std_admin_url 
+rc=1 tb=0 marker_hits=0 | mode 400 | error: .env has mode 400, but it holds secrets and must be 600. Fix: chmod 600 .env 
+rc=1 tb=0 marker_hits=0 | mode 640 | error: .env has mode 640, but it holds secrets and must be 600. Fix: chmod 600 .env 

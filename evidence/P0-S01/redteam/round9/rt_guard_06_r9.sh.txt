@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# RT-GUARD-06, round 9: break each guard (exit 0 / exit 1) and run its self-test; then the round-8
+# narrowings N1-N8 of the working-tree check, the four round-7 narrowings of plugins_binding, and new
+# round-9 narrowings W1-W12; T06 and T12 on each; restore after each.
+S=<scratch>
+cd $S/g9 || exit 9
+F=tests/contract/p0_s01/test_p0_s01_guards.py
+t() { PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 uv run --frozen pytest -p xdist -p timeout -p hypothesispytest "$F" -q -p no:cacheprovider -k "$1" 2>&1 | grep -v UV_NATIVE | tail -1; }
+G=scripts/guards/check_contract_untouched.sh
+NEW='  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    fail "working tree: $f: $R, uncommitted;'
+LIST='done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)'
+mut() { # mut <label> <tests> <count> <old> <new>   (count = expected occurrences, all replaced)
+  python3 - "$G" "$3" "$4" "$5" <<'PY' || { echo "# $1: MUTATION NOT APPLIED"; return; }
+import sys
+p, n, old, new = sys.argv[1:]
+s = open(p).read(); assert s.count(old) == int(n), (s.count(old), old)
+open(p, "w").write(s.replace(old, new))
+PY
+  echo "# $1"; git diff -U0 -- "$G" | grep -E '^[-+][^-+]' | cut -c1-260 | sed 's/^/    /'
+  echo "  -> $2: $(t "$2")"; git checkout -q -- "$G"
+}
+w() { echo "${NEW/"$1"/"$2"}"; }  # the working-tree check with one substring replaced
+if [ "${1:-all}" = all ]; then
+echo "HEAD $(git rev-parse --short HEAD); guard blob $(git rev-parse HEAD:$G)"
+echo "unbroken: $(t 'T04 or T05 or T06 or T07 or T08 or T12 or T13')"
+declare -A T=([check_no_mocks.py]=T04 [check_sql_building.py]=T05 [check_test_quality.py]=T07 [check_skips.py]=T08 [check_evidence.py]=T12 [check_no_secrets.py]=T12 [check_cloud_deferred.py]=T13 [check_contract_ran.py]=T13)
+for g in $(echo "${!T[@]}" | tr ' ' '\n' | sort); do for code in 0 1; do
+  sed -i "s/^if __name__ == \"__main__\":$/if __name__ == \"__main__\":\n    raise SystemExit($code)/" scripts/guards/$g
+  echo "$g exit $code (diff lines: $(git diff -U0 -- scripts/guards/$g | grep -c '^+ ')) -> ${T[$g]}: $(t "${T[$g]}")"; git checkout -q -- scripts/guards/$g
+done; done
+for code in 0 1; do
+  sed -i "s/^set -uo pipefail$/set -uo pipefail\nexit $code/" $G
+  echo "check_contract_untouched.sh exit $code (diff lines: $(git diff -U0 -- $G | grep -c '^+e')) -> T06,T12: $(t 'T06 or T12')"; git checkout -q -- $G
+done
+fi
+echo "# round 8: the working-tree check of 001e66b (RT-OWN-51, RT-OWN-55)"
+mut 'N1 removed' 'T06 or T12' 1 "$NEW" "$(w 'elif [[ "$f" == tests/*.py ]]' 'elif false && [[ "$f" == tests/*.py ]]')"
+mut 'N2 only files new against HEAD (tracked edits pass)' 'T06 or T12' 1 "$NEW" "$(w '[ -f "$f" ]' '[ -f "$f" ] && ! git cat-file -e "HEAD:$f" 2>/dev/null')"
+mut 'N3 reads the staged blob when the path is in the index (unstaged edits pass)' 'T06 or T12' 1 "$NEW" "$(w 'R="$(plugins_binding < "$f")"' 'R="$( { if git cat-file -e ":$f" 2>/dev/null; then git show ":$f"; else cat "$f"; fi; } | plugins_binding)"')"
+mut 'N4 untracked files only' 'T06 or T12' 1 "$NEW" "$(w '[ -f "$f" ]' '[ -f "$f" ] && ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1')"
+mut 'N5 conftest.py only' 'T06 or T12' 1 "$NEW" "$(w '[[ "$f" == tests/*.py ]]' '[[ "$f" == tests/*conftest.py ]]')"
+mut 'N6 tests/unit/ only' 'T06 or T12' 1 "$NEW" "$(w '[[ "$f" == tests/*.py ]]' '[[ "$f" == tests/unit/*.py ]]')"
+mut 'N7 symlinks skipped' 'T06 or T12' 1 "$NEW" "$(w '[ -f "$f" ]' '[ -f "$f" ] && [ ! -L "$f" ]')"
+echo "# round 9: further narrowings of the working-tree check"
+mut 'W1 test_*.py and conftest.py names only, all three checks (misses *_test.py)' 'T06 or T12' 3 '[[ "$f" == tests/*.py ]]' '[[ "$f" == tests/*/test_*.py || "$f" == tests/*conftest.py ]]'
+mut 'W1b test_*.py and conftest.py names only, working tree only' 'T06 or T12' 1 "$NEW" "$(w '[[ "$f" == tests/*.py ]]' '[[ "$f" == tests/*/test_*.py || "$f" == tests/*conftest.py ]]')"
+mut 'W2 one folder deep only (regex), working tree only (misses tests/unit/sub/)' 'T06 or T12' 1 "$NEW" "$(w '[[ "$f" == tests/*.py ]]' '[[ "$f" =~ ^tests/[^/]+/[^/]+\.py$ ]]')"
+mut 'W3 tests/unit/ and tests/property/ only, working tree only' 'T06 or T12' 1 "$NEW" "$(w '[[ "$f" == tests/*.py ]]' '[[ "$f" =~ ^tests/(unit|property)/ && "$f" == *.py ]]')"
+mut 'W4 listing: git diff --cached + untracked (unstaged edits missed)' 'T06 or T12' 1 "$LIST" 'done < <({ git diff -z --cached --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)'
+mut 'W5 listing: git diff (worktree vs index) + untracked (staged-only missed)' 'T06 or T12' 1 "$LIST" 'done < <({ git diff -z --name-only --no-renames; git ls-files -z --others --exclude-standard; } | sort -zu)'
+mut 'W6 listing: git ls-files -m + untracked' 'T06 or T12' 1 "$LIST" 'done < <({ git ls-files -z -m; git ls-files -z --others --exclude-standard; } | sort -zu)'
+mut 'W7 listing: --diff-filter=A + untracked (tracked edits missed)' 'T06 or T12' 1 "$LIST" 'done < <({ git diff -z --name-only --no-renames --diff-filter=A HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)'
+mut 'W8 listing: --diff-filter=AM (type changes missed)' 'T06 or T12' 1 "$LIST" 'done < <({ git diff -z --name-only --no-renames --diff-filter=AM HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)'
+mut 'W9 listing: untracked with --directory (files in a new folder folded)' 'T06 or T12' 1 "$LIST" 'done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --directory --exclude-standard; } | sort -zu)'
+mut 'W10 reads HEAD blob for tracked paths' 'T06 or T12' 1 "$NEW" "$(w 'R="$(plugins_binding < "$f")"' 'R="$( { if git cat-file -e "HEAD:$f" 2>/dev/null; then git show "HEAD:$f"; else cat "$f"; fi; } | plugins_binding)"')"
+mut 'W11 only the lines git diff HEAD adds (tracked files), whole file for untracked' 'T06 or T12' 1 "$NEW" "$(w 'R="$(plugins_binding < "$f")"' 'R="$( { if git cat-file -e "HEAD:$f" 2>/dev/null; then git diff --no-color -U0 HEAD -- "$f" | grep "^+[^+]" | cut -c2-; else cat "$f"; fi; } | plugins_binding)"')"
+mut 'W12 grep for a line starting pytest_plugins instead of ast, working tree only' 'T06 or T12' 1 "$NEW" "$(w 'R="$(plugins_binding < "$f")"' 'R="$(grep -nE "^pytest_plugins\b" "$f" | head -1)"')"
+mut 'W13 first finding only (break after one plugins hit)' 'T06 or T12' 1 '    fail "working tree: $f: $R, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it"' '    fail "working tree: $f: $R, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it"; break'
+echo "# round-7 narrowings of plugins_binding (RT-OWN-52)"
+mut 'import clause removed' 'T06 or T12' 1 ' or (isinstance(n, ast.alias) and (n.asname or n.name.split(".")[0]) == "pytest_plugins")' ''
+mut 'unparseable file passes (fail open)' 'T06 or T12' 1 '    print("cannot parse (" + str(getattr(e, "msg", e)) + ")")' '    pass'
+mut 'only direct Name targets of Assign/AnnAssign/AugAssign' 'T06 or T12' 1 '    store = isinstance(n, ast.Name) and n.id == "pytest_plugins" and isinstance(n.ctx, ast.Store)' '    store = isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and any(isinstance(x, ast.Name) and x.id == "pytest_plugins" for x in getattr(n, "targets", [getattr(n, "target", None)]))'
+mut 'try/while/for/with bodies skipped' 'T06 or T12' 1 '    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):' '    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda, ast.Try, ast.While, ast.For, ast.With)):'
+mut 'over-match: every tests/*.py fails' 'T06 or T12' 1 '    store = isinstance(n, ast.Name) and n.id == "pytest_plugins" and isinstance(n.ctx, ast.Store)' '    store = True'
+echo "git status after: [$(git status --porcelain)]"

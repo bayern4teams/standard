@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# RT-OWN-148a: T09 against three broken copies of scripts/mutation_gate.py (in scratch clone c9); restore after each
+S=<scratch>
+cd $S/c9 || exit 9
+G=scripts/mutation_gate.py; H=tests/contract/p0_s01/test_p0_s01_harness.py
+t() { uv run --frozen pytest $H -k T09 -q -p no:cacheprovider 2>&1 | grep -E '^E +assert|passed|failed' | head -2 | tr '\n' ' '; echo; }
+echo "unbroken: $(t)"
+sed -i 's/^    env\["PYTEST_DISABLE_PLUGIN_AUTOLOAD"\] = "1"$/    pass  # red team: autoload on/' $G; echo "no PYTEST_DISABLE_PLUGIN_AUTOLOAD ($(git diff --shortstat)): $(t)"; git checkout -q -- $G
+sed -i 's/^PYTEST_PLUGINS = "-p xdist -p xdist.looponfail -p timeout -p hypothesispytest"$/PYTEST_PLUGINS = "-p xdist -p xdist.looponfail -p timeout -p hypothesispytest -p anyio"/' $G; echo "extra -p anyio ($(git diff --shortstat)): $(t)"; git checkout -q -- $G
+sed -i 's/^PYTEST_PLUGINS = "-p xdist -p xdist.looponfail -p timeout -p hypothesispytest"$/PYTEST_PLUGINS = "-p xdist -p xdist.looponfail -p hypothesispytest"/' $G; echo "no -p timeout ($(git diff --shortstat)): $(t)"; git checkout -q -- $G
+git checkout -q -- evidence 2>/dev/null; git status --short

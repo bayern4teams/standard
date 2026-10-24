@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Round 9: RT-ALL-04 (diff since round 8), RT-ALL-05 (secrets, TODOs), RT-ALL-06 (code outside the tested path)
+S=<scratch>
+cd $S/base || exit 9
+B=99cde3bc3aedd0693d458f3b89bc117d7238b7ba
+echo "## git diff --stat b720ed9..HEAD"; git diff --stat b720ed9..HEAD
+echo "## commits since round 8:"; git log --format='%h %s' b720ed9..HEAD
+echo "## src changes since round 8: $(git diff --name-only b720ed9..HEAD -- src | wc -l); guard scripts changed since round 8: [$(git diff --name-only b720ed9..HEAD -- scripts .github | tr '\n' ' ')]"
+echo "## added lines with TODO/FIXME/noqa/type: ignore/pragma/except: pass/skip/xfail in scripts tests src .github since round 8:"
+git diff b720ed9..HEAD -- scripts tests src .github | grep -E '^\+[^+]' | grep -nEi 'TODO|FIXME|noqa|type: *ignore|pragma|except.*: *pass|\.skip|xfail|importorskip' || echo "  none"
+echo "## the full 208cb98 diff under tests/:"; git show 208cb98 -- tests | grep -E '^[-+][^-+]'
+echo "## check_no_secrets / check_new_todos"
+python3 scripts/guards/check_no_secrets.py --base $B 2>&1 | tail -2
+bash scripts/check_new_todos.sh $B 2>&1 | tail -1
+echo "## RT-ALL-06: branch diff names since base matching run-outside-tested-path patterns"
+git diff --name-only $B...HEAD | grep -Ei '\.pth$|sitecustomize|usercustomize|uv\.toml$|^\.githooks/|^\.claude/|^tools/|conftest\.py$|pytest\.ini|tox\.ini|setup\.cfg|pytest\.toml|(^|/)pyproject\.toml$|^[^/]+\.py$'
+echo "## tracked tests/**.py binding pytest_plugins at HEAD:"
+for f in $(git ls-files 'tests/*.py' 'tests/**/*.py'); do r=$(git show HEAD:$f | python3 -c 'import ast,sys
+t=ast.parse(sys.stdin.read())
+todo=list(ast.iter_child_nodes(t))
+while todo:
+    n=todo.pop()
+    if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef,ast.Lambda)): continue
+    if (isinstance(n,ast.Name) and n.id=="pytest_plugins" and isinstance(n.ctx,ast.Store)) or (isinstance(n,ast.alias) and (n.asname or n.name.split(".")[0])=="pytest_plugins"):
+        print("line",n.lineno); break
+    todo.extend(ast.iter_child_nodes(n))'); [ -n "$r" ] && echo "  $f: $r (last change: $(git log -1 --format='%h %s' -- $f | cut -c1-60))"; done
+echo "## tracked *_test.py files at HEAD: [$(git ls-files | grep -E '_test\.py$' | tr '\n' ' ')]"
+echo "## symlinks tracked at HEAD: [$(git ls-files -s | awk '$1==120000' | wc -l)]"
+echo "## tests/ files changed by IMPL commits since round 8:"; for c in $(git log --format=%H b720ed9..HEAD --grep='^IMPL' --grep='^WIP IMPL'); do git diff-tree --no-commit-id --name-only -r $c -- tests; done; echo "  (end)"
+echo "## pyproject.toml changed since round 8: $(git diff --name-only b720ed9..HEAD -- pyproject.toml uv.lock | wc -l)"
+echo "## refs/replace remote: $(git ls-remote origin 'refs/replace/*' | wc -l); local: $(git for-each-ref refs/replace | wc -l); grafts: $([ -e .git/info/grafts ] && echo yes || echo no)"

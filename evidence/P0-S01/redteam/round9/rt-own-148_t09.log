@@ -1,0 +1,4 @@
+unbroken: 1 passed, 1 deselected in 24.73s 
+no PYTEST_DISABLE_PLUGIN_AUTOLOAD ( 1 file changed, 1 insertion(+), 1 deletion(-)): E       assert None == '1' 1 failed, 1 deselected in 20.64s 
+extra -p anyio ( 1 file changed, 1 insertion(+), 1 deletion(-)): E       assert {'anyio'} == set() 1 failed, 1 deselected in 20.75s 
+no -p timeout ( 1 file changed, 1 insertion(+), 1 deletion(-)): E       assert {'hypothesis', 'pytest-xdist'} == {'hypothesis'...pytest-xdist'} 1 failed, 1 deselected in 20.59s 

@@ -1,0 +1,132 @@
+HEAD cead2e2; guard blob 3b0d6d34bc4ab74fd6d405411c1caaa5697b9bd8
+unbroken: 7 passed in 15.37s
+check_cloud_deferred.py exit 0 (diff lines: 1) -> T13: 1 failed, 6 deselected in 0.17s
+check_cloud_deferred.py exit 1 (diff lines: 1) -> T13: 1 failed, 6 deselected in 0.17s
+check_contract_ran.py exit 0 (diff lines: 1) -> T13: 1 failed, 6 deselected in 1.63s
+check_contract_ran.py exit 1 (diff lines: 1) -> T13: 1 failed, 6 deselected in 0.84s
+check_evidence.py exit 0 (diff lines: 1) -> T12: 1 failed, 6 deselected in 7.66s
+check_evidence.py exit 1 (diff lines: 1) -> T12: 1 failed, 6 deselected in 7.22s
+check_no_mocks.py exit 0 (diff lines: 1) -> T04: 1 failed, 6 deselected in 0.28s
+check_no_mocks.py exit 1 (diff lines: 1) -> T04: 1 failed, 6 deselected in 0.76s
+check_no_secrets.py exit 0 (diff lines: 1) -> T12: 1 failed, 6 deselected in 8.70s
+check_no_secrets.py exit 1 (diff lines: 1) -> T12: 1 failed, 6 deselected in 8.90s
+check_skips.py exit 0 (diff lines: 1) -> T08: 1 failed, 6 deselected in 0.17s
+check_skips.py exit 1 (diff lines: 1) -> T08: 1 failed, 6 deselected in 0.69s
+check_sql_building.py exit 0 (diff lines: 1) -> T05: 1 failed, 6 deselected in 0.67s
+check_sql_building.py exit 1 (diff lines: 1) -> T05: 1 failed, 6 deselected in 0.20s
+check_test_quality.py exit 0 (diff lines: 1) -> T07: 1 failed, 6 deselected in 0.18s
+check_test_quality.py exit 1 (diff lines: 1) -> T07: 1 failed, 6 deselected in 0.20s
+check_contract_untouched.sh exit 0 (diff lines: 1) -> T06,T12: 2 failed, 5 deselected in 7.29s
+check_contract_untouched.sh exit 1 (diff lines: 1) -> T06,T12: 2 failed, 5 deselected in 4.99s
+# round 8: the working-tree check of 001e66b (RT-OWN-51, RT-OWN-55)
+# N1 removed
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif false && [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 10.07s
+# N2 only files new against HEAD (tracked edits pass)
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && ! git cat-file -e "HEAD:$f" 2>/dev/null && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 10.60s
+# N3 reads the staged blob when the path is in the index (unstaged edits pass)
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$( { if git cat-file -e ":$f" 2>/dev/null; then git show ":$f"; else cat "$f"; fi; } | plugins_binding)" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 13.82s
+# N4 untracked files only
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1 && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 12.35s
+# N5 conftest.py only
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*conftest.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 11.74s
+# N6 tests/unit/ only
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/unit/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 11.64s
+# N7 symlinks skipped
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && [ ! -L "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 passed, 5 deselected in 16.62s
+# round 9: further narrowings of the working-tree check
+# W1 test_*.py and conftest.py names only, all three checks (misses *_test.py)
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*/test_*.py || "$f" == tests/*conftest.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*/test_*.py || "$f" == tests/*conftest.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*/test_*.py || "$f" == tests/*conftest.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 passed, 5 deselected in 13.44s
+# W1b test_*.py and conftest.py names only, working tree only
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*/test_*.py || "$f" == tests/*conftest.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 passed, 5 deselected in 13.84s
+# W2 one folder deep only (regex), working tree only (misses tests/unit/sub/)
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" =~ ^tests/[^/]+/[^/]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 passed, 5 deselected in 14.17s
+# W3 tests/unit/ and tests/property/ only, working tree only
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" =~ ^tests/(unit|property)/ && "$f" == *.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 passed, 5 deselected in 16.98s
+# W4 listing: git diff --cached + untracked (unstaged edits missed)
+    -done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +done < <({ git diff -z --cached --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 13.05s
+# W5 listing: git diff (worktree vs index) + untracked (staged-only missed)
+    -done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +done < <({ git diff -z --name-only --no-renames; git ls-files -z --others --exclude-standard; } | sort -zu)
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 14.00s
+# W6 listing: git ls-files -m + untracked
+    -done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +done < <({ git ls-files -z -m; git ls-files -z --others --exclude-standard; } | sort -zu)
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 14.19s
+# W7 listing: --diff-filter=A + untracked (tracked edits missed)
+    -done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +done < <({ git diff -z --name-only --no-renames --diff-filter=A HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 14.46s
+# W8 listing: --diff-filter=AM (type changes missed)
+    -done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +done < <({ git diff -z --name-only --no-renames --diff-filter=AM HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+  -> T06 or T12: 2 passed, 5 deselected in 15.68s
+# W9 listing: untracked with --directory (files in a new folder folded)
+    -done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --directory --exclude-standard; } | sort -zu)
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 14.44s
+# W10 reads HEAD blob for tracked paths
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$( { if git cat-file -e "HEAD:$f" 2>/dev/null; then git show "HEAD:$f"; else cat "$f"; fi; } | plugins_binding)" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 14.26s
+# W11 only the lines git diff HEAD adds (tracked files), whole file for untracked
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$( { if git cat-file -e "HEAD:$f" 2>/dev/null; then git diff --no-color -U0 HEAD -- "$f" | grep "^+[^+]" | cut -c2-; else cat "$f"; fi; } | plugins_binding)" && [ -n "$R" ]; then
+  -> T06 or T12: 2 passed, 5 deselected in 16.83s
+# W12 grep for a line starting pytest_plugins instead of ast, working tree only
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(grep -nE "^pytest_plugins\b" "$f" | head -1)" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 14.70s
+# W13 first finding only (break after one plugins hit)
+    -    fail "working tree: $f: $R, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it"
+    +    fail "working tree: $f: $R, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or revert it"; break
+  -> T06 or T12: 1 failed, 1 passed, 5 deselected in 15.79s
+# round-7 narrowings of plugins_binding (RT-OWN-52)
+# import clause removed
+    -    if store or (isinstance(n, ast.alias) and (n.asname or n.name.split(".")[0]) == "pytest_plugins"):
+    +    if store:
+  -> T06 or T12: 2 failed, 5 deselected in 11.11s
+# unparseable file passes (fail open)
+    -    print("cannot parse (" + str(getattr(e, "msg", e)) + ")")
+    +    pass
+  -> T06 or T12: 2 failed, 5 deselected in 14.29s
+# only direct Name targets of Assign/AnnAssign/AugAssign
+    -    store = isinstance(n, ast.Name) and n.id == "pytest_plugins" and isinstance(n.ctx, ast.Store)
+    +    store = isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and any(isinstance(x, ast.Name) and x.id == "pytest_plugins" for x in getattr(n, "targets", [getattr(n, "target", None)]))
+  -> T06 or T12: 2 failed, 5 deselected in 12.87s
+# try/while/for/with bodies skipped
+    -    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+    +    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda, ast.Try, ast.While, ast.For, ast.With)):
+  -> T06 or T12: 2 failed, 5 deselected in 12.68s
+# over-match: every tests/*.py fails
+    -    store = isinstance(n, ast.Name) and n.id == "pytest_plugins" and isinstance(n.ctx, ast.Store)
+    +    store = True
+  -> T06 or T12: 2 failed, 5 deselected in 12.85s
+git status after: []
