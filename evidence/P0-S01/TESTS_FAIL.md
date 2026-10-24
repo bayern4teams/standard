@@ -217,3 +217,22 @@ Broken guard and gate (RT-GUARD-06 style; each mutation on a copy, then restored
 | the whole `[project]` table locked | T06 `r_deps` and T12 `deps_guard`: `assert 1 == 0` |
 | `mutation_gate.py` adds `-p anyio` | T09: `assert {'anyio'} == set()` |
 | `mutation_gate.py` sets no `PYTEST_ADDOPTS` | T09: `assert set() == {'hypothesis', 'pytest-timeout', 'pytest-xdist'}` |
+
+## Owner decision #151: exemption of commit 37a0f05 for `scripts/refresh_graphs.py`
+
+Change: in cloud mode, an IMPL commit whose full id is `37a0f0506427c86fe34ad9e456360e37d26b3b1d` (`git rev-parse 37a0f05`; WIP IMPL P0-S01 of 2026-10-21, before #149) may change `scripts/refresh_graphs.py`. The match is on the full id and on that one path; the C5 comment sits next to it in `scripts/guards/check_contract_untouched.sh` (reason, approval of #151, review 2027-04-24). The impl/* branch mode is unchanged (the work branch `impl/phases-0-3` is checked only in cloud mode).
+
+New cases in T12 (`exempt_history`, `flagged_changes`). No test can make a commit with the id 37a0f05, so the self-test repository makes its second commit stand in for it with a replace ref (`git update-ref refs/replace/<id> <stand-in>`): git then lists that commit as `37a0f05` with the stand-in's subject and changes. Expected per case: every locked path a commit writes is flagged with that commit's short id, except `scripts/refresh_graphs.py` in 37a0f05; exit 1 when anything is flagged, else 0.
+
+Command: `uv run --frozen pytest tests/contract/p0_s01/test_p0_s01_guards.py -k T12 -vv -p no:cacheprovider -p xdist -p timeout -p hypothesispytest`, first against the unchanged guard of `481646a`, then against the changed guard.
+
+| Case | Before (guard of `481646a`) | After |
+|---|---|---|
+| (a) 37a0f05 changes `scripts/refresh_graphs.py` and `src/standard/a.py` | FAIL: `(1, {('37a0f05', 'scripts/refresh_graphs.py')}) != (0, set())` | `(0, set())` |
+| (b) as (a), then `IMPL P0-S01: tooling` changes `scripts/refresh_graphs.py` | FAIL: `(1, {('33b9e13', 'scripts/refresh_graphs.py'), ('37a0f05', 'scripts/refresh_graphs.py')})`, expected only the later commit | only the later commit flagged, exit 1 |
+| (b) a commit with 37a0f05's subject and changes but another id (no replace ref) | already `(1, {(<id>, 'scripts/refresh_graphs.py')})`: the current guard has no exemption, so this case cannot fail before; it guards against matching on the subject | same |
+| (c) 37a0f05 also changes `.githooks/post-commit`, `scripts/check_docs.sh`, `scripts/check_docs_line.sh`, `tests/contract/p9_s99/test_x.py` | FAIL: the four paths and `('37a0f05', 'scripts/refresh_graphs.py')` flagged; expected the four paths only | the four paths flagged, exit 1 |
+
+Not tested: a commit whose id only starts with `37a0f05` (making one needs about 2^28 tries); the guard compares the full id, so a prefix cannot match.
+
+Direct check on the real commit (scratch clone checked out at `37a0f05`, `check_contract_untouched.sh --cloud 37a0f05^`): the guard of `481646a` exits 1 with `37a0f05 WIP IMPL P0-S01: package skeleton, Settings, std CLI, pyproject, lockfile: an IMPL commit may not change scripts/refresh_graphs.py`; the changed guard exits 0 (`OK`).

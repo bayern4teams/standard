@@ -967,6 +967,46 @@ def evil_merge(
     return root, merge
 
 
+# #151: the one commit that may change scripts/refresh_graphs.py despite the #149 lock. Decision
+# #151 names it 37a0f05; the full id is that commit on impl/phases-0-3 (`git rev-parse 37a0f05`).
+EXEMPT_SHA = "37a0f0506427c86fe34ad9e456360e37d26b3b1d"
+EXEMPT_SUBJECT = "WIP IMPL P0-S01: package skeleton, Settings, std CLI, pyproject, lockfile"
+
+
+def exempt_history(
+    path: Path,
+    exempt_files: dict[str, str | None],
+    later: list[tuple[str, dict[str, str | None]]],
+    replace: bool = True,
+) -> tuple[Path, str, dict[str, dict[str, str | None]]]:
+    """A base commit, a commit `EXEMPT_SUBJECT` with `exempt_files`, then `later`. No test can make
+    a commit with the id EXEMPT_SHA, so with `replace` the second commit stands in for it through a
+    replace ref (git replace): git lists it as EXEMPT_SHA with the stand-in's subject and changes.
+    -> (repo, base sha, {commit sha: files it changes})."""
+    repo = new_repo(path, dict(BASE_FILES))
+    base = git(repo, "rev-parse", "HEAD")
+    sha = commit(repo, EXEMPT_SUBJECT, exempt_files)
+    if replace:
+        git(repo, "update-ref", f"refs/replace/{EXEMPT_SHA}", sha)
+        git(repo, "update-ref", "refs/heads/main", EXEMPT_SHA)
+        sha = EXEMPT_SHA
+    changes = {sha: exempt_files}
+    for subject, files in later:
+        changes[commit(repo, subject, files)] = files
+    return repo, base, changes
+
+
+def flagged_changes(stdout: str, changes: dict[str, dict[str, str | None]]) -> set[tuple[str, str]]:
+    """{(short sha, path)} of the guard's finding lines, out of the commits and paths written."""
+    return {
+        (sha[:7], path)
+        for line in stdout.splitlines()
+        for sha, files in changes.items()
+        for path in files
+        if line.lstrip().startswith(sha[:7] + " ") and line.endswith(" " + path)
+    }
+
+
 def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None:
     happy = [TEST_COMMIT, IMPL_COMMIT, REDTEAM_COMMIT, ACCEPT_COMMIT]
     repo, base, _ = cloud_history(tmp_path / "happy", happy)
@@ -1207,6 +1247,44 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
     assert f"{snap_root[:7]} LEAD: snapshot" in snapshot.stdout, snapshot.stdout
     assert dropped.returncode == 1, dropped.stdout
     assert f"{drop_merge[:7]} Merge main into work" in dropped.stdout, dropped.stdout
+
+    # #151: commit 37a0f05 (WIP IMPL P0-S01, before the #149 lock) may change
+    # scripts/refresh_graphs.py, and nothing more. Expected: every locked path a commit changes is
+    # flagged with that commit, except refresh_graphs.py in 37a0f05 itself.
+    graphs = {
+        "scripts/refresh_graphs.py": LEAD_TOOLS_EDITED["scripts/refresh_graphs.py"],
+        "src/standard/a.py": "A = 2\n",
+    }
+    graphs_again = ("IMPL P0-S01: tooling", {"scripts/refresh_graphs.py": "print('again')\n"})
+    other_locked = {
+        **{p: c for p, c in LEAD_TOOLS_EDITED.items() if p != "scripts/refresh_graphs.py"},
+        "tests/contract/p9_s99/test_x.py": "def test_x():\n    assert 3 == 3\n",
+    }
+    exempt_cases = {
+        # (a) the exemption: 37a0f05 changes refresh_graphs.py (and code under src/)
+        "37a0f05 changes refresh_graphs.py": (graphs, [], True),
+        # (b) another commit after it that changes refresh_graphs.py
+        "a later commit changes refresh_graphs.py": (graphs, [graphs_again], True),
+        # (b) a commit with 37a0f05's subject and changes but another id
+        "37a0f05's subject and changes, another id": (graphs, [], False),
+        # (c) 37a0f05 with other locked paths too
+        "37a0f05 changes other locked paths": ({**graphs, **other_locked}, [], True),
+    }
+    exempt_observed = {}
+    exempt_expected = {}
+    for i, (name, (files, later, replace)) in enumerate(exempt_cases.items()):
+        erepo, ebase, changes = exempt_history(tmp_path / f"exempt{i}", files, later, replace)
+        r = guard("check_contract_untouched.sh", erepo, "--cloud", ebase)
+        exempt_observed[name] = (r.returncode, flagged_changes(r.stdout, changes))
+        want = {
+            (sha[:7], p)
+            for sha, written in changes.items()
+            for p in written
+            if re.match(r"(tests/contract/|\.githooks/|scripts/(refresh_graphs\.py|check_docs))", p)
+            and not (sha == EXEMPT_SHA and p == "scripts/refresh_graphs.py")
+        }
+        exempt_expected[name] = (1 if want else 0, want)
+    assert exempt_observed == exempt_expected
 
     # check_no_secrets.py with --base <base>, as run_all.sh runs it in cloud mode (03 §4,
     # RT-GUARD-06b): every commit since the base and the staged files. -> {file: key} flagged.

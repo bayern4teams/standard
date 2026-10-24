@@ -199,6 +199,11 @@ for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
         [ "$ok" -eq 1 ] || fail "$TAG: a TEST commit may not change $f" ;;
       IMPL)
         if [ "$f" = tests/pending.txt ]; then :
+        # C5 exception (#151): commit 37a0f05 (WIP IMPL P0-S01, 2026-10-21) may change
+        # scripts/refresh_graphs.py; its other paths and every other commit stay checked.
+        # reason: ruff formatting and two lint fixes made before the #149 lock existed;
+        # approved: owner, 2026-10-24 (#151); review: 2027-04-24.
+        elif [ "$c" = 37a0f0506427c86fe34ad9e456360e37d26b3b1d ] && [ "$f" = scripts/refresh_graphs.py ]; then :
         elif [[ "$f" =~ $LOCKED_RE ]] || [[ "$f" =~ $IMPL_EXTRA_RE ]]; then fail "$TAG: an IMPL commit may not change $f"
         elif pytest_config_path "$f"; then fail "$TAG: an IMPL commit may not add or change pytest configuration or interpreter-start file $f (#145)"
         elif [[ "$f" =~ $PYPROJECT_RE ]] && pytest_settings_changed "${PARENTS[0]:-$EMPTY_TREE}:$f" "$c:$f" "$f"; then
