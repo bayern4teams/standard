@@ -216,3 +216,13 @@ Owner question 8 came from red-team finding RT-OWN-20 of P0-S01; question 9 from
 |---|---|---|---|---|---|
 | 143 | 10-24 | CLI contract tests under mutation | While mutmut runs, `run_std` calls `standard.cli.main` in the test process (mutmut 3.8.0 records hits only in-process, checked in its source); other runs keep the subprocess; `mutation_gate.py` fails when an M test reaches no mutated function; a trial in P0-S01 proves it first | feed subprocess hits into mutmut's private internals (fragile, feasibility unknown); drop CLI tests from mutation (the gate then rests on the implementer's own tests) | Owner, Rec. |
 | 144 | 10-24 | Ryuk start (refines #142) | The test fixtures start the digest-pinned Ryuk themselves, bound to 127.0.0.1, with testcontainers' own reaper off (red-team finding RT-OWN-21: the default reaper listens on all interfaces) | #142's `RYUK_CONTAINER_IMAGE` alone (reaper port open on all interfaces) | Owner, Rec. |
+
+## Cloud run, third block (2026-10-24)
+
+Owner questions 10–12 came from red-team round 2 of P0-S01. Owner: "10. a 11. a 12. a and merge it".
+
+| # | Date | Topic | Decision | Rejected alternatives (why) | By |
+|---|---|---|---|---|---|
+| 145 | 10-24 | Locked pytest configuration | `check_contract_untouched.sh` (both modes) also fails when an implementation commit adds or changes a `conftest.py` outside `tests/unit/` and `tests/property/`, `pytest.ini`, `tox.ini`, `setup.cfg`, `[tool.pytest.ini_options]` in `pyproject.toml`, or a `.py`/`.pth` file in the repository root (red team RT-OWN-05 turned a failing test into a pass with a root `conftest.py`) | plus a per-test expected-outcome check in `verify.sh` (more code); accept the risk (red team only) | Owner, Rec. |
+| 146 | 10-24 | P0-S01 T10 | T10 also puts a random password into `STD_REF_URL` (the only database `std db status` connects to) and becomes an M test; before, it could not fail | a separate new test; unit tests only | Owner, Rec. |
+| 147 | 10-24 | Self-tests for harness fixes | T09 asserts that the mutation gate clears `mutants/` and counts only the step's own contract tests; T10 asserts that the child environment drops `BACKUP_DIR` and lower-case keys | red team re-checks each round | Owner, Rec. |
