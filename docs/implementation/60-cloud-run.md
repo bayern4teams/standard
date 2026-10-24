@@ -1,6 +1,6 @@
 # Cloud run: phases 0–3, unattended, finished locally
 
-Status: v1.0, 2026-10-20. Decisions: #131 (cloud plus local), #132 (one work branch), #133 (Argilla memory lock), #134 (building on deferred checks), #135 (CI trigger).
+Status: v1.0, 2026-10-20. Decisions: #131 (cloud plus local), #132 (one work branch), #133 (Argilla memory lock), #134 (building on deferred checks), #135 (CI trigger), #149 (session tooling locked).
 
 This file changes **how** the plans are run when an hourly cloud routine does the work. It changes nothing about **what** is built. Everything in 00–50 still holds, except the points listed in §2. Live state is in [cloud/HANDOFF.md](cloud/HANDOFF.md); what only the owner can check is in [cloud/LOCAL_VERIFY.md](cloud/LOCAL_VERIFY.md); the owner's launch steps are in [cloud/LAUNCH.md](cloud/LAUNCH.md).
 
@@ -44,7 +44,7 @@ Every commit subject starts with one of these prefixes. Every commit body has a 
 | Prefix | Made by | May change | Must not change |
 |---|---|---|---|
 | `TEST <step>:` | test writer | `tests/**`, `tests/pending.txt` (adds its own line only), `evidence/<step>/TESTS_FAIL.md`; in P0-S01 also `scripts/guards/`, `scripts/verify.sh`, `scripts/mutation_gate.py`, `.github/workflows/tests.yml` | `src/**` |
-| `IMPL <step>:` | implementer (or the lead after a takeover) | everything not in the right column, for example `src/**`, `sql/**`, `docker/**`, `tests/unit/**`, the J13 docs; deleting exactly its own line from `tests/pending.txt` | every path that 03 §4 locks for `impl/*`, `.claude/**`, `.mcp.json`, `scripts/cloud_setup.sh`, `docs/implementation/cloud/**` |
+| `IMPL <step>:` | implementer (or the lead after a takeover) | everything not in the right column, for example `src/**`, `sql/**`, `docker/**`, `tests/unit/**`, the J13 docs; deleting exactly its own line from `tests/pending.txt` | every path that 03 §4 locks for `impl/*`, `.claude/**`, `.mcp.json`, `scripts/cloud_setup.sh`, `.githooks/**`, `scripts/refresh_graphs.py`, `scripts/check_docs.sh`, `scripts/check_docs_line.sh` (#149), `docs/implementation/cloud/**` |
 | `WIP TEST <step>:` / `WIP IMPL <step>:` | as above | as `TEST` / `IMPL` | as `TEST` / `IMPL` |
 | `REDTEAM <step>:` | red team | `evidence/<step>/REDTEAM.md` and its raw outputs | everything else |
 | `LEAD:` / `ACCEPT <step>:` | lead | `docs/implementation/cloud/**`, `evidence/<step>/**` | everything else |
