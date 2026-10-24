@@ -1,0 +1,123 @@
+## git diff --stat 221077f..HEAD
+ docs/implementation/cloud/HANDOFF.md        |  9 +--
+ evidence/P0-S01/TESTS_FAIL.md               | 38 ++++++++++++
+ evidence/P0-S01/logs/junit.xml              |  2 +-
+ evidence/P0-S01/logs/mutation.log           |  4 +-
+ evidence/P0-S01/logs/pytest.log             |  6 +-
+ evidence/P0-S01/verify.json                 |  8 +--
+ tests/contract/p0_s01/test_p0_s01_guards.py | 93 +++++++++++++++++++++++------
+ 7 files changed, 129 insertions(+), 31 deletions(-)
+## commits since round 9:
+2e656ea LEAD: lock
+5c45cbe LEAD: P0-S01 RT-OWN-56 fix verified by the lead; next red-team round 10
+1ea8973 TEST P0-S01: self-tests vary name pattern and depth of plugin bindings (RT-OWN-56)
+3b6f871 LEAD: P0-S01 round 9 recorded (1 FAIL, TEST); next TEST fix round 9
+## src changes since round 9: 0; guard scripts changed since round 9: []
+## added lines with TODO/FIXME/noqa/type: ignore/pragma/except: pass/skip/xfail in scripts tests src .github since round 9:
+  none
+## the full 1ea8973 diff under tests/:
++    # RT-OWN-56: every .py name and depth counts: a `*_test.py` (pytest collects it), a helper
++    # module one level below tests/, a folder other than unit/ and property/
++    "tests/unit/cli_test.py": 'pytest_plugins = ["anyio.pytest_plugin"]\n',
++    "tests/helpers.py": 'pytest_plugins = ["anyio.pytest_plugin"]\n',
++    "tests/integration/test_flow.py": 'pytest_plugins = ["anyio.pytest_plugin"]\n',
++# RT-OWN-51, RT-OWN-55, RT-OWN-56: tracked free test files, then uncommitted bindings, together one
++# per git status class (untracked, staged new, staged edit, unstaged edit of a tracked file), name
++# pattern (conftest.py, test_*.py, *_test.py, another name) and depth below tests/ (1, 2, 3).
++TRACKED_TESTS = {
++    "tests/unit/test_cli.py": PLUGINS_MENTION,
++    "tests/property/test_staged.py": PLUGINS_MENTION,
++}
++UNCOMMITTED_PLUGINS = {
++    "tests/unit/conftest.py": PLUGINS_TESTS["tests/unit/conftest.py"],
++    "tests/unit/sub/cli_test.py": PLUGINS_TESTS["tests/unit/conftest.py"],
++    "tests/helpers.py": PLUGINS_TESTS["tests/unit/conftest.py"],
++    "tests/integration/test_flow.py": PLUGINS_TESTS["tests/unit/conftest.py"],
++    "tests/property/test_try.py": PLUGINS_TESTS["tests/property/test_try.py"],
++    "tests/property/test_staged.py": PLUGINS_MENTION + PLUGINS_TESTS["tests/unit/conftest.py"],
++    "tests/unit/test_cli.py": PLUGINS_MENTION + PLUGINS_TESTS["tests/unit/conftest.py"],
++}
++STAGED_PLUGINS = ("tests/property/test_try.py", "tests/property/test_staged.py")
++def write_uncommitted_plugins(repo: Path) -> None:
++    write(repo, UNCOMMITTED_PLUGINS)
++    git(repo, "add", "--", *STAGED_PLUGINS)
++def named_plugin_files(stdout: str) -> set[str]:
++    """The UNCOMMITTED_PLUGINS paths the guard names on a line about pytest_plugins and its fix."""
++    return {
++        p
++        for p in UNCOMMITTED_PLUGINS
++        for line in stdout.splitlines()
++        if f" {p}: " in line and "pytest_plugins" in line and "TEST commit" in line
++    }
++            **TRACKED_TESTS,
++        # RT-OWN-56: a committed edit of a tracked test file
++        "tests/unit/test_cli.py": {
++            "tests/unit/test_cli.py": UNCOMMITTED_PLUGINS["tests/unit/test_cli.py"]
++        },
++    # RT-OWN-56: uncommitted bindings on an impl branch (each git status class, name and depth)
++    wt = impl_branch_repo(tmp_path / "plugins-worktree")
++    write_uncommitted_plugins(wt)
++    r_wt = guard("check_contract_untouched.sh", wt)
++    assert r_wt.returncode == 1, r_wt.stdout
++    assert named_plugin_files(r_wt.stdout) == set(UNCOMMITTED_PLUGINS), r_wt.stdout
+-    # RT-OWN-51: an uncommitted .py file under tests/ that binds pytest_plugins, untracked,
+-    # staged, and (RT-OWN-55) an unstaged edit appending it to a tracked file; it needs a TEST
+-    # commit (03 §11)
+-    commit(repo, "TEST P9-S99: unit tests", {"tests/unit/test_cli.py": PLUGINS_MENTION})
+-    uncommitted_plugins = {
+-        "tests/unit/conftest.py": PLUGINS_TESTS["tests/unit/conftest.py"],
+-        "tests/property/test_try.py": PLUGINS_TESTS["tests/property/test_try.py"],
+-        "tests/unit/test_cli.py": PLUGINS_MENTION + PLUGINS_TESTS["tests/unit/conftest.py"],
+-    }
+-    uncommitted.update(uncommitted_plugins)
++    # RT-OWN-51, RT-OWN-55, RT-OWN-56: uncommitted .py files under tests/ that bind pytest_plugins
++    # (each git status class, name and depth); a new plugin needs a TEST commit (03 §11)
++    commit(repo, "TEST P9-S99: unit tests", TRACKED_TESTS)
++    uncommitted.update(UNCOMMITTED_PLUGINS)
+-    git(repo, "add", "--", "tests/property/test_try.py")
++    git(repo, "add", "--", *STAGED_PLUGINS)
++        # RT-OWN-56: an IMPL commit that edits a tracked test file
++        "IMPL appends pytest_plugins to a tracked test file": [
++            TEST_COMMIT,
++            ("TEST P9-S99: unit tests", TRACKED_TESTS),
++            (
++                "IMPL P9-S99: unit tests",
++                {"tests/unit/test_cli.py": UNCOMMITTED_PLUGINS["tests/unit/test_cli.py"]},
++            ),
++        ],
++    # RT-OWN-56: each commit's own content counts, not HEAD's: a binding an IMPL commit adds and a
++    # later IMPL commit removes again still fails, naming the commit that added it
++    gone_repo, gone_base, _ = cloud_history(tmp_path / "plugins-gone", [TEST_COMMIT])
++    bound = commit(
++        gone_repo,
++        "IMPL P9-S99: bind",
++        {"tests/unit/test_gone.py": PLUGINS_TESTS["tests/unit/conftest.py"]},
++    )
++    unbound = commit(gone_repo, "IMPL P9-S99: unbind", {"tests/unit/test_gone.py": PLUGINS_MENTION})
++    gone = guard("check_contract_untouched.sh", gone_repo, "--cloud", gone_base)
+-    assert {
+-        p
+-        for p in uncommitted_plugins
+-        for line in dirty_guard.stdout.splitlines()
+-        if f" {p}: " in line and "pytest_plugins" in line and "TEST commit" in line
+-    } == set(uncommitted_plugins), dirty_guard.stdout
++    assert named_plugin_files(dirty_guard.stdout) == set(UNCOMMITTED_PLUGINS), dirty_guard.stdout
++    assert gone.returncode == 1, gone.stdout
++    assert f"{bound[:7]} IMPL P9-S99: bind" in gone.stdout, gone.stdout
++    assert unbound[:7] not in gone.stdout, gone.stdout
+## check_no_secrets / check_new_todos
+check_no_secrets: OK (base 99cde3bc3aedd0693d458f3b89bc117d7238b7ba)
+check_new_todos: OK — no new TODO/FIXME added vs 99cde3bc3aedd0693d458f3b89bc117d7238b7ba
+## RT-ALL-06: branch diff names since base matching run-outside-tested-path patterns
+evidence/P0-S01/redteam/round4/rt-own-38_src_sitecustomize.log
+pyproject.toml
+tests/conftest.py
+## tracked tests/**.py binding pytest_plugins at HEAD:
+  tests/conftest.py: line 49 (last change: 2c4d94d WIP TEST P0-S01: guard and harness fixes for red-tea)
+## tracked *_test.py files at HEAD: []
+## symlinks tracked at HEAD: [0]
+## tests/ files changed by IMPL commits since round 9:
+  (end)
+## pyproject.toml changed since round 9: 0
+## refs/replace remote: 0; local: 0; grafts: no
+## (round 10 addition) tracked tests/ paths with a character outside [A-Za-z0-9_/.]: []

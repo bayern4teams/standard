@@ -1,0 +1,10 @@
+rc=0  control: src edit (expect 0) | 
+rc=1  edit a contract test (committed) |   tests/contract/p0_s01/test_p0_s01_config.py: locked path changed on an impl branch
+rc=1  edit a contract test (uncommitted) |   tests/contract/p0_s01/test_p0_s01_config.py: locked path changed on an impl branch
+rc=1  rename a contract test file |   tests/contract/p0_s01/test_p0_s01_cfg.py: locked path changed on an impl branch
+rc=1  rename a test function |   tests/contract/p0_s01/test_p0_s01_config.py: locked path changed on an impl branch
+rc=1  add tests/contract/conftest.py (committed) |   tests/contract/conftest.py: locked path changed on an impl branch
+rc=1  add tests/contract/p0_s01/conftest.py (untracked) |   tests/contract/p0_s01/conftest.py: locked path changed on an impl branch
+  (setup rc=1)
+rc=0  pending.txt: delete own line P9-S99 (expect 0 if present) | 
+rc=1  pending.txt: add a line |   tests/pending.txt: the only allowed change is deleting the line P9-S99; found: +P9-S98 

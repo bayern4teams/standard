@@ -1,0 +1,6 @@
+guard rc=0 dirty=false | probe: anyio registered: False  | 70 passed in 4.55s | G00 control: probe only
+guard rc=1 dirty=true | probe: anyio registered: True  | 70 passed in 5.88s | G01 untracked tests/unit/e2e-flows/test_a.py (missed by X1, X1w)
+guard rc=1 dirty=true | probe: anyio registered: True  | 70 passed in 6.04s | G02 untracked tests/unit/test_größe.py (missed by X1, X1w)
+guard rc=1 dirty=true | probe: anyio registered: False  | 70 passed, 2 errors in 3.92s | G03 staged tests/property/conftest-x/conftest.py (missed by X1, X1w)
+guard rc=1 dirty=true | probe: anyio registered: True  | 70 passed in 4.63s | G04 untracked depth 4 tests/unit/db/pg/test_d.py (missed by X3)
+guard rc=1 dirty=true | probe: anyio registered: True  | 71 passed in 4.34s | G05 untracked tests/unit/sub/__init__.py + test_s.py (missed by X6)

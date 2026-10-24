@@ -1,0 +1,21 @@
+case                                                                   real   X1     X1b    X1c    X1w    X3     X4     X6    
+cloud: Y00 control: clean tree                                         rc=0   rc=0   rc=0   rc=0   rc=0   rc=0   rc=0   rc=0  
+      status: [] real: 
+cloud: Y01 untracked tests/unit/e2e-flows/test_a.py (hyphen folder)    rc=1   rc=0   rc=1   rc=1   rc=0   rc=1   rc=1   rc=1  
+      status: [?? tests/unit/e2e-flows/ ] real:   working tree: tests/unit/e2e-flows/test_a.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or 
+cloud: Y02 untracked tests/unit/test_größe.py (non-ASCII name)       rc=1   rc=0   rc=1   rc=1   rc=0   rc=1   rc=1   rc=1  
+      status: [?? tests/unit/test_größe.py ] real:   working tree: tests/unit/test_größe.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or reve
+cloud: Y03 staged tests/property/conftest-x/conftest.py (hyphen folder) rc=1   rc=0   rc=1   rc=1   rc=0   rc=1   rc=1   rc=1  
+      status: [A  tests/property/conftest-x/conftest.py ] real:   working tree: tests/property/conftest-x/conftest.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <ste
+cloud: Y04 IMPL commit adds tests/unit/e2e-flows/conftest.py           rc=1   rc=0   rc=1   rc=0   rc=1   rc=1   rc=1   rc=1  
+      status: [] real:   b46460b IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/e2e-flows/conftest.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-O
+cloud: Y05 WIP IMPL commit adds tests/unit/test_wip.py                 rc=1   rc=1   rc=1   rc=1   rc=1   rc=1   rc=0   rc=1  
+      status: [] real:   33d631a WIP IMPL P0-S01: x: an IMPL commit may not define pytest_plugins in tests/unit/test_wip.py (line 1: module-level pytest_plugins); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+cloud: Y06 untracked depth 4 tests/unit/db/pg/test_d.py                rc=1   rc=1   rc=1   rc=1   rc=1   rc=0   rc=1   rc=1  
+      status: [?? tests/unit/db/ ] real:   working tree: tests/unit/db/pg/test_d.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or reve
+cloud: Y07 untracked tests/unit/sub/__init__.py (package init)         rc=1   rc=1   rc=1   rc=1   rc=1   rc=1   rc=1   rc=0  
+      status: [?? tests/unit/sub/ ] real:   working tree: tests/unit/sub/__init__.py: line 1: module-level pytest_plugins, uncommitted; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42, RT-OWN-51): commit it as TEST <step>, or reve
+branch: Y08 impl branch: untracked tests/unit/e2e-flows/test_a.py      rc=1   rc=0   rc=0   rc=1   rc=1   rc=1   rc=1   rc=1  
+      status: [?? tests/unit/e2e-flows/ ] real:   tests/unit/e2e-flows/test_a.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)
+branch: Y09 impl branch: committed tests/unit/test_größe.py          rc=1   rc=0   rc=0   rc=1   rc=1   rc=1   rc=1   rc=1  
+      status: [] real:   tests/unit/test_größe.py: line 1: module-level pytest_plugins on an impl branch; a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)

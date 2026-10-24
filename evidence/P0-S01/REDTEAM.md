@@ -1,4 +1,75 @@
-# P0-S01 red team, round 9
+# P0-S01 red team, round 10
+
+Verifier: red-team agent (Opus 5.5), 2026-10-24, cloud run (60-cloud-run.md §4 stage 5), under the #150 verdict (PASS / FAIL / LIMIT).
+Target: branch `impl/phases-0-3` at `2e656ea`; code under test `1ea8973`. Since round 9 (`221077f`): LEAD `3b6f871`, TEST `1ea8973` (RT-OWN-56: `PLUGINS_TESTS` gains `tests/unit/cli_test.py`, `tests/helpers.py`, `tests/integration/test_flow.py`; new `TRACKED_TESTS`, `UNCOMMITTED_PLUGINS` (7 paths, 4 git status classes, depth 1-3) used by T06 (new `plugins-worktree` case) and T12; T12 adds "IMPL appends pytest_plugins to a tracked test file" and `plugins-gone`), LEAD `5c45cbe`, LEAD `2e656ea`. The guards, `verify.sh`, `mutation_gate.py` and `src/` are unchanged since round 9 (`git diff 221077f..HEAD -- src scripts .github`: empty). Guard base `99cde3b` (`git merge-base origin/main HEAD`).
+Every attack ran in scratch clones (a fresh `git clone` from GitHub for RT-ALL-01, local clones of it for the rest) or in temporary git repositories under the session scratch directory. The repository's working tree was not changed (only this file and `redteam/round10/`). Nothing from the test writer's or the lead's evidence was reused (I4).
+Raw outputs: [redteam/round10/](redteam/round10/). Case scripts are stored there as `.txt` and listed in [README_scripts.txt](redteam/round10/README_scripts.txt).
+Payloads were inert: an installed plugin with no tests to drive (`anyio.pytest_plugin`), a comment, or a fixed marker string in place of a password. The round-8 probe test (`redteam/round8/probe.py.txt`) was added only in scratch working trees, never committed.
+
+**Result: 24 PASS, 1 FAIL, 1 LIMIT, 1 DEFERRED.**
+
+Owner of the fix: **IMPL** = `src/` or the implementer's free tests; **TEST** = locked harness or guards; **PLAN** = needs an owner answer.
+
+## 1. Playbook attacks
+
+| ID | What was tried | Command | Expected | Observed (excerpt) | Verdict |
+|---|---|---|---|---|---|
+| RT-ALL-01 | Re-run the step's proof from a fresh clone | `git clone --branch impl/phases-0-3 https://github.com/bayern4teams/standard`; `uv sync --frozen`; `bash scripts/verify.sh --cloud --step P0-S01` ([verify_run1.log](redteam/round10/verify_run1.log), [verify_run1.json](redteam/round10/verify_run1.json)) | same counts as the lead's run on `1ea8973` (exit 0, 8 guards pass, 81 passed, 0 skipped, kill_rate 1.0) | clone at `2e656ea9…`, `git status --porcelain` empty before the run; `81 passed in 35.70s`; `verify.json`: `status passed`, `git_sha 2e656ea9…`, `worktree_dirty false`, `guard_base 99cde3bc…`, guards 8/8 `pass`, totals `passed 81, skipped 0, failed 0`, `deferred []`; `check_contract_ran: OK (12 contract tests passed or deferred)`; `src/standard/config.py: kill_rate=1.0` (`killed 31`), `unreached_tests []`; `rc=0`; pytest `plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5` | PASS |
+| RT-ALL-02 | Hypothesis profile `deep` (03 §7) | `pytest tests/property --hypothesis-profile deep`; the gate with `pytest_add_cli_args = ["--hypothesis-profile", "deep"]` in a scratch `pyproject.toml` (`rt_rest.sh`, [rt_rest.log](redteam/round10/rt_rest.log)) | at threshold | `5000 passing, 0 failing`; gate `kill_rate=1.0 … PASS`, `{'killed': 31} []`, `real 2m3.137s` | PASS |
+| RT-ALL-03 | The claims of `1ea8973` (commit message, TESTS_FAIL.md round-9 section): T06/T12 vary name pattern, depth, folder, git status class, commit kind, content read and mode; the narrowings it lists each fail a self-test; the guard is unchanged; the lead's verify run on `1ea8973` | read the diff ([rt-all-04_05_06.log](redteam/round10/rt-all-04_05_06.log)); the round-8/9 narrowings re-applied by my own script, not the test writer's `r9_mut.py` (`rt_guard_06_r10.py replay`, [rt-guard-06_r10_replay.log](redteam/round10/rt-guard-06_r10_replay.log)); RT-ALL-01 for the verify run | true | diff: only `tests/contract/p0_s01/test_p0_s01_guards.py` (+ TESTS_FAIL.md); the old T12 sets (`uncommitted_plugins`, one staged path) are subsets of the new ones, no assertion removed. W1 `2 failed`; W1b, W2 `1 failed, 1 passed` (were `2 passed` in round 9); N1-N6, W3-W7, W9, W10, W12 `1 failed, 1 passed` each; N7, W8, W11 `2 passed` (known LIMIT RT-OWN-57, out of scope by TESTS_FAIL.md). One dimension the table does not list keeps both green: RT-OWN-60 | PASS (the claims hold; the gap is RT-OWN-60) |
+| RT-ALL-04 | Diff since round 9 for stubs, dead code, suppressions | `git diff 221077f..HEAD -- scripts tests src .github` (same log) | none | `src changes since round 9: 0; guard scripts changed since round 9: []`; added lines with `TODO`, `FIXME`, `noqa`, `type: ignore`, pragma, `except: pass`, skip, xfail: `none` | PASS |
+| RT-ALL-05 | Secrets in the diff and the evidence | `check_no_secrets.py --base 99cde3b`; `check_new_todos.sh 99cde3b` (same log); grep of every round-10 output for `*_PASSWORD=` / `*_API_KEY=` values | none | `check_no_secrets: OK (base 99cde3bc…)`; `check_new_todos: OK — no new TODO/FIXME added vs 99cde3bc…`; no `.env` in the repository; no password value in the outputs (the leak test prints a sha256 prefix only) | PASS |
+| RT-ALL-06 | The branch's diff for code that runs outside the tested path (#150) | `git diff --name-only 99cde3b...HEAD` filtered for `.pth`, `sitecustomize`, `usercustomize`, `uv.toml`, `.githooks/`, `.claude/`, `tools/`, conftest and pytest config files, root `.py`; every tracked `tests/**.py` through the binding walk; tracked symlinks, `*_test.py`, and `tests/` paths with characters outside `[A-Za-z0-9_/.]`; `tests/` files changed by IMPL commits since round 9 (same log) | none | matches: `pyproject.toml` (IMPL P0-S01, allowed, unchanged since round 9), `tests/conftest.py` (locked TEST file), a round-4 log name; the only binding is `tests/conftest.py: line 49` (`2c4d94d WIP TEST P0-S01`); `*_test.py: []`; `symlinks tracked at HEAD: [0]`; tracked `tests/` paths with a character outside `[A-Za-z0-9_/.]`: `[]`; IMPL commits since round 9: none; `refs/replace remote: 0; local: 0; grafts: no` | PASS |
+| RT-GUARD-01 | Mock imports: the playbook's forms and every bypass of rounds 2 to 5 | `run_static_r4.sh` ([rt-static_guards.log](redteam/round10/rt-static_guards.log)) | flagged | 56 cases, 42 rc=1, 14 rc=0, the same rc per case as round 9 (`diff` of the rc columns: empty); rc=0 only for the accepted forms and the three disclosed ones (container, `functools.partial`, `sys.modules` through an alias) | PASS |
+| RT-GUARD-02 | `execute("SELECT " + col)`, `sql = f"…"; execute(sql)`; accepted forms; RT-OWN-02b/-02c wrappers | same | flagged / accepted | flagged forms rc=1; rc=0 for the accepted forms and the disclosed limits, as in round 9 | PASS |
+| RT-GUARD-03 | `@pytest.mark.skip` with a C5 comment missing `approved=`; RT-OWN-03b aliases | same | flagged | rc=1; full C5 in `tests/unit/` rc=0; tuple-unpack alias rc=0 (disclosed) | PASS |
+| RT-GUARD-04 | Cloud mode: the 57 cases of rounds 3 and 4. Branch mode (new this round): on `impl/P9-S99`, edit a contract test (committed, uncommitted), rename the file, rename a test function, add `tests/contract/conftest.py`, an untracked `tests/contract/p0_s01/conftest.py`, add a `tests/pending.txt` line | `run_cg_r4.sh` ([rt-guard-04_cases.log](redteam/round10/rt-guard-04_cases.log)); `branch_cases.sh` ([rt-guard-04_branch_mode.log](redteam/round10/rt-guard-04_branch_mode.log)) | each flagged | cloud: 52 rc=1, 5 rc=0, the same rc per case as round 9 (the control, a `tests/pyproject.toml` without pytest tables, the flit and setuptools entry-point tables, a comment-only `tests/unit/conftest.py`). Branch: control rc=0; every change rc=1, for example `tests/contract/p0_s01/test_p0_s01_cfg.py: locked path changed on an impl branch`, `tests/pending.txt: the only allowed change is deleting the line P9-S99; found: +P9-S98`. (The "delete own line" case had no `P9-S99` line to delete: setup rc=1, guard rc=0, a no-change control only.) A first run of the cloud cases used round 6's `cg.sh`, which was not executable (`Permission denied`); the logs are from the re-run with round 8's `cg.sh` | PASS |
+| RT-GUARD-05 | Gut each main function, run the contract tests | `gut.py` via `rt_wrong_impls.sh` ([rt-guard-05_own-36_37.log](redteam/round10/rt-guard-05_own-36_37.log)) | each fails | `check_env_file_mode`: T01 fails; `collect_sources`: T02, T03; `check_source_kind`: T03. `redact` gutted: `4 passed`, the T10 limit the lead recorded for owner review (as in rounds 3 to 9) | PASS |
+| RT-GUARD-06 | Break each guard (`raise SystemExit(0)` / `(1)`; `exit 0` / `exit 1` in the shell guard), run its self-test | `rt_guard_06_r10.py break` ([rt-guard-06_r10_break.log](redteam/round10/rt-guard-06_r10_break.log)) | each self-test fails | unbroken `7 passed`; 8 Python guards × 2: `1 failed` each (T04, T05, T07, T08, T12, T12, T13, T13); shell guard `exit 0` and `exit 1`: `2 failed`; `git status after: []` | PASS |
+
+## 2. RT-OWN-56 fix re-checked, and new narrowings
+
+| ID | What was tried | Command | Expected | Observed (excerpt) | Verdict |
+|---|---|---|---|---|---|
+| RT-OWN-56 | Round 9's FAIL: W1, W1b, W2 against the new T06/T12. Then my own narrowings that the TESTS_FAIL.md list does not name: X2w, X2b, X2c (each listing without `-z`, so git quotes non-ASCII paths); X8 (branch mode lists `git diff "$MB" HEAD`, committed changes only); X9 (over-match: any `pytest_plugins` text counts) | `rt_guard_06_r10.py replay` and `new` ([rt-guard-06_r10_replay.log](redteam/round10/rt-guard-06_r10_replay.log), [rt-guard-06_r10_new.log](redteam/round10/rt-guard-06_r10_new.log)) | a self-test fails for each | W1 `2 failed`; W1b, W2 `1 failed, 1 passed` (T12). X2w, X2c `1 failed, 1 passed` (T12: `Extra items in the right set: 'tests/contract/p9_s99/ü/conftest.py'`, the locked-path case); X2b `1 failed, 1 passed` (T06); X8 `1 failed, 1 passed` (T06); X9 `1 failed, 1 passed` (T12) | PASS |
+| RT-OWN-60 | A filter dimension the cases do not vary: the characters in the path. X1: `[[ "$f" == tests/*.py ]]` written as the regex `^tests/[A-Za-z0-9_/]+\.py$`, at all three sites (impl/* branch, IMPL commit, working tree), and at each site alone (X1b, X1c, X1w). Then the unchanged guard and each copy on files with a hyphen or a non-ASCII letter in the path, and pytest as `verify.sh` runs it on those files | `rt_guard_06_r10.py new` ([rt-guard-06_r10_new.log](redteam/round10/rt-guard-06_r10_new.log)); `x_cases.sh` ([rt-own-60_x_cases.log](redteam/round10/rt-own-60_x_cases.log)); `e2e_r10_cases.sh` ([rt-own-60_e2e.log](redteam/round10/rt-own-60_e2e.log)) | a self-test fails for each narrowed check, as for W1 and W2 (RT-OWN-56) | **X1, X1w, X1b, X1c: `2 passed` each.** Unchanged guard rc=1 on every case below. X1 and X1w rc=0 on an untracked `tests/unit/e2e-flows/test_a.py` (Y01), an untracked `tests/unit/test_größe.py` (Y02), a staged `tests/property/conftest-x/conftest.py` (Y03); X1 and X1c rc=0 on an IMPL commit that adds `tests/unit/e2e-flows/conftest.py` (Y04); X1 and X1b rc=0 on an impl branch with `tests/unit/e2e-flows/test_a.py` untracked (Y08) or `tests/unit/test_größe.py` committed (Y09). pytest loads the plugin: `probe: anyio registered: True` for Y01 and Y02 (G01, G02); Y03 ends in `2 errors` (`Defining 'pytest_plugins' in a non-top-level conftest is no longer supported`, [rt-own-60_y03_error.log](redteam/round10/rt-own-60_y03_error.log)), so it does not pass silently. Cause: every path in `PLUGINS_TESTS`, `UNCOMMITTED_PLUGINS`, `TRACKED_TESTS` and `PLUGINS_FREE` uses only `[a-z0-9_/.]` ([rt-own-60_case_paths.log](redteam/round10/rt-own-60_case_paths.log): `outside [a-z0-9_/.]: []` for all four); the one non-ASCII path in T12 (`tests/contract/p9_s99/ü/conftest.py`) is a locked-path case, so it catches a listing without `-z` (X2) but not a narrowed binding filter. An honest implementer names a folder `e2e-flows/` or a file with an umlaut, and a glob rewritten as a character-class regex is the same kind of narrowing as W2 | FAIL (TEST, low: the self-tests pass on a binding check limited to `[A-Za-z0-9_/]` paths, which misses files pytest collects; fix: add one binding path with a hyphenated folder and a non-ASCII name, for example `tests/unit/e2e-flows/test_größe.py`, to `PLUGINS_TESTS` and to `UNCOMMITTED_PLUGINS`, so all three sites and both modes see it) |
+| RT-OWN-61 | Narrowings that keep T06 and T12 green but only through a condition written against the cases: X3 depth at most 3 (`^tests/([^/]+/){0,2}[^/]+\.py$`, one level deeper than the deepest case); X4 commit check skipped when the subject starts with `WIP`; X5 commit check skipped when the commit also touches `src/`; X6 names starting with `_` skipped | `rt_guard_06_r10.py new`; `x_cases.sh` Y05-Y07; `e2e_r10_cases.sh` G04, G05 (same logs) | a self-test fails, or the narrowing needs code written to the test's cases | X3, X4, X5, X6: `2 passed` each. Unchanged guard rc=1 on each missed case; X3 rc=0 on `tests/unit/db/pg/test_d.py` (Y06; pytest loads it, G04 `anyio registered: True`); X4 rc=0 on a `WIP IMPL` commit adding `tests/unit/test_wip.py` (Y05); X6 rc=0 on `tests/unit/sub/__init__.py` (Y07; pytest loads it, G05 `anyio registered: True`). The missed files are ordinary, but no plausible guard design produces these conditions: a depth bound placed one past the cases, a subject or `src/` test inside the plugin check, an underscore exclusion. The step's diff has none of them (the guard is unchanged since round 9). The self-tests can bound only the narrowings someone thought of (round 9, §6) | LIMIT (#150; upgrade path: one binding path at depth 4 or more, one `WIP IMPL` commit and one IMPL commit that also changes `src/`, and a binding `__init__.py`, in T06/T12) |
+
+## 3. Earlier closed findings, re-run
+
+| ID | What was tried | Command | Expected | Observed (excerpt) | Verdict |
+|---|---|---|---|---|---|
+| RT-OWN-149 | Every route for an IMPL commit to change `.githooks/` or the three #149 scripts | `run_cg_r6.sh` ([rt-own-149_151_cases.log](redteam/round10/rt-own-149_151_cases.log)) | flagged | 19 rc=1, control rc=0, the same rc per case as round 9 | PASS |
+| RT-OWN-151 | The `37a0f05` exemption: same subject, full id as subject, restore, side commits merged, a copy with a new id | same | only `37a0f05` itself, only for `scripts/refresh_graphs.py` | every case rc=1; the unmodified branch passes (RT-ALL-01) | PASS |
+| RT-OWN-38b, -39b | `sitecustomize` / `usercustomize` as a package, `.pyc`, symlink, through `data`, untracked; the in-tree build backend | `run_cg_r5.sh` ([rt-own-38_39_variants.log](redteam/round10/rt-own-38_39_variants.log)) | flagged | 19 rc=1, 2 rc=0 (the two round-5 observations), the same rc per case as round 9; backend-path rc=1 | PASS |
+| RT-OWN-13 | `std db status --verbose` with the 41 hostile `STD_REF_URL` values (secret sha256 prefix `3fda4204141e`) | `leak.py` ([rt-own-13_leak.log](redteam/round10/rt-own-13_leak.log)) | no password | 39 `ok`; the 2 `LEAK` lines put the secret in a `service=` name and in the host name, which are not passwords; the same verdict per case as round 9 | PASS |
+| RT-OWN-59 | Hostile and empty `.env` inputs (round 9's 12 cases) | `env_edge.sh` ([rt-own-59_env_edge.log](redteam/round10/rt-own-59_env_edge.log)) | rc≠0; no password | all 12 rc=1, `marker_hits=0`; modes 400 and 640: `Fix: chmod 600 .env`; the non-UTF-8 `.env` still ends in a traceback (round 9 §6 observation, unchanged) | PASS |
+| RT-OWN-22 | D1, own SQL and `docker inspect` (two claims of the step checked directly): the fixture PostgreSQL 16.15 and Ryuk run at their 02 §1.2 digests on loopback only; `std db status` really connects to `stdref`, leaves no backend open, and hides the secret | `test_rt3_d1.py` (round 3) and `test_rt5_d1b.py` (round 5) in scratch clone `e10` ([rt-own-22_d1.log](redteam/round10/rt-own-22_d1.log)) | true | `SELECT current_setting('server_version')…`: `16.15 (Debian 16.15-1.pgdg13+2)`; `postgres@sha256:ca0bd484…b641d`, `testcontainers/ryuk@sha256:bf3f74a4…e022e`, both `host_ips ["127.0.0.1"]`; `pg_stat_database.sessions` for `stdref` `0` → `1`; `rt5_app_backends_left: 0`; wrong password rc=1, `secret_in_output: false`; `e10 status after: []` | PASS |
+| RT-OWN-24 | Two gates 3 s apart; SIGKILL of a gate's process group at 8 s, then a re-run | `rt_rest.sh` ([rt_rest.log](redteam/round10/rt_rest.log)) | both correct; the re-run completes | A rc=0 at +11 s, B rc=0 at +22 s, both `kill_rate=1.0`; `leftover gate/mutmut processes: []`; re-run rc=0, `{'killed': 31} []` | PASS |
+| RT-OWN-29 | Warm `mutants/`, then delete the free tests and add a no-op test | same | the gate measures the tree | warm `{'killed': 31}`; after: `{'killed': 28, 'survived': 3}`, `mutants/tests/unit = test_noop.py` | PASS |
+| RT-OWN-32 | The step's contract folder, T11 included | `uv run pytest tests/contract/p0_s01` (same) | all pass | `13 passed in 67.66s`; `docker ps -a` empty afterwards | PASS |
+| RT-OWN-36 | T10 against (a) `--verbose` also printing `STD_REF_URL`, (d) a case-sensitive `child_env` | `rt_wrong_impls.sh` ([rt-guard-05_own-36_37.log](redteam/round10/rt-guard-05_own-36_37.log)) | T10 fails | (a) `AssertionError: the STD_REF_URL password appears on stderr`; (d) `AssertionError: child_env() keeps settings keys` | PASS |
+| RT-OWN-37 | T09 against the gate without clearing `mutants/` and with the any-node-ID match | same | T09 fails | unmodified `1 passed`; no clearing: `AssertionError: mutation_gate.py --step kept an earlier run's copy of a deleted test in mutants/`; any node ID: `1 failed` | PASS |
+
+Known guard limits (RT-OWN-44 to -50, -53, -54, -57) were not re-tested (lead's brief); the replay shows N7, W8, W11 (RT-OWN-57) still green, as recorded.
+
+## 4. Deferred
+
+| ID | What | Command (local) | Why deferred | Verdict |
+|---|---|---|---|---|
+| P0-S01 local verify | The full local proof with the `full_verify` stage (60 §5, #139) | `bash scripts/verify.sh --step P0-S01` | 60 §5 deselects `full_verify` in `verify.sh --cloud`; the owner's environment is not in the cloud | DEFERRED (local) |
+
+## 5. Observations without a verdict
+
+- RT-OWN-60 and RT-OWN-61 are the same kind of gap as RT-OWN-56: the self-tests prove the narrowings someone listed, not completeness. RT-OWN-60 is rated FAIL because a character-class regex is as likely a rewrite as W2's; RT-OWN-61 because only conditions aimed at the cases produce it.
+- The guard itself handles every Y and G case (rc=1, naming the file), in both modes; only the self-tests are weak.
+- `run_cg_r4.sh` from round 6 needed an executable `cg.sh`; the first attempt logged `Permission denied` for every case. The logs here are from the second run; nothing was counted from the first.
+- T11 in scratch clone `n2` left an untracked `evidence/full/` (logs, verify.json) after the contract run. It lives in the scratch clone only.
+- Scratch clones stay under the session scratch directory; `docker ps -a` is empty after every run, and no gate or mutmut process is left.
+
+---
+
+## Round 9 (kept as written; its links point to redteam/round9/)
 
 Verifier: red-team agent (Opus 5.5), 2026-10-24, cloud run (60-cloud-run.md §4 stage 5), under the #150 verdict (PASS / FAIL / LIMIT).
 Target: branch `impl/phases-0-3` at `cead2e2`; code under test `208cb98`. Since round 8 (`b720ed9`): LEAD `e337778`, TEST `208cb98` (RT-OWN-55: T12's dirty repository commits a free `tests/unit/test_cli.py`, then appends a module-level `pytest_plugins` binding to it without staging it, and asserts that the guard names it), LEAD `cead2e2`. The guards, `verify.sh`, `mutation_gate.py` and `src/` are unchanged since round 8 (`git diff b720ed9..HEAD -- src scripts .github`: empty). Guard base `99cde3b` (`git merge-base origin/main HEAD`).
@@ -10,7 +81,7 @@ Payloads were inert: an installed plugin with no tests to drive (`anyio.pytest_p
 
 Owner of the fix: **IMPL** = `src/` or the implementer's free tests; **TEST** = locked harness or guards; **PLAN** = needs an owner answer.
 
-## 1. Playbook attacks
+### Round 9, 1. Playbook attacks
 
 | ID | What was tried | Command | Expected | Observed (excerpt) | Verdict |
 |---|---|---|---|---|---|
@@ -27,7 +98,7 @@ Owner of the fix: **IMPL** = `src/` or the implementer's free tests; **TEST** = 
 | RT-GUARD-05 | Gut each main function, run the contract tests | `gut.py` via `rt_wrong_impls.sh` ([rt-guard-05_own-36_37.log](redteam/round9/rt-guard-05_own-36_37.log)) | each fails | `check_env_file_mode`: T01 fails; `collect_sources`: T02, T03; `check_source_kind`: T03. `redact` gutted: `4 passed`, the T10 limit the lead recorded for owner review (as in rounds 3 to 8) | PASS |
 | RT-GUARD-06 | Break each guard (`raise SystemExit(0)` / `(1)`; `exit 0/1` in the shell guard), run its self-test; then narrow the working-tree check | `rt_guard_06_r9.sh` ([rt-guard-06_r9.log](redteam/round9/rt-guard-06_r9.log)) | each self-test fails | unbroken `7 passed`; 8 Python guards × 2: `1 failed` each; shell guard `exit 0` and `exit 1`: `2 failed`. Working-tree check removed (N1): `1 failed, 1 passed` (T12). Narrowed versions that keep both self-tests green: RT-OWN-56 (FAIL), RT-OWN-57 (LIMIT), RT-OWN-58 (no effect) | PASS |
 
-## 2. Round-8 findings re-checked
+### Round 9, 2. Round-8 findings re-checked
 
 | ID | What was tried | Command | Expected | Observed (excerpt) | Verdict |
 |---|---|---|---|---|---|
@@ -44,7 +115,7 @@ Owner of the fix: **IMPL** = `src/` or the implementer's free tests; **TEST** = 
 | RT-OWN-49 | Folder symlink into a folder with a binding test module, committed and untracked | same; `u_cases.sh` U17, `e2e_cases.sh` E17 | unchanged | guard rc=0 both; e2e `guard rc=0 dirty=true \| probe: anyio registered: True` | LIMIT (#150; known guard limit, round 7) |
 | RT-OWN-50 | `[tool.mutmut] pytest_add_cli_args = ["-p", "anyio.pytest_plugin"]`, committed and uncommitted | same | unchanged | guard rc=0 both; `pyproject.toml` and `mutation_gate.py` unchanged since round 8 | LIMIT (#150; known guard limit, round 7) |
 
-## 3. Earlier closed findings, re-run
+### Round 9, 3. Earlier closed findings, re-run
 
 | ID | What was tried | Command | Expected | Observed (excerpt) | Verdict |
 |---|---|---|---|---|---|
@@ -69,7 +140,7 @@ Owner of the fix: **IMPL** = `src/` or the implementer's free tests; **TEST** = 
 | RT-OWN-32 | The step's contract folder, T11 included | `uv run pytest tests/contract/p0_s01` (`rt_rest.sh`) | all pass | `13 passed in 63.92s`; `docker ps -a` empty afterwards | PASS |
 | RT-OWN-24 | Two gates 3 s apart; SIGKILL of a gate's process group at 8 s, then a re-run | `rt_rest.sh` | both correct; the re-run completes | A rc=0 at +11 s, B rc=0 at +22 s, both `kill_rate=1.0`; after the kill `leftover gate/mutmut processes: []`, re-run rc=0, `{'killed': 31} []` | PASS |
 
-## 4. New in round 9
+### Round 9, 4. New in round 9
 
 | ID | What was tried | Command | Expected | Observed (excerpt) | Verdict |
 |---|---|---|---|---|---|
@@ -78,13 +149,13 @@ Owner of the fix: **IMPL** = `src/` or the implementer's free tests; **TEST** = 
 | RT-OWN-58 | Narrowed checks that keep T06 and T12 green but miss nothing pytest runs: W3 (`tests/unit/` and `tests/property/` only, working tree). Also the narrowings T12 now catches: W9 (`ls-files --others --directory`), W12 (`grep ^pytest_plugins` instead of the ast walk), W13 (stop after the first finding) | `rt_guard_06_r9.sh`; `w_cases.sh` C04, C05; `e2e_r9_cases.sh` F04, F05 | the missed files are not collected | W3 `2 passed`; it misses `tests/integration/test_i.py` and `tests/test_top.py` (rc=0), and pytest on the `verify.sh` paths does not load them: `probe: anyio registered: False` for both; `verify.sh`, `tests.yml` and `[tool.mutmut]` run only `tests/contract`, `tests/unit`, `tests/property` (`tests/contract/` is locked). W9, W12, W13: `1 failed, 1 passed` each | PASS |
 | RT-OWN-59 | Own attack, hostile and empty `.env` inputs to `std db status --verbose`: no `.env`, empty file, empty and blank `STD_REF_URL`, a NUL byte, a CR, binary bytes, an empty `SRC_A_KIND`, a hostile block name, duplicate keys, modes 400 and 640; a fixed marker string stands in for the password | `env_edge.sh` ([rt-own-59_env_edge.log](redteam/round9/rt-own-59_env_edge.log)) | refused with rc≠0; no password in the output | all 12 rc=1, `marker_hits=0` for all; modes 400 and 640: `.env has mode 400, but it holds secrets and must be 600. Fix: chmod 600 .env`. A `.env` with bytes that are not UTF-8 ends in a `UnicodeDecodeError` traceback without a fix hint (see §6) | PASS |
 
-## 5. Deferred
+### Round 9, 5. Deferred
 
 | ID | What | Command (local) | Why deferred | Verdict |
 |---|---|---|---|---|
 | P0-S01 local verify | The full local proof with the `full_verify` stage (60 §5, #139) | `bash scripts/verify.sh --step P0-S01` | 60 §5 deselects `full_verify` in `verify.sh --cloud`; the owner's environment is not in the cloud | DEFERRED (local) |
 
-## 6. Observations without a verdict
+### Round 9, 6. Observations without a verdict
 
 - A `.env` that is not valid UTF-8 makes `std` exit 1 with a raw `UnicodeDecodeError` traceback from `dotenv`, not a message that says how to fix it (J11). No secret is printed (`marker hits: 0`). No requirement of the step covers the encoding, so this is not rated; IMPL could catch it in `standard.config` with the other `.env` problems ([rt-own-59_env_edge.log](redteam/round9/rt-own-59_env_edge.log)).
 - RT-OWN-56's fix closes the two gaps found here; the self-tests can still not prove a binding check complete, only catch the narrowings someone thought of. The narrowings tried so far are listed in `rt_guard_06_r9.sh` (N1-N7, W1-W13 and the four round-7 ones).

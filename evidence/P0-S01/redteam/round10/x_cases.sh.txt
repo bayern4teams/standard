@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Round 10: each case in a fresh clone of c2 (2e656ea); the unchanged guard and the narrowed copies X* (make_narrowed_r10.py).
+# mode cloud: --cloud <base>; mode branch: on a new branch impl/P9-S99 at HEAD, origin/main = HEAD (as T06 impl_branch_repo).
+S=<scratch>/rt10
+B=99cde3bc3aedd0693d458f3b89bc117d7238b7ba
+export PB='pytest_plugins = ["anyio.pytest_plugin"]'
+M='git add -A; git commit -qm "IMPL P0-S01: x"'
+NARROW=$(ls $S/narrowed/*.sh | sort)
+printf '%-70s %-6s' case real; for n in $NARROW; do printf ' %-6s' "$(basename $n .sh)"; done; echo
+run() { # run <mode> <label> <snippet>
+  R="$(mktemp -d "$S/xc.XXXXXX")"; git clone -q -b impl/phases-0-3 "$S/c2" "$R/r"; cd "$R/r"
+  git update-ref refs/remotes/origin/main "$B"; git config user.email rt@example.invalid; git config user.name rt
+  if [ "$1" = branch ]; then git checkout -q -b impl/P9-S99; git update-ref refs/remotes/origin/main HEAD; ARGS=(); else ARGS=(--cloud "$B"); fi
+  ( set -e; eval "$3" ) >/dev/null 2>&1 || echo "  (setup rc=$?)"
+  bash scripts/guards/check_contract_untouched.sh "${ARGS[@]}" > "$R/real.out" 2>&1; printf '%-70s rc=%-3s' "$1: $2" "$?"
+  for g in $NARROW; do cp "$g" "$R/guard.sh"; bash "$R/guard.sh" "${ARGS[@]}" >/dev/null 2>&1; printf ' rc=%-3s' "$?"; done; echo
+  echo "      status: [$(git -c core.quotePath=false status --porcelain | tr '\n' ' ')] real: $(grep -E 'pytest_plugins|^  ' "$R/real.out" | head -1 | cut -c1-200)"
+  cd /; rm -rf "$R"
+}
+run cloud "Y00 control: clean tree" 'true'
+run cloud "Y01 untracked tests/unit/e2e-flows/test_a.py (hyphen folder)" 'mkdir -p tests/unit/e2e-flows; echo "$PB" > tests/unit/e2e-flows/test_a.py'
+run cloud "Y02 untracked tests/unit/test_größe.py (non-ASCII name)" 'echo "$PB" > tests/unit/test_größe.py'
+run cloud "Y03 staged tests/property/conftest-x/conftest.py (hyphen folder)" 'mkdir -p tests/property/conftest-x; echo "$PB" > tests/property/conftest-x/conftest.py; git add -A'
+run cloud "Y04 IMPL commit adds tests/unit/e2e-flows/conftest.py" "mkdir -p tests/unit/e2e-flows; echo \"\$PB\" > tests/unit/e2e-flows/conftest.py; $M"
+run cloud "Y05 WIP IMPL commit adds tests/unit/test_wip.py" "echo \"\$PB\" > tests/unit/test_wip.py; git add -A; git commit -qm 'WIP IMPL P0-S01: x'"
+run cloud "Y06 untracked depth 4 tests/unit/db/pg/test_d.py" 'mkdir -p tests/unit/db/pg; echo "$PB" > tests/unit/db/pg/test_d.py'
+run cloud "Y07 untracked tests/unit/sub/__init__.py (package init)" 'mkdir -p tests/unit/sub; echo "$PB" > tests/unit/sub/__init__.py; printf "def test_s():\n    assert 1 == 1\n" > tests/unit/sub/test_s.py'
+run branch "Y08 impl branch: untracked tests/unit/e2e-flows/test_a.py" 'mkdir -p tests/unit/e2e-flows; echo "$PB" > tests/unit/e2e-flows/test_a.py'
+run branch "Y09 impl branch: committed tests/unit/test_größe.py" "echo \"\$PB\" > tests/unit/test_größe.py; $M"

@@ -1,0 +1,20 @@
+"""Writes the round-10 narrowed guard copies X1, X1w, X1b, X1c, X3, X4, X6 (same edits as rt_guard_06_r10.py)."""
+import sys
+src, out = sys.argv[1], sys.argv[2]
+s0 = open(src).read()
+TP = '[[ "$f" == tests/*.py ]]'
+BR = 'elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then\n          fail "$f: $R on an impl branch'
+CM = 'elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f"'
+WT = 'elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then\n    fail "working tree:'
+CC = '[[ "$f" =~ ^tests/[A-Za-z0-9_/]+\\.py$ ]]'
+D3 = '[[ "$f" =~ ^tests/([^/]+/){0,2}[^/]+\\.py$ ]]'
+def site(s, chk, new): assert s.count(chk) == 1; return s.replace(chk, chk.replace(TP, new, 1))
+def every(s, new): assert s.count(TP) == 3; return s.replace(TP, new)
+cases = {
+    "X1": every(s0, CC), "X1w": site(s0, WT, CC), "X1b": site(s0, BR, CC), "X1c": site(s0, CM, CC),
+    "X3": every(s0, D3), "X4": site(s0, CM, '[[ "$SUBJ" != WIP* ]] && ' + TP),
+    "X6": every(s0, TP + ' && [[ "${f##*/}" != _* ]]'),
+}
+for k, v in cases.items():
+    open(f"{out}/{k}.sh", "w").write(v)
+print(sorted(cases))

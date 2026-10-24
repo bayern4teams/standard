@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Round 10: what pytest (as verify.sh runs it) loads for the files the narrowed copies X1, X3, X4, X6 miss; the guard rc is the unchanged guard's
+S=<scratch>/rt10; E=$S/scripts/e2e.sh
+export PB='pytest_plugins = ["anyio.pytest_plugin"]'
+$E "G00 control: probe only" <<<'true'
+$E "G01 untracked tests/unit/e2e-flows/test_a.py (missed by X1, X1w)" <<<'mkdir -p tests/unit/e2e-flows; echo "$PB" > tests/unit/e2e-flows/test_a.py'
+$E "G02 untracked tests/unit/test_größe.py (missed by X1, X1w)" <<<'echo "$PB" > tests/unit/test_größe.py'
+$E "G03 staged tests/property/conftest-x/conftest.py (missed by X1, X1w)" <<<'mkdir -p tests/property/conftest-x; echo "$PB" > tests/property/conftest-x/conftest.py; git add -A'
+$E "G04 untracked depth 4 tests/unit/db/pg/test_d.py (missed by X3)" <<<'mkdir -p tests/unit/db/pg; echo "$PB" > tests/unit/db/pg/test_d.py'
+$E "G05 untracked tests/unit/sub/__init__.py + test_s.py (missed by X6)" <<<'mkdir -p tests/unit/sub; echo "$PB" > tests/unit/sub/__init__.py; printf "def test_s():\n    assert 1 == 1\n" > tests/unit/sub/test_s.py'

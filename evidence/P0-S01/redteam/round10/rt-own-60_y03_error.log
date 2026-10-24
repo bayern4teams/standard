@@ -1,0 +1,4 @@
+==================================== ERRORS ====================================
+__________________ ERROR collecting tests/property/conftest-x __________________
+Defining 'pytest_plugins' in a non-top-level conftest is no longer supported:
+__________________ ERROR collecting tests/property/conftest-x __________________

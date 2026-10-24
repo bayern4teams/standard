@@ -1,0 +1,4 @@
+PLUGINS_TESTS ['tests/unit/conftest.py', 'tests/unit/test_y.py', 'tests/property/conftest.py', 'tests/unit/sub/conftest.py', 'tests/unit/test_import.py', 'tests/unit/test_tuple.py', 'tests/property/test_try.py', 'tests/unit/test_broken.py', 'tests/unit/cli_test.py', 'tests/helpers.py', 'tests/integration/test_flow.py'] | outside [a-z0-9_/.]: []
+PLUGINS_FREE ['tests/unit/conftest.py', 'tests/unit/test_z.py'] | outside [a-z0-9_/.]: []
+TRACKED_TESTS ['tests/unit/test_cli.py', 'tests/property/test_staged.py'] | outside [a-z0-9_/.]: []
+UNCOMMITTED_PLUGINS ['tests/unit/conftest.py', 'tests/unit/sub/cli_test.py', 'tests/helpers.py', 'tests/integration/test_flow.py', 'tests/property/test_try.py', 'tests/property/test_staged.py', 'tests/unit/test_cli.py'] | outside [a-z0-9_/.]: []

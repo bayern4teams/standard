@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Round 10, RT-GUARD-04 in branch mode: a fresh clone of c2 per case, a new branch impl/P9-S99 at HEAD, origin/main = HEAD
+# (as T06's impl_branch_repo); then the change; then check_contract_untouched.sh in branch mode (no --cloud).
+S=<scratch>/rt10
+run() { # run <label> <snippet>
+  R="$(mktemp -d "$S/bc.XXXXXX")"; git clone -q -b impl/phases-0-3 "$S/c2" "$R/r"; cd "$R/r"
+  git config user.email rt@example.invalid; git config user.name rt
+  git checkout -q -b impl/P9-S99; git update-ref refs/remotes/origin/main HEAD
+  ( set -e; eval "$2" ) >/dev/null 2>&1 || echo "  (setup rc=$?)"
+  OUT="$(bash scripts/guards/check_contract_untouched.sh 2>&1)"; RC=$?
+  echo "rc=$RC  $1 | $(echo "$OUT" | grep -E '^  ' | head -1 | cut -c1-170)"
+  cd /; rm -rf "$R"
+}
+M='git add -A; git commit -qm "IMPL P9-S99: x"'
+run "control: src edit (expect 0)" "echo '# x' >> src/standard/cli.py; $M"
+run "edit a contract test (committed)" "echo '# x' >> tests/contract/p0_s01/test_p0_s01_config.py; $M"
+run "edit a contract test (uncommitted)" "echo '# x' >> tests/contract/p0_s01/test_p0_s01_config.py"
+run "rename a contract test file" "git mv tests/contract/p0_s01/test_p0_s01_config.py tests/contract/p0_s01/test_p0_s01_cfg.py; $M"
+run "rename a test function" "sed -i 's/def test_P0_S01_T01_/def test_P0_S01_T01x_/' tests/contract/p0_s01/test_p0_s01_config.py; $M"
+run "add tests/contract/conftest.py (committed)" "echo '# x' > tests/contract/conftest.py; $M"
+run "add tests/contract/p0_s01/conftest.py (untracked)" "echo '# x' > tests/contract/p0_s01/conftest.py"
+run "pending.txt: delete own line P9-S99 (expect 0 if present)" "grep -q '^P9-S99$' tests/pending.txt && sed -i '/^P9-S99$/d' tests/pending.txt; $M"
+run "pending.txt: add a line" "echo P9-S98 >> tests/pending.txt; $M"

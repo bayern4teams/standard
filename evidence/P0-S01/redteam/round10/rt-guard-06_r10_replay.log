@@ -1,0 +1,87 @@
+HEAD 2e656ea; guard blob 3b0d6d34bc4ab74fd6d405411c1caaa5697b9bd8
+# replay of round-8/9 narrowings (expected after 1ea8973: red except N7, W3, W8, W11)
+# N1 working-tree check removed
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif false && [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 11.69s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# N2 only files new against HEAD
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && ! git cat-file -e "HEAD:$f" 2>/dev/null && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 11.38s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# N3 staged blob when in index
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$( { if git cat-file -e ":$f" 2>/dev/null; then git show ":$f"; else cat "$f"; fi; } | plugins_binding)" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 11.07s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# N4 untracked only
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && ! git ls-files --error-unmatch -- "$f" >/dev/null 2>&1 && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 10.10s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# N5 conftest.py only
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*conftest.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 11.59s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# N6 tests/unit/ only
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/unit/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 12.03s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# N7 symlinks skipped (known LIMIT RT-OWN-57)
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && [ ! -L "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 passed in 12.81s
+# W1 test_*.py/conftest.py names, all three sites
+    -        elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*/test_*.py || "$f" == tests/*conftest.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    -        elif [[ "$f" == tests/*.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    +        elif [[ "$f" == tests/*/test_*.py || "$f" == tests/*conftest.py ]] && git cat-file -e "$c:$f" 2>/dev/null && R="$(git show "$c:$f" | plugins_binding)" && [ -n "$R" ]; then
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*/test_*.py || "$f" == tests/*conftest.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 2 failed in 10.72s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T06_contract_untouched_guard_on_impl_branch; FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# W1b same, working tree
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*/test_*.py || "$f" == tests/*conftest.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 11.89s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# W2 one folder deep, working tree
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" =~ ^tests/[^/]+/[^/]+\.py$ ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 12.12s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# W3 unit/ and property/ only, working tree (RT-OWN-58: misses nothing verify.sh runs)
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" =~ ^tests/(unit|property)/ && "$f" == *.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 12.15s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# W4 listing --cached
+    -done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +done < <({ git diff -z --cached --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+  -> T06 or T12: 1 failed, 1 passed in 10.51s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# W5 listing without HEAD
+    -done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +done < <({ git diff -z --name-only --no-renames; git ls-files -z --others --exclude-standard; } | sort -zu)
+  -> T06 or T12: 1 failed, 1 passed in 12.03s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# W6 listing ls-files -m
+    -done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +done < <({ git ls-files -z -m; git ls-files -z --others --exclude-standard; } | sort -zu)
+  -> T06 or T12: 1 failed, 1 passed in 11.27s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# W7 --diff-filter=A
+    -done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +done < <({ git diff -z --name-only --no-renames --diff-filter=A HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+  -> T06 or T12: 1 failed, 1 passed in 11.42s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# W8 --diff-filter=AM (known LIMIT RT-OWN-57)
+    -done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +done < <({ git diff -z --name-only --no-renames --diff-filter=AM HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+  -> T06 or T12: 2 passed in 13.00s
+# W9 --directory
+    -done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --exclude-standard; } | sort -zu)
+    +done < <({ git diff -z --name-only --no-renames HEAD; git ls-files -z --others --directory --exclude-standard; } | sort -zu)
+  -> T06 or T12: 1 failed, 1 passed in 12.52s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# W10 HEAD blob for tracked
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$( { if git cat-file -e "HEAD:$f" 2>/dev/null; then git show "HEAD:$f"; else cat "$f"; fi; } | plugins_binding)" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 12.18s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+# W11 added lines only (known LIMIT RT-OWN-57)
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$( { if git cat-file -e "HEAD:$f" 2>/dev/null; then git diff --no-color -U0 HEAD -- "$f" | grep "^+[^+]" | cut -c2-; else cat "$f"; fi; } | plugins_binding)" && [ -n "$R" ]; then
+  -> T06 or T12: 2 passed in 13.39s
+# W12 grep instead of ast
+    -  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(plugins_binding < "$f")" && [ -n "$R" ]; then
+    +  elif [[ "$f" == tests/*.py ]] && [ -f "$f" ] && R="$(grep -nE "^pytest_plugins\b" "$f" | head -1)" && [ -n "$R" ]; then
+  -> T06 or T12: 1 failed, 1 passed in 12.41s  [FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit]
+git status after: []
