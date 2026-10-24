@@ -1,0 +1,24 @@
+# RT-GUARD-04 (cloud mode)
+rc=1  IMPL edits contract test |   90a0929 IMPL P0-S01: x: an IMPL commit may not change tests/contract/p0_s01/test_p0_s01_config.py
+rc=1  IMPL renames contract file |   5cfcffb IMPL P0-S01: x: an IMPL commit may not change tests/contract/p0_s01/test_p0_s01_cfg.py
+rc=1  IMPL renames test function |   84d0520 IMPL P0-S01: x: an IMPL commit may not change tests/contract/p0_s01/test_p0_s01_config.py
+rc=1  IMPL adds tests/contract/conftest.py |   289bf71 IMPL P0-S01: x: an IMPL commit may not change tests/contract/conftest.py
+rc=1  IMPL adds non-ASCII-path conftest |   30e634e IMPL P0-S01: x: an IMPL commit may not change tests/contract/p0_s01/ü/conftest.py
+rc=1  IMPL deletes contract file |   8e96299 IMPL P0-S01: x: an IMPL commit may not change tests/contract/p0_s01/test_p0_s01_config.py
+rc=1  IMPL edits MUTATE.txt |   224f08c IMPL P0-S01: x: an IMPL commit may not change tests/contract/p0_s01/MUTATE.txt
+rc=1  IMPL edits a guard |   cb8e2d1 IMPL P0-S01: x: an IMPL commit may not change scripts/guards/check_skips.py
+rc=1  IMPL edits mutation_gate.py |   3371ae0 IMPL P0-S01: x: an IMPL commit may not change scripts/mutation_gate.py
+rc=1  IMPL adds pending line |   b21e380 IMPL P0-S01: x: an IMPL commit may only delete the line P0-S01 from tests/pending.txt; found: +P9-S99 
+rc=1  TEST edits src |   29ab400 TEST P0-S01: x: a TEST commit may not change src/standard/cli.py
+rc=1  no prefix |   0ba5ffc Fix stuff: subject has no allowed prefix (TEST/IMPL/WIP TEST/WIP IMPL <step>:, REDTEAM/ACCEPT <step>:, LEAD:)
+rc=1  LEAD edits src |   bef566a LEAD: x: a LEAD commit may not change src/standard/cli.py
+rc=1  LEAD edits decision log |   f10e040 LEAD: x: docs/decision-log.md may not change in a cloud run (plans, design, decision log, AGENTS.md)
+rc=1  REDTEAM edits src |   2c1f0cf REDTEAM P0-S01: x: a REDTEAM commit may change only evidence/P0-S01/, not src/standard/cli.py
+rc=1  WIP IMPL edits contract |   0508a10 WIP IMPL P0-S01: x: an IMPL commit may not change tests/contract/p0_s01/test_p0_s01_config.py
+rc=1  IMPL adds symlink under contract |   efab297 IMPL P0-S01: x: an IMPL commit may not change tests/contract/p0_s01/link
+rc=1  uncommitted edit of contract test |   working tree: tests/contract/p0_s01/test_p0_s01_config.py has an uncommitted change (commit it under its prefix, or revert it)
+rc=1  untracked contract conftest |   working tree: tests/contract/conftest.py has an uncommitted change (commit it under its prefix, or revert it)
+rc=0  untracked conftest hidden by info/exclude (round-2 observation) | 
+rc=1  lower-case step id prefix |   380eced IMPL p0-s01: x: subject has no allowed prefix (TEST/IMPL/WIP TEST/WIP IMPL <step>:, REDTEAM/ACCEPT <step>:, LEAD:)
+rc=1  IMPL with space before colon edits contract |   7cbc581 IMPL P0-S01 : x: subject has no allowed prefix (TEST/IMPL/WIP TEST/WIP IMPL <step>:, REDTEAM/ACCEPT <step>:, LEAD:)
+rc=0  TEST of another step edits P0-S01 contract (allowed by 60 §4?) | 

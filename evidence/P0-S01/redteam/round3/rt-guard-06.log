@@ -1,0 +1,27 @@
+unbroken: 7 passed in 7.54s
+check_no_mocks.py exit 0 -> T04: 1 failed, 6 deselected in 0.31s
+check_no_mocks.py exit 1 -> T04: 1 failed, 6 deselected in 0.29s
+check_sql_building.py exit 0 -> T05: 1 failed, 6 deselected in 0.45s
+check_sql_building.py exit 1 -> T05: 1 failed, 6 deselected in 0.20s
+check_test_quality.py exit 0 -> T07: 1 failed, 6 deselected in 0.17s
+check_test_quality.py exit 1 -> T07: 1 failed, 6 deselected in 0.17s
+check_skips.py exit 0 -> T08: 1 failed, 6 deselected in 0.17s
+check_skips.py exit 1 -> T08: 1 failed, 6 deselected in 0.20s
+check_evidence.py exit 0 -> T12: 1 failed, 6 deselected in 1.80s
+check_evidence.py exit 1 -> T12: 1 failed, 6 deselected in 1.92s
+check_no_secrets.py exit 0 -> T12: 1 failed, 6 deselected in 2.62s
+check_no_secrets.py exit 1 -> T12: 1 failed, 6 deselected in 2.67s
+check_cloud_deferred.py exit 0 -> T13: 1 failed, 6 deselected in 0.34s
+check_cloud_deferred.py exit 1 -> T13: 1 failed, 6 deselected in 0.34s
+check_contract_ran.py exit 0 -> T13: 1 failed, 6 deselected in 0.99s
+check_contract_ran.py exit 1 -> T13: 1 failed, 6 deselected in 0.84s
+check_contract_untouched.sh exit 0 -> T06,T12: 2 failed, 5 deselected in 1.68s
+check_contract_untouched.sh exit 1 -> T06,T12: 2 failed, 5 deselected in 1.72s
+# #145 part only: pytest_config_path never matches, pytest_table_changed never true
+ 1 file changed, 2 insertions(+)
+  -> T06: 1 failed, 6 deselected in 0.66s   T12: 1 failed, 6 deselected in 1.92s
+# #145 [tool.pytest] table part only
+  -> T06: 1 failed, 6 deselected in 0.82s   T12: 1 failed, 6 deselected in 2.17s
+# merge check part only (RT-OWN-27): merges skipped
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+  -> T12: 1 failed, 6 deselected in 2.98s

@@ -1,0 +1,24 @@
+## wrong impl (a): --verbose prints STD_REF_URL unredacted
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+        assert helped.returncode == 0, f"`std --help` failed: {helped.stderr[-1000:]!r}"
+E       AssertionError: the STD_REF_URL password appears on stderr
+tests/contract/p0_s01/test_p0_s01_config.py:203: AssertionError
+FAILED tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T10_verbose_connect_failure_does_not_leak_password
+## wrong impl (b): --verbose prints the SRC_A password on stdout
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+        assert helped.returncode == 0, f"`std --help` failed: {helped.stderr[-1000:]!r}"
+E       AssertionError: the SRC_A password appears on stdout
+tests/contract/p0_s01/test_p0_s01_config.py:200: AssertionError
+FAILED tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T10_verbose_connect_failure_does_not_leak_password
+## wrong impl (c): child_env keeps BACKUP_DIR (tests/support is locked; scratch only)
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+        assert helped.returncode == 0, f"`std --help` failed: {helped.stderr[-1000:]!r}"
+E       AssertionError: child_env() keeps settings keys
+tests/contract/p0_s01/test_p0_s01_config.py:235: AssertionError
+FAILED tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T10_verbose_connect_failure_does_not_leak_password
+## wrong impl (d): child_env strips only upper-case prefixes (round-2 code)
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+        assert helped.returncode == 0, f"`std --help` failed: {helped.stderr[-1000:]!r}"
+E       AssertionError: child_env() keeps settings keys
+tests/contract/p0_s01/test_p0_s01_config.py:235: AssertionError
+FAILED tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T10_verbose_connect_failure_does_not_leak_password

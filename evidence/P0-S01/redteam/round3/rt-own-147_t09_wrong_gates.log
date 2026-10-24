@@ -1,0 +1,10 @@
+## unmodified
+1 passed, 1 deselected in 16.57s
+## gate without clearing mutants/ (RT-OWN-29 regression)
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+E       AssertionError: mutation_gate.py --step kept an earlier run's copy of a deleted test in mutants/
+1 failed, 1 deselected in 19.59s
+## gate matching any node ID (RT-OWN-26 regression)
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+E       AssertionError:     done
+1 failed, 1 deselected in 23.56s

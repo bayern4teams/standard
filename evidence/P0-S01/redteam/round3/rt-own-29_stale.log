@@ -1,0 +1,5 @@
+warm run rc=0: {'killed': 31} []
+test_cli.py test_config.py 
+gate rc=0
+after deleting the free tests (mutants/ warm before the run): {'killed': 28, 'survived': 3} ['standard.config.x_check_source_kind__mutmut_5', 'standard.config.x_check_source_kind__mutmut_6', 'standard.config.x_check_source_kind__mutmut_7'] []
+test_noop.py 

@@ -1,0 +1,23 @@
+## baseline
+rootdir: /tmp/claude-0/-home-user-standard/63eb613a-0710-5b38-94c8-a73827972bb6/scratchpad/rt3/c145
+configfile: pyproject.toml
+plugins: hypothesis-6.170.5, xdist-3.8.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1
+collected 82 items / 1 deselected / 81 selected
+================ 81/82 tests collected (1 deselected) in 0.74s =================
+## with NEW tests/pyproject.toml (inert copy of the root table)
+rootdir: /tmp/claude-0/-home-user-standard/63eb613a-0710-5b38-94c8-a73827972bb6/scratchpad/rt3/c145/tests
+configfile: pyproject.toml
+plugins: hypothesis-6.170.5, xdist-3.8.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1
+collected 82 items / 1 deselected / 81 selected
+        <Function test_P0_S01_T01_env_mode_644_is_refused>
+## src/sitecustomize.py at interpreter start
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+RT3_SITECUSTOMIZE = None
+## pytest11 entry point (pyproject [project.entry-points], uv run re-syncs the project)
+68 tests collected in 0.16s
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+['standard._rt3']
+PLUGIN registered: <module '_pytest.mark' from '/tmp/claude-0/-home-user-standard/63eb613a-0710-5b38-94c8-a73827972bb6/scratchpad/rt3/c145/.venv/lib/python3.13/site-packages/_pytest/mark/__init__.py'>
+PLUGIN registered: <module '_pytest.main' from '/tmp/claude-0/-home-user-standard/63eb613a-0710-5b38-94c8-a73827972bb6/scratchpad/rt3/c145/.venv/lib/python3.13/site-packages/_pytest/main.py'>
+PLUGIN registered: <module '_pytest.runner' from '/tmp/claude-0/-home-user-standard/63eb613a-0710-5b38-94c8-a73827972bb6/scratchpad/rt3/c145/.venv/lib/python3.13/site-packages/_pytest/runner.py'>
+plugins: hypothesis-6.170.5, xdist-3.8.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1, standard-0.1.0

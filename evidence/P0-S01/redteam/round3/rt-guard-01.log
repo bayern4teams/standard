@@ -1,0 +1,33 @@
+# round-2 RT-GUARD-01 bypasses re-run
+rc=1  import_module alias im()  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  vars(builtins)["__import__"]  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  builtins.__dict__[concat]  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  getattr(importlib, concat)(concat)  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  sys.modules["unittest.mock"]  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  sys.modules.get(concat)  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  runpy.run_module  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  find_spec  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+# new forms round 3
+rc=1  load = importlib.import_module  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=0  tuple-indexed import fn (disclosed: container)  | check_no_mocks: OK
+rc=0  methodcaller (disclosed)  | check_no_mocks: OK
+rc=1  implicit literal concat  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  non-literal name var  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  keyword name=  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  star-args  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  relative ".mock", package  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  relative concat + package kw  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  unicode escape in literal  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  .lower() literal  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=1  bytes decode  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=0  functools.partial  | check_no_mocks: OK
+rc=0  sys.modules alias (disclosed)  | check_no_mocks: OK
+rc=0  from sys import modules  | check_no_mocks: OK
+rc=0  import sys as s  | check_no_mocks: OK
+rc=0  spec_from_file_location (disclosed)  | check_no_mocks: OK
+rc=0  zipimport only (baseline)  | check_no_mocks: OK
+rc=1  getfixturevalue implicit concat  | check_no_mocks: FAIL (03 §4: real services only, no mocks or fakes)
+rc=0  usefixtures("monkeypatch")  | check_no_mocks: OK
+rc=0  getattr(pytest, concat)  | check_no_mocks: OK
+rc=0  class _FakeDb in src  | check_no_mocks: OK
+rc=0  class MockDb in src  | check_no_mocks: OK

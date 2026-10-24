@@ -1,0 +1,48 @@
+"""Red team round 3, D1 (scratch clone only): own SQL against the fixture container."""
+import json
+import secrets
+import subprocess
+from pathlib import Path
+
+import psycopg
+from support.cli import run_std
+
+
+def test_rt3_d1(src_pg, tmp_path: Path) -> None:
+    out = {}
+    with psycopg.connect(src_pg.admin_url("src"), autocommit=True) as c:
+        out["server"] = c.execute(
+            "SELECT current_setting('server_version'), current_user, current_database()"
+        ).fetchone()
+        c.execute("CREATE DATABASE stdref")
+        pw = secrets.token_urlsafe(18)
+        c.execute(psycopg.sql.SQL("CREATE ROLE std_app LOGIN PASSWORD {}").format(psycopg.sql.Literal(pw)))
+    insp = json.loads(subprocess.run(["docker", "inspect", src_pg.container.get_wrapped_container().id],
+                                     capture_output=True, text=True, check=True).stdout)[0]
+    out["image"] = insp["Config"]["Image"]
+    out["ports"] = insp["HostConfig"]["PortBindings"]
+    out["mem_limit"] = insp["HostConfig"]["Memory"]
+
+    def sessions() -> int:
+        with psycopg.connect(src_pg.admin_url("src")) as c:
+            return c.execute("SELECT sessions FROM pg_stat_database WHERE datname = 'stdref'").fetchone()[0]
+
+    def env(url: str) -> Path:
+        d = tmp_path / secrets.token_hex(4)
+        d.mkdir()
+        f = d / ".env"
+        f.write_text(f"STD_ADMIN_URL={src_pg.admin_url()}\nSTD_REF_URL={url}\nSTD_WORK_URL={src_pg.admin_url()}\n")
+        f.chmod(0o600)
+        return f
+
+    before = sessions()
+    ok = run_std(["db", "status", "--verbose"], env(src_pg.url("std_app", pw, "stdref")))
+    after = sessions()
+    wrong = secrets.token_urlsafe(18)
+    bad = run_std(["db", "status", "--verbose"], env(src_pg.url("std_app", wrong, "stdref")))
+    out["ok"] = {"rc": ok.returncode, "stdout": ok.stdout.strip(), "sessions_before": before, "sessions_after": after,
+                 "pw_in_output": pw in ok.stdout + ok.stderr}
+    out["wrong"] = {"rc": bad.returncode, "last_stderr": bad.stderr.strip().splitlines()[-1].replace(wrong, "<W>"),
+                    "secret_in_output": wrong in bad.stdout + bad.stderr or pw in bad.stdout + bad.stderr}
+    print("RT3D1 " + json.dumps(out, default=str))
+    assert ok.returncode == 2 and after > before and bad.returncode == 1 and not out["wrong"]["secret_in_output"]

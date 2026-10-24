@@ -1,0 +1,8 @@
+A rc=0 end=1792831411
+B rc=0 end=1792831422
+a: src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS mutation_gate: OK (evidence/P0-S01/mutation.json) 
+b: src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS mutation_gate: OK (evidence/P0-S01/mutation.json) 
+## SIGKILL during run, then re-run
+killed at 6 s; stats file present: no
+re-run rc=0 src/standard/config.py: kill_rate=1.0 threshold=0.75 PASS
+{'killed': 31} []

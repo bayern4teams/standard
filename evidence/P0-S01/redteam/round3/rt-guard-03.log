@@ -1,0 +1,22 @@
+# RT-GUARD-03
+rc=1  skip, C5 without approved= (check_skips)  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  skip, C5 without approved= (check_test_quality)  | check_test_quality: FAIL (AGENTS.md L4: every test checks a real outcome)
+rc=0  accept: full C5 in unit  | check_skips: OK
+# RT-OWN-03b round-2 bypasses
+rc=1  m = pytest.mark; @m.xfail  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  m = pytest.mark; @m.skip  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+# new round 3
+rc=1  annotated alias  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  walrus alias  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=0  tuple-unpack alias  | check_skips: OK
+rc=1  x = pytest.mark.xfail; @x  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  chained alias of alias  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  module pytestmark = xfail  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  pytestmark list xfail  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  pytest.param marks=xfail  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  pytest.xfail() call  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  request.applymarker(xfail)  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  from pytest import mark as m  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  import pytest as p  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=1  _pytest.mark.MARK_GEN.xfail  | check_skips: FAIL (AGENTS.md C5: an exception carries reason, approval, review date)
+rc=0  dict container (disclosed)  | check_skips: OK

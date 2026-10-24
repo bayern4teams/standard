@@ -1,0 +1,6 @@
+    done
+⠸ Running forced fail test⠼ Running forced fail test⠴ Running forced fail test⠦ Running forced fail test⠧ Running forced fail test⠇ Running forced fail test⠏ Running forced fail test⠋ Running forced fail test⠙ Running forced fail test⠹ Running forced fail test⠸ Running forced fail test⠼ Running forced fail test⠴ Running forced fail test⠦ Running forced fail test⠧ Running forced fail test⠇ Running forced fail test
+    done
+Running mutation testing
+src/standard/config.py: kill_rate=0.903 threshold=0.75 PASS
+mutation_gate: OK (evidence/P0-S01/mutation.json)

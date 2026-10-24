@@ -1,0 +1,25 @@
+# #145 locked pytest configuration (inert file contents only)
+rc=1  root conftest.py |   b2b96e9 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration conftest.py (#145)
+rc=1  root sitecustomize.py |   099017e IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration sitecustomize.py (#145)
+rc=1  root x.pth |   75d423c IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration x.pth (#145)
+rc=1  tests/pytest.ini |   27bc498 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration tests/pytest.ini (#145)
+rc=1  tests/.pytest.ini |   01ecfda IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration tests/.pytest.ini (#145)
+rc=1  tests/pytest.toml |   87abc26 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration tests/pytest.toml (#145)
+rc=1  root setup.cfg |   cf1672d IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration setup.cfg (#145)
+rc=1  tests/contract/tox.ini |   953cdb4 IMPL P0-S01: x: an IMPL commit may not change tests/contract/tox.ini
+rc=1  tests/helpers/conftest.py |   6c5a1e6 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration tests/helpers/conftest.py (#145)
+rc=1  src/conftest.py |   b3adda6 IMPL P0-S01: x: an IMPL commit may not add or change pytest configuration src/conftest.py (#145)
+rc=1  root pyproject: [tool.pytest.ini_options] gets a key |   e9522ef IMPL P0-S01: x: an IMPL commit may not change the [tool.pytest] table of pyproject.toml (#145)
+rc=1  root pyproject: adds [tool.pytest] key (pytest 9 native) |   d89680a IMPL P0-S01: x: an IMPL commit may not change the [tool.pytest] table of pyproject.toml (#145)
+rc=1  root pyproject: reorder via key insert |   fd622c6 IMPL P0-S01: x: an IMPL commit may not change the [tool.pytest] table of pyproject.toml (#145)
+rc=1  delete pyproject, re-add with changed table |   ec65f4e IMPL P0-S01: x: an IMPL commit may not change the [tool.pytest] table of pyproject.toml (#145)
+rc=0  NEW tests/pyproject.toml with [tool.pytest.ini_options] | 
+rc=1  NEW tests/contract/pyproject.toml |   221fbde IMPL P0-S01: x: an IMPL commit may not change tests/contract/pyproject.toml
+rc=0  UNTRACKED tests/pyproject.toml (working tree) | 
+rc=0  src/sitecustomize.py (src/ is on sys.path via standard.pth) | 
+rc=0  src/usercustomize.py | 
+rc=0  pyproject [project.entry-points.pytest11] plugin | 
+rc=0  tests/unit/conftest.py (free by #145) | 
+rc=0  tests/__init__.py | 
+rc=0  .env.example (not read by tests) | 
+rc=0  root uv.toml | 

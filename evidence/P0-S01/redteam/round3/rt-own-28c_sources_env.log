@@ -1,0 +1,5 @@
+## Settings fields that child_env() does not strip
+['sources']
+## SOURCES in the caller environment reaches Settings through child_env()
+SOURCES kept by child_env: True
+std child sees sources: [] 

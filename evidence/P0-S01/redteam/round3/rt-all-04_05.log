@@ -1,0 +1,8 @@
+## RT-ALL-04 diff 61a06b3..79e35b8 -- src/
+ src/standard/cli.py | 19 ++++++++++++++-----
+ 1 file changed, 14 insertions(+), 5 deletions(-)
+## suppressions
+count=0
+## RT-ALL-05
+check_no_secrets: OK (base 24ab745)
+evidence/P0-S01/logs/junit.xml:1:<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="81" time="19.365" timestamp="2026-10-24T07:13:41.657285+00:00" hostname="vm"><testcase classname="tests.contract.p0_s01.test_p0_s01_guards" name="test_P0_S01_T13_cloud_deferral_check" time="0.823" /><testcase classname="tests.con

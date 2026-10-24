@@ -1,0 +1,19 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+## gutted config.py::check_env_file_mode -> return None
+FAILED tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T01_env_mode_644_is_refused
+1 failed, 3 passed in 1.40s
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+## gutted config.py::collect_sources -> return {}
+FAILED tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T02_settings_discovers_source_blocks_and_hides_passwords
+FAILED tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds
+2 failed, 2 passed in 1.12s
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+## gutted config.py::check_source_kind -> return value
+FAILED tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds
+1 failed, 3 passed in 1.15s
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+## gutted cli.py::redact -> return text
+4 passed in 1.16s
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+## gutted cli.py::_password_candidates -> return set()
+4 passed in 1.26s

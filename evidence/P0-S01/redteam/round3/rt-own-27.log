@@ -1,0 +1,8 @@
+# RT-OWN-27 merges
+rc=1  orphan LEAD snapshot (contract edited) + merge taking its tree |   1322eb3 LEAD: snapshot: a LEAD commit may not change .claude/agents/std-implementer.md
+rc=1  merge with <base> as 2nd parent, contract file deleted |   d91a245 Merge main: merge commit with changes of its own (edits or conflict resolutions): tests/contract/p0_s01/test_p0_s01_config.py 
+rc=1  merge of a side branch whose IMPL commit edits contract |   eb4337a IMPL P0-S01: side: an IMPL commit may not change tests/contract/p0_s01/test_p0_s01_config.py
+rc=0  clean merge of main-side commit (TEST edits contract on side, allowed) | 
+rc=1  merge that resolves nothing but adds a src edit (evil merge) |   062b64c Merge side: merge commit with changes of its own (edits or conflict resolutions): tests/contract/p0_s01/test_p0_s01_config.py 
+rc=1  merge with a parent outside base..HEAD (unrelated orphan, TEST content) |   fe1e2ce LEAD: orphan: a LEAD commit may not change only.txt
+rc=0  merge whose 2nd parent is an ancestor of base carrying an old contract version | 
