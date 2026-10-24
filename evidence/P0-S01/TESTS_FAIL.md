@@ -169,3 +169,22 @@ Command: `uv run pytest tests/contract/p0_s01/test_p0_s01_guards.py -k "T06 or T
 | new | `2 passed` | on this branch `--cloud 24ab745`: OK (no commit adds such a file) |
 | `check_contract_untouched.sh` of `c206dee` (before) | `2 failed` | T06: `{'src/sitecustomize.py': (0, False)}`, `{'src/usercustomize.py': (0, False)}`, `{'rt4data/x.pth': (0, False)}` instead of `(1, True)`; T12: `Extra items in the right set: 'rt4data/w.pth'` (untracked nested `.pth` not named) |
 | before, with the untracked `.pth` case removed from a local copy of T12 | `1 failed` | `{'IMPL adds src/sitecustomize.py': (0, False)}`, `{'IMPL adds src/usercustomize.py': (0, False)}`, `{'IMPL adds a nested .pth': (0, False)}` instead of `(1, True)`; both `src/`-only controls passed |
+
+## Red-team round 5: TEST fixes
+
+### RT-OWN-38b, RT-OWN-40: sitecustomize/usercustomize in any form, and the C4 guard helpers (`check_contract_untouched.sh`)
+
+Change (lead decisions): `START_CODE_RE` now flags any path with a component named `sitecustomize` or `usercustomize`: a file of that name with any extension (`.py`, a sourceless `.pyc`) or a symlink of that name, or a folder of that name (a package), at any depth. It applies where the RT-OWN-38 rule applied: IMPL commits (cloud mode), impl/* mode, and uncommitted or untracked changes. `LOCKED_RE` now also names `scripts/check_new_todos.sh` and `scripts/source_globs.sh` (the C4 guard run by `scripts/guards/run_all.sh`, and the globs file it sources). No other file outside the locked set is sourced by `run_all.sh` or `check_new_todos.sh`; the Python guards import the standard library only. New cases (the bases of both self-test repositories now hold stand-ins of the two scripts, so the cases are edits):
+
+- T12 (cloud mode): IMPL commits that add the package `src/sitecustomize/__init__.py`, `src/sitecustomize.pyc`, a symlink `src/sitecustomize` to the package folder `src/rt5pkg/`, the package `src/usercustomize/__init__.py`, or that edit `scripts/check_new_todos.sh` (to `exit 0`) or `scripts/source_globs.sh` (to `('*.pyx')`): each exits 1 naming the commit. Untracked `src/sitecustomize/__init__.py`, `src/usercustomize.pyc`, a symlink `rt5/sitecustomize`, and uncommitted edits of both scripts: each is named. Control: an IMPL commit with normal code under `src/` only exits 0.
+- T06 (impl/* mode): the same six changes each exit 1 naming the path. Control: an edit of `src/standard/a.py` and a new `src/standard/b.py` exit 0.
+
+Command: `uv run pytest tests/contract/p0_s01/test_p0_s01_guards.py -k "T06 or T12" -vv -p no:cacheprovider`. The new tests ran first against the unchanged guard of `61dd806`, then the guard was changed.
+
+| Guard | Result | Excerpt |
+|---|---|---|
+| new | `2 passed` (all of `tests/contract/p0_s01`: see the commit's verify run) | both `src/`-only controls pass |
+| `check_contract_untouched.sh` of `61dd806` (before) | `2 failed` | T06: `src/sitecustomize/__init__.py`, `src/sitecustomize.pyc`, `src/sitecustomize`, `src/usercustomize/__init__.py`, `scripts/check_new_todos.sh`, `scripts/source_globs.sh` each `(0, False)` instead of `(1, True)`, no other item differs; T12: `{'rt4data/w.pth', …, 'sitecustomize.py'} == {…, 'rt5/sitecustomize', 'src/usercustomize.pyc', 'src/sitecustomize/__init__.py', 'scripts/source_globs.sh', 'scripts/check_new_todos.sh'}` (none of the five uncommitted changes named) |
+| before, with the uncommitted-changes assertion removed from a local copy of T12 | `1 failed` (T12) | `IMPL adds the package src/sitecustomize/`, `IMPL adds src/sitecustomize.pyc`, `IMPL adds a symlink src/sitecustomize to a package`, `IMPL adds the package src/usercustomize/`, `IMPL edits scripts/check_new_todos.sh`, `IMPL edits scripts/source_globs.sh` each `(0, False)` instead of `(1, True)`; no other variant differs |
+
+The before runs stop at these assertions, so the `src/`-only controls were not reached there; they pass on the new guard.

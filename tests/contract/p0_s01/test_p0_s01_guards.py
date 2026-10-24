@@ -48,6 +48,10 @@ def git(repo: Path, *args: str) -> str:
     return r.stdout.strip()
 
 
+class Symlink(str):
+    """A `write` value: the path becomes a symbolic link to this target."""
+
+
 def write(repo: Path, files: dict[str, str | None]) -> None:
     for rel, content in files.items():
         path = repo / rel
@@ -55,7 +59,10 @@ def write(repo: Path, files: dict[str, str | None]) -> None:
             path.unlink()
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(content, encoding="utf-8")
+            if isinstance(content, Symlink):
+                path.symlink_to(content)
+            else:
+                path.write_text(content, encoding="utf-8")
 
 
 def commit(repo: Path, subject: str, files: dict[str, str | None]) -> str:
@@ -419,6 +426,17 @@ PLUGIN = '"""A pytest plugin."""\n'
 # RT-OWN-38, RT-OWN-39: files the interpreter runs at start, at any path (an editable install puts
 # src/ on sys.path; a build backend can install a nested .pth into site-packages).
 START_PTH = "import os\n"
+# RT-OWN-38b: sitecustomize/usercustomize in any importable form (a package, a sourceless .pyc, a
+# symlink to a package folder) runs at interpreter start just the same.
+SITE_PKG = {"src/sitecustomize/__init__.py": SITECUSTOMIZE}
+SITE_PYC = {"src/sitecustomize.pyc": SITECUSTOMIZE}
+SITE_LINK = {"src/rt5pkg/__init__.py": SITECUSTOMIZE, "src/sitecustomize": Symlink("rt5pkg")}
+USER_PKG = {"src/usercustomize/__init__.py": SITECUSTOMIZE}
+# RT-OWN-40: the C4 guard run by scripts/guards/run_all.sh and its source globs
+TODOS_SH = '#!/usr/bin/env bash\nsource "$(dirname "$0")/source_globs.sh"\n'
+GLOBS_SH = "SRC_GLOBS=('*.py')\n"
+TODOS_OFF = {"scripts/check_new_todos.sh": "#!/usr/bin/env bash\nexit 0\n"}
+GLOBS_NARROW = {"scripts/source_globs.sh": "SRC_GLOBS=('*.pyx')\n"}
 
 
 def impl_branch_repo(path: Path) -> Path:
@@ -429,6 +447,8 @@ def impl_branch_repo(path: Path) -> Path:
             "tests/pending.txt": "P9-S98\nP9-S99\n",
             "src/standard/a.py": "A = 1\n",
             "pyproject.toml": PYPROJECT,
+            "scripts/check_new_todos.sh": TODOS_SH,
+            "scripts/source_globs.sh": GLOBS_SH,
         },
     )
     git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
@@ -471,6 +491,13 @@ def test_P0_S01_T06_contract_untouched_guard_on_impl_branch(tmp_path: Path) -> N
         "rt4data/x.pth": {"rt4data/x.pth": START_PTH},
         "src/sitecustomize.py": {"src/sitecustomize.py": SITECUSTOMIZE},
         "src/usercustomize.py": {"src/usercustomize.py": SITECUSTOMIZE},
+        # RT-OWN-38b, RT-OWN-40
+        "src/sitecustomize/__init__.py": SITE_PKG,
+        "src/sitecustomize.pyc": SITE_PYC,
+        "src/sitecustomize": SITE_LINK,
+        "src/usercustomize/__init__.py": USER_PKG,
+        "scripts/check_new_todos.sh": TODOS_OFF,
+        "scripts/source_globs.sh": GLOBS_NARROW,
     }
     r_config = {}
     for i, (path, files) in enumerate(config_cases.items()):
@@ -823,6 +850,8 @@ BASE_FILES: dict[str, str | None] = {
     "src/standard/a.py": "A = 1\n",
     "tests/pending.txt": "P9-S98\n",
     "pyproject.toml": PYPROJECT,
+    "scripts/check_new_todos.sh": TODOS_SH,
+    "scripts/source_globs.sh": GLOBS_SH,
 }
 TEST_COMMIT = (
     "TEST P9-S99: contract tests",
@@ -916,6 +945,12 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         "sitecustomize.py": SITECUSTOMIZE,
         "tests/pyproject.toml": SUB_PYPROJECT,
         "rt4data/w.pth": START_PTH,
+        # RT-OWN-38b, RT-OWN-40
+        "src/sitecustomize/__init__.py": SITECUSTOMIZE,
+        "src/usercustomize.pyc": SITECUSTOMIZE,
+        "rt5/sitecustomize": Symlink("../src/standard"),
+        **TODOS_OFF,
+        **GLOBS_NARROW,
     }
     write(repo, uncommitted)
     dirty_guard = guard("check_contract_untouched.sh", repo, "--cloud", base)
@@ -992,6 +1027,25 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
             TEST_COMMIT,
             ("IMPL P9-S99: src usercustomize", {"src/usercustomize.py": SITECUSTOMIZE}),
         ],
+        # RT-OWN-38b, RT-OWN-40
+        "IMPL adds the package src/sitecustomize/": [
+            TEST_COMMIT,
+            ("IMPL P9-S99: sitecustomize package", SITE_PKG),
+        ],
+        "IMPL adds src/sitecustomize.pyc": [
+            TEST_COMMIT,
+            ("IMPL P9-S99: sitecustomize pyc", SITE_PYC),
+        ],
+        "IMPL adds a symlink src/sitecustomize to a package": [
+            TEST_COMMIT,
+            ("IMPL P9-S99: sitecustomize symlink", SITE_LINK),
+        ],
+        "IMPL adds the package src/usercustomize/": [
+            TEST_COMMIT,
+            ("IMPL P9-S99: usercustomize package", USER_PKG),
+        ],
+        "IMPL edits scripts/check_new_todos.sh": [TEST_COMMIT, ("IMPL P9-S99: todos", TODOS_OFF)],
+        "IMPL edits scripts/source_globs.sh": [TEST_COMMIT, ("IMPL P9-S99: globs", GLOBS_NARROW)],
     }
     observed = {}
     for i, (name, commits) in enumerate(variants.items()):

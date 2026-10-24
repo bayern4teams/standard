@@ -4,9 +4,10 @@
 # Branch mode (default; the branch is GITHUB_HEAD_REF in a pull request, else the current branch):
 #   impl/<step>  fails on any change vs the merge base with <base> (default origin/main) under
 #                tests/contract/, tests/support/, tests/conftest.py, tests/acceptance/, scripts/guards/,
-#                scripts/verify.sh, scripts/mutation_gate.py or .github/ (committed, staged, unstaged or
-#                untracked), and on any change to tests/pending.txt other than deleting exactly the
-#                line <step>.
+#                scripts/verify.sh, scripts/mutation_gate.py, .github/ or the C4 guard run by
+#                scripts/guards/run_all.sh, scripts/check_new_todos.sh with the scripts/source_globs.sh
+#                it sources (RT-OWN-40) (committed, staged, unstaged or untracked), and on any change
+#                to tests/pending.txt other than deleting exactly the line <step>.
 #                It also fails when the branch adds or changes pytest configuration (#145, RT-OWN-05:
 #                a root conftest.py turned a failing contract test into a pass): a conftest.py outside
 #                tests/unit/ and tests/property/; a pytest.ini, tox.ini or setup.cfg, and pytest 9.1's
@@ -15,9 +16,11 @@
 #                pytest settings of a pyproject.toml in any folder: its [tool.pytest] table (with
 #                ini_options) and its pytest11 entry points ([project.entry-points.pytest11], or
 #                [tool.poetry.plugins.pytest11]), plugins pytest loads by itself (RT-OWN-35); a .py
-#                file in the repository root (setup.py); a .pth, sitecustomize.py or usercustomize.py
-#                at any path (they run at interpreter start: src/ is on sys.path, and a build backend
-#                can install a nested .pth into site-packages; RT-OWN-38, RT-OWN-39). Other
+#                file in the repository root (setup.py); a .pth at any path, and any path with a
+#                component named sitecustomize or usercustomize: a file with any extension (.py,
+#                a sourceless .pyc) or a symlink of that name, or a folder of that name (a package)
+#                (they run at interpreter start: src/ is on sys.path, and a build backend can
+#                install a nested .pth into site-packages; RT-OWN-38, RT-OWN-38b, RT-OWN-39). Other
 #                pyproject.toml tables stay free. A new pyproject.toml counts as a change from none,
 #                except the [tool.pytest] table of the root pyproject.toml when it did not exist
 #                before (IMPL P0-S01 creates it with that table, 10-phase-0.md; RT-OWN-34).
@@ -38,7 +41,7 @@
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
 
-LOCKED_RE='^(tests/contract/|tests/support/|tests/conftest\.py$|tests/acceptance/|scripts/guards/|scripts/verify\.sh$|scripts/mutation_gate\.py$|\.github/)'
+LOCKED_RE='^(tests/contract/|tests/support/|tests/conftest\.py$|tests/acceptance/|scripts/guards/|scripts/verify\.sh$|scripts/mutation_gate\.py$|scripts/check_new_todos\.sh$|scripts/source_globs\.sh$|\.github/)'
 NEVER_RE='^(docs/implementation/[^/]+\.md|docs/design\.md|docs/decision-log\.md|AGENTS\.md)$'
 IMPL_EXTRA_RE='^(\.claude/|\.mcp\.json$|scripts/cloud_setup\.sh$|docs/implementation/cloud/)'
 STEP_RE='P[0-9]+-S[0-9]{2}'
@@ -46,7 +49,7 @@ CONFTEST_RE='(^|/)conftest\.py$'
 CONFTEST_FREE_RE='^tests/(unit|property)/'
 PYTEST_FILE_RE='(^|/)(pytest\.ini|\.pytest\.ini|pytest\.toml|\.pytest\.toml|tox\.ini|setup\.cfg)$'
 ROOT_CODE_RE='^[^/]+\.py$'
-START_CODE_RE='(^|/)([^/]+\.pth|sitecustomize\.py|usercustomize\.py)$'
+START_CODE_RE='(^|/)([^/]+\.pth|(sitecustomize|usercustomize)(\.[^/]*)?)$|(^|/)(sitecustomize|usercustomize)/'
 PYPROJECT_RE='(^|/)pyproject\.toml$'
 
 MODE=branch; BASE_REF=origin/main; CLOUD_BASE=""
