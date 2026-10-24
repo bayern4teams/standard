@@ -2,11 +2,11 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-24T06:19:45Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T06:19:45Z
+**Lock:** 2026-10-24T06:56:17Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T06:56:17Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
-**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01 red-team round 2) · **Argilla in cloud:** not checked yet (P0-S02, #133)
+**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01 lead takeover after red-team round 2; owner questions 10-11) · **Argilla in cloud:** not checked yet (P0-S02, #133)
 
 ## Steps
 
@@ -50,7 +50,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S08 | Nightly orphan check (D20a) | todo | | |
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
-| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | c67a107 | owner answer 8 (#143) applied in TEST c67a107: `run_std` in-process under mutmut, gate fails on an M test that reaches no listed module. Trial: T01+T10 kill 48 mutants of config.py/cli.py (TESTS_FAIL.md). Lead re-ran `verify.sh --cloud --step P0-S01` on c67a107: rc 0, config.py kill_rate 1.0 (31/31), unreached_tests []. Red-team round 2 running |
+| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | 41fb6fc | red-team round 2 (0337c4e): 27 PASS, 10 FAIL; RT-OWN-20 and RT-OWN-21 closed. Second failed round, so lead takeover (60 §4 step 5): IMPL 41fb6fc fixes RT-OWN-13 (redact, unit test failed 3/5 before). TEST fixes for RT-OWN-27, -29, -26, -02b, -03b, -28b and RT-GUARD-01 with a fresh test writer. RT-OWN-05 and RT-GUARD-05 (T10) need owner questions 10 and 11 |
 | P0-S02 | Docker services | todo | | |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
@@ -70,7 +70,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S01: red-team round 2 (round 1 was the first failed round; a second failed round means lead takeover, 60 §4 step 5). It re-checks RT-OWN-20 (#143) and RT-OWN-21 (Ryuk pin and 127.0.0.1, #144). Then ACCEPT P0-S01. Every other step depends on P0-S01.
+P0-S01: the test writer's round-2 guard fixes (RT-OWN-27, -29, -26, -02b, -03b, -28b, RT-GUARD-01), then the lead re-runs `verify.sh --cloud --step P0-S01` in a clean clone. Acceptance waits for owner questions 10 and 11, then red-team round 3. Every other step depends on P0-S01.
 
 Implementer choices the plan does not make, accepted by the lead for owner review at the end: `uv_build` backend; pycountry in main deps (02 §1.1 lists it there); `[tool.pytest.ini_options] strict = true`; ruff `extend-exclude = ["*.md"]` (ruff 0.17 rewrote a locked plan file); the three DSNs as `SecretStr`; `std db status` exits 2 after a successful connect until P0-S04; version 0.1.0. Harness fix 5d7c603 (mutmut stats pass) by the test writer, accepted by the lead. Leftover untracked `evidence/full/` from T11 is kept (deleting needs the owner's yes).
 
@@ -80,7 +80,16 @@ Lead calls in fix round 1, for owner review: the new guard self-tests sit inside
 
 ## Owner questions
 
-none open. Question 8 was answered "a" (#143) and the lead's Ryuk change was accepted (#144) on 2026-10-24.
+10. **RT-OWN-05 (high): files outside the lock list can change contract outcomes.** The red team made an IMPL commit add a root `conftest.py` that turns T01's failure into a pass; phase-end `verify.sh --cloud` passed (rc 0). 03 §4 locks `tests/conftest.py` but not a root `conftest.py`, other `conftest.py` files, or `[tool.pytest.ini_options]` in `pyproject.toml`. Changing what is locked changes 03 §4 (a plan file), so it needs you.
+    - a) Extend 03 §4: `check_contract_untouched.sh` (and its `--cloud` mode) fails when an IMPL commit adds or changes any `conftest.py` outside `tests/unit/` and `tests/property/`, any pytest config file (`pytest.ini`, `tox.ini`, `setup.cfg`, root `conftest.py`), or the `[tool.pytest.ini_options]` table of `pyproject.toml`. **Recommended:** it closes the class of hole with one guard rule, and the test writer adds a T06/T12 self-test.
+    - b) As a), plus `verify.sh` re-reads the JUnit XML for every contract test against its own expected outcome. Stronger, but more code.
+    - c) Accept the risk; the red team checks for such files each round.
+11. **RT-GUARD-05 / T10: T10 cannot fail.** T10 puts the secret only in `SRC_A_PASSWORD`, but `std db status` connects only to `STD_REF_URL`, so no message can contain it: with `redact` emptied, T10 still passes and kills 0 of 27 `redact` mutants. The redaction rule of 02 §3.2 has no working contract test (unit tests cover it, and the lead's IMPL 41fb6fc added one). T10's Given is plan text (10-phase-0.md).
+    - a) Change T10's Given to put the random password in `STD_REF_URL` (`postgresql://u:<random 24>@127.0.0.1:<closed port>/db`), keeping the `SRC_A_PASSWORD` part, and mark T10 **M**. **Recommended:** the test then exercises `redact`, and the mutation gate counts it.
+    - b) Keep T10 and add a new contract test for `STD_REF_URL` redaction.
+    - c) Keep T10 as written; unit tests cover redaction.
+
+Earlier questions 1-9 are answered (#136-#144).
 
 ## Notifications
 
