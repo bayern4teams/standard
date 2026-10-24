@@ -50,7 +50,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S08 | Nightly orphan check (D20a) | todo | | |
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
-| P0-S01 | Repository bootstrap, test harness, guards, CI | blocked-owner | 3c3b838 | #148-#149 applied (WIP TEST 16a0a67, 238cef2, 3c3b838): pytest runs with `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` and `-p xdist -p xdist.looponfail -p timeout -p hypothesispytest` (names from the installed `[pytest11]` entry points); guard locks `[build-system]`, `[tool.uv]`, `.githooks/`, `refresh_graphs.py`, `check_docs.sh`, `check_docs_line.sh`; T06, T09, T12 extended; L3 shown against the old guard and gate (TESTS_FAIL.md). `verify.sh --cloud --step P0-S01` exits 1 only on the guard: old commit 37a0f05 (WIP IMPL, ruff fixes in `scripts/refresh_graphs.py`) breaks the new #149 lock. Test writer, by hand: other guards and lint pass, pytest 81 passed, 0 skipped; mutation gate kill_rate 1.0 (lead has not re-run these). Next: owner question 15, then final TEST commit, red-team round 6 |
+| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | 3c3b838 | #148-#149 applied (WIP TEST 16a0a67, 238cef2, 3c3b838): pytest runs with `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` and `-p xdist -p xdist.looponfail -p timeout -p hypothesispytest` (names from the installed `[pytest11]` entry points); guard locks `[build-system]`, `[tool.uv]`, `.githooks/`, `refresh_graphs.py`, `check_docs.sh`, `check_docs_line.sh`; T06, T09, T12 extended; L3 shown against the old guard and gate (TESTS_FAIL.md). `verify.sh --cloud --step P0-S01` exits 1 only on the guard: old commit 37a0f05 (WIP IMPL, ruff fixes in `scripts/refresh_graphs.py`) breaks the new #149 lock. Test writer, by hand: other guards and lint pass, pytest 81 passed, 0 skipped; mutation gate kill_rate 1.0 (lead has not re-run these). Next: owner question 15, then final TEST commit, red-team round 6 |
 | P0-S02 | Docker services | todo | | |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
@@ -70,7 +70,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-waiting for the owner: question 15 (how the #149 guard treats old commit 37a0f05). After the answer: apply it, make the final `TEST P0-S01:` commit, have the lead re-run `verify.sh --cloud --step P0-S01`, then red-team round 6 under the #150 LIMIT verdict; ACCEPT P0-S01 only when a round passes. Every other step depends on P0-S01.
+P0-S01: apply owner answer #151 (the guard exempts exactly commit `37a0f05` for `scripts/refresh_graphs.py`, with the C5 comment of 03 §4), make the final `TEST P0-S01:` commit, have the lead re-run `verify.sh --cloud --step P0-S01`, then red-team round 6 under the #150 LIMIT verdict; ACCEPT P0-S01 only when a round passes. Every other step depends on P0-S01.
 
 Implementer choices the plan does not make, accepted by the lead for owner review at the end: `uv_build` backend; pycountry in main deps (02 §1.1 lists it there); `[tool.pytest.ini_options] strict = true`; ruff `extend-exclude = ["*.md"]` (ruff 0.17 rewrote a locked plan file); the three DSNs as `SecretStr`; `std db status` exits 2 after a successful connect until P0-S04; version 0.1.0. Harness fix 5d7c603 (mutmut stats pass) by the test writer, accepted by the lead. Leftover untracked `evidence/full/` from T11 is kept (deleting needs the owner's yes).
 
@@ -94,20 +94,15 @@ New routes around the guards that the red team rated LIMIT (#150), for the owner
 
 ## Owner questions
 
-**15. How should the #149 lock treat commit 37a0f05?** (asked 2026-10-24) The new guard rule (IMPL commits must not change `scripts/refresh_graphs.py`) fails on `37a0f05 WIP IMPL P0-S01`, made 2026-10-21 before #149. It fixed two ruff findings and reformatted the file so that `ruff check .` passed. `verify.sh --cloud` checks every commit since the base, so P0-S01 cannot pass until this is decided.
-- **a (recommended):** the guard exempts exactly commit `37a0f05` for `scripts/refresh_graphs.py`, with a C5 comment (reason, your approval, review date). Smallest change; every other commit and path stays checked.
-- **b:** apply #149 only to commits after the rule landed (skip ancestors of `16a0a67`). Also a fixed SHA, and it exempts all four #149 paths in all older commits.
-- **c:** rewrite history to move the change out of the IMPL commit. Needs a force-push and your yes (B2).
-- **d:** merge the branch's state into `main` so the cloud base moves past it. Needs "merge it".
+(none open)
 
-Answer with the letter (and for a, a review date if not 2027-04-24).
-
-The red-team verdict question was answered "a" on 2026-10-24 (#150). Questions 13-14 were answered "13 a′ 14 a" on 2026-10-24 (#148-#149); questions 10-12 "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
+Question 15 was answered "15 a" on 2026-10-24 (#151). The red-team verdict question was answered "a" on 2026-10-24 (#150). Questions 13-14 were answered "13 a′ 14 a" on 2026-10-24 (#148-#149); questions 10-12 "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
 
 ## Notifications
 
 Append `[PHASE n DONE]`, `[BLOCKED]` and `[PHASES 0-3 COMPLETE]` entries here; the same tags go in the commit subjects.
 
+- 2026-10-24 owner answer #151 merged into the branch; run continues.
 - 2026-10-24 [BLOCKED] P0-S01: #148-#149 applied (WIP TEST 16a0a67-3c3b838), but the new #149 lock fails on old commit 37a0f05 (WIP IMPL changed `scripts/refresh_graphs.py` on 2026-10-21). Owner question 15. All other steps depend on P0-S01.
 - 2026-10-24 owner answer #150 (LIMIT verdict) merged into the branch.
 - 2026-10-24 owner answers #148-#149 merged into the branch; run continues.
