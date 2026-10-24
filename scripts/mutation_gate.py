@@ -14,7 +14,14 @@ It fails when a core module (02 §2) is below 0.90 or another module below 0.75,
 still "not checked" (the run did not finish), when a surviving mutant of a core module is not
 named in evidence/<step>/SURVIVORS.md, or when a listed M test reaches no function of a listed
 module in mutmut's stats (mutants/mutmut-stats.json, `tests_by_mangled_function_name`), so it
-never runs against a mutant (03 §6, #143). It writes evidence/<step>/mutation.json.
+never runs against a mutant (03 §6, #143). Only the M test's own node IDs under the step's contract
+folder count, not a test elsewhere that borrows its name (RT-OWN-26). It writes
+evidence/<step>/mutation.json.
+
+Each --step run starts from an empty mutants/: mutmut keeps its copies of tests/ and its cached
+verdicts there, and neither notices a test that was changed or deleted (RT-OWN-29). A lock (a file
+in the system temp folder, named after the repository path) serialises gate runs of one clone, so
+one run never clears mutants/ under another (RT-OWN-23); a killed run releases it (RT-OWN-24).
 
 --probe: the P0-S01 spike. Mutates tests/support/mutation_probe.py with the probe test
 tests/support/mutation_probe_check.py (which uses the src_pg fixture, #136) in a temporary copy of
@@ -30,6 +37,8 @@ mutmut's own timeout counts CPU time, so it cannot see a mutant blocked on a soc
 from __future__ import annotations
 
 import argparse
+import fcntl
+import hashlib
 import json
 import os
 import re
@@ -227,11 +236,16 @@ def probe() -> int:
 # --------------------------------------------------------------------------- --step
 
 
-def read_mutate(step: str) -> tuple[list[str], list[str]]:
+def contract_folder(step: str) -> str:
+    """tests/contract/p<x>_s<yy>/ of a step ID, relative to the repository."""
     m = re.fullmatch(r"P(\d+)-S(\d{2})", step)
     if not m:
         raise GateError(f"{step!r} is not a step ID like P0-S04")
-    path = REPO / "tests" / "contract" / f"p{m.group(1)}_s{m.group(2)}" / "MUTATE.txt"
+    return f"tests/contract/p{m.group(1)}_s{m.group(2)}/"
+
+
+def read_mutate(step: str) -> tuple[list[str], list[str]]:
+    path = REPO / contract_folder(step) / "MUTATE.txt"
     if not path.is_file():
         raise GateError(f"{path} missing: the test writer adds it with the step's contract tests")
     modules, tests = [], []
@@ -254,8 +268,9 @@ def module_name(path: str) -> str:
     return dotted.removesuffix(".__init__")
 
 
-def unreached_tests(tests: list[str], modules: list[str]) -> list[str]:
-    """The M tests that reach no function of the listed modules in mutmut's stats (#143)."""
+def unreached_tests(tests: list[str], modules: list[str], folder: str) -> list[str]:
+    """The M tests whose own node IDs (under the contract `folder`) reach no function of the
+    listed modules in mutmut's stats (#143, RT-OWN-26)."""
     stats_file = REPO / "mutants" / "mutmut-stats.json"
     try:
         stats = json.loads(stats_file.read_text(encoding="utf-8"))
@@ -270,7 +285,10 @@ def unreached_tests(tests: list[str], modules: list[str]) -> list[str]:
     return [
         t
         for t in tests
-        if not any(re.search(rf"::test_{t.replace('-', '_')}(?:_|\[|$)", n) for n in reached)
+        if not any(
+            re.match(rf"{re.escape(folder)}[^:]+\.py::test_{t.replace('-', '_')}(?:_|\[|$)", n)
+            for n in reached
+        )
     ]
 
 
@@ -280,6 +298,19 @@ def is_core(path: str) -> bool:
 
 
 def step_gate(step: str) -> int:
+    lock_name = hashlib.sha256(str(REPO).encode()).hexdigest()[:16]
+    with open(Path(tempfile.gettempdir()) / f"std-mutation-gate-{lock_name}.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            shutil.rmtree(REPO / "mutants")
+        except FileNotFoundError:
+            pass
+        except OSError as e:
+            raise GateError(f"cannot clear {REPO / 'mutants'}: {e}; remove it by hand") from e
+        return _step_gate(step)
+
+
+def _step_gate(step: str) -> int:
     modules, tests = read_mutate(step)
     cfg = mutmut_config(REPO / "pyproject.toml")
     if "src/standard" not in [str(p).rstrip("/") for p in cfg.get("source_paths", [])]:
@@ -302,7 +333,7 @@ def step_gate(step: str) -> int:
             raise GateError(f"mutmut run for {mod} made no progress for {STALL_S} s (hang)")
         if rc != 0 and "nothing matches" not in output:
             raise GateError(f"mutmut run for {mod} exited {rc}")
-    unreached = unreached_tests(tests, modules)
+    unreached = unreached_tests(tests, modules, contract_folder(step))
     results = mutmut_results(REPO, env)
     survivors_md = REPO / "evidence" / step / "SURVIVORS.md"
     justified = survivors_md.read_text(encoding="utf-8") if survivors_md.is_file() else ""

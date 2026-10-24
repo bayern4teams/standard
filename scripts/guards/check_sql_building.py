@@ -5,17 +5,21 @@ In src/, a call to .execute, .executemany, .copy, .query or .command fails the g
 argument (the first positional argument, or the keyword query/sql/statement/cmd) is:
 
 - an f-string;
-- a `%` format of a string;
-- a `.format()` call on a string or on `str` (psycopg's `sql.SQL(...).format(...)` is allowed);
+- a `%` format of a string (also spelled `.__mod__()`);
+- a `.format()` or `.format_map()` call on a string or on `str` (psycopg's
+  `sql.SQL(...).format(...)` is allowed);
 - a `.join()` call on a string (psycopg's `sql.SQL(", ").join(...)` is allowed);
-- a `+` concatenation with a string, an f-string or another flagged expression;
+- a `+` concatenation with a string, an f-string or another flagged expression (also spelled
+  `.__add__()`);
+- an if/else expression with such a branch, or an or/and expression with such an operand
+  (RT-OWN-02b);
 - a name assigned one of the above in the same function, an enclosing function or the module, by
   `=`, an annotated assignment, `:=`, a tuple assignment or a loop over a literal list; a name
   holding a plain string literal counts as a string in the forms above (RT-GUARD-02, RT-OWN-02).
 
 Anywhere in src/, sql.SQL(...) of such an expression fails too: sql.SQL takes literal text.
-Not followed (a dataflow engine would be needed): values returned by helpers, getattr calls and
-*args.
+ponytail: not followed (a dataflow engine would be needed): values returned by helpers, getattr
+calls, *args, and other dunder spellings (`__radd__`, `operator.add`).
 
 SQL text is a literal or a psycopg.sql.Composed built through db/ident.py.
 Usage: check_sql_building.py [--root DIR]   (default: the git top level of the current directory)
@@ -55,9 +59,14 @@ class Checker(ast.NodeVisitor):
         return None
 
     def stringy(self, node: ast.AST) -> bool:
-        """A string literal, a name holding one, or built SQL."""
+        """A string literal, a name holding one, or built SQL (also as one branch of if/else, or
+        one operand of or/and)."""
         if isinstance(node, ast.Name) and self.lookup(node.id) is not None:
             return True
+        if isinstance(node, ast.IfExp):
+            return self.stringy(node.body) or self.stringy(node.orelse)
+        if isinstance(node, ast.BoolOp):
+            return any(self.stringy(v) for v in node.values)
         return is_str_literal(node) or self.built(node) is not None
 
     def built(self, node: ast.AST | None) -> str | None:
@@ -66,6 +75,10 @@ class Checker(ast.NodeVisitor):
             return "an f-string"
         if isinstance(node, ast.NamedExpr):
             return self.built(node.value)
+        if isinstance(node, ast.IfExp):
+            return self.built(node.body) or self.built(node.orelse)
+        if isinstance(node, ast.BoolOp):
+            return next((r for r in map(self.built, node.values) if r), None)
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod) and self.stringy(node.left):
             return "a % format"
         if (
@@ -76,12 +89,18 @@ class Checker(ast.NodeVisitor):
             return "a string concatenation"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
             on = node.func.value
-            if node.func.attr == "format" and (
+            if node.func.attr in ("format", "format_map") and (
                 self.stringy(on) or (isinstance(on, ast.Name) and on.id == "str")
             ):
-                return "a str.format() call"
+                return f"a str.{node.func.attr}() call"
             if node.func.attr == "join" and self.stringy(on):
                 return "a str.join() call"
+            if node.func.attr == "__mod__" and self.stringy(on):
+                return "a % format"
+            if node.func.attr == "__add__" and (
+                self.stringy(on) or any(self.stringy(a) for a in node.args)
+            ):
+                return "a string concatenation"
         if isinstance(node, ast.Name):
             reason = self.lookup(node.id)
             if reason not in (None, LITERAL):

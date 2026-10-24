@@ -10,7 +10,9 @@
 #   test/<step>  fails on any change under src/.
 #
 # Cloud mode (--cloud <base>, 60-cloud-run.md §4, #132): checks every commit in <base>..HEAD by its
-# subject prefix and the paths it changes. Merge commits may not carry changes of their own. An
+# subject prefix and the paths it changes; a root commit by every file it adds. A merge commit may
+# not carry changes of its own: its tree must equal `git merge-tree` of its two parents (git 2.38 or
+# later), so it brings only changes of checked commits or of main (RT-OWN-27). An
 # uncommitted change (staged, unstaged or untracked) to a locked path, to tests/pending.txt or to a
 # plan file fails too: a cloud run proves committed work only (RT-OWN-06).
 #
@@ -85,16 +87,26 @@ if [ -z "$CLOUD_BASE" ] || ! git rev-parse --verify -q "$CLOUD_BASE^{commit}" >/
   echo "check_contract_untouched: --cloud needs a base commit (git merge-base origin/main HEAD)"; exit 2
 fi
 echo "check_contract_untouched: cloud mode, commits $CLOUD_BASE..HEAD"
+EMPTY_TREE="$(git hash-object -t tree /dev/null)"
 for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
   SUBJ="$(git log -1 --format=%s "$c")"
   TAG="$(git rev-parse --short "$c") $SUBJ"
-  NPAR=$(( $(git rev-list --parents -n 1 "$c" | wc -w) - 1 ))
-  if [ "$NPAR" -gt 1 ]; then
-    OWN="$(git diff-tree -z --cc --no-commit-id --name-only -r "$c" | tr '\0' ' ')"
-    [ -n "$OWN" ] && fail "$TAG: merge commit with changes of its own: $OWN"
+  read -r -a PARENTS <<< "$(git rev-list --parents -n 1 "$c")"; PARENTS=("${PARENTS[@]:1}")
+  if [ "${#PARENTS[@]}" -gt 1 ]; then
+    # A merge may only combine its parents: its tree must be git's own merge of them, so every
+    # change it brings is a change of a checked commit of this range or of main (<base>'s
+    # history). `diff-tree --cc` hid a path whose result equals one parent (RT-OWN-27).
+    if [ "${#PARENTS[@]}" -gt 2 ]; then fail "$TAG: octopus merge (merge one branch at a time)"; continue; fi
+    MT="$(git merge-tree --write-tree --no-messages "${PARENTS[@]}" 2>&1)"; MRC=$?
+    if [ "$MRC" -gt 1 ]; then
+      fail "$TAG: git merge-tree cannot merge its parents (unrelated histories, or git older than 2.38): ${MT%%$'\n'*}"; continue
+    fi
+    OWN="$(git diff-tree -z --name-only -r --no-renames "${MT%%$'\n'*}" "$c" | tr '\0' ' ')"
+    [ -n "$OWN" ] && fail "$TAG: merge commit with changes of its own (edits or conflict resolutions): $OWN"
     continue
   fi
-  FILES=(); while IFS= read -r -d '' f; do FILES+=("$f"); done < <(git diff-tree -z --no-commit-id --name-only -r --no-renames "$c")
+  # --root: a root commit lists every file it adds (RT-OWN-27)
+  FILES=(); while IFS= read -r -d '' f; do FILES+=("$f"); done < <(git diff-tree -z --root --no-commit-id --name-only -r --no-renames "$c")
   KIND=""; STEP=""
   if [[ "$SUBJ" =~ ^(WIP\ )?(TEST|IMPL)\ ($STEP_RE): ]]; then KIND="${BASH_REMATCH[2]}"; STEP="${BASH_REMATCH[3]}"
   elif [[ "$SUBJ" =~ ^(REDTEAM|ACCEPT)\ ($STEP_RE): ]]; then KIND="${BASH_REMATCH[1]}"; STEP="${BASH_REMATCH[2]}"
@@ -124,7 +136,7 @@ for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
     esac
   done
   if [ "$PENDING_CHANGED" -eq 1 ]; then
-    CH="$(pending_changes "$c^" "$c")"
+    CH="$(pending_changes "${PARENTS[0]:-$EMPTY_TREE}" "$c")"
     case "$KIND" in
       TEST) [ "$CH" = "+$STEP" ] || fail "$TAG: a TEST commit may only add the line $STEP to tests/pending.txt; found: $(echo "$CH" | tr '\n' ' ')" ;;
       IMPL) [ "$CH" = "-$STEP" ] || fail "$TAG: an IMPL commit may only delete the line $STEP from tests/pending.txt; found: $(echo "$CH" | tr '\n' ' ')" ;;

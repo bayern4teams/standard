@@ -5,8 +5,9 @@ captures stdout and stderr. The app reads `.env` from its working directory (02 
 `env_file` must be a file named `.env`; the command runs in that file's folder, never in the
 repository root, so the owner's own `.env` is never read by a test.
 
-`STD_*` and `SRC_*` variables of the calling process are removed from the child environment:
-settings come only from the test's `.env`. A test seam (`STD_TEST_CRASH_*`, `STD_MIGRATIONS_DIR`,
+`STD_*` and `SRC_*` variables of the calling process, in any case, and the unprefixed settings
+keys of 02 §3.2 (`BACKUP_DIR`) are removed from the child environment: settings come only from
+the test's `.env`. A test seam (`STD_TEST_CRASH_*`, `STD_MIGRATIONS_DIR`,
 ...) is passed explicitly through `extra_env`.
 
 Under mutmut (MUTANT_UNDER_TEST is set, its stats pass included) `run_std` calls
@@ -33,8 +34,18 @@ REPO = Path(os.environ.get("STD_REPO_ROOT") or Path(__file__).resolve().parents[
 TIMEOUT_S = 3600
 
 
+# Settings keys of 02 §3.2 without the STD_/SRC_ prefix.
+UNPREFIXED_KEYS = {"BACKUP_DIR"}
+
+
 def child_env(extra_env: dict[str, str] | None = None) -> dict[str, str]:
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("STD_", "SRC_"))}
+    """os.environ without settings keys, in any case (pydantic-settings reads names
+    case-insensitively; RT-OWN-28b), plus `extra_env`."""
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not (k.upper().startswith(("STD_", "SRC_")) or k.upper() in UNPREFIXED_KEYS)
+    }
     env.update(extra_env or {})
     return env
 

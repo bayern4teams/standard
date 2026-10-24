@@ -8,10 +8,11 @@ unless its line carries a comment of the form
     # C5: reason=<text>; approved=<owner, YYYY-MM-DD>; review=<YYYY-MM-DD>
 
 with real dates. Aliases count (`import pytest as pt`, `from pytest import mark, skip`,
-`from unittest import SkipTest`), and so does getattr on pytest, pytest.mark or unittest with a
-skip name or a computed name (RT-OWN-03). The one exception is the pending-step xfail that
-tests/conftest.py adds (reason "pending step", strict=True; 03 §2): it is the mechanism, not an
-exception. A skip that still runs fails the test run: tests/conftest.py turns it into a failure.
+`from unittest import SkipTest`, `m = pytest.mark`), and so does getattr on pytest, pytest.mark or
+unittest with a skip name or a computed name (RT-OWN-03). The one exception is the pending-step
+xfail that tests/conftest.py adds (reason "pending step", strict=True; 03 §2): it is the
+mechanism, not an exception. A skip that still runs fails the test run: tests/conftest.py turns it
+into a failure.
 
 Usage: check_skips.py [--root DIR]   (default: the git top level of the current directory)
 """
@@ -49,7 +50,13 @@ def valid_c5(line: str) -> bool:
 
 def aliases(tree: ast.AST) -> dict[str, str]:
     """Local name -> dotted name, from the module's imports (`import pytest as pt`: pt -> pytest;
-    `from pytest import mark`: mark -> pytest.mark). Shared with check_test_quality.py."""
+    `from pytest import mark`: mark -> pytest.mark) and from names assigned a dotted name under
+    pytest, _pytest or unittest (`m = pytest.mark`: m -> pytest.mark; RT-OWN-03b). Shared with
+    check_test_quality.py.
+
+    ponytail: an assignment counts by its first binding anywhere in the module, by `=`, an
+    annotated assignment or `:=`; names passed through containers, parameters or return values are
+    not followed (the run-time hook in tests/conftest.py fails a skip; an xfail it does not)."""
     out = {}
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -59,6 +66,20 @@ def aliases(tree: ast.AST) -> dict[str, str]:
         elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
             for a in node.names:
                 out[a.asname or a.name] = f"{node.module}.{a.name}"
+    changed = True
+    while changed:
+        changed = False
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) or not node.value:
+                continue
+            value = dotted(node.value, out)
+            if not value or value.split(".")[0] not in SKIP_ROOTS:
+                continue
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for t in targets:
+                if isinstance(t, ast.Name) and t.id not in out:
+                    out[t.id] = value
+                    changed = True
     return out
 
 

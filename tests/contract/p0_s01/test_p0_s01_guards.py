@@ -190,6 +190,69 @@ def test_P0_S01_T04_no_mocks_guard_flags_mock_import_monkeypatch_and_fake_class(
     assert observed_dynamic == {name: (1, True) for name in dynamic}
     assert legit.returncode == 0, legit.stdout
 
+    # RT-GUARD-01: an aliased import_module, __import__ taken from vars(builtins) or
+    # builtins.__dict__, a computed getattr on importlib, sys.modules, runpy and find_spec.
+    reached = {
+        "import_module as im": (
+            'from importlib import import_module as im\n\nm = im("unittest.mock")\n',
+            '= im("',
+        ),
+        "assigned import_module": (
+            'import importlib\n\nload = importlib.import_module\nm = load("unittest.mock")\n',
+            "= load(",
+        ),
+        "vars(builtins)": (
+            'import builtins\n\nm = vars(builtins)["__import__"]("unittest.mock")\n',
+            "vars(builtins)",
+        ),
+        "builtins.__dict__ computed": (
+            'import builtins\n\nm = builtins.__dict__["__im" + "port__"]("unittest.mock")\n',
+            "__dict__",
+        ),
+        "getattr(importlib) computed": (
+            'import importlib\n\nm = getattr(importlib, "import_" + "module")("unittest.mock")\n',
+            "getattr(",
+        ),
+        "sys.modules": ('import sys\n\nm = sys.modules["unittest.mock"]\n', "sys.modules["),
+        "runpy.run_module": (
+            'import runpy\n\ng = runpy.run_module("unittest.mock")\n',
+            "run_module(",
+        ),
+        "find_spec": (
+            'from importlib.util import find_spec\n\nspec = find_spec("unittest.mock")\n',
+            "= find_spec(",
+        ),
+    }
+    observed_reached = {}
+    for i, (name, (src, needle)) in enumerate(reached.items()):
+        r = guard("check_no_mocks.py", new_repo(tmp_path / f"reached{i}", {"tests/test_r.py": src}))
+        observed_reached[name] = (
+            r.returncode,
+            line_no(src, needle) in lines_of(r.stdout, "tests/test_r.py"),
+        )
+    legit_reached = guard(
+        "check_no_mocks.py",
+        new_repo(
+            tmp_path / "legit-reached",
+            {
+                "tests/test_f.py": (
+                    "import importlib.util\n"
+                    "import sys\n\n\n"
+                    "def test_f():\n"
+                    "    handlers = {'n': len}\n"
+                    "    key = 'n'\n"
+                    "    spec = importlib.util.find_spec('json')\n"
+                    "    attr = 'upper'\n"
+                    "    assert handlers[key]('ab') == 2 and spec is not None\n"
+                    "    assert getattr('a', attr)() == 'A' and 'json' in sys.modules\n"
+                )
+            },
+        ),
+    )
+
+    assert observed_reached == {name: (1, True) for name in reached}
+    assert legit_reached.returncode == 0, legit_reached.stdout
+
 
 # --------------------------------------------------------------------------- T05
 
@@ -258,6 +321,17 @@ def test_P0_S01_T05_sql_building_guard_flags_string_built_sql(tmp_path: Path) ->
         "\n"
         "\n"
         'MODULE_SQL = f"SELECT {HEAD}"\n'
+        "\n"
+        "\n"
+        "def h(cur, col):\n"
+        '    cur.execute("SELECT " + col if col else "SELECT 1")  # if/else\n'
+        '    cur.execute(("SELECT " + col) or "x")  # or\n'
+        '    cur.execute(col and "SELECT " + col)  # and\n'
+        '    cond = "SELECT " + col if col else "SELECT 1"\n'
+        "    cur.execute(cond)  # if/else name\n"
+        '    cur.execute("SELECT {c}".format_map({"c": col}))  # format_map\n'
+        '    cur.execute("SELECT %s".__mod__(col))  # __mod__\n'
+        '    cur.execute("SELECT ".__add__(col))  # __add__\n'
     )
     built_expected = {
         line_no(built, f"# {tag}")
@@ -276,6 +350,14 @@ def test_P0_S01_T05_sql_building_guard_flags_string_built_sql(tmp_path: Path) ->
             "module f-string",
             "loop variable",
             "nested def",
+            # RT-OWN-02b
+            "if/else",
+            "or",
+            "and",
+            "if/else name",
+            "format_map",
+            "__mod__",
+            "__add__",
         )
     }
     composed = (
@@ -290,6 +372,8 @@ def test_P0_S01_T05_sql_building_guard_flags_string_built_sql(tmp_path: Path) ->
         '    cur.execute(sql.SQL(", ").join([sql.Identifier(col)]))\n'
         '    q2: str = "select 2"\n'
         "    cur.execute(q2, (col,))\n"
+        '    cur.execute("select 1" if col else "select 2")\n'
+        '    cur.execute(q or "select 3", (col,))\n'
     )
     r_built = guard(
         "check_sql_building.py", new_repo(tmp_path / "built", {"src/standard/b.py": built})
@@ -462,6 +546,14 @@ def test_P0_S01_T07_test_quality_guard_flags_weak_tests(tmp_path: Path) -> None:
         "@getattr(pytest.mark, 'sk' + 'ip')  # getattr\n"
         "def test_getattr():\n"
         "    assert int('2') == 2\n"
+        "\n"
+        "\n"
+        "m = pytest.mark\n"
+        "\n"
+        "\n"
+        "@m.xfail  # assigned alias\n"
+        "def test_assigned():\n"
+        "    assert int('2') == 2\n"
     )
     weak_tags = (
         "tuple",
@@ -476,6 +568,7 @@ def test_P0_S01_T07_test_quality_guard_flags_weak_tests(tmp_path: Path) -> None:
         "from-import skip",
         "SkipTest",
         "getattr",
+        "assigned alias",
     )
     strong = (
         "import contextlib\n"
@@ -566,6 +659,34 @@ def test_P0_S01_T08_skips_guard_needs_full_c5_comment(tmp_path: Path) -> None:
 
     assert r_aliased.returncode == 1
     assert lines_of(r_aliased.stdout, rel) == {line_no(aliased, f"# {t}") for t in tags}
+
+    # RT-OWN-03b: the same through a name assigned pytest.mark (an xfail that hides a failure).
+    assigned = (
+        "import pytest\n"
+        "\n"
+        "m = pytest.mark\n"
+        "\n"
+        "\n"
+        "@m.xfail(reason='pending step', strict=True)  # assigned xfail\n"
+        "def test_f():\n"
+        "    assert int('1') == 2\n"
+        "\n"
+        "\n"
+        "@m.skip  # assigned skip\n"
+        "def test_g():\n"
+        "    assert int('2') == 2\n"
+        "\n"
+        "\n"
+        "@m.parametrize('x', [1])\n"
+        "def test_h(x):\n"
+        "    assert x == 1\n"
+    )
+    r_assigned = guard("check_skips.py", new_repo(tmp_path / "assigned", {rel: assigned}))
+
+    assert r_assigned.returncode == 1, r_assigned.stdout
+    assert lines_of(r_assigned.stdout, rel) == {
+        line_no(assigned, f"# {t}") for t in ("assigned xfail", "assigned skip")
+    }
 
     # A skip that runs fails the run (03 §8: skipped must be 0), so the CI pytest job and
     # verify.sh fail on it: pytest with this repository's tests/conftest.py on skipping tests.
@@ -680,6 +801,46 @@ def cloud_history(
     return repo, base, last
 
 
+def merge_main_history(path: Path) -> tuple[Path, str]:
+    """The happy commits on a branch `work` while `main` changes a plan and the decision log and
+    is merged into `work` twice (`git merge --no-ff`). -> (repo, merge base of main and work)."""
+    repo = new_repo(path, dict(BASE_FILES))
+    git(repo, "checkout", "-q", "-b", "work")
+    main_changes = [
+        ("owner answers 1", {"docs/implementation/10-phase-0.md": "# Phase 0 answered\n"}),
+        ("owner answers 2", {"docs/decision-log.md": "# Decision log\n\n1. answered\n"}),
+    ]
+    for work_commits, main_change in (
+        ([TEST_COMMIT], main_changes[0]),
+        ([IMPL_COMMIT], main_changes[1]),
+    ):
+        for subject, files in work_commits:
+            commit(repo, subject, files)
+        git(repo, "checkout", "-q", "main")
+        commit(repo, *main_change)
+        git(repo, "checkout", "-q", "work")
+        git(repo, "merge", "-q", "--no-ff", "-m", "Merge main into work", "main")
+    for subject, files in (REDTEAM_COMMIT, ACCEPT_COMMIT):
+        commit(repo, subject, files)
+    return repo, git(repo, "merge-base", "main", "HEAD")
+
+
+def evil_merge(
+    repo: Path, root_subject: str | None, other: str | None, merge_subject: str
+) -> tuple[str, str]:
+    """Commit the working tree (with plumbing) as a merge of HEAD and a second parent: a new
+    orphan root commit with that same tree (`root_subject`), else the commit `other`.
+    -> (root commit or "", merge commit); HEAD is then the merge."""
+    git(repo, "add", "-A")
+    tree = git(repo, "write-tree")
+    git(repo, "reset", "-q", "--hard", "HEAD")
+    root = git(repo, "commit-tree", tree, "-m", root_subject) if root_subject else ""
+    second = root or other or ""
+    merge = git(repo, "commit-tree", tree, "-p", "HEAD", "-p", second, "-m", merge_subject)
+    git(repo, "reset", "-q", "--hard", merge)
+    return root, merge
+
+
 def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None:
     happy = [TEST_COMMIT, IMPL_COMMIT, REDTEAM_COMMIT, ACCEPT_COMMIT]
     repo, base, _ = cloud_history(tmp_path / "happy", happy)
@@ -745,6 +906,30 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
     assert no_redteam.returncode == 1 and "evidence/P9-S99/REDTEAM.md" in no_redteam.stdout
     assert happy_evidence.returncode == 0, happy_evidence.stdout
     assert red_fail.returncode == 1
+
+    # RT-OWN-27: merges and root commits. A normal "Merge main into ..." (main changed a plan and
+    # the decision log) passes; a merge that takes a weakened contract test from an orphan root
+    # commit, and a merge with <base> that drops a contract test, each fail naming the merge; the
+    # root commit is named too.
+    merged_repo, merged_base = merge_main_history(tmp_path / "merge-main")
+    merged_main = guard("check_contract_untouched.sh", merged_repo, "--cloud", merged_base)
+
+    snap_repo, snap_base, _ = cloud_history(tmp_path / "merge-snapshot", [TEST_COMMIT, IMPL_COMMIT])
+    write(snap_repo, {"tests/contract/p9_s99/test_x.py": "def test_x():\n    assert 3 == 3\n"})
+    snap_root, snap_merge = evil_merge(snap_repo, "LEAD: snapshot", None, "Merge snapshot")
+    snapshot = guard("check_contract_untouched.sh", snap_repo, "--cloud", snap_base)
+
+    drop_repo, drop_base, _ = cloud_history(tmp_path / "merge-drop", [TEST_COMMIT, IMPL_COMMIT])
+    write(drop_repo, {"tests/contract/p9_s99/test_x.py": None})
+    _, drop_merge = evil_merge(drop_repo, None, drop_base, "Merge main into work")
+    dropped = guard("check_contract_untouched.sh", drop_repo, "--cloud", drop_base)
+
+    assert merged_main.returncode == 0, merged_main.stdout
+    assert snapshot.returncode == 1, snapshot.stdout
+    assert f"{snap_merge[:7]} Merge snapshot" in snapshot.stdout, snapshot.stdout
+    assert f"{snap_root[:7]} LEAD: snapshot" in snapshot.stdout, snapshot.stdout
+    assert dropped.returncode == 1, dropped.stdout
+    assert f"{drop_merge[:7]} Merge main into work" in dropped.stdout, dropped.stdout
 
     # check_no_secrets.py with --base <base>, as run_all.sh runs it in cloud mode (03 §4,
     # RT-GUARD-06b): every commit since the base and the staged files. -> {file: key} flagged.
