@@ -2,11 +2,11 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-24T06:10:31Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T06:10:31Z
+**Lock:** 2026-10-24T06:19:45Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-24T06:19:45Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
-**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01 fix round 1; owner answers 8-9 in) · **Argilla in cloud:** not checked yet (P0-S02, #133)
+**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01 red-team round 2) · **Argilla in cloud:** not checked yet (P0-S02, #133)
 
 ## Steps
 
@@ -50,7 +50,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S08 | Nightly orphan check (D20a) | todo | | |
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
-| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | 3a823e7 | fix round 1 done except RT-OWN-20 (owner question 8). TEST 2c4d94d, 8866eb4; IMPL 094fd47, 3a823e7. Lead re-ran: contract 12 passed; `verify.sh --cloud --step P0-S01` passed on 3a823e7 (mutation config.py kill_rate 1.0, 0 deferred). Red-team round 2 waits for the answer |
+| P0-S01 | Repository bootstrap, test harness, guards, CI | in-progress | c67a107 | owner answer 8 (#143) applied in TEST c67a107: `run_std` in-process under mutmut, gate fails on an M test that reaches no listed module. Trial: T01+T10 kill 48 mutants of config.py/cli.py (TESTS_FAIL.md). Lead re-ran `verify.sh --cloud --step P0-S01` on c67a107: rc 0, config.py kill_rate 1.0 (31/31), unreached_tests []. Red-team round 2 running |
 | P0-S02 | Docker services | todo | | |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
@@ -70,9 +70,11 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S01: apply owner answers 8 (#143: in-process `run_std` under mutmut, the `mutation_gate.py` no-function check, and the trial in 03 §6; TEST commits) and 9 (#144: Ryuk start accepted as built; the red team re-checks pin and 127.0.0.1). Then `verify.sh --cloud --step P0-S01`, then red-team round 2 (round 1 was the first failed round; a second failed round means lead takeover, 60 §4 step 5). Every other step depends on P0-S01.
+P0-S01: red-team round 2 (round 1 was the first failed round; a second failed round means lead takeover, 60 §4 step 5). It re-checks RT-OWN-20 (#143) and RT-OWN-21 (Ryuk pin and 127.0.0.1, #144). Then ACCEPT P0-S01. Every other step depends on P0-S01.
 
 Implementer choices the plan does not make, accepted by the lead for owner review at the end: `uv_build` backend; pycountry in main deps (02 §1.1 lists it there); `[tool.pytest.ini_options] strict = true`; ruff `extend-exclude = ["*.md"]` (ruff 0.17 rewrote a locked plan file); the three DSNs as `SecretStr`; `std db status` exits 2 after a successful connect until P0-S04; version 0.1.0. Harness fix 5d7c603 (mutmut stats pass) by the test writer, accepted by the lead. Leftover untracked `evidence/full/` from T11 is kept (deleting needs the owner's yes).
+
+Lead call in applying #143, for owner review: `mutation_gate.py` reads "an M test reaches no mutated function" strictly, as no function of a module listed in the step's `MUTATE.txt` (the only modules the gate mutates); `timeout` does not apply to the in-process call (mutmut's timeout and the gate's stall rule cover hangs).
 
 Lead calls in fix round 1, for owner review: the new guard self-tests sit inside existing test IDs (secrets in T12; Ryuk loopback and Hypothesis profiles in T09; run-time skip check in T08), because new IDs would change the plan. Profile `deep` keeps Hypothesis's default 200 ms deadline, because 03 §7 names only `max_examples=5000` for it. Ryuk now starts from `tests/support/containers.py::_ryuk` on 127.0.0.1 with testcontainers' own reaper off (RT-OWN-21). Still not caught by `check_sql_building.py` (outside 03 §4's stated forms): a helper returning SQL, `getattr(cur, "execute")`, `*args`.
 

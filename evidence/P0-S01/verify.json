@@ -1,10 +1,10 @@
 {
   "cloud": true,
   "deferred": [],
-  "end": "2026-10-23T15:38:24Z",
-  "git_sha": "3a823e7096846c2efc89f4af663828190b5d0cf6",
+  "end": "2026-10-24T06:19:20Z",
+  "git_sha": "c67a1075a65cf98a5531a753e0446f7a8bfe4347",
   "gpu_models": {},
-  "guard_base": "1c811be3b2a8c17611600019c356011281c95a1d",
+  "guard_base": "834866261185c85474c19c402cb34aadc2cb6756",
   "guards": {
     "check_contract_untouched": "pass",
     "check_evidence": "pass",
@@ -36,10 +36,11 @@
       }
     },
     "pass": true,
-    "step": "P0-S01"
+    "step": "P0-S01",
+    "unreached_tests": []
   },
   "no_gpu": false,
-  "seed": 2533902907,
+  "seed": 941687189,
   "stages": {
     "accept": "skipped",
     "contract": "pass",
@@ -51,7 +52,7 @@
     "pytest": "pass",
     "secrets": "pass"
   },
-  "start": "2026-10-23T15:37:42Z",
+  "start": "2026-10-24T06:18:53Z",
   "status": "passed",
   "step": "P0-S01",
   "suites": {
@@ -72,5 +73,5 @@
     "tests": 76,
     "xfailed": 0
   },
-  "worktree_dirty": false
+  "worktree_dirty": true
 }
