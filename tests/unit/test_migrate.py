@@ -188,6 +188,28 @@ def test_no_transaction_file_runs_outside_a_transaction(empty_db: str, tmp_path:
         ).fetchall() == [("t_a",)]
 
 
+def test_the_marker_counts_only_on_the_first_line(empty_db: str, tmp_path: Path) -> None:
+    write(tmp_path, "0001_t.sql", "CREATE TABLE t (a int);")
+    write(
+        tmp_path,
+        "0002_idx.sql",
+        "-- a comment\n-- no-transaction\nCREATE INDEX CONCURRENTLY t_a ON t (a);",
+    )
+    write(
+        tmp_path,
+        "0003_idx.sql",
+        "-- no-transaction\n-- more\nCREATE INDEX CONCURRENTLY t_b ON t (a);",
+    )
+
+    with pytest.raises(psycopg.errors.ActiveSqlTransaction):
+        migrate("d", empty_db, tmp_path)
+    assert [r[0] for r in rows(empty_db)] == [1]
+    (tmp_path / "d" / "0002_idx.sql").unlink()
+
+    assert migrate("d", empty_db, tmp_path) == 1
+    assert [r[0] for r in rows(empty_db)] == [1, 3]
+
+
 def test_only_an_exact_first_line_switches_the_transaction_off(
     empty_db: str, tmp_path: Path
 ) -> None:
