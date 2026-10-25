@@ -39,4 +39,10 @@ In dependency order: check the earliest first, because later steps build on it (
 - Result (filled in locally):
 ```
 
-(no entries yet)
+### P0-S01 — Repository bootstrap, test harness, guards, CI
+
+- Deferred tests: P0-S01-T11 (class: marker `full_verify`, #139); red-team "P0-S01 local verify" `DEFERRED (local)`
+- Why the cloud could not run them: `verify.sh --cloud` deselects `full_verify` (60-cloud-run.md §5)
+- Command: `bash scripts/verify.sh --step P0-S01`
+- Independent check: `evidence/P0-S01/verify.json` has `status` `passed`, `failed == 0`, `skipped == 0`, `cloud` false, and `evidence/full/verify.json` was written by T11's nested run
+- Result (filled in locally):
