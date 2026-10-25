@@ -1,0 +1,32 @@
+# P0-S05 progress (#158)
+
+## Test writer
+
+Graphs (#164): the graphify report (`graphify-out/GRAPH_REPORT.md`) had nothing on events or the outbox beyond P0-S04's tests. The graft cards (`graft/tests/support/*.md`, `graft/src/standard/*.md`) located `refdb`, `work_db`, `env_file`, `PgServer`, `WorkDb`, `run_std`, `child_env`, `save_sql`, `rng` and the CLI's `main`. I then read `tests/support/containers.py`, `tests/support/cli.py`, `tests/conftest.py`, `src/standard/cli.py` and both `0001_core.sql` migrations as raw files for their exact behaviour. codebase-memory-mcp was not needed.
+
+Done:
+- `tests/contract/p0_s05/test_p0_s05_events.py`: T01, T02, T04, T05 (the M tests, through the Python API).
+- `tests/contract/p0_s05/test_p0_s05_apply_processes.py`: T03, T06 (real `std events apply` processes).
+- `tests/contract/p0_s05/p0_s05_handlers.py`: the test handlers, the shared setup and cleanup, and the runner script for the subprocesses (not a test module).
+- `tests/contract/p0_s05/MUTATE.txt`: module `src/standard/events.py`; M tests T01, T02, T04, T05.
+- `tests/pending.txt`: `P0-S05`.
+- Positive check in a scratch clone (not committed) with a plan-literal `events.py` and `std events apply` wiring: 6 passed. Negative checks there: without the crash hook T03 fails ("applied_at is set"); without `FOR UPDATE … SKIP LOCKED` T06 fails (a process exits 1 on a duplicate apply), 2 of 2 runs.
+
+Next: `scripts/verify.sh --cloud --step P0-S05`, `TESTS_FAIL.md`, the `TEST` commit.
+
+Small choices I made in the tests (for the lead):
+- The test actions (`test.create_entity`, `test.create_entity_slow`, `test.fail_entity`) are inserted into the test's own `work.action_type` as `std_admin` with `applies_to_ref = true`, as P0-S04 T04 does; the foreign key needs them. Done as admin, so it does not depend on owner question 31.
+- Every test has its own `stdwork_<rand>` but shares the session's `stdref`, so two tests would both write event 1 and the second would find it in `ref.applied_event` and skip it. The tests restart `work.decision_event`'s identity above `max(ref.applied_event.event_id)` before recording, and remove their own `ref.entity` and `ref.applied_event` rows afterwards (as `std_admin`).
+- T01 also checks: `record()` does not commit (another session sees nothing before the caller's commit), the event row holds the `record()` arguments, and the returned ID is the row's ID. All three are in the plan's `record()` text.
+- T01 picks one seeded action per flag at random (seeded `rng`), from `work.action_type` itself.
+- T02 also checks `outbox_state.applied_at` is set after the first run and unchanged after the second (the `apply_pending` text).
+- T04 accepts either behaviour of `apply_pending` on a handler error (raise or return): the plan does not say; the outcome is checked in the database. `last_error` must contain the handler's message ("last_error = message").
+- T05: Hypothesis draws up to 20 steps of (connection 0-2, seeded action, commit now or not); all three connections commit at the end of each example.
+- T06: 40-80 events with a handler that sleeps 50 ms, two processes started together. Beyond `count(*) = n` it checks both processes exit 0, every entity has exactly one row, every `applied_at` is set, and no event has a failed attempt (a second apply of the same event would fail on `ref.applied_event`'s primary key).
+- T03 does not check the crash run's exit code (the plan gives none); it checks the state: `ref.applied_event` and `ref.entity` have the row, `applied_at` is NULL.
+
+Open questions (the tests keep the plan's literal reading):
+
+1. **Handler interface.** The plan names `register_handler` but gives neither its signature nor the handler's. The tests call `register_handler(action, handler)`. The test handlers accept any arguments and find the stdref connection (an object with `execute`), the event ID and the payload: from `event_id`/`payload` keywords, an event object or mapping with those fields, or a bare int plus a dict holding `entity_id`. A handler needs the event ID because `ref.entity.created_event_id` is NOT NULL. Options: (a) keep this tolerant reading, and the implementer documents the interface it chooses; (b) the plan fixes `register_handler(action, handler)` with `handler(ref_conn, event)`, where `event` has `event_id`, `action` and `payload`, and the tests use exactly that. I recommend (a) now and (b) in the next plan revision.
+2. **Subprocess handlers in T03 and T06.** A plain `std events apply` subprocess cannot know a handler that only the test registers. Before P0-S13 no step has a handler (P0-S05 introduces none), so an event with a real action cannot be applied. The tests run `uv run python tests/contract/p0_s05/p0_s05_handlers.py events apply`: the script registers the test handlers and then calls `standard.cli.main(["events", "apply"])`, the `std events apply` code path, in its own process. Options: (a) keep this; (b) a plan change that defers T03/T06 to P0-S13 and uses `entity.seed`; (c) a new handler-module setting (a new seam, which the plan forbids). I recommend (a).
+3. **`apply_pending` on a handler error: raise or return?** The plan says only "processing stops at the first failing event". T04 accepts both. The CLI must exit non-zero then (02 §4), which T03/T06 do not exercise. Options: (a) leave it to the implementer; (b) the plan says "returns an ApplyReport with the failed event; the CLI exits 1". I recommend (b) in the next plan revision, (a) for now.

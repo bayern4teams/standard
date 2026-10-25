@@ -1,0 +1,9 @@
+# Mutation gate input for P0-S05 (03-test-strategy.md §6). LOCKED.
+# Modules: the step's `src/standard/events.py` (a core module, 02 §2). The `std events apply` wiring
+# in cli.py is not listed, as P0-S01 and P0-S04 did not list cli.py.
+# Tests: the M tests of the step's contract table (T03 and T06 are not M: they run real processes).
+module src/standard/events.py
+test P0-S05-T01
+test P0-S05-T02
+test P0-S05-T04
+test P0-S05-T05
