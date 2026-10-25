@@ -1,4 +1,4 @@
-"""Wrong implementations for RT-GUARD-05. usage: mutants.py <clone> <name>  (applies one mutant to a clone)."""
+"""Wrong implementations for RT-GUARD-05. usage: mutants.py.txt <clone> <name>  (applies one mutant to a clone)."""
 import pathlib, sys
 clone, name = pathlib.Path(sys.argv[1]), sys.argv[2]
 M = "src/standard/db/migrate.py"

@@ -1,6 +1,6 @@
 """RT-concurrent migrate: N processes started behind a barrier-like fan-out on fresh databases.
 
-usage: atk_concurrent.py <container> <port> <procs> <trials> [<repo_root>]
+usage: atk_concurrent.py.txt <container> <port> <procs> <trials> [<repo_root>]
 repo_root lets the same script drive a scratch clone with a mutated migrate.py.
 """
 import os, subprocess, sys, time

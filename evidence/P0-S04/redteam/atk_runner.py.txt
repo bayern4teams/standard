@@ -1,4 +1,4 @@
-"""Runner attacks on a throwaway refdb. usage: atk_runner.py <port>. Uses the repo's own std binary (read-only)."""
+"""Runner attacks on a throwaway refdb. usage: atk_runner.py.txt <port>. Uses the repo's own std binary (read-only)."""
 import hashlib, os, pathlib, shutil, signal, subprocess, sys, tempfile, time
 import psycopg
 
