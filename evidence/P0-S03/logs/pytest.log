@@ -1,0 +1,19 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+============================= test session starts ==============================
+platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
+std test seed: STD_TEST_SEED=3285838901 (set it to reproduce this run)
+rootdir: /home/user/standard
+configfile: pyproject.toml
+plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
+timeout: 3600.0s
+timeout method: signal
+timeout func_only: False
+created: 4/4 workers
+4 workers [102 items]
+
+........................................................................ [ 70%]
+............xxx..........x.xxx                                           [100%]
+------------- generated xml file: /tmp/std-verify.2UJVAc/junit.xml -------------
+================================== Hypothesis ==================================
+`git apply .hypothesis/patches/2026-10-25--fe146cbb.patch` to add failing test cases to your code.
+=================== 95 passed, 7 xfailed in 68.04s (0:01:08) ===================
