@@ -11,9 +11,11 @@ Done:
 - `tests/contract/p0_s06/p0_s06_refdata.py` (shared helpers: .env with a temporary STD_DATA_DIR,
   SHA256SUMS and MANIFEST.json checks, JSON log parsing)
 - T01 `test_p0_s06_registry.py`; `MUTATE.txt` (sources.py, fetch.py; T01, T06); `P0-S06` in pending.txt
+- T02, T03, T05, T06 `test_p0_s06_fetch.py`; T04 `test_p0_s06_manual.py`
+- first run (`pytest --runxfail`): all 6 fail for the missing command (`not implemented in this
+  version`, exit 2) or the missing module `standard.refdata`
 
-Next: T02, T03, T05, T06 (`test_p0_s06_fetch.py`), T04 (`test_p0_s06_manual.py`), verify run,
-TESTS_FAIL.md, scratch-clone proof.
+Next: scratch-clone proof with a plan-literal implementation, verify run, TESTS_FAIL.md.
 
 Reachability from the cloud (2026-10-25, `curl -I`): publicsuffix.org 200 (ETag, Last-Modified,
 Range); raw.githubusercontent.com 200 (ETag, If-None-Match gives 304); api.github.com and
