@@ -1,0 +1,4 @@
+ref.entity and ref.applied_event rows for the ID; outbox_state.applied_at set
+
+-- rows (counts, IDs and statuses only; B6)
+[1, 1, true]

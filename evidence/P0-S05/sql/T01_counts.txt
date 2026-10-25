@@ -1,0 +1,4 @@
+SELECT (SELECT count(*) FROM work.decision_event), (SELECT count(*) FROM work.outbox_state)
+
+-- rows (counts, IDs and statuses only; B6)
+[2, 1]

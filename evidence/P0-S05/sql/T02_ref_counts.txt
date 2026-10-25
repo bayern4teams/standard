@@ -1,0 +1,4 @@
+ref.entity, ref.applied_event rows for the test IDs
+
+-- rows (counts, IDs and statuses only; B6)
+[1, 1]
