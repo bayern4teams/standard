@@ -123,6 +123,11 @@ def allocate_entity_ids(ref_conn: psycopg.Connection[Any], n: int) -> list[int]:
     return [r[0] for r in rows]
 
 
+def crash_requested() -> bool:
+    """The test seam of the module docstring: true only when the variable is exactly "1"."""
+    return os.environ.get(CRASH_VAR) == "1"
+
+
 def apply_pending(
     ref_conn: psycopg.Connection[Any], work_conn: psycopg.Connection[Any], limit: int = 1000
 ) -> ApplyReport:
@@ -164,7 +169,7 @@ def apply_pending(
             skipped += 1
         else:
             applied += 1
-        if os.environ.get(CRASH_VAR) == "1":
+        if crash_requested():
             os._exit(1)
         work_conn.execute(DONE_SQL, [event_id])
         work_conn.commit()

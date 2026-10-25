@@ -283,3 +283,16 @@ def test_crash_hook_fires_only_on_exactly_1(
             in_ref = row.fetchone()
     assert (result.returncode != 0, applied) == (crashes, not crashes), result.stderr
     assert in_ref == (1,)  # stdref is committed before the hook either way
+
+
+@pytest.mark.parametrize(("value", "want"), [(None, False), ("", False), ("0", False), ("1", True)])
+def test_crash_requested_reads_exactly_1(value: str | None, want: bool) -> None:
+    old = os.environ.pop(events.CRASH_VAR, None)
+    try:
+        if value is not None:
+            os.environ[events.CRASH_VAR] = value
+        assert events.crash_requested() is want
+    finally:
+        os.environ.pop(events.CRASH_VAR, None)
+        if old is not None:
+            os.environ[events.CRASH_VAR] = old
