@@ -102,6 +102,7 @@ Quality is the benchmark's job (P2-S09).
   - If no documented setting works, stop and ask the owner. Don't switch tools on your own.
 - **CLI tests under mutation (#143).** mutmut records which test reaches which function only inside the pytest process, so a `std` subprocess is invisible to it. While mutmut drives the run (`MUTANT_UNDER_TEST` is set), `tests/support/cli.py::run_std` calls `standard.cli.main(argv)` in the test process instead: same arguments and `.env`, the working directory and environment restored afterwards, `SystemExit` turned into the return code, stdout and stderr captured. Every other run keeps the subprocess (§1).
   - `mutation_gate.py` fails, naming the test, when an M test in `MUTATE.txt` reaches no mutated function.
+  - A step whose `MUTATE.txt` lists no module and no M test (for example P0-S02, which creates only `docker/` files) passes the gate without running mutmut, and `mutation.json` records `"modules": []` with the reason "no modules" (#167). A `MUTATE.txt` with modules but no M tests, or M tests but no modules, still fails. T09 covers both cases.
   - Trial first, in P0-S01: show that T01 and T10 now kill at least one mutant of `config.py` or `cli.py`. If they don't, stop and ask the owner.
 
 ## 7. Property tests (Hypothesis)
