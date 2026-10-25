@@ -65,3 +65,35 @@ Open questions (for the lead; the tests keep the plan's literal reading where on
 7. **Image pulled by mistake.** While prototyping T06 the test writer ran `docker run
    postgres:16.15-trixie` by tag, which pulled an unpinned image (digest 9e2cf628...). It is not used
    by any test. Removing it needs a yes (B2).
+
+## Implementer
+
+Graphs (#164): graphify (`graphify-out/GRAPH_REPORT.md`, stale) and a grep of `src/` showed no
+existing fetch, manifest or checksum code (F5), and no `standard.refdata` module; then raw files
+(`cli.py`, `config.py`, `db/migrate.py`, the 0001 migration, `tests/support/cli.py`).
+
+Done:
+
+- `src/standard/refdata/sources.py` (registry, 21 entries), `fetch.py` (fetch, check,
+  register-manual, JSON request log), `migrations/stdref/0002_authorities.sql` (24 authorities)
+- `std refdata check|fetch|register-manual` in `cli.py`
+- `pytest tests/contract/p0_s06 --runxfail`: 6 passed
+
+Next: unit tests, `[tool.mutmut]` selection, J13 docs, remove `P0-S06` from pending.txt, verify.sh.
+
+Choices the plan does not make (A1; for the lead):
+
+1. Source `code` = authority code (the loader steps say `--source isco08`, `isic5`, `nace2`),
+   so the release folder is `releases/isco08/08-2021/`, not `releases/isco/...` of §4.
+   `soc_isco` (BLS crosswalk, manual) is filed under authority `isco08`.
+2. `Source` has two fields beyond the plan's eight: `version` (the "fixed version in the registry")
+   and `local_names` (§4.5 renames the Eurostat codelists to `.xml`). `manual` holds the download
+   page URL (None for a fetchable source), which is the `<page URL>` of `manual:<page URL>`.
+3. `register-manual` copies by default; `--move` moves; `--copy` is accepted (T04 passes it).
+4. GLEIF version is the API's `publish_date` as returned (`2026-10-25 16:00:00`, with a space and
+   colons); the folder name inherits it.
+5. `wikidata` has `version_probe="last_modified"` only to satisfy the enum (no remote version);
+   ESCO, NACE and BLS (`page_version`) report `changed = unknown` and name the page: how to read
+   a version off those pages is unverified (esco page answers 403 from the cloud).
+6. `ref.authority.authority_id` has no default: ids 1..24 in the plan's list order.
+7. `check` prints a header line and tab-separated rows.

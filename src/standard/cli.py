@@ -11,6 +11,7 @@ import argparse
 import re
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 from urllib.parse import unquote
 
 import psycopg
@@ -44,6 +45,29 @@ PLANNED: dict[str, tuple[str, ...]] = {
 }
 
 
+# `std refdata` commands built so far (P0-S06) and the options each needs; the other commands of
+# the group still print "not implemented".
+REFDATA_BUILT = {
+    "check": (),
+    "fetch": ("source",),
+    "register-manual": ("source", "version", "path"),
+}
+
+
+def add_refdata_arguments(leaf: argparse.ArgumentParser, command: str) -> None:
+    """The options of `std refdata check|fetch|register-manual` (02 §4)."""
+    # ponytail: the needed options are checked in refdata_command, not required here, so that
+    # `std refdata fetch` alone still parses (tests/unit/test_cli.py) and then says how to fix.
+    leaf.add_argument("--source", help="source code, e.g. psl (see refdata/sources.py)")
+    if command != "check":
+        leaf.add_argument("--version", help="release version")
+    if command == "register-manual":
+        leaf.add_argument("--path", type=Path, help="folder with the files the owner downloaded")
+        mode = leaf.add_mutually_exclusive_group()
+        mode.add_argument("--copy", action="store_true", help="copy the files (the default)")
+        mode.add_argument("--move", action="store_true", help="move the files")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="std", description="Entity standardization.")
     groups = parser.add_subparsers(dest="group", required=True, metavar="GROUP")
@@ -59,6 +83,8 @@ def build_parser() -> argparse.ArgumentParser:
                     leaf.add_argument(
                         "--target", choices=(*migrations.DATABASES, "all"), default="all"
                     )
+                if group == "refdata" and command in REFDATA_BUILT:
+                    add_refdata_arguments(leaf, command)
     return parser
 
 
@@ -177,12 +203,53 @@ def events_command(settings: Settings) -> int:
     return 0
 
 
+def refdata_command(settings: Settings, args: argparse.Namespace) -> int:
+    """`std refdata check|fetch|register-manual` (P0-S06)."""
+    from standard.refdata import fetch  # lazy: only these commands need httpx and the registry
+
+    missing = [f"--{n}" for n in REFDATA_BUILT[args.command] if getattr(args, n) is None]
+    if missing:
+        print(f"error: std refdata {args.command} needs {' '.join(missing)}", file=sys.stderr)
+        return 2
+    if settings.std_data_dir is None:
+        print(
+            "error: STD_DATA_DIR is not set. Fix: set STD_DATA_DIR in .env to the folder that "
+            "holds releases/",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        if args.command == "fetch":
+            print(fetch.fetch(args.source, settings.std_data_dir, args.version))
+        elif args.command == "register-manual":
+            print(
+                fetch.register_manual(
+                    args.source, args.version, args.path, settings.std_data_dir, move=args.move
+                )
+            )
+        else:
+            rows, failures = fetch.check(settings.std_data_dir, args.source)
+            print("source\tcurrent_local\tlatest_remote\tchanged")
+            for row in rows:
+                changed = "unknown" if row.changed is None else str(row.changed).lower()
+                print(f"{row.source}\t{row.current_local}\t{row.latest_remote}\t{changed}")
+            for failure in failures:
+                print(f"error: {failure}", file=sys.stderr)
+            return 1 if failures else 0
+    except fetch.RefdataError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     # ponytail: leaves of unbuilt steps accept any arguments until their step defines them.
     args, rest = parser.parse_known_args(argv)
     command = getattr(args, "command", None)
-    if args.group not in ("db", "events"):
+    if args.group not in ("db", "events", "refdata") or (
+        args.group == "refdata" and command not in REFDATA_BUILT
+    ):
         print(f"std {args.group} {command or ''}".rstrip() + ": not implemented in this version")
         return EXIT_NOT_IMPLEMENTED
     if rest:
@@ -192,6 +259,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (ConfigError, ValidationError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
+    if args.group == "refdata":
+        return refdata_command(settings, args)
     return events_command(settings) if args.group == "events" else db_command(settings, args)
 
 
