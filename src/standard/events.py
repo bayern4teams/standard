@@ -12,8 +12,9 @@ commit. `payload` is the event's payload. A handler is idempotent and uses only 
 payload (so `allocate_entity_ids` runs before `record`).
 
 Test seam (the only one allowed in `src/`, 10-phase-0.md P0-S05 T03): if the environment variable
-`STD_TEST_CRASH_AFTER_REF_COMMIT` is set to a non-empty value, `apply_pending` exits the process
-right after the stdref commit of an event and before the stdwork update. It is inert otherwise.
+`STD_TEST_CRASH_AFTER_REF_COMMIT` is exactly "1" (the value T03 sets; "0", "false", a space and the
+empty string are inert), `apply_pending` exits the process right after the stdref commit of an
+event and before the stdwork update. It is inert otherwise.
 """
 
 from __future__ import annotations
@@ -163,7 +164,7 @@ def apply_pending(
             skipped += 1
         else:
             applied += 1
-        if os.environ.get(CRASH_VAR):
+        if os.environ.get(CRASH_VAR) == "1":
             os._exit(1)
         work_conn.execute(DONE_SQL, [event_id])
         work_conn.commit()

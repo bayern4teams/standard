@@ -8,6 +8,8 @@ std_admin), the way the P0-S05 contract tests do.
 from __future__ import annotations
 
 import os
+import subprocess
+import sys
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -16,7 +18,7 @@ from typing import Any
 import psycopg
 import pytest
 from psycopg import sql
-from support.cli import run_std
+from support.cli import child_env, run_std
 from support.containers import PgServer, WorkDb
 
 from standard import events
@@ -236,3 +238,48 @@ def test_std_events_apply_with_nothing_pending_exits_0(request: pytest.FixtureRe
     result = run_std(["events", "apply"], request.getfixturevalue("env_file"))
     assert result.returncode == 0
     assert result.stdout.strip() == "std events apply: 0 applied, 0 already applied"
+
+
+CRASH_SCRIPT = """
+import sys
+import psycopg
+from standard import events
+events.register_handler(sys.argv[3], lambda ref, event_id, payload: None)
+with psycopg.connect(sys.argv[1]) as ref, psycopg.connect(sys.argv[2]) as work:
+    events.apply_pending(ref, work)
+"""
+
+
+@pytest.mark.parametrize(
+    ("value", "crashes"), [("0", False), ("false", False), (" ", False), ("1", True)]
+)
+def test_crash_hook_fires_only_on_exactly_1(
+    request: pytest.FixtureRequest, value: str, crashes: bool
+) -> None:
+    refdb: PgServer = request.getfixturevalue("refdb")
+    work_db: WorkDb = request.getfixturevalue("work_db")
+    action = new_action(work_db)
+    with connections(refdb, work_db) as (_, work):
+        event_id = events.record(work, ACTOR, action, "run", "1")
+        work.commit()
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                CRASH_SCRIPT,
+                refdb.app_url("stdref"),
+                work_db.app_url(),
+                action,
+            ],
+            env=child_env({events.CRASH_VAR: value}),
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+        [(_, applied, _, _)] = outbox(work_db)
+        with psycopg.connect(refdb.admin_url("stdref"), autocommit=True) as ref:
+            row = ref.execute("SELECT 1 FROM ref.applied_event WHERE event_id = %s", [event_id])
+            in_ref = row.fetchone()
+    assert (result.returncode != 0, applied) == (crashes, not crashes), result.stderr
+    assert in_ref == (1,)  # stdref is committed before the hook either way
