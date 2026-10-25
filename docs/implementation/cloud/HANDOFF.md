@@ -70,7 +70,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-waiting for the owner: usage checkpoint after P0-S02 (#157). Lead call, for owner review: `ACCEPT P0-S02` cannot happen until questions 18 and 19 are answered, so the lead stopped at this point instead of starting P0-S03 (which depends only on P0-S01), because #157 asks for a usage measurement before the run goes further. After the owner's answers: P0-S02 implementer (Sonnet), red team (Sonnet, #160), ACCEPT; or P0-S03 first if the owner says so.
+waiting for the owner: usage checkpoint after P0-S02 (#157). Lead call, for owner review: `ACCEPT P0-S02` cannot happen until questions 18 and 19 are answered, so the lead stopped at this point instead of starting P0-S03 (which depends only on P0-S01), because #157 asks for a usage measurement before the run goes further. After the checkpoint: one `TEST P0-S01` commit for #165 (red-team write scope, T12) and #167 (gate passes with no modules, T09); one `TEST P0-S02` commit for #166 is not needed (the `.env.example` is implementation) but T06 narrows to the #168 shape; then the P0-S02 implementer (Sonnet) with the #166 placeholder, red team (Sonnet, #160), ACCEPT.
 
 Lead call for owner review: `docker/libpostal/.env.example` (`LIBPOSTAL_PORT=8090`) is not in the P0-S02 file list, but T01 copies each service's `.env.example`; the implementer adds it (question 2 of the test writer, no owner answer needed unless the owner objects).
 
@@ -78,20 +78,15 @@ P0-S01 lead calls, implementer choices and its "Known guard limits" are in [HAND
 
 ## Owner questions
 
-Question 18 (P0-S02, blocks ACCEPT). T01 copies `docker/refdb/.env.example` to `.env` and runs `docker compose config`; the plan's `.env.example` has `REFDB_DATA_DIR=` empty, and the volume `${REFDB_DATA_DIR}:/var/lib/postgresql/data` then fails (`invalid spec: :/var/lib/postgresql/data: empty section between colons`). Options: (a) `.env.example` holds a placeholder path, as reference-data-setup.md §2.1 does; (b) `${REFDB_DATA_DIR:?set REFDB_DATA_DIR}` in the compose (T01 still fails on the empty value); (c) T01 sets a temporary folder for `REFDB_DATA_DIR` (changes the T01 text). Recommendation: (a). Each option changes plan text (10-phase-0.md P0-S02).
+(none open)
 
-Question 19 (P0-S02, blocks ACCEPT; every later step without modules too). `MUTATE.txt` of P0-S02 lists no module and no M test (the step creates only `docker/` files). The locked `mutation_gate.py` then never runs mutmut and fails with `cannot read mutmut's stats .../mutants/mutmut-stats.json`, so `verify.sh --cloud --step P0-S02` exits 1 even after a correct implementation. 03 §6 does not say what the gate does for such a step. Options: (a) a `TEST P0-S01` change: no modules and no M tests means the gate passes and `mutation.json` records "no modules"; (b) such steps are verified without `--step` (no gate; `verify.json` then has no step); (c) such steps get no `MUTATE.txt` and the gate is skipped when the file is missing. Recommendation: (a).
-
-Question 20 (P0-S02, does not block: T06 is deselected in the cloud). The plan does not give the shape of the libpostal `POST /parse` response. T06 accepts the labels either as `label` fields or as keys with string values (marked `ponytail:` in the test). Options: (a) the owner gives the exact shape (from the normalization project) and the test writer narrows T06 to it; (b) keep both shapes. Recommendation: (a).
-
-Question 17 (P0-S01, from the test writer while applying #158; does not block P0-S02.) `check_contract_untouched.sh --cloud` lets a `REDTEAM`/`WIP REDTEAM` commit change any path under `evidence/<step>/`, including `verify.json`, `TESTS_FAIL.md` and `logs/`, which 60-cloud-run.md §4 does not allow ("everything else"). §4 allows "its raw outputs" without saying where they live; every report so far keeps them under `evidence/<step>/redteam/`. Options: (a) narrow the REDTEAM row to `evidence/<step>/REDTEAM.md`, `evidence/<step>/redteam/**` and `evidence/<step>/progress.md`, with a T12 case, as a `TEST P0-S01` commit, and state in §4 that raw outputs live in `redteam/`; (b) keep it as it is. Recommendation: (a).
-
-Question 16 was answered "16 a" on 2026-10-25 (#152). Question 15 was answered "15 a" on 2026-10-24 (#151). The red-team verdict question was answered "a" on 2026-10-24 (#150). Questions 13-14 were answered "13 a′ 14 a" on 2026-10-24 (#148-#149); questions 10-12 "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
+Questions 17-20 were answered "17a 18a 19a 20a" on 2026-10-25 (#165-#168); point 21 (missing local libpostal image) "21b", left to local verification (#169). Question 16 was answered "16 a" on 2026-10-25 (#152). Question 15 was answered "15 a" on 2026-10-24 (#151). The red-team verdict question was answered "a" on 2026-10-24 (#150). Questions 13-14 were answered "13 a′ 14 a" on 2026-10-24 (#148-#149); questions 10-12 "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
 
 ## Notifications
 
 Append `[PHASE n DONE]`, `[BLOCKED]` and `[PHASES 0-3 COMPLETE]` entries here; the same tags go in the commit subjects. Entries up to `ACCEPT P0-S01` are in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md).
 
+- 2026-10-25 owner answers #165-#169 merged into the branch; the usage checkpoint wait stays until the owner says to continue.
 - 2026-10-25 waiting for the owner: usage checkpoint after P0-S02 (#157); P0-S02 tests committed (562b1a4), ACCEPT blocked on owner questions 18-19; question 20 open (does not block).
 - 2026-10-25 P0-S01 accepted (`cloud-accepted, deferred`: T11 runs locally); owner question 17 opened (does not block).
 
