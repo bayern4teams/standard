@@ -25,6 +25,7 @@ from p0_s05_handlers import (
     ACTION_CREATE,
     ACTION_SLOW,
     cleanup_ref,
+    handler_calls,
     prepare_work_db,
 )
 from support.cli import REPO, child_env
@@ -171,6 +172,10 @@ def test_P0_S05_T03_crash_between_commits_is_safe(request: pytest.FixtureRequest
         assert entity[entity_id] == 1, f"ref.entity rows for the ID: {entity[entity_id]}, want 1"
         assert applied[event_id] == 1
         assert outbox[event_id][0] is True, "outbox_state.applied_at not set after the second run"
+        # Exactly one row is also one handler run: the handler is idempotent, so the call log
+        # tells a second run (an event applied again after the crash) from one (RT-S05-O3).
+        calls = handler_calls(refdb, event_ids)
+        assert calls == {event_id: 1}, f"handler runs for the event after both runs: {calls}"
     finally:
         cleanup_ref(refdb, entity_ids, event_ids)
 
@@ -221,6 +226,9 @@ def test_P0_S05_T06_concurrent_apply_applies_each_event_once(
             assert rc == 0, f"a `std events apply` process failed: {_detail(rc, out, err)}"
         assert row == (n,), f"count(*) in applied_event = {row}, want the number of events {n}"
         assert sorted(entity.values()) == [1] * n, "an entity row is missing or doubled"
+        calls = handler_calls(refdb, event_ids)
+        twice = {e: k for e, k in calls.items() if k != 1}
+        assert not twice, f"events whose handler did not run exactly once: {twice}"
         not_applied = [e for e in event_ids if outbox[e][0] is not True]
         assert not not_applied, f"{len(not_applied)} events still have applied_at NULL"
         # Exactly once: no process tried an event the other one applied (that attempt would fail

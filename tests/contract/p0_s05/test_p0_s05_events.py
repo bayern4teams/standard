@@ -25,6 +25,7 @@ from p0_s05_handlers import (
     ACTION_FAIL,
     FAIL_MESSAGE,
     cleanup_ref,
+    handler_calls,
     prepare_work_db,
     register_all,
 )
@@ -194,6 +195,8 @@ def test_P0_S05_T02_apply_pending_applies_once(request: pytest.FixtureRequest) -
         outbox_second = _outbox(work_db, event_ids)
         save_sql("T02_ref_counts", "ref.entity, ref.applied_event rows for the test IDs", [second])
         assert second == first, f"the second apply_pending changed stdref: {first} -> {second}"
+        calls = handler_calls(refdb, event_ids)
+        assert calls == {event_id: 1}, f"handler runs per event after two apply_pending: {calls}"
         assert outbox_second == outbox_first, "the second apply_pending changed outbox_state"
     finally:
         cleanup_ref(refdb, entity_ids, event_ids)
@@ -264,6 +267,7 @@ def test_P0_S05_T04_failing_handler_stops_processing(request: pytest.FixtureRequ
         assert _ref_counts(refdb, [entity_ids[1]], [later]) == (0, 0), (
             "an event after the failing one reached stdref"
         )
+        assert handler_calls(refdb, [later]) == {later: 0}, "the later event's handler ran"
         assert _ref_counts(refdb, [], [failing])[1] == 0, "the failing event is in applied_event"
     finally:
         cleanup_ref(refdb, entity_ids, event_ids)

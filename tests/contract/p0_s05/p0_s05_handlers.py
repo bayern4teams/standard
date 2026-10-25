@@ -30,6 +30,11 @@ INSERT_ENTITY = (
     "INSERT INTO ref.entity (entity_id, entity_type, status, created_event_id) "
     "VALUES (%s, %s, 'active', %s) ON CONFLICT (entity_id) DO NOTHING"
 )
+# The handlers are idempotent, as the plan requires, so a second run leaves `ref.entity` as it was.
+# To see a second run anyway (RT-S05-O3), each create handler also logs one row per call in a
+# test-only table in stdref. The row is written in the handler's stdref transaction, so it counts
+# the runs that were committed: an event applied twice has two rows.
+INSERT_CALL = "INSERT INTO p0_s05_test.handler_call (event_id) VALUES (%s)"
 
 
 def _parts(args: tuple[Any, ...], kwargs: dict[str, Any]) -> tuple[Any, int, Mapping[str, Any]]:
@@ -59,11 +64,13 @@ def _parts(args: tuple[Any, ...], kwargs: dict[str, Any]) -> tuple[Any, int, Map
 
 def create_entity(*args: Any, **kwargs: Any) -> None:
     conn, event_id, payload = _parts(args, kwargs)
+    conn.execute(INSERT_CALL, [event_id])
     conn.execute(INSERT_ENTITY, [payload["entity_id"], payload["entity_type"], event_id])
 
 
 def create_entity_slow(*args: Any, **kwargs: Any) -> None:
     conn, event_id, payload = _parts(args, kwargs)
+    conn.execute(INSERT_CALL, [event_id])
     conn.execute("SELECT pg_sleep(0.05)")
     conn.execute(INSERT_ENTITY, [payload["entity_id"], payload["entity_type"], event_id])
 
@@ -86,8 +93,16 @@ def prepare_work_db(refdb: Any, work_db: Any) -> None:
       tests would both write event 1 and the second would find it in `ref.applied_event` already.
       The event identity is restarted above every event ID applied in this `stdref` so far. In a
       real install there is one stdwork, and its event IDs never repeat.
+    - The handler call log (`p0_s05_test.handler_call`, see INSERT_CALL) is created in stdref, in a
+      schema of its own, so `public` and `ref` and their grants stay as the fixture left them.
     """
     with psycopg.connect(refdb.admin_url("stdref"), autocommit=True) as ref:
+        ref.execute("CREATE SCHEMA IF NOT EXISTS p0_s05_test")
+        ref.execute(
+            "CREATE TABLE IF NOT EXISTS p0_s05_test.handler_call (event_id bigint NOT NULL)"
+        )
+        ref.execute("GRANT USAGE ON SCHEMA p0_s05_test TO std_app")
+        ref.execute("GRANT SELECT, INSERT ON p0_s05_test.handler_call TO std_app")
         row = ref.execute("SELECT coalesce(max(event_id), 0) FROM ref.applied_event").fetchone()
     start = (row[0] if row else 0) + 1
     with psycopg.connect(work_db.admin_url(), autocommit=True) as work:
@@ -108,6 +123,18 @@ def cleanup_ref(refdb: Any, entity_ids: list[int], event_ids: list[int]) -> None
     with psycopg.connect(refdb.admin_url("stdref"), autocommit=True) as ref:
         ref.execute("DELETE FROM ref.entity WHERE entity_id = ANY(%s)", [entity_ids])
         ref.execute("DELETE FROM ref.applied_event WHERE event_id = ANY(%s)", [event_ids])
+        ref.execute("DELETE FROM p0_s05_test.handler_call WHERE event_id = ANY(%s)", [event_ids])
+
+
+def handler_calls(refdb: Any, event_ids: list[int]) -> dict[int, int]:
+    """Committed create-handler runs per event ID (0 for an event never run)."""
+    with psycopg.connect(refdb.admin_url("stdref"), autocommit=True) as ref:
+        rows = ref.execute(
+            "SELECT event_id, count(*) FROM p0_s05_test.handler_call WHERE event_id = ANY(%s) "
+            "GROUP BY event_id",
+            [event_ids],
+        ).fetchall()
+    return dict.fromkeys(event_ids, 0) | dict(rows)
 
 
 def register_all() -> None:

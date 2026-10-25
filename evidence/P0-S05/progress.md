@@ -15,6 +15,8 @@ Done:
 - WIP commit `d79e03a`. `verify.sh --cloud --step P0-S05` at that commit: 126 passed, 13 xfailed (7 P0-S03, 6 P0-S05), 0 errors; only the mutation gate fails, as expected (see `TESTS_FAIL.md`).
 - `TESTS_FAIL.md`. The run left `evidence/P0-S05/verify.json` and `evidence/P0-S05/logs/` uncommitted, because they are not a TEST path.
 
+- RT-S05-O3 (red team round 1): the create handlers also log one row per call in `p0_s05_test.handler_call` (stdref, its own schema, created as admin). T02, T03, T04 and T06 assert the number of handler runs. In a scratch clone at `279f9f8`: current implementation 6 passed; mutant AE2 fails T03 (`{1: 2}` runs); mutant AE1 fails T03 (UniqueViolation). Details are in `TESTS_FAIL.md`.
+
 Next: wait for the lead (open questions below).
 
 Small choices I made in the tests (for the lead):
