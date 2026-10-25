@@ -6,7 +6,7 @@ resolve) and compares `ref.concept_crosswalk` with the pairs the test reads from
 workbook with openpyxl. Its negative half copies both releases into a temporary `STD_DATA_DIR` and
 adds one row with a Rev.4 code that the Rev.4 structure file does not have (generated, 03 §9).
 
-T10 loads the step's releases that the P0-S06 registry downloads and the cloud can reach, then
+T10 loads every release of this step that the P0-S06 registry downloads (NACE is gated), then
 checks `work.decision_event` and `ref.applied_event` with its own SQL. An event belongs to a
 release when `subject_kind = 'release'` and `subject_id` is the release_id (the subject columns of
 P0-S04; open question in evidence/P0-S07/progress.md).
@@ -156,10 +156,9 @@ def test_P0_S07_T09_isic4_isic5_crosswalk_rows_resolve(
     assert bad in out(r), f"the load's message does not name the unresolved code {bad}:\n{out(r)}"
 
 
-# Every source of this step whose files the P0-S06 registry downloads and the cloud reached on
-# 2026-10-25, isic4 before isic5 (T09). naics2022 is left out (census.gov did not answer; T05 needs
-# it) and NACE is behind gate G-NACE.
-T10_SOURCES = ("isco08", "isic4", "isic5", "cip2020", "iscedf2013", "isced2011")
+# Every source of this step whose files the P0-S06 registry downloads, isic4 before isic5 (T09)
+# and before naics2022 (its NAICS 2017 -> ISIC Rev.4 concordance). NACE is behind gate G-NACE.
+T10_SOURCES = ("isco08", "isic4", "isic5", "naics2022", "cip2020", "iscedf2013", "isced2011")
 
 
 @pytest.mark.refdata

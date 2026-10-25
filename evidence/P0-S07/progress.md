@@ -28,7 +28,82 @@ Done:
 - T09-T10 `test_p0_s07_crosswalk_events.py`; first run with `--runxfail`: both fail on the first
   `std refdata load` (exit 2, "not implemented")
 
-Next: a plan-literal implementation in a scratch clone (positive check, wrong implementations),
-verify.sh, TESTS_FAIL.md.
+Session 2 (replacement agent, 2026-10-25; continued from dbd938a, #158). Graphs: not needed
+beyond session 1 (raw reads of `cli.py`, `events.py`, `fetch.py`, the migrations). The scratch
+releases of session 1 were gone with its machine: all seven re-fetched with `std refdata fetch`
+into a scratch `STD_DATA_DIR` outside the repository; **naics2022 fetched this time** (census.gov
+answered, 5 files).
 
-Open questions: see the list at the end of this section (filled in as the tests are written).
+- T10 now also loads naics2022 (after isic4); T05's comment names the real index header.
+- T08 strengthened: the second load records no `release.activate` event (a wrong implementation
+  that recorded one, left pending in the outbox, passed T08 before).
+- Positive check in a scratch clone (never committed): a plan-literal `stage.py`, loaders and the
+  `load` wiring: 8 passed; T04 fails only at its "stop and ask" pattern assertion (question 3);
+  T05 fails by exactly the 25 cross-reference rows (question 4). Eleven wrong implementations, one
+  per test (W1-W10, W4a, W4b): each fails its test (TESTS_FAIL.md).
+
+Next: verify.sh, TESTS_FAIL.md, TEST commit.
+
+Open questions (for the lead; the tests keep the plan's literal reading where one exists):
+
+1. **T01, ISCO file layout.** `ISCO-08 EN.csv` also holds ISCO-88/-68/-58 rows (column
+   `ISCO_version`); T01 counts only `ISCO-08` rows. The file writes the armed forces codes without
+   the leading zero (`0`, `1`, `11`, `110`), so sub-major `1` collides with major `1`; T01
+   restores the zero by level width (`01`, `011`, `0110`): 619 codes. (a) accept both readings;
+   (b) the owner rules otherwise. Recommended: (a).
+2. **T03, CIP `Action` values.** The file has `No substantive changes`, `New`, `Moved from`,
+   `Moved to`, `Deleted`; T03 accepts exactly these. The file contradicts the plan's status rule:
+   `Moved from` rows are the old codes (definition "Moved from 01.0309 to 01.1004") and
+   `Moved to` rows are the live new codes (full definition, e.g. `01.1004`, `01.8001`), so
+   "containing Moved -> deprecated" would deprecate 149 live codes. No test asserts statuses.
+   (a) `Deleted` and `Moved from` -> deprecated, `Moved to` stays active; (b) the plan's literal
+   rule. Recommended: (a), owner decision.
+3. **T04, ISCED-F pattern (stop and ask).** Besides `F` + 2-4 digits and the aggregates, the file
+   has `UNK` (Unknown), `OTH` (Other), `NSP` (Not specified), `NRP` (No response). T04 fails on
+   them by the plan's own rule. Also the plan says "2 -> 3 -> 4 characters, e.g. F06 -> F061 ->
+   F0613"; those are 3, 4 and 5 characters (2, 3, 4 digits); T04 reads digits. (a) exclude and
+   flag the four as `aggregate_code` (they are SDMX statistical codes, not fields), and T04's
+   aggregate rule names them; (b) load them as concepts with no parent and add them to the T04
+   pattern; (c) another flag. Recommended: (a); either way the plan text or the T04 pattern
+   changes (owner).
+4. **T05, NAICS cross-reference rows.** 25 of the 20,398 index rows have code `******` (e.g.
+   "Clinics, medical -- see type"); they have a description but no concept to carry them. T05
+   keeps the plan's count (data rows minus empty descriptions = 20,398). (a) exclude `******`
+   rows as a documented exclusion and count them in `counts` (T05 then expects 20,373);
+   (b) keep the literal count (unimplementable without a concept for `******`).
+   Recommended: (a).
+5. **naics2022 reachability.** Fetched on retry. It is not release-gated (60-cloud-run §5), so a
+   cloud session without the release fails T05 and T10 as non-deferred failures.
+   (a) accept: the lead fetches naics2022 before verify (it worked on 2026-10-25); (b) owner
+   question to add `naics2022` to the release-gated class (plan change). Recommended: (a).
+6. **Crosswalks whose other authority is not loaded.** `isic4` carries the NACE crosswalks
+   (`ISIC4_NACE2.zip`, `NACE2_ISIC4.zip`; nace2 is behind G-NACE), `isic5` carries isic4_isic5,
+   naics2022 carries naics2017_isic4. T09's rule "unresolved > 0 fails validation", applied when
+   the other authority has no active release, would reject isic4 forever and isic5/naics2022
+   when loaded alone (T02, T05). The tests (T02, T05, T09, T10) assume: rows against an authority
+   without an active release are deferred (counted, not unresolved); unresolved means "that
+   authority is loaded but lacks the code". (a) accept; (b) the crosswalk is loaded with the
+   later of its two releases. Recommended: (a); the implementer needs the answer.
+7. **NAICS 2017 -> ISIC 4 rows with NAICS code `0`** ("Multiple NAICS industries", ISIC
+   9810/9820) and ISIC codes stored as numbers (`111` for `0111`): with (6a) and isic4 loaded
+   (T10), code `0` is unresolved and rejects naics2022. (a) treat `0` rows as a documented
+   exclusion; (b) reject. Recommended: (a). Not asserted by T05 directly, but T10 needs naics2022
+   active.
+8. **ISCED 2011 rules.** "Same parser": its codes (`ED0-8`, `ED3SW`, `ED34_44`, `NAP`) do not fit
+   length-derived parents (e.g. `ED3SW` -> `ED3S` does not exist, which fails "every parent
+   exists"), and the plan names no kinds for it (the trust table has none). T10 needs isced2011
+   active. (a) no parents (flat levels), aggregates by the ISCED-F rule, kinds `isced_name`/
+   `isced_code` added to the trust table; (b) other. Recommended: (a), owner decision on kinds.
+9. **Kind check before P0-S13.** Validation step 3 checks "every kind exists in the trust table
+   (P0-S13)", which does not exist yet. (a) P0-S07 checks kinds against the plan's trust table
+   as a constant that P0-S13 then turns into the table; (b) skip the check until P0-S13.
+   Recommended: (a). No test asserts it.
+10. **T10, event subject.** An event belongs to a release when `subject_kind = 'release'` and
+    `subject_id` is the release_id (P0-S04 lists `release` as a subject kind; the plan does not
+    say what `subject_id` holds). (a) accept; (b) another key. Recommended: (a).
+11. **NAICS details (no test asserts them).** Parents are not stated (sectors `31-33`, `44-45`,
+    `48-49` are ranges); titles in `2022_NAICS_Descriptions.xlsx` end in a stray `T`
+    ("Crop ProductionT"). The implementer needs a rule; recommended: parent = code minus one
+    digit, 2-digit parents mapped to their range sector; titles from `2-6 digit_2022_Codes.xlsx`.
+12. **G-NACE.** No contract test of this step names a NACE file, so no test fails as release
+    gated; `loaders/nace.py` is not in `MUTATE.txt`. Recommended: accept.

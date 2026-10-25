@@ -302,7 +302,7 @@ def test_P0_S07_T05_naics2022_index_entries(
     folder = release_dir("naics2022", version)
     # The test's count: data rows of the index file (rows after the header row that hold any
     # value) minus rows with an empty description. The description column is found by its header
-    # text (the file's layout was not checked from the cloud: census.gov did not answer).
+    # text (header row of the file retrieved on 2026-10-25: `NAICS22`, `INDEX ITEM DESCRIPTION`).
     wb = openpyxl.load_workbook(folder / NAICS_INDEX_FILE, read_only=True, data_only=True)
     sheet_rows = list(wb.worksheets[0].iter_rows(values_only=True))
     wb.close()

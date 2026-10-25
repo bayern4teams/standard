@@ -150,6 +150,7 @@ def test_P0_S07_T08_second_version_stops_at_validated(
         write_cip_csv(copy / CIP_FILE, changed)
         write_sums_and_manifest(copy, SOURCE, second)
 
+        activations = events(work_db, "release.activate")
         r = load(env, SOURCE, second)
         row = release_row(ref_url, SOURCE, second)
         active = active_release(ref_url, SOURCE)
@@ -164,3 +165,10 @@ def test_P0_S07_T08_second_version_stops_at_validated(
     )
     assert active == first_id, f"active release {active} != the first load's {first_id}"
     assert after == before, "the second load changed the concept tables of the active release"
+    # "Stop after validate" (Staging flow step 5): no activation is recorded for the second
+    # version, so no later `std events apply` can activate it.
+    new_activations = [e for e in events(work_db, "release.activate") if e not in activations]
+    assert new_activations == [], (
+        f"the second load recorded release.activate event(s) {new_activations}; it must stop "
+        "after validate"
+    )
