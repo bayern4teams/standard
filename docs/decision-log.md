@@ -281,3 +281,15 @@ Owner questions 17–20 came from the P0-S02 test writer and the lead; point 21 
 | 167 | 10-25 | Mutation gate without modules | A step whose `MUTATE.txt` lists no module and no M test passes the gate without mutmut; `mutation.json` records "no modules"; T09 covers it (a `TEST P0-S01` commit) | verify such steps without `--step`; skip the gate when `MUTATE.txt` is missing (a missing file would then pass silently) | Owner, Rec. |
 | 168 | 10-25 | libpostal `/parse` shape | T06 accepts only `[{"input", "components": [{"label", "value"}]}]`, from the normalization project's `services/libpostal/server.py` (read from source; the running image was not available) | accept both shapes | Owner, Rec. |
 | 169 | 10-25 | Missing libpostal image | `normalization-libpostal:latest` / `99103e2b82da` (#103) was not found in the local Docker on 2026-10-25; the decision is left to local verification (`cloud/LOCAL_VERIFY.md` §1); the cloud does not use it | the owner rebuilds it now and the plan takes the new ID | Owner |
+
+## Cloud run, P0-S02 owner items (2026-10-25)
+
+Questions 22–25 are red-team OWNER verdicts of P0-S02 (#154); 26 is a lead call. Owner: "22a 23a 24a 25a 26a, continue and merge it".
+
+| # | Date | Topic | Decision | Rejected alternatives (why) | By |
+|---|---|---|---|---|---|
+| 170 | 10-25 | Elasticsearch on x86 | Allow `-XX:+IgnoreUnrecognizedVMOptions` in `ES_JAVA_OPTS` and `CLI_JAVA_OPTS` (02 §1.2): the official file's ARM-only `-XX:UseSVE=0` stops the JVM on x86 | delete `-XX:UseSVE=0` (moves further from the official file) | Owner, Rec. |
+| 171 | 10-25 | libpostal image check | The image ID is named in a compose comment with `pull_policy: never`; T06 and `LOCAL_VERIFY.md` §1 step 3 check it locally (the cloud cannot resolve it, #169) | an executable start check in the plan | Owner, Rec. |
+| 172 | 10-25 | Untested compose settings | New static test P0-S02-T08 checks `shm_size`, `restart`, the refdb `environment:` block, the read-only init mount, the Hugging Face offline variables, no memlock, libpostal `mem_limit` and `pull_policy` (red team RT-OWN-05: their deletion survived) | accept the gap | Owner, Rec. |
+| 173 | 10-25 | Password override by the shell | An exported shell variable overrides `docker/refdb/.env` for the role passwords, as for `REFDB_PORT`; a compose comment states it | another fail-closed design | Owner, Rec. |
+| 174 | 10-25 | Strict T06 | T06 requires exactly `input` (equal to the address sent) and `components` of `label`/`value`, no extra keys; it matches `server.py`'s FastAPI response model, checked by the assistant on 2026-10-25 | relax to the listed keys | Owner, Rec. |
