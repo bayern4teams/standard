@@ -384,3 +384,200 @@ def test_cli_copy_and_move_exclude_each_other(capsys: pytest.CaptureFixture[str]
 
     assert excinfo.value.code == 2
     assert "not allowed with argument" in capsys.readouterr().err
+
+
+# --- exact messages and folder rules ---------------------------------------------------------
+
+
+def test_retry_policy_is_five_retries_with_backoff() -> None:
+    import httpx
+
+    from standard.refdata.fetch import _Retry, retry_policy
+
+    policy = retry_policy()
+
+    assert policy.stop.max_attempt_number == 6  # type: ignore[attr-defined]  # 1 try + 5 retries
+    assert (policy.wait.multiplier, policy.wait.max) == (1, 30)  # type: ignore[attr-defined]
+    assert policy.retry.exception_types == (_Retry, httpx.TransportError)  # type: ignore[attr-defined]
+    assert policy.reraise is True
+
+
+def test_resolve_messages_name_the_fix() -> None:
+    from standard.refdata.fetch import RefdataError, new_client, resolve
+    from standard.refdata.sources import SOURCES
+
+    expected = {
+        "esco": (
+            "esco is a manual download. Fix: get the files from "
+            "https://esco.ec.europa.eu/en/use-esco/download, then run "
+            "`std refdata register-manual --source esco --version V --path P`"
+        ),
+        "wikidata": (
+            "wikidata has no files to download here (reference-data-setup.md §4.11: the Wikidata "
+            "extract comes from its queries, P0-S12)"
+        ),
+    }
+    with new_client() as client:
+        for code, message in expected.items():
+            with pytest.raises(RefdataError) as excinfo:
+                resolve(SOURCES[code], client)
+            assert str(excinfo.value) == message
+        with pytest.raises(RefdataError) as excinfo:
+            resolve(SOURCES["onet"], client, "31.1")
+        assert str(excinfo.value) == (
+            "onet has the fixed version 31.0, not 31.1. Fix: omit --version, or change the version "
+            "and URLs in refdata/sources.py (owner decision)"
+        )
+        with pytest.raises(RefdataError) as excinfo:
+            resolve(SOURCES["gleif"], client, "x")
+        assert str(excinfo.value) == "gleif takes its version from the API. Fix: omit --version"
+
+
+def test_register_manual_messages_name_the_fix(tmp_path: Path) -> None:
+    from standard.refdata.fetch import RefdataError, get_source, register_manual
+
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    messages = {}
+    for key, call in {
+        "unknown": lambda: get_source("nope"),
+        "not_manual": lambda: register_manual("psl", "1", empty, tmp_path),
+        "not_folder": lambda: register_manual("esco", "1", tmp_path / "x", tmp_path),
+        "empty": lambda: register_manual("esco", "1", empty, tmp_path),
+    }.items():
+        with pytest.raises(RefdataError) as excinfo:
+            call()
+        messages[key] = str(excinfo.value)
+
+    assert messages["unknown"].startswith("unknown source 'nope'. Fix: use one of ")
+    assert messages["unknown"].endswith("wikidata")  # the sorted list ends with the last code
+    assert messages["not_manual"] == (
+        "psl is not a manual source. Fix: use `std refdata fetch --source psl`"
+    )
+    assert messages["not_folder"] == (
+        f"{tmp_path / 'x'} is not a folder. Fix: pass the folder with the unzipped files"
+    )
+    assert messages["empty"] == (
+        f"{empty} must hold only files, at least one. Fix: unzip the download there and move "
+        "any sub-folder's files up"
+    )
+
+
+def test_register_manual_into_an_unfinished_release_folder(tmp_path: Path) -> None:
+    from standard.refdata.fetch import register_manual
+
+    src = make_files(tmp_path / "dl", {"a.csv": b"a"})
+    folder = make_files(tmp_path / "data" / "releases" / "esco" / "1", {"stray.part": b"x"})
+
+    msg = register_manual("esco", "1", src, tmp_path / "data")
+
+    assert msg == "esco 1: registered 1 file(s) (copied)"
+    assert (folder / "SHA256SUMS").is_file()  # no SHA256SUMS before: the folder was not a release
+    assert register_manual("esco", "1", src, tmp_path / "data") == (
+        f"esco 1: already present in {folder}"
+    )
+
+
+def test_manifest_and_sums_are_written_in_a_fixed_text_format(tmp_path: Path) -> None:
+    from standard.refdata.fetch import register_manual
+
+    src = make_files(tmp_path / "dl", {"a.csv": b"a"})
+    register_manual("esco", "1", src, tmp_path / "data")
+    folder = tmp_path / "data" / "releases" / "esco" / "1"
+
+    text = (folder / "MANIFEST.json").read_text(encoding="utf-8")
+
+    assert text.startswith('{\n  "source": "esco",\n  "version": "1",\n  "files": [\n    {\n')
+    assert text.endswith("  }\n}\n") is False  # the last key is attribution, then the brace
+    assert text.endswith("\n}\n")
+    assert list(json.loads(text)) == [
+        "source",
+        "version",
+        "files",
+        "retrieved_at",
+        "license",
+        "attribution",
+    ]
+    assert list(json.loads(text)["files"][0]) == [
+        "name",
+        "url",
+        "bytes",
+        "sha256",
+        "last_modified",
+        "etag",
+    ]
+
+
+def test_sums_error_and_difference_messages(tmp_path: Path) -> None:
+    from standard.refdata.fetch import DIFFERENT, RefdataError, check_existing, read_sums
+
+    (tmp_path / "SHA256SUMS").write_text("x\n", encoding="utf-8")
+    with pytest.raises(RefdataError) as excinfo:
+        read_sums(tmp_path / "SHA256SUMS")
+    assert str(excinfo.value) == (
+        f"{tmp_path / 'SHA256SUMS'} is not in sha256sum format. Fix: ask the owner; do not edit "
+        "a release"
+    )
+
+    (tmp_path / "SHA256SUMS").write_text(f"{'0' * 64}  gone.csv\n", encoding="utf-8")
+    with pytest.raises(RefdataError) as excinfo:
+        check_existing(tmp_path, "l")
+    assert str(excinfo.value) == f"{DIFFERENT}. Files that differ from SHA256SUMS: gone.csv"
+    assert DIFFERENT == (
+        "release exists with different content; fetch as a new version or ask owner"
+    )  # P0-S06 Fetch step 4
+
+
+def test_require_free_message_and_the_exact_boundary(tmp_path: Path) -> None:
+    import shutil
+
+    from standard.refdata.fetch import RefdataError, require_free
+
+    free = shutil.disk_usage(tmp_path).free
+    with pytest.raises(RefdataError) as excinfo:
+        require_free(tmp_path, free)  # 2 x free bytes are needed
+
+    message = str(excinfo.value)
+    assert message.startswith(f"not enough free disk in {tmp_path}: ")
+    assert (
+        f"2 x {free} bytes needed. Fix: free space or point STD_DATA_DIR at a bigger disk"
+        in message
+    )
+
+
+def test_file_name_error_names_the_fix() -> None:
+    from standard.refdata.fetch import RefdataError, file_name
+    from standard.refdata.sources import SOURCES
+
+    with pytest.raises(RefdataError) as excinfo:
+        file_name(SOURCES["psl"], "https://x.org/")
+
+    assert str(excinfo.value) == (
+        "cannot name a file from https://x.org/. Fix: add it to local_names in refdata/sources.py"
+    )
+
+
+def test_json_lines_go_to_stderr_only(capsys: pytest.CaptureFixture[str]) -> None:
+    from standard.refdata.fetch import log
+
+    log.info('{"event": "probe"}')
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == '{"event": "probe"}\n'
+
+
+def test_latest_local_reads_the_manifests_it_finds(tmp_path: Path) -> None:
+    from standard.refdata.fetch import latest_local
+    from standard.refdata.sources import SOURCES
+
+    for source, version in (("psl", "a"), ("onet", "b")):
+        folder = make_files(tmp_path / "releases" / source / version, {})
+        (folder / "MANIFEST.json").write_text(
+            json.dumps({"retrieved_at": "2026-01-01T00:00:00+00:00", "who": source}),
+            encoding="utf-8",
+        )
+
+    found = latest_local(tmp_path, SOURCES["onet"])
+
+    assert found == ("b", {"retrieved_at": "2026-01-01T00:00:00+00:00", "who": "onet"})

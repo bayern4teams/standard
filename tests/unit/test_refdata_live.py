@@ -307,3 +307,70 @@ def test_check_of_an_unknown_source_names_the_known_ones(tmp_path: Path) -> None
 
     with pytest.raises(RefdataError, match="unknown source 'nope'"):
         check(tmp_path, "nope")
+
+
+def test_fetch_warns_when_a_server_does_not_say_how_big_the_file_is(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from standard.refdata.fetch import fetch
+
+    # The Eurostat SDMX API answers HEAD with Content-Length: 0 for a file that has a body.
+    message = fetch("isced2011", tmp_path)
+
+    assert message.startswith("isced2011 2011: fetched 1 file(s), ")
+    folder = tmp_path / "releases" / "isced2011" / "2011"
+    assert (folder / "ISCED11.xml").stat().st_size > 0
+    assert {"event": "size_unknown", "source": "isced2011"} in log_lines(capsys.readouterr().err)
+
+
+def test_head_size_counts_a_zero_content_length_as_unknown() -> None:
+    from standard.refdata.fetch import head_size, new_client
+    from standard.refdata.sources import SOURCES
+
+    with new_client() as client:
+        assert head_size(client, SOURCES["isced2011"].files[0]) is None
+
+
+def test_fetch_into_an_unfinished_release_folder(tmp_path: Path) -> None:
+    from standard.refdata.fetch import fetch, mismatches
+
+    folder = tmp_path / "releases" / "psl" / "v1"
+    folder.mkdir(parents=True)
+    (folder / "public_suffix_list.dat.part").write_bytes(b"left over from a crash")
+
+    fetch("psl", tmp_path, "v1")
+
+    assert mismatches(folder) == []
+    assert not (folder / "public_suffix_list.dat.part").exists()
+
+
+def test_fetch_wraps_a_network_failure_with_the_fix(tmp_path: Path) -> None:
+    import httpx
+
+    from standard.refdata.fetch import RefdataError, fetch
+
+    client = httpx.Client(timeout=0.001)  # no connection can be made in a millisecond
+    with pytest.raises(RefdataError) as excinfo:
+        fetch("gleif", tmp_path, client=client)
+
+    assert str(excinfo.value).startswith("gleif: ")
+    assert str(excinfo.value).endswith(
+        ". Fix: check the network and the URL in refdata/sources.py, "
+        "then run the same command again"
+    )
+
+
+def test_check_wraps_a_probe_failure_with_the_fix(tmp_path: Path) -> None:
+    import httpx
+
+    from standard.refdata.fetch import check
+
+    client = httpx.Client(timeout=0.001)
+    rows, failures = check(tmp_path, "psl", client)
+
+    assert rows == []
+    assert len(failures) == 1
+    assert failures[0].startswith("psl: ")
+    assert failures[0].endswith(
+        ". Fix: check the network and the URL in refdata/sources.py, then run the check again"
+    )

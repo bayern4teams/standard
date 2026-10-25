@@ -201,7 +201,10 @@ def head_size(client: httpx.Client, url: str) -> int | None:
     """Content-Length from a HEAD request, None when the server does not say."""
     response = client.head(url)
     value = response.headers.get("Content-Length", "")
-    return int(value) if response.is_success and value.isascii() and value.isdigit() else None
+    size = int(value) if response.is_success and value.isascii() and value.isdigit() else 0
+    # 0 counts as unknown: the Eurostat SDMX API answers HEAD with Content-Length: 0 for a file
+    # that has a body (checked 2026-10-25).
+    return size or None
 
 
 def require_free(data_dir: Path, expected: int) -> None:
@@ -238,6 +241,16 @@ def _attempt(client: httpx.Client, url: str, part: Path, validator: list[str]) -
         return {"last_modified": modified, "etag": etag}
 
 
+def retry_policy() -> Retrying:
+    """5 retries after the first attempt, with exponential back-off and jitter (Fetch step 2)."""
+    return Retrying(
+        stop=stop_after_attempt(RETRIES + 1),
+        wait=wait_exponential_jitter(initial=1, max=30),
+        retry=retry_if_exception_type((_Retry, httpx.TransportError)),
+        reraise=True,
+    )
+
+
 def download(client: httpx.Client, url: str, dest: Path) -> dict[str, Any]:
     """Download `url` to `dest` through `dest.part`, with 5 retries (P0-S06 Fetch step 2)."""
     part = dest.with_name(dest.name + ".part")
@@ -245,14 +258,8 @@ def download(client: httpx.Client, url: str, dest: Path) -> dict[str, Any]:
     # it; only the retries inside one run resume. Upgrade path: keep the validator in a sidecar.
     part.unlink(missing_ok=True)
     validator: list[str] = []
-    retrying = Retrying(
-        stop=stop_after_attempt(RETRIES + 1),
-        wait=wait_exponential_jitter(initial=1, max=30),
-        retry=retry_if_exception_type((_Retry, httpx.TransportError)),
-        reraise=True,
-    )
     try:
-        meta = retrying(_attempt, client, url, part, validator)
+        meta = retry_policy()(_attempt, client, url, part, validator)
     except httpx.HTTPStatusError as exc:
         raise RefdataError(
             f"{url} answered HTTP {exc.response.status_code}. Fix: check the URL in "
