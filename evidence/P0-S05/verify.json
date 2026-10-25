@@ -1,8 +1,8 @@
 {
   "cloud": true,
   "deferred": [],
-  "end": "2026-10-25T13:55:33Z",
-  "git_sha": "715d210fa6284d9b589a4381b2eccf2ea50bffbd",
+  "end": "2026-10-25T14:37:16Z",
+  "git_sha": "5dae0121db48a48587104277b94a04a87e6d0abc",
   "gpu_models": {},
   "guard_base": "61a8bc083fd4bd2a8962a9d354e5c42e3a17956e",
   "guards": {
@@ -27,17 +27,17 @@
     "modules": {
       "src/standard/events.py": {
         "core": true,
-        "kill_rate": 0.967391304347826,
+        "kill_rate": 0.9680851063829787,
         "pass": true,
         "problems": [],
         "survivors": [
           "standard.events.x_apply_pending__mutmut_1",
-          "standard.events.x_apply_pending__mutmut_54",
-          "standard.events.x_apply_pending__mutmut_55"
+          "standard.events.x_apply_pending__mutmut_53",
+          "standard.events.x_apply_pending__mutmut_54"
         ],
         "threshold": 0.9,
         "totals": {
-          "killed": 88,
+          "killed": 90,
           "survived": 3,
           "timeout": 1
         }
@@ -48,7 +48,7 @@
     "unreached_tests": []
   },
   "no_gpu": false,
-  "seed": 2851429448,
+  "seed": 2056057890,
   "stages": {
     "accept": "skipped",
     "contract": "pass",
@@ -60,25 +60,25 @@
     "pytest": "pass",
     "secrets": "pass"
   },
-  "start": "2026-10-25T13:51:29Z",
+  "start": "2026-10-25T14:33:22Z",
   "status": "passed",
   "step": "P0-S05",
   "suites": {
     "pytest": {
       "errors": 0,
       "failed": 0,
-      "passed": 140,
+      "passed": 148,
       "skipped": 0,
-      "tests": 147,
+      "tests": 155,
       "xfailed": 7
     }
   },
   "totals": {
     "errors": 0,
     "failed": 0,
-    "passed": 140,
+    "passed": 148,
     "skipped": 0,
-    "tests": 147,
+    "tests": 155,
     "xfailed": 7
   },
   "worktree_dirty": true

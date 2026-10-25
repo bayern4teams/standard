@@ -65,3 +65,5 @@ Done:
 Next: round 2 when the lead sends it (re-check RT-SEC-02 and RT-S05-O3 only).
 
 Open questions: none beyond the OWNER row (ordering under SKIP LOCKED).
+
+Round 1 fix (RT-SEC-02): the crash hook fires only on exactly "1" (`events.crash_requested`); unit tests `test_crash_hook_fires_only_on_exactly_1` (subprocess; failed before the fix for "0", "false", " ") and `test_crash_requested_reads_exactly_1`. verify.sh passed at the round-1 commit, kill rate 0.968.
