@@ -70,7 +70,7 @@ Checked on Docker Hub on 2026-10-20. Pin by **digest**: `image@sha256:...`.
 | Argilla queue | `redis:7.4.6` | `sha256:a9cc41d6d01da2aa26c219e4f99ecbeead955a7b656c1c499cce8922311b2514` |
 | libpostal | `normalization-libpostal:latest` (local only, #104) | image ID `99103e2b82da` (the compose file pins it with `image: normalization-libpostal@sha256:<RepoDigest or ID>`, resolved in P0-S02) |
 
-The official Argilla compose ([v2.8.0 file](https://raw.githubusercontent.com/argilla-io/argilla/v2.8.0/examples/deployments/docker/docker-compose.yaml)) uses `:latest` and unpinned `redis`. Our copy pins every image as above. Besides that, the only changes are moving credentials to `.env`, binding to 127.0.0.1 (#105), and removing the Elasticsearch memory-lock limit (#133).
+The official Argilla compose ([v2.8.0 file](https://raw.githubusercontent.com/argilla-io/argilla/v2.8.0/examples/deployments/docker/docker-compose.yaml)) uses `:latest` and unpinned `redis`. Our copy pins every image as above. Besides that, the only changes are moving credentials to `.env`, binding to 127.0.0.1 (#105), removing the Elasticsearch memory-lock limit (#133), and adding `-XX:+IgnoreUnrecognizedVMOptions` to `ES_JAVA_OPTS` and `CLI_JAVA_OPTS`, because the official file's ARM-only `-XX:UseSVE=0` stops the JVM on x86 (#170).
 
 ## 2. Repository layout (target)
 

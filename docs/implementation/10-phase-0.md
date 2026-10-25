@@ -159,7 +159,9 @@ Note on passwords: the init script runs through a wrapper `init/00-vars.sh`, whi
 - `ports: ["127.0.0.1:${LIBPOSTAL_PORT:-8090}:8081"]`
 - `mem_limit: 3g`, and the image's health check
 
-Never use `build:` here; the image belongs to the normalization project (#104).
+Never use `build:` here; the image belongs to the normalization project (#104). In the cloud neither the digest nor the image ID can be resolved: the ID `99103e2b82da` is named in a comment with `pull_policy: never`, and T06 plus `cloud/LOCAL_VERIFY.md` §1 step 3 check it locally (#171).
+
+The refdb role passwords come from `docker/refdb/.env` through compose interpolation, so an exported shell variable of the same name overrides `.env`, as for `REFDB_PORT`; a comment in `docker/refdb/compose.yml` states this rule (#173).
 
 ### Contract tests
 
@@ -170,8 +172,9 @@ Never use `build:` here; the image belongs to the normalization project (#104).
 | T03 | — | Every `ports:` entry starts with `127.0.0.1:`. |
 | T04 | — | **Given** the refdb compose stack started with a temporary data directory. **Then** within 120 s: `stdref` and `stdwork` exist; `pg_available_extensions` lists `vector` (0.8.7), `pg_trgm`, `unaccent` and `btree_gist`; the extensions are installed in the right databases; `SELECT version()` starts with `PostgreSQL 17`. |
 | T05 | — | Roles: `std_app` can connect to both databases. `stdref_reader` can connect to `stdref` and **cannot** connect to `stdwork` (error `permission denied for database`). PUBLIC cannot connect: a fresh role created by the test fails. |
-| T06 | — | With the libpostal compose up, `GET /health` returns `status = ok` with a non-empty `model_sha256`. `POST /parse` on `{"addresses":["10 Downing Street, London SW1A 2AA, United Kingdom"]}` returns components with the labels `house_number`, `road`, `city`, `postcode` and `country`. The response is a JSON list with one object per address, `{"input": <address>, "components": [{"label": <str>, "value": <str>}, …]}` (normalization project, `services/libpostal/server.py`, #168); T06 accepts only this shape. |
+| T06 | — | With the libpostal compose up, `GET /health` returns `status = ok` with a non-empty `model_sha256`. `POST /parse` on `{"addresses":["10 Downing Street, London SW1A 2AA, United Kingdom"]}` returns components with the labels `house_number`, `road`, `city`, `postcode` and `country`. The response is a JSON list with one object per address, `{"input": <address>, "components": [{"label": <str>, "value": <str>}, …]}` (normalization project, `services/libpostal/server.py`, #168); T06 accepts only this shape: `input` equals the address sent, and neither the object nor a component has other keys (#174). |
 | T07 | — | With the Argilla compose up (marker `review`), `GET /api/v1/me` with the API key returns 200 within 300 s. Without the key it returns 401. The port is not reachable on the host's non-loopback IP: the test connects to the first non-127 address from `hostname -I` and expects a refusal. |
+| T08 | — | Static compose check (#172). **Given** the three compose files parsed with `docker compose config --format json` on copies of their `.env.example`. **Then** refdb has `shm_size` 1 GiB, `restart: unless-stopped`, the `environment:` block that passes both role passwords, and `./init` mounted read-only at `/docker-entrypoint-initdb.d`; Argilla sets `HF_HUB_DISABLE_TELEMETRY=1` and `HF_HUB_OFFLINE=1` on every service that the official file gives Hugging Face settings, and its Elasticsearch service has no `ulimits.memlock`; libpostal has `mem_limit` 3 GiB and `pull_policy: never`. Each removed setting fails the test, naming it. |
 
 Red team: RT-NET-01 (exposed ports), RT-SEC-01 (credentials in compose or logs).
 
