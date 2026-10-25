@@ -61,16 +61,31 @@ def migrations_dir() -> Path:
 
 def load(db: str, root: Path) -> list[Migration]:
     """The migration files of one database under `root`, in version order."""
+    folder = root / db
+    if not folder.is_dir():
+        raise MigrationError(
+            f"migrations folder {folder} not found. Fix: STD_MIGRATIONS_DIR must hold the "
+            f"folders {' and '.join(DATABASES)}; unset it to use the built-in migrations"
+        )
     found = []
-    for path in sorted((root / db).glob("*.sql")):
+    for path in sorted(folder.glob("*")):
         match = _FILE.fullmatch(path.name)
-        if match:
-            raw = path.read_bytes()
-            found.append(
-                Migration(
-                    db, int(match[1]), match[2], hashlib.sha256(raw).hexdigest(), raw.decode()
+        if not match:
+            if path.suffix.lower() == ".sql":
+                raise MigrationError(
+                    f"{path} is not named like a migration. Fix: rename it to NNNN_slug.sql "
+                    "(4 digits, an underscore, a name, and a lower-case .sql)"
                 )
-            )
+            continue
+        raw = path.read_bytes()
+        try:
+            text = raw.decode()
+        except UnicodeDecodeError as exc:
+            raise MigrationError(
+                f"{path} is not valid UTF-8 ({exc.reason} at byte {exc.start}). "
+                "Fix: save the file as UTF-8"
+            ) from exc
+        found.append(Migration(db, int(match[1]), match[2], hashlib.sha256(raw).hexdigest(), text))
     return found
 
 
@@ -109,15 +124,22 @@ def migrate(db: str, url: str, root: Path) -> int:
             # Migration files are repository code, not discovered names (02 §6).
             body = sql.SQL(m.text)
             record = (m.version, m.slug, m.sha256)
-            if m.text.split("\n", 1)[0].strip() == _NO_TRANSACTION:
-                # Postgres allows CREATE INDEX CONCURRENTLY only as a single statement outside a
-                # transaction, so the file and its row are not atomic.
-                conn.execute(body)
-                conn.execute(_INSERT, record)
-            else:
-                with conn.transaction():
+            try:
+                if m.text.split("\n", 1)[0].strip() == _NO_TRANSACTION:
+                    # Postgres allows CREATE INDEX CONCURRENTLY only as a single statement outside
+                    # a transaction, so the file and its row are not atomic.
                     conn.execute(body)
                     conn.execute(_INSERT, record)
+                else:
+                    with conn.transaction():
+                        conn.execute(body)
+                        conn.execute(_INSERT, record)
+            except psycopg.Error as exc:
+                raise MigrationError(
+                    f"{db} migration {m.version:04d}_{m.slug}.sql failed: {type(exc).__name__} "
+                    f"(SQLSTATE {exc.sqlstate}): {exc.diag.message_primary or exc}. "
+                    "Fix: correct the SQL in that file and run again"
+                ) from exc
     return len(pending)
 
 

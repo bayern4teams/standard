@@ -7,6 +7,7 @@ migrations folder, so the runner is tested on files the test controls.
 from __future__ import annotations
 
 import hashlib
+import shutil
 import threading
 import time
 import uuid
@@ -16,7 +17,9 @@ from pathlib import Path
 import psycopg
 import pytest
 from psycopg import sql
-from support.containers import PgServer
+from support.cli import run_std
+from support.containers import PgServer, WorkDb, write_env
+from support.evidence import REPO
 
 from standard.db.migrate import (
     MigrationError,
@@ -27,6 +30,7 @@ from standard.db.migrate import (
     status,
 )
 
+MIGRATIONS = REPO / "src" / "standard" / "migrations"
 ROWS = "SELECT version, slug, sha256, applied_by FROM public.schema_migrations ORDER BY version"
 LOCK = "SELECT pg_advisory_lock(hashtext('std.migrate'))"
 
@@ -68,9 +72,7 @@ def test_load_reads_numbered_sql_files_in_version_order(tmp_path: Path) -> None:
     write(tmp_path, "0001_first.sql", "SELECT 1;")
     write(tmp_path, "0010_tenth.sql", "SELECT 10;")
     write(tmp_path, "notes.txt", "x")
-    write(tmp_path, "001_short.sql", "x")
     write(tmp_path, "0003_x.sql.bak", "x")
-    write(tmp_path, "0004.sql", "x")
     write(tmp_path, "0005_other.sql", "x", db="other")
 
     found = load("d", tmp_path)
@@ -115,6 +117,45 @@ def test_database_url_keeps_the_admin_login_and_takes_the_app_database() -> None
     assert "std_app" not in url
 
 
+def test_load_refuses_a_missing_database_folder(tmp_path: Path) -> None:
+    with pytest.raises(MigrationError) as err:
+        load("stdref", tmp_path / "nowhere")
+
+    message = str(err.value)
+    assert str(tmp_path / "nowhere" / "stdref") in message
+    assert "not found. Fix: STD_MIGRATIONS_DIR must hold the folders stdref and stdwork" in message
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["0002_Upper.SQL", "002_short.sql", "00002_long.sql", "0002-dash.sql", "0002_.sql", "x.sql"],
+)
+def test_load_refuses_a_sql_file_with_a_misnamed_migration(tmp_path: Path, name: str) -> None:
+    write(tmp_path, "0001_ok.sql", "SELECT 1;")
+    write(tmp_path, name, "SELECT 2;")
+
+    with pytest.raises(MigrationError) as err:
+        load("d", tmp_path)
+
+    assert f"{tmp_path / 'd' / name} is not named like a migration. Fix: rename it to " in str(
+        err.value
+    )
+    assert "NNNN_slug.sql" in str(err.value)
+
+
+def test_load_names_a_file_that_is_not_utf8(tmp_path: Path) -> None:
+    (tmp_path / "d").mkdir()
+    (tmp_path / "d" / "0001_bad.sql").write_bytes(b"SELECT '\xff';")
+
+    with pytest.raises(MigrationError) as err:
+        load("d", tmp_path)
+
+    assert str(err.value) == (
+        f"{tmp_path / 'd' / '0001_bad.sql'} is not valid UTF-8 (invalid start byte at byte 8). "
+        "Fix: save the file as UTF-8"
+    )
+
+
 # --------------------------------------------------------------------------- database
 
 
@@ -149,8 +190,12 @@ def test_a_failing_file_rolls_back_whole_and_stops_the_run(empty_db: str, tmp_pa
     write(tmp_path, "0002_bad.sql", "CREATE TABLE half (a int); SELECT 1/0;")
     write(tmp_path, "0003_later.sql", "CREATE TABLE later (a int);")
 
-    with pytest.raises(psycopg.errors.DivisionByZero):
+    with pytest.raises(MigrationError) as err:
         migrate("d", empty_db, tmp_path)
+    assert str(err.value) == (
+        "d migration 0002_bad.sql failed: DivisionByZero (SQLSTATE 22012): division by zero. "
+        "Fix: correct the SQL in that file and run again"
+    )
 
     assert [r[0] for r in rows(empty_db)] == [1]
     with psycopg.connect(empty_db) as conn:
@@ -201,7 +246,7 @@ def test_the_marker_counts_only_on_the_first_line(empty_db: str, tmp_path: Path)
         "-- no-transaction\n-- more\nCREATE INDEX CONCURRENTLY t_b ON t (a);",
     )
 
-    with pytest.raises(psycopg.errors.ActiveSqlTransaction):
+    with pytest.raises(MigrationError, match="ActiveSqlTransaction"):
         migrate("d", empty_db, tmp_path)
     assert [r[0] for r in rows(empty_db)] == [1]
     (tmp_path / "d" / "0002_idx.sql").unlink()
@@ -216,7 +261,7 @@ def test_only_an_exact_first_line_switches_the_transaction_off(
     write(tmp_path, "0001_t.sql", "CREATE TABLE t (a int);")
     write(tmp_path, "0002_idx.sql", "-- no-transactional\nCREATE INDEX CONCURRENTLY t_a ON t (a);")
 
-    with pytest.raises(psycopg.errors.ActiveSqlTransaction):
+    with pytest.raises(MigrationError, match="ActiveSqlTransaction"):
         migrate("d", empty_db, tmp_path)
 
     assert [r[0] for r in rows(empty_db)] == [1]
@@ -261,3 +306,37 @@ def test_status_lists_pending_applied_and_edited_files(empty_db: str, tmp_path: 
         f"d 0002 two edited {edited}",
         f"d 0003 three pending {third}",
     ]
+
+
+# --------------------------------------------------------------------------- CLI messages
+
+
+def test_cli_reports_a_failing_migration_as_such_not_as_a_connection_problem(
+    work_db: WorkDb, tmp_path: Path
+) -> None:
+    env = write_env(tmp_path / "env", refdb=work_db.server, work_db=work_db.name)
+    folder = tmp_path / "migrations"
+    shutil.copytree(MIGRATIONS, folder, ignore=shutil.ignore_patterns("__pycache__"))
+    (folder / "stdwork" / "0002_bad.sql").write_text("SELECT 1/0;", encoding="utf-8")
+
+    r = run_std(
+        ["db", "migrate", "--target", "stdwork"], env, extra_env={"STD_MIGRATIONS_DIR": str(folder)}
+    )
+
+    assert r.returncode == 1
+    assert "stdwork migration 0002_bad.sql failed: DivisionByZero (SQLSTATE 22012)" in r.stderr
+    assert "docker/refdb" not in r.stderr
+    assert "STD_ADMIN_URL" not in r.stderr
+
+
+def test_cli_refuses_a_missing_migrations_folder(work_db: WorkDb, tmp_path: Path) -> None:
+    env = write_env(tmp_path / "env", refdb=work_db.server, work_db=work_db.name)
+
+    r = run_std(
+        ["db", "migrate", "--target", "stdwork"],
+        env,
+        extra_env={"STD_MIGRATIONS_DIR": str(tmp_path / "nowhere")},
+    )
+
+    assert r.returncode == 1
+    assert "not found. Fix: STD_MIGRATIONS_DIR" in r.stderr
