@@ -57,8 +57,9 @@ Done:
 - Own `verify.sh --cloud --step P0-S05` in the repo and in a clean clone (both 140 passed, 7 xfailed, 0 skipped, all guards pass); `redteam/verify_rerun.*`, `redteam/verify_clean_clone.*`; tracked evidence restored.
 - Throwaway refdb (`redteam/rt_up.sh`, label `rt=p0s05`), harness `redteam/atk.py.txt` with runner `redteam/rt_runner.py.txt`: ordering across processes (reproduced -> OWNER), crash hook and SIGKILL (PASS), hook values (RT-SEC-02 FAIL: `0`/`false` crash), outbox flags, append-only, D20a, hostile values, plain CLI (PASS).
 - Hand-written mutants in a scratch clone (`redteam/mutants.*`): RT-GUARD-05 PASS; `AE2` (no applied_event check + ON CONFLICT) passes all 6 contract tests -> FAIL (test handler is idempotent); SURVIVORS mutmut_54 run against T03 by hand: passes, reason holds.
-- `REDTEAM.md` drafted.
+- Deep-profile mutation gate in a scratch clone (RT-ALL-02): kill rate 0.967, the same 3 survivors; PASS.
+- `REDTEAM.md` round 1: 16 PASS, 2 FAIL (RT-SEC-02 hook truthiness; RT-S05-O3 idempotent test handler hides a missing applied_event check), 0 LIMIT, 1 OWNER (RT-S05-ORDER), 0 DEFERRED. Throwaway container removed.
 
-Next: deep-profile mutation gate result (RT-ALL-02, running in a scratch clone), then the final `REDTEAM P0-S05` commit.
+Next: round 2 when the lead sends it (re-check RT-SEC-02 and RT-S05-O3 only).
 
 Open questions: none beyond the OWNER row (ordering under SKIP LOCKED).
