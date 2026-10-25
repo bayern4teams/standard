@@ -59,7 +59,7 @@ Every commit subject starts with one of these prefixes. Every commit body has a 
 | `TEST <step>:` | test writer | `tests/**`, `tests/pending.txt` (adds its own line only), `evidence/<step>/TESTS_FAIL.md`, `evidence/<step>/progress.md` (#158); in P0-S01 also `scripts/guards/`, `scripts/verify.sh`, `scripts/mutation_gate.py`, `.github/workflows/tests.yml` | `src/**` |
 | `IMPL <step>:` | implementer (or the lead after a takeover) | everything not in the right column, for example `src/**`, `sql/**`, `docker/**`, `tests/unit/**`, the J13 docs; deleting exactly its own line from `tests/pending.txt` | every path that 03 §4 locks for `impl/*`, `.claude/**`, `.mcp.json`, `scripts/cloud_setup.sh`, `.githooks/**`, `scripts/refresh_graphs.py`, `scripts/check_docs.sh`, `scripts/check_docs_line.sh` (#149), `docs/implementation/cloud/**` |
 | `WIP TEST <step>:` / `WIP IMPL <step>:` / `WIP REDTEAM <step>:` (#158) | as above | as `TEST` / `IMPL` / `REDTEAM` | as `TEST` / `IMPL` / `REDTEAM` |
-| `REDTEAM <step>:` | red team | `evidence/<step>/REDTEAM.md` and its raw outputs, `evidence/<step>/redteam/rounds.md`, `evidence/<step>/progress.md` (#155, #158) | everything else |
+| `REDTEAM <step>:` | red team | only `evidence/<step>/REDTEAM.md`, `evidence/<step>/redteam/**` (its raw outputs and `rounds.md`) and `evidence/<step>/progress.md` (#155, #158, #165) | everything else |
 | `LEAD:` / `ACCEPT <step>:` | lead | `docs/implementation/cloud/**`, `evidence/<step>/**` | everything else |
 
 No commit on the work branch may change `docs/implementation/*.md` (the plans), `docs/design.md`, `docs/decision-log.md` or `AGENTS.md`. A needed change there is an owner question.

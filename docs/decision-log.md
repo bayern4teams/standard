@@ -269,3 +269,15 @@ Rows #161–#163: owner answer "yes do all three and merge it" (2026-10-25).
 | # | Date | Topic | Decision | Rejected alternatives (why) | By |
 |---|---|---|---|---|---|
 | 164 | 10-25 | Graph use in the cloud run | The lead and all three agents find code through the graphs first (AGENTS.md E1: graphify, graft, codebase-memory-mcp), raw files last, and record in `progress.md` / `HANDOFF.md` whether they used them, so the usage checkpoint (#157) shows real use. Before, only the implementer's file named the graphs, and no record showed whether any session queried them. Owner: "a and merge it" | leave it (E1 applies through AGENTS.md, but nothing shows it is followed) | Owner, Rec. |
+
+## Cloud run, P0-S02 questions (2026-10-25)
+
+Owner questions 17–20 came from the P0-S02 test writer and the lead; point 21 from the assistant's check of the local Docker. Owner: "17a 18a 19a 20a 21b and merge it".
+
+| # | Date | Topic | Decision | Rejected alternatives (why) | By |
+|---|---|---|---|---|---|
+| 165 | 10-25 | Red-team write scope | `REDTEAM` and `WIP REDTEAM` commits may change only `evidence/<step>/REDTEAM.md`, `evidence/<step>/redteam/**` and `evidence/<step>/progress.md`; raw outputs live in `redteam/`; the guard enforces it (a `TEST P0-S01` commit, T12 case) | keep any path under `evidence/<step>/` (a red-team commit could change `verify.json`) | Owner, Rec. |
+| 166 | 10-25 | refdb `.env.example` | `REFDB_DATA_DIR=/path/with/enough/disk/refdb` as a placeholder, as reference-data-setup.md §2.1 | `${REFDB_DATA_DIR:?…}` in compose (T01 still fails); T01 sets a temporary folder (changes the test text) | Owner, Rec. |
+| 167 | 10-25 | Mutation gate without modules | A step whose `MUTATE.txt` lists no module and no M test passes the gate without mutmut; `mutation.json` records "no modules"; T09 covers it (a `TEST P0-S01` commit) | verify such steps without `--step`; skip the gate when `MUTATE.txt` is missing (a missing file would then pass silently) | Owner, Rec. |
+| 168 | 10-25 | libpostal `/parse` shape | T06 accepts only `[{"input", "components": [{"label", "value"}]}]`, from the normalization project's `services/libpostal/server.py` (read from source; the running image was not available) | accept both shapes | Owner, Rec. |
+| 169 | 10-25 | Missing libpostal image | `normalization-libpostal:latest` / `99103e2b82da` (#103) was not found in the local Docker on 2026-10-25; the decision is left to local verification (`cloud/LOCAL_VERIFY.md` §1); the cloud does not use it | the owner rebuilds it now and the plan takes the new ID | Owner |
