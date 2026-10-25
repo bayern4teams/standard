@@ -8,8 +8,24 @@ Done:
 - `tests/contract/p0_s02/test_p0_s02_docker.py`: T01-T07 (T01-T03 parametrized per service; T06 marker `libpostal`, T07 marker `review`).
 - `tests/pending.txt`: `P0-S02`.
 - `tests/contract/p0_s02/MUTATE.txt`: no modules, no M tests (comments only).
-- Direct run with `--runxfail`: 13 failed, all on the missing compose files or the missing libpostal image, none in setup.
+- `verify.sh --cloud --step P0-S02` at `9f4d416`: exit 1; 81 passed, 12 xfailed, 0 errors; only the mutation gate fails (see the open questions). `TESTS_FAIL.md` written.
+- Scratch-clone positive check of T02-T05 for refdb (see `TESTS_FAIL.md`).
 
-Next: `verify.sh --cloud --step P0-S02`, `TESTS_FAIL.md`, `TEST` commit.
+The run left `evidence/P0-S02/verify.json` and `evidence/P0-S02/logs/` uncommitted (not a TEST path).
 
-Open questions: see the lead report (T01 empty `REFDB_DATA_DIR`, missing `docker/libpostal/.env.example`, T06 `/parse` response shape, MUTATE.txt without modules).
+Choices made in the tests (small and local, named for the lead):
+- T01 copies `docker/<x>/` without any `.env` to a temporary folder, copies `.env.example` there as `.env` verbatim, and runs `docker compose -p std-test-config-<rand> --project-directory <copy> -f <copy>/compose.yml config --quiet`.
+- T04 and T05 share one module-scoped refdb stack, a copy of `docker/refdb/` with project `std-test-refdb-<rand>` (never the owner's stack). Its `.env` is `.env.example` overlaid with fresh `gen.secret()` values for `POSTGRES_PASSWORD`, `STD_APP_PASSWORD` and `STDREF_READER_PASSWORD`, `REFDB_DATA_DIR` = a pytest temporary folder, and `REFDB_PORT` = a free loopback port, not 5433, which the owner's own refdb may hold. Shell variables of the same names are removed from compose's environment. The stack is started with `pull --policy missing`, then `up -d`. The 120 s of T04 count from `up`. T05, which has no time in the plan, waits up to 180 s (`START_TIMEOUT_S` of the fixtures).
+- T02 and T03 assert at least one `image:` line and one `ports:` entry per file, so neither can pass on an empty file. T02's `:latest` regex runs over every line, comments included, as the plan says ("a regex over the files"). T03 reads the YAML and requires every entry to be a string starting with `127.0.0.1:`; the long syntax fails.
+- T04 also asserts that stdwork does not have `vector` or `unaccent` ("installed in the right databases", read from the init SQL).
+- T06 waits for health with `up -d --wait --wait-timeout 300` (the 300 s of the `libpostal` fixture; the plan gives no time) and never pulls.
+- T07 polls `/api/v1/me` for 300 s after the `argilla` fixture returns, using the header `X-Argilla-Api-Key` (Argilla's API key header). It then expects `ConnectionRefusedError` on the first non-127 address from `hostname -I` (in this cloud, 192.0.2.2) at the fixture's port.
+
+Next: final `TEST P0-S02:` commit; then wait for the lead's answers.
+
+Open questions (for the lead):
+1. T01 [refdb] cannot pass as the plan is written. `.env.example` has `REFDB_DATA_DIR=` (empty) and the volume is `${REFDB_DATA_DIR}`, so `docker compose config` fails with `invalid spec: :/var/lib/postgresql/data: empty section between colons` (checked in a scratch clone). Options: (a) `.env.example` carries a placeholder path, as reference-data-setup.md §2.1 does (`/path/with/enough/disk/refdb`); (b) the compose uses `${REFDB_DATA_DIR:?set REFDB_DATA_DIR in .env}`, but that also fails `config` when the value is empty; (c) T01 also sets `REFDB_DATA_DIR` to a temporary folder. Recommendation: (a), an owner decision because it changes the plan's `.env.example` text; the test stays literal until then.
+2. T01 [libpostal] needs `docker/libpostal/.env.example`, but the P0-S02 Files list names none. Options: (a) the implementer adds one with `LIBPOSTAL_PORT=8090`; (b) T01 runs libpostal without an `.env`. Recommendation: (a), since T01 says "for all three, with their `.env.example`".
+3. T06: the plan does not give the `/parse` response shape. The test accepts a label as the value of a `label` field or as a key with a string value, anywhere in the response (marked `ponytail:`). Recommendation: the owner gives the shape from the normalization project, and the test is narrowed to that path. T06 is deselected in the cloud and cannot run here (no image).
+4. Mutation gate for a step without modules or M tests: `mutation_gate.py --step P0-S02` fails with `cannot read mutmut's stats` (with no module, mutmut never runs), so `verify.sh --cloud --step P0-S02` stays at exit 1 even after a correct implementation. The gate is locked (03 §6); only P0-S01's TEST may change it (60-cloud-run.md §4). Options: (a) an owner-approved TEST change to the gate: no module and no M test means pass, recorded in `mutation.json`; (b) verify P0-S02 without `--step`; (c) an owner decision that a step without modules has no MUTATE.txt and no gate. Recommendation: (a).
+5. T07 requests the locked `argilla` fixture inside the test body (`request.getfixturevalue`), so that a missing compose file is a call-phase failure (xfail), not a setup error. The same applies to `ComposeStack.up` in T04-T06. The side effect is that a broken Docker also shows as xfail while the step is pending. Recommendation: accept; the alternative, the fixture as a parameter, makes T07 a setup error before IMPL, which L3 rejects.
