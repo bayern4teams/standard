@@ -16,7 +16,9 @@ named in evidence/<step>/SURVIVORS.md, or when a listed M test reaches no functi
 module in mutmut's stats (mutants/mutmut-stats.json, `tests_by_mangled_function_name`), so it
 never runs against a mutant (03 §6, #143). Only the M test's own node IDs under the step's contract
 folder count, not a test elsewhere that borrows its name (RT-OWN-26). It writes
-evidence/<step>/mutation.json.
+evidence/<step>/mutation.json. A MUTATE.txt that lists no module and no M test passes without
+running mutmut, and mutation.json records `"modules": []` with the reason "no modules"; one that
+lists modules without M tests, or M tests without modules, fails (#167).
 
 Each --step run starts from an empty mutants/: mutmut keeps its copies of tests/ and its cached
 verdicts there, and neither notices a test that was changed or deleted (RT-OWN-29). A lock (a file
@@ -318,8 +320,28 @@ def step_gate(step: str) -> int:
         return _step_gate(step)
 
 
+def write_report(step: str, report: dict[str, object]) -> Path:
+    out = REPO / "evidence" / step / "mutation.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return out
+
+
 def _step_gate(step: str) -> int:
     modules, tests = read_mutate(step)
+    mutate = f"{contract_folder(step)}MUTATE.txt"
+    if not modules and not tests:
+        # #167: nothing to mutate (a step without code under src/standard/, e.g. P0-S02)
+        empty = {"step": step, "modules": [], "reason": "no modules", "unreached_tests": []}
+        out = write_report(step, {**empty, "pass": True})
+        print(f"mutation_gate: OK, no modules in {mutate} ({out.relative_to(REPO)})")
+        return 0
+    if not modules or not tests:
+        raise GateError(
+            f"{mutate} lists {'M tests but no module' if tests else 'modules but no M test'}: "
+            "list the modules the step creates or changes and its M tests, or neither when the "
+            "step has no module under src/standard/ (03 §6, #167)"
+        )
     cfg = mutmut_config(REPO / "pyproject.toml")
     if "src/standard" not in [str(p).rstrip("/") for p in cfg.get("source_paths", [])]:
         raise GateError(
@@ -399,9 +421,7 @@ def _step_gate(step: str) -> int:
             f"{'PASS' if not problems else 'FAIL: ' + '; '.join(problems)}"
         )
     report["pass"] = ok
-    out = REPO / "evidence" / step / "mutation.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    out = write_report(step, report)
     print(f"mutation_gate: {'OK' if ok else 'FAIL'} ({out.relative_to(REPO)})")
     return 0 if ok else 1
 

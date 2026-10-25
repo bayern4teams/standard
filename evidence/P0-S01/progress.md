@@ -23,6 +23,8 @@ Graphs (#164): graphify (`graphify query`) found only the 03 §6 plan node, not 
 Done:
 - T12 (#165): four failing variants (REDTEAM changes `verify.json`, `TESTS_FAIL.md`, `redteam.log` beside the folder; WIP REDTEAM changes `verify.json`), each finding naming commit and path; one passing control (REDTEAM changes `REDTEAM.md`, `redteam/rounds.md`, `redteam/round1/*.log`, `progress.md`). Before the guard change: T12 failed, the guard printed `OK` for all four. `check_contract_untouched.sh` REDTEAM rule narrowed; after: T12 passed. The guard on the real branch flags no committed REDTEAM commit (13 red-team commits, all paths in scope).
 
-Next: T09 #167 cases; gate change; L3 before/after; verify.sh.
+- T09 (#167): new function `test_P0_S01_T09_mutation_gate_step_without_modules` (no container; a scratch repo with four steps). Before the gate change it failed with `cannot read mutmut's stats` for the no-module step (the P0-S02 symptom); the unchanged gate also passed a step with modules but no M test (exit 0) and failed one with an M test but no module only on the missing stats file. `mutation_gate.py`: no module and no M test passes without mutmut, `mutation.json` records `"modules": []` and `"reason": "no modules"`; only one of the two fails naming MUTATE.txt. After: passed.
+
+Next: TESTS_FAIL.md section; verify.sh --cloud --step P0-S01; TEST commit.
 
 Open questions: none yet.

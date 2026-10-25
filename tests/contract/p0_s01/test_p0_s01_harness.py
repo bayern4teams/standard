@@ -152,6 +152,94 @@ def test_P0_S01_T09_mutation_probe_kills_every_mutant_without_hang(
     assert "P9-S99-T02: reaches no function of src/standard/m.py" in gate.stdout
 
 
+# #167: MUTATE.txt files of four scratch steps. P9-S91 lists no module and no M test (like
+# P0-S02); P9-S92 a module but no M test; P9-S93 an M test but no module; P9-S94 has none.
+NO_MODULE_STEPS = {
+    "P9-S91": "# Modules: none. The step creates only docker/ files.\n# Tests: none.\n",
+    "P9-S92": "module src/standard/m.py\n",
+    "P9-S93": "test P9-S93-T01\n",
+    "P9-S94": None,
+}
+
+
+def test_P0_S01_T09_mutation_gate_step_without_modules(tmp_path: Path) -> None:
+    isolation = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))["tool"][
+        "mutmut"
+    ]["process_isolation"]
+    repo = tmp_path / "gate"
+    files = {
+        "src/standard/__init__.py": "",
+        "src/standard/m.py": "def add(a, b):\n    return a + b\n",
+        # kills every mutant of add(), so P9-S92 would pass on its kill rate alone
+        "tests/unit/test_m.py": (
+            "from standard.m import add\n\n\ndef test_add():\n    assert add(2, 3) == 5\n"
+        ),
+        "tests/contract/p9_s93/test_p9_s93.py": (
+            "from standard.m import add\n\n\n"
+            "def test_P9_S93_T01_add():\n    assert add(2, 3) == 5\n"
+        ),
+        **{
+            f"tests/contract/p{s[1]}_s{s[4:]}/MUTATE.txt": text
+            for s, text in NO_MODULE_STEPS.items()
+            if text is not None
+        },
+    }
+    for rel, content in files.items():
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_text(content, encoding="utf-8")
+    (repo / "scripts").mkdir()
+    shutil.copy(REPO / "scripts" / "mutation_gate.py", repo / "scripts" / "mutation_gate.py")
+    (repo / "pyproject.toml").write_text(
+        "[tool.mutmut]\n"
+        'source_paths = ["src/standard"]\n'
+        "pytest_add_cli_args_test_selection = [\n"
+        '  "tests/contract/p9_s93/test_p9_s93.py::test_P9_S93_T01_add",\n'
+        '  "tests/unit",\n'
+        "]\n"
+        'pytest_add_cli_args = ["-p", "no:cacheprovider"]\n'
+        f'process_isolation = "{isolation}"\n',
+        encoding="utf-8",
+    )
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST_", "MUTANT_"))}
+
+    def gate(step: str) -> tuple[subprocess.CompletedProcess[str], dict[str, object] | None]:
+        r = subprocess.run(
+            [sys.executable, str(repo / "scripts" / "mutation_gate.py"), "--step", step],
+            cwd=repo,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=3600,
+            check=False,
+        )
+        out = repo / "evidence" / step / "mutation.json"
+        return r, json.loads(out.read_text("utf-8")) if out.is_file() else None
+
+    # a stale mutants/ from an earlier run: the gate clears it; only `mutmut run` makes a new one
+    (repo / "mutants").mkdir()
+    (repo / "mutants" / "mutmut-stats.json").write_text("{}\n", encoding="utf-8")
+    empty, empty_report = gate("P9-S91")
+    mutmut_ran = (repo / "mutants").exists()
+
+    assert empty.returncode == 0, tail(empty.stdout + empty.stderr)
+    assert empty_report is not None, tail(empty.stdout + empty.stderr)
+    assert empty_report["step"] == "P9-S91", empty_report
+    assert empty_report["modules"] == [], empty_report
+    assert "no modules" in empty_report.values(), empty_report
+    assert empty_report["pass"] is True, empty_report
+    assert not mutmut_ran, "mutation_gate.py ran mutmut for a step without modules (#167)"
+
+    # still fail (03 §6, #167): modules without M tests, M tests without modules, no MUTATE.txt
+    failing = {step: gate(step) for step in ("P9-S92", "P9-S93", "P9-S94")}
+    observed = {
+        step: (r.returncode, "MUTATE.txt" in r.stdout, (report or {}).get("pass") is True)
+        for step, (r, report) in failing.items()
+    }
+    assert observed == dict.fromkeys(failing, (1, True, False)), {
+        step: tail(r.stdout + r.stderr) for step, (r, _) in failing.items()
+    }
+
+
 @pytest.mark.full_verify
 def test_P0_S01_T11_verify_no_gpu_writes_evidence() -> None:
     started = time.time()
