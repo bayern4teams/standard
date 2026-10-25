@@ -74,3 +74,5 @@ Done (round 1, Sonnet, #160): `REDTEAM.md` with 23 rows: 17 PASS, 1 FAIL, 0 LIMI
 Next: nothing until the lead sends the FAIL back to the implementer; round 2 re-checks RT-OWN-02 only.
 
 Open questions (OWNER rows): the ES JVM option (RT-PLAN-01), the libpostal start check (RT-PLAN-02), tests for `shm_size`, `restart`, `mem_limit`, HF variables (RT-OWN-05).
+
+Red team round 1, RT-OWN-02 (fix): `docker/refdb/compose.yml` now has `environment:` entries `STD_APP_PASSWORD: ${STD_APP_PASSWORD?...}` and the same for `STDREF_READER_PASSWORD` (`?` without colon: unset refuses, empty passes, so T01 still passes). Before (throwaway stack, random port, scratch data dir, `.env` without STD_APP_PASSWORD): container Up, log `00-vars.sh: line 7: STD_APP_PASSWORD: unbound variable`, databases `postgres std template0 template1`, no stdref, stdwork or app roles. After: `docker compose up` stops with `required variable STD_APP_PASSWORD is missing a value: set STD_APP_PASSWORD in .env`; no container, data directory untouched. verify.sh --cloud --step P0-S02: exit 0, 94 passed.
