@@ -25,6 +25,10 @@ Done:
   six loaders of 02 §2; T06, T07); first run with `--runxfail`: T06 no release row (load exits 2,
   "not implemented"), T07 no "checksum mismatch", T08 the first load exits 2
 
-Next: T09-T10, verify.sh, TESTS_FAIL.md.
+- T09-T10 `test_p0_s07_crosswalk_events.py`; first run with `--runxfail`: both fail on the first
+  `std refdata load` (exit 2, "not implemented")
+
+Next: a plan-literal implementation in a scratch clone (positive check, wrong implementations),
+verify.sh, TESTS_FAIL.md.
 
 Open questions: see the list at the end of this section (filled in as the tests are written).
