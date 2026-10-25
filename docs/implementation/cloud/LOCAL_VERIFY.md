@@ -13,7 +13,7 @@ Everything here is implemented but **not proven**. The owner runs it on the loca
    - §3: `.env` files, including the `SRC_*` read-only blocks (G-SRC)
    - §5: start the GPU models one at a time as each check needs them (G-GPU)
    - §7: ground truth (G-GT)
-3. The libpostal image must still be `99103e2b82da`: `docker image inspect normalization-libpostal:latest --format '{{.Id}}'`.
+3. The libpostal image must still be `99103e2b82da`: `docker image inspect normalization-libpostal:latest --format '{{.Id}}'`. On 2026-10-25 neither that name nor that ID was in the local Docker (#169): decide here whether the normalization project rebuilds it and the plan takes the new ID.
 
 ## 2. Always run (the cloud ran these only partly)
 
