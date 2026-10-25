@@ -1,0 +1,79 @@
+applied R1_noop_migrate
+=== R1_noop_migrate
+FAILED tests/contract/p0_s04/test_p0_s04_migrate.py::test_P0_S04_T01_migrate_status_and_idempotent_rerun
+FAILED tests/contract/p0_s04/test_p0_s04_migrate.py::test_P0_S04_T02_edited_applied_migration_aborts
+FAILED tests/contract/p0_s04/test_p0_s04_migrate.py::test_P0_S04_T03_concurrent_migrate_advisory_lock
+FAILED tests/contract/p0_s04/test_p0_s04_schema.py::test_P0_S04_T04_decision_event_is_append_only
+FAILED tests/contract/p0_s04/test_p0_s04_schema.py::test_P0_S04_T05_std_app_cannot_delete_entities
+FAILED tests/contract/p0_s04/test_p0_s04_schema.py::test_P0_S04_T06_one_active_release_per_authority
+FAILED tests/contract/p0_s04/test_p0_s04_schema.py::test_P0_S04_T07_entity_types_and_uses_vectors
+FAILED tests/contract/p0_s04/test_p0_s04_schema.py::test_P0_S04_T08_action_types_cover_d35
+FAILED tests/unit/test_migrate.py::test_migrate_applies_files_in_order_and_records_them
+FAILED tests/unit/test_migrate.py::test_migrate_applies_only_the_new_file_of_a_later_run
+FAILED tests/unit/test_migrate.py::test_a_failing_file_rolls_back_whole_and_stops_the_run
+FAILED tests/unit/test_migrate.py::test_an_edited_applied_file_aborts_before_any_pending_file_runs
+FAILED tests/unit/test_migrate.py::test_no_transaction_file_runs_outside_a_transaction
+FAILED tests/unit/test_migrate.py::test_the_marker_counts_only_on_the_first_line
+FAILED tests/unit/test_migrate.py::test_only_an_exact_first_line_switches_the_transaction_off
+FAILED tests/unit/test_migrate.py::test_status_lists_pending_applied_and_edited_files
+16 failed, 45 passed in 17.98s
+applied R3_no_transaction
+=== R3_no_transaction
+FAILED tests/unit/test_migrate.py::test_the_marker_counts_only_on_the_first_line
+FAILED tests/unit/test_migrate.py::test_only_an_exact_first_line_switches_the_transaction_off
+2 failed, 59 passed in 18.22s
+applied R4_no_checksum_check
+=== R4_no_checksum_check
+FAILED tests/contract/p0_s04/test_p0_s04_migrate.py::test_P0_S04_T02_edited_applied_migration_aborts
+FAILED tests/unit/test_migrate.py::test_an_edited_applied_file_aborts_before_any_pending_file_runs
+2 failed, 59 passed in 20.99s
+applied R5_hash_of_stripped_text
+=== R5_hash_of_stripped_text
+FAILED tests/contract/p0_s04/test_p0_s04_migrate.py::test_P0_S04_T01_migrate_status_and_idempotent_rerun
+FAILED tests/unit/test_migrate.py::test_load_checksums_the_raw_bytes
+2 failed, 59 passed in 20.19s
+applied R6_hash_of_crlf_normalised
+=== R6_hash_of_crlf_normalised
+FAILED tests/unit/test_migrate.py::test_load_checksums_the_raw_bytes
+1 failed, 60 passed in 26.29s
+applied S1_std_app_update_decision_event
+=== S1_std_app_update_decision_event
+FAILED tests/contract/p0_s04/test_p0_s04_schema.py::test_P0_S04_T04_decision_event_is_append_only
+1 failed, 60 passed in 22.17s
+applied S2_no_truncate_trigger
+=== S2_no_truncate_trigger
+61 passed in 26.76s
+applied S3_trigger_update_only
+=== S3_trigger_update_only
+FAILED tests/contract/p0_s04/test_p0_s04_schema.py::test_P0_S04_T04_decision_event_is_append_only
+1 failed, 60 passed in 24.26s
+applied S4_no_message_append_only
+=== S4_no_message_append_only
+FAILED tests/contract/p0_s04/test_p0_s04_schema.py::test_P0_S04_T04_decision_event_is_append_only
+1 failed, 60 passed in 19.54s
+applied S5_std_app_delete_on_work
+=== S5_std_app_delete_on_work
+61 passed in 18.25s
+applied S6_std_app_delete_on_ref
+=== S6_std_app_delete_on_ref
+61 passed in 21.68s
+applied S7_active_index_all_statuses
+=== S7_active_index_all_statuses
+61 passed in 22.27s
+applied S8_active_index_dropped
+=== S8_active_index_dropped
+FAILED tests/contract/p0_s04/test_p0_s04_schema.py::test_P0_S04_T06_one_active_release_per_authority
+1 failed, 60 passed in 19.92s
+applied S9_entity_type_flag_wrong
+=== S9_entity_type_flag_wrong
+FAILED tests/contract/p0_s04/test_p0_s04_schema.py::test_P0_S04_T07_entity_types_and_uses_vectors
+1 failed, 60 passed in 17.70s
+applied S10_action_missing
+=== S10_action_missing
+FAILED tests/contract/p0_s04/test_p0_s04_schema.py::test_P0_S04_T08_action_types_cover_d35
+1 failed, 60 passed in 17.46s
+applied S11_entity_type_extra
+=== S11_entity_type_extra
+FAILED tests/contract/p0_s04/test_p0_s04_schema.py::test_P0_S04_T07_entity_types_and_uses_vectors
+1 failed, 60 passed in 17.72s
+ALLDONE

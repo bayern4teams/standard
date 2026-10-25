@@ -1,0 +1,46 @@
+applied R2_no_lock
+--- unit lock test + full unit file
+FAILED tests/unit/test_migrate.py::test_a_concurrent_run_waits_for_the_advisory_lock
+1 failed, 12 passed in 7.01s
+T03 run 1: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 4.00s
+T03 run 2: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 4.02s
+T03 run 3: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 3.98s
+T03 run 4: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 4.11s
+T03 run 5: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 4.04s
+T03 run 6: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 3.95s
+applied R7_lock_after_check
+--- unit lock test + full unit file
+13 passed in 6.97s
+T03 run 1: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 4.08s
+T03 run 2: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 4.09s
+T03 run 3: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 4.14s
+T03 run 4: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 4.24s
+T03 run 5: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 4.01s
+T03 run 6: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 4.12s
+applied R8_lock_released_early
+--- unit lock test + full unit file
+13 passed in 7.16s
+T03 run 1: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 4.07s
+T03 run 2: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 4.01s
+T03 run 3: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 4.10s
+T03 run 4: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 4.08s
+T03 run 5: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 3.91s
+T03 run 6: E         error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+1 failed, 2 deselected in 4.24s

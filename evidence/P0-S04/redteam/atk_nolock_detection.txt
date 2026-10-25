@@ -1,0 +1,46 @@
+=== R2_no_lock procs=2
+trial 0: exit codes [1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL 
+trial 1: exit codes [0, 1] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['error: std db migrate failed. Fix: start docker/refdb, check the host, port an
+trial 2: exit codes [1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL 
+trial 3: exit codes [0, 1] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['error: std db migrate failed. Fix: start docker/refdb, check the host, port an
+trial 4: exit codes [1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL 
+trial 5: exit codes [1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL 
+trial 6: exit codes [0, 1] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['error: std db migrate failed. Fix: start docker/refdb, check the host, port an
+trial 9: exit codes [0, 1] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['error: std db migrate failed. Fix: start docker/refdb, check the host, port an
+trial 10: exit codes [1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL
+trial 11: exit codes [1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL
+trial 12: exit codes [1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL
+RESULT procs=2 trials=15 broken=11
+=== R2_no_lock procs=8
+trial 4: exit codes [0, 0, 0, 1, 0, 0, 1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['std db migrate: stdref: 0 applied, stdwork: 0 applied']
+RESULT procs=8 trials=5 broken=1
+=== R7_lock_after_check procs=2
+trial 0: exit codes [0, 1] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['error: std db migrate failed. Fix: start docker/refdb, check the host, port an
+trial 2: exit codes [1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL 
+trial 3: exit codes [0, 1] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['error: std db migrate failed. Fix: start docker/refdb, check the host, port an
+trial 4: exit codes [0, 1] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['error: std db migrate failed. Fix: start docker/refdb, check the host, port an
+trial 5: exit codes [0, 1] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['error: std db migrate failed. Fix: start docker/refdb, check the host, port an
+trial 6: exit codes [0, 1] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['error: std db migrate failed. Fix: start docker/refdb, check the host, port an
+trial 7: exit codes [0, 1] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['error: std db migrate failed. Fix: start docker/refdb, check the host, port an
+trial 10: exit codes [1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL
+trial 11: exit codes [0, 1] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['error: std db migrate failed. Fix: start docker/refdb, check the host, port a
+trial 14: exit codes [1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL
+RESULT procs=2 trials=15 broken=10
+=== R7_lock_after_check procs=8
+RESULT procs=8 trials=5 broken=0
+=== R8_lock_released_early procs=2
+trial 1: exit codes [0, 1] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['error: std db migrate failed. Fix: start docker/refdb, check the host, port an
+trial 2: exit codes [0, 1] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['error: std db migrate failed. Fix: start docker/refdb, check the host, port an
+trial 3: exit codes [1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL 
+trial 4: exit codes [1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL 
+trial 6: exit codes [0, 1] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['error: std db migrate failed. Fix: start docker/refdb, check the host, port an
+trial 7: exit codes [1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL 
+trial 8: exit codes [1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL 
+trial 9: exit codes [1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL 
+trial 10: exit codes [1, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL
+RESULT procs=2 trials=15 broken=9
+=== R8_lock_released_early procs=8
+trial 0: exit codes [1, 0, 0, 1, 0, 0, 0, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL
+trial 1: exit codes [0, 0, 1, 1, 1, 0, 0, 1] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 0 applied, stdwork: 0 applied'] ['error: std db migrate failed. Fix: start docker/refdb, check
+trial 2: exit codes [0, 0, 0, 0, 0, 0, 0, 1] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> BROKEN; sample=['std db migrate: stdref: 0 applied, stdwork: 0 applied'] ['error: std db migrate failed. Fix: start docker/refdb, check
+RESULT procs=8 trials=5 broken=3

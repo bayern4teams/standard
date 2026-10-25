@@ -1,0 +1,24 @@
+### RT-DATA-01: two exact attaches of one concept (as std_app, rolled back)
+BEGIN
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 2
+SAVEPOINT
+INSERT 0 1
+ERROR:  duplicate key value violates unique constraint "entity_external_map_current"
+DETAIL:  Key (concept_id)=(1) already exists.
+ROLLBACK
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+ entity_id | match_type | current 
+-----------+------------+---------
+      9001 | exact      | t
+      9002 | exact      | f
+      9002 | related    | t
+(3 rows)
+
+ERROR:  duplicate key value violates unique constraint "entity_external_map_current"
+DETAIL:  Key (concept_id)=(1) already exists.
+ROLLBACK

@@ -1,0 +1,5 @@
+Running mutation testing
+src/standard/db/migrate.py: kill_rate=0.929 threshold=0.9 PASS
+mutation_gate: OK (evidence/P0-S04/mutation.json)
+exit=0
+profile arg: pytest_add_cli_args = ["--hypothesis-profile=deep"] added in a scratch clone of 3873c43; mutation.json: {'killed': 117, 'survived': 9} 0.9285714285714286

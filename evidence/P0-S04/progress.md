@@ -58,6 +58,6 @@ Open questions: none that block. The docker daemon was down at the start of the 
 
 Graphs (#164): not used; the step is one 135-line module and two SQL files, read raw.
 
-Done so far: `verify.sh --cloud --step P0-S04` re-run (116 passed, 7 xfailed = P0-S03 pending, mutation 0.929); privilege matrix and trigger attacks (`redteam/atk_priv.txt`, `atk_sql_misc.txt`); concurrent migrate, 8 processes x 10 trials (`atk_concurrent_real.txt`); runner attacks (`atk_runner.txt`, `atk_runner2.txt`).
-Next: wrong-implementation mutants on a scratch clone (`mutants.py`), no-lock detection rate of T03, mutation gate with profile `deep`, SURVIVORS.md equivalence check, REDTEAM.md.
-Open questions: none.
+Done: `verify.sh --cloud --step P0-S04` re-run (116 passed, 7 xfailed = P0-S03 pending, mutation 0.929, same 9 survivors with profile `deep`); privilege matrix and trigger attacks; one-active index; RT-DATA-01; 8-process concurrent migrate (10 trials, 0 broken); runner attacks (edit, transaction, no-transaction, file set, SIGKILL, raw bytes); 20 wrong implementations on a scratch clone; SURVIVORS.md equivalences checked with own SQL; `REDTEAM.md` written: 18 PASS, 2 FAIL, 3 LIMIT, 6 OWNER, 1 DEFERRED.
+Next: round 2 re-checks only RT-S04-12 and RT-S04-13 (the two FAILs) after the lead's fix.
+Open questions: none (the OWNER rows carry their options in `REDTEAM.md`).

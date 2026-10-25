@@ -1,0 +1,22 @@
+### SURVIVORS.md equivalence claims, own SQL on stdwork (migrated)
+       lower       |       upper       | same_oid 
+-------------------+-------------------+----------
+ schema_migrations | schema_migrations | t
+(1 row)
+
+ version | sha256 
+---------+--------
+(0 rows)
+
+ rows_upper_query 
+------------------
+                1
+(1 row)
+
+ quoted_upper_is_null 
+----------------------
+ 
+(1 row)
+
+split limit 1/none/2 first element: a a a
+equal for 7 edge strings incl. empty
