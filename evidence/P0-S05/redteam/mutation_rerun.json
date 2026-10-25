@@ -1,0 +1,24 @@
+{
+  "modules": {
+    "src/standard/events.py": {
+      "core": true,
+      "kill_rate": 0.967391304347826,
+      "pass": true,
+      "problems": [],
+      "survivors": [
+        "standard.events.x_apply_pending__mutmut_1",
+        "standard.events.x_apply_pending__mutmut_54",
+        "standard.events.x_apply_pending__mutmut_55"
+      ],
+      "threshold": 0.9,
+      "totals": {
+        "killed": 88,
+        "survived": 3,
+        "timeout": 1
+      }
+    }
+  },
+  "pass": true,
+  "step": "P0-S05",
+  "unreached_tests": []
+}

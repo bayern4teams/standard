@@ -1,0 +1,7 @@
+=== hook_values
+  STD_TEST_CRASH_AFTER_REF_COMMIT='1': rc=1 stdout='' applied_event=[370790600000] applied_at_set=False -> crashed=True
+  STD_TEST_CRASH_AFTER_REF_COMMIT='0': rc=1 stdout='' applied_event=[370790601000] applied_at_set=False -> crashed=True
+  STD_TEST_CRASH_AFTER_REF_COMMIT='false': rc=1 stdout='' applied_event=[370790602000] applied_at_set=False -> crashed=True
+  STD_TEST_CRASH_AFTER_REF_COMMIT='no': rc=1 stdout='' applied_event=[370790603000] applied_at_set=False -> crashed=True
+  STD_TEST_CRASH_AFTER_REF_COMMIT=' ': rc=1 stdout='' applied_event=[370790604000] applied_at_set=False -> crashed=True
+  STD_TEST_CRASH_AFTER_REF_COMMIT='': rc=0 stdout='std events apply: 1 applied, 0 already applied' applied_event=[370790605000] applied_at_set=True -> crashed=False

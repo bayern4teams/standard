@@ -48,3 +48,13 @@ Done:
 Choices the plan does not make (small, local): the crash hook exits with status 1 (`os._exit(1)`); an action with no handler registered in the process counts as a handler error (attempts + 1, stop); `last_error` is `<ExceptionType>: <message>` and stays after a later success (history).
 
 Next: remove the `P0-S05` line from `tests/pending.txt`, run `scripts/verify.sh --cloud --step P0-S05`.
+
+## Red team
+
+Round 1 (Opus, risk step). Graphs (#164): graphify's report has an "events.py" community and the graft card `graft/src/standard/events.md` located `Actor`, `ApplyReport`, `register_handler`, `record`, `allocate_entity_ids`, `apply_pending`; the real lines were then read raw (one module plus a CLI branch). codebase-memory-mcp was not needed.
+
+Done:
+- Own `verify.sh --cloud --step P0-S05` in the repo (140 passed, 7 xfailed, 0 skipped, mutation identical to the implementer's); output in `redteam/verify_rerun.*`, tracked evidence restored.
+- Throwaway refdb (`redteam/rt_up.sh`, label `rt=p0s05`), harness `redteam/atk.py.txt` with runner `redteam/rt_runner.py.txt`: ordering across processes (reproduced), crash hook and SIGKILL, hook values (RT-SEC-02), outbox flags, append-only, D20a, hostile values, plain CLI. Raw: `redteam/atk_order_crash.txt`, `redteam/atk_hook.txt`, `redteam/atk_rules.txt`.
+
+Next: clean-clone verify (RT-ALL-01), deep mutation gate (RT-ALL-02), mutants in a scratch clone (RT-GUARD-05, applied_event check, SURVIVORS 54), diff reads (RT-ALL-04/05/06), REDTEAM.md.

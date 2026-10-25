@@ -1,0 +1,48 @@
+"""Red-team runner for P0-S05: `std events apply` with red-team handlers registered.
+
+Run: uv run --frozen --project /home/user/standard python rt_runner.py.txt events apply
+(cwd = a folder holding the .env). Registers the handlers below through the public
+`standard.events.register_handler`, then calls `standard.cli.main(argv)` in this process.
+
+Handlers (handler(ref_conn, event_id, payload), the implementer's documented interface):
+- rt.create      plain INSERT into ref.entity, NOT idempotent (a second run fails on the PK);
+                 logs (event_id, pid, clock_timestamp()) into ref.rt_log.
+- rt.slow        pg_sleep(payload["sleep"]) first, then as rt.create.
+- rt.failslow    pg_sleep(payload["sleep"]) first, then raises.
+"""
+
+import os
+import sys
+
+from standard.events import register_handler
+
+INSERT_ENTITY = (
+    "INSERT INTO ref.entity (entity_id, entity_type, status, created_event_id) "
+    "VALUES (%s, %s, 'active', %s)"
+)
+LOG = "INSERT INTO ref.rt_log (event_id, pid, at) VALUES (%s, %s, clock_timestamp())"
+
+
+def create(conn, event_id, payload):
+    conn.execute(INSERT_ENTITY, [payload["entity_id"], payload["entity_type"], event_id])
+    conn.execute(LOG, [event_id, os.getpid()])
+
+
+def slow(conn, event_id, payload):
+    conn.execute("SELECT pg_sleep(%s)", [payload.get("sleep", 1)])
+    create(conn, event_id, payload)
+
+
+def failslow(conn, event_id, payload):
+    conn.execute("SELECT pg_sleep(%s)", [payload.get("sleep", 1)])
+    raise RuntimeError("rt failslow handler failure")
+
+
+register_handler("rt.create", create)
+register_handler("rt.slow", slow)
+register_handler("rt.failslow", failslow)
+
+if __name__ == "__main__":
+    from standard.cli import main
+
+    sys.exit(main(sys.argv[1:]))

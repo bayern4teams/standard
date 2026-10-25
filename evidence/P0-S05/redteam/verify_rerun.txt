@@ -1,0 +1,28 @@
+verify.sh: mode=cloud step=P0-S05 seed=1981618378 run_dir=/tmp/std-verify.ZOv43V
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+============================= test session starts ==============================
+platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
+std test seed: STD_TEST_SEED=1981618378 (set it to reproduce this run)
+rootdir: /home/user/standard
+configfile: pyproject.toml
+plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
+timeout: 3600.0s
+timeout method: signal
+timeout func_only: False
+created: 4/4 workers
+4 workers [147 items]
+
+............xxxxxx...................................................... [ 48%]
+..................................................................x..... [ 97%]
+...                                                                      [100%]
+------------- generated xml file: /tmp/std-verify.ZOv43V/junit.xml -------------
+================================== Hypothesis ==================================
+`git apply .hypothesis/patches/2026-10-25--fe146cbb.patch` to add failing test cases to your code.
+================== 140 passed, 7 xfailed in 76.92s (0:01:16) ===================
+check_cloud_deferred: OK (0 deferred)
+check_contract_ran: OK (34 contract tests passed or deferred)
+
+src/standard/events.py: kill_rate=0.967 threshold=0.9 PASS
+mutation_gate: OK (evidence/P0-S05/mutation.json)
+verify.sh: passed; wrote evidence/P0-S05/verify.json
+exit=0

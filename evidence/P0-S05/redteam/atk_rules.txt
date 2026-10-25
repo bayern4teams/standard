@@ -1,0 +1,43 @@
+=== outbox_flags
+  actions=40 with applies_to_ref=14; events=40
+  outbox rows=14; equal to the flagged actions' events: True
+  extra=[] missing=[]
+  unknown action: ForeignKeyViolation: insert or update on table "decision_event" violates foreign key constraint "decision_event_action_fkey"
+=== append_only
+  std_app: UPDATE: InsufficientPrivilege: permission denied for table decision_event
+  std_app: DELETE: InsufficientPrivilege: permission denied for table decision_event
+  std_app: TRUNCATE: InsufficientPrivilege: permission denied for table decision_event
+  std_admin: UPDATE: RaiseException: append-only table decision_event: UPDATE is not allowed (design.md D35)
+  std_admin: DELETE: RaiseException: append-only table decision_event: DELETE is not allowed (design.md D35)
+  std_admin: TRUNCATE: RaiseException: append-only table decision_event: TRUNCATE is not allowed (design.md D35)
+  events after: (1, None)
+=== d20a
+  seq before=(62, True) allocated=[63, 64, 65] seq after allocation=65
+  payload entity_id per event before apply=[(370950900000, 63), (370950900001, 64), (370950900002, 65)]
+  apply: rc=0 stdout='std events apply: 3 applied, 0 already applied' stderr=''
+  seq after apply=65 (unchanged: True); ref.entity=[(63, 370950900000), (64, 370950900001), (65, 370950900002)]
+  allocate_entity_ids(n=0) -> []
+  allocate_entity_ids(n=-1) -> []
+=== hostile
+  value len=39 sha_equal=True
+  value len=14 sha_equal=True
+  value len=12 sha_equal=True
+  value len=15 sha_equal=True
+  value len=100000 sha_equal=True
+  NUL in reason: DataError: PostgreSQL text fields cannot contain NUL (0x00) bytes
+  NUL in payload string: UntranslatableCharacter: unsupported Unicode escape sequence
+  actor type 'robot': CheckViolation: new row for relation "decision_event" violates check constraint "decision_event_actor_type_check"
+  payload a list: accepted, stored (None, [1, 2], 'agent')
+  payload empty dict: accepted, stored (None, {}, 'agent')
+  tables in work after: (6,)
+=== plain_cli
+  nothing pending: rc=0 stdout='std events apply: 0 applied, 0 already applied' stderr=''
+  pending, no handler in process: rc=1 stdout='' stderr="error: event 370951100000 failed: LookupError: no handler registered for action 'rt.create' in this process. Fix: import the module of the step that introduces the action.. Fix the cause, then run `std events apply` again; later events wait for it."
+  again: rc=1 stdout='' stderr="error: event 370951100000 failed: LookupError: no handler registered for action 'rt.create' in this process. Fix: import the module of the step that introduces the action.. Fix the cause, then run `std events apply` again; later events wait for it."
+  events=[370951100000, 370951100001]
+  ref.entity (id,count)=[]
+  ref.applied_event=[]
+  apply order (rt_log event_id,pid)=[]
+  outbox (event,applied,attempts,last_error)=[(370951100000, False, 2, "LookupError: no handler registered for action 'rt.create' in this process. Fix: import the module of the step that introduces the action."), (370951100001, False, 0, None)]
+  `std events` with no command: rc=2 stdout='' stderr='usage: std events [-h] COMMAND ...\nstd events: error: the following arguments are required: COMMAND'
+  `std events bogus`: rc=2 stdout='' stderr="usage: std events [-h] COMMAND ...\nstd events: error: argument COMMAND: invalid choice: 'bogus' (choose from 'apply')"

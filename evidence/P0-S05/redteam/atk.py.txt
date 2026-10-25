@@ -1,0 +1,463 @@
+"""P0-S05 red-team harness (round 1). Not a test module; saved as .py.txt (ruff lints .py here).
+
+Run: uv run --frozen --project /home/user/standard python atk.py.txt <port> <case> [<case> ...]
+against a throwaway refdb from rt_up.sh (std.test=1, rt=p0s05, invented passwords rtadmin/rtapp).
+Each case gets a fresh migrated stdwork_rt_<case> database and its own event-ID range; stdref is
+shared (migrated once by `setup`). Outcomes are read back with this script's own SQL.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import psycopg
+from psycopg import sql
+
+PORT = sys.argv[1]
+CASES = sys.argv[2:]
+REPO = Path("/home/user/standard")
+HERE = Path(__file__).resolve().parent
+RUNNER = HERE / "rt_runner.py.txt"
+CRASH = "STD_TEST_CRASH_AFTER_REF_COMMIT"
+PW_ADMIN, PW_APP = "rtadmin", "rtapp"  # invented, throwaway container only
+# Event IDs are unique per harness run: stdref is shared and ref.applied_event is keyed by event_id.
+RUN_OFFSET = (int(time.time()) % 100_000) * 10_000_000
+
+
+def admin(db: str) -> str:
+    return f"postgresql://std_admin:{PW_ADMIN}@127.0.0.1:{PORT}/{db}"
+
+
+def app(db: str) -> str:
+    return f"postgresql://std_app:{PW_APP}@127.0.0.1:{PORT}/{db}"
+
+
+def env_dir(work: str) -> Path:
+    d = Path(tempfile.mkdtemp(prefix="rt-s05-env-"))
+    keys = {
+        "STD_DATA_DIR": "",
+        "BACKUP_DIR": str(d / "backups"),
+        "STD_ADMIN_URL": admin("postgres"),
+        "STD_REF_URL": app("stdref"),
+        "STD_WORK_URL": app(work),
+        "STD_REF_READER_PASSWORD": "rtreader",
+        "STD_ARGILLA_WORKSPACE": "standard",
+    }
+    p = d / ".env"
+    p.write_text("".join(f"{k}={v}\n" for k, v in keys.items()))
+    p.chmod(0o600)
+    return d
+
+
+def clean_env(extra: dict[str, str] | None = None) -> dict[str, str]:
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("STD_", "SRC_"))}
+    env.update(extra or {})
+    return env
+
+
+def std(args: list[str], work: str, extra: dict[str, str] | None = None, runner: bool = False):
+    cmd = ["uv", "run", "--frozen", "--project", str(REPO)]
+    cmd += ["python", str(RUNNER), *args] if runner else ["std", *args]
+    return subprocess.run(
+        cmd, cwd=env_dir(work), env=clean_env(extra), capture_output=True, text=True, timeout=600
+    )
+
+
+def popen(work: str, extra: dict[str, str] | None = None) -> subprocess.Popen[str]:
+    cmd = ["uv", "run", "--frozen", "--project", str(REPO), "python", str(RUNNER), "events", "apply"]
+    return subprocess.Popen(
+        cmd,
+        cwd=env_dir(work),
+        env=clean_env(extra),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+
+
+UV_WARN = (
+    "warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a "
+    "future release. Use `UV_SYSTEM_CERTS` instead."
+)
+
+
+def tidy(text: str | None) -> str:
+    return (text or "").replace(UV_WARN, "").strip()
+
+
+def show(label: str, cp) -> None:
+    out = tidy(cp.stdout)[-600:]
+    err = tidy(cp.stderr)[-600:]
+    print(f"  {label}: rc={cp.returncode} stdout={out!r} stderr={err!r}")
+
+
+ACTIONS = ("rt.create", "rt.slow", "rt.failslow")
+
+
+def setup() -> None:
+    r = std(["db", "migrate"], "stdwork")
+    show("std db migrate", r)
+    with psycopg.connect(admin("stdref"), autocommit=True) as c:
+        c.execute(
+            "CREATE TABLE IF NOT EXISTS ref.rt_log (seq bigserial PRIMARY KEY, event_id bigint, "
+            "pid int, at timestamptz)"
+        )
+        c.execute("GRANT SELECT, INSERT ON ref.rt_log TO std_app")
+        c.execute("GRANT USAGE ON SEQUENCE ref.rt_log_seq_seq TO std_app")
+
+
+def new_work(case: str, base: int) -> str:
+    name = f"stdwork_rt_{case.lower().replace('-', '_')}"
+    ident = sql.Identifier(name)
+    with psycopg.connect(admin("postgres"), autocommit=True) as c:
+        c.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(ident))
+        c.execute(sql.SQL("CREATE DATABASE {} OWNER std_admin").format(ident))
+        c.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(ident))
+        c.execute(sql.SQL("GRANT CONNECT, TEMPORARY ON DATABASE {} TO std_app").format(ident))
+    with psycopg.connect(admin(name), autocommit=True) as c:
+        c.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
+        c.execute("CREATE EXTENSION IF NOT EXISTS btree_gist")
+    r = std(["db", "migrate", "--target", "stdwork"], name)
+    assert r.returncode == 0, r.stderr
+    with psycopg.connect(admin(name), autocommit=True) as c:
+        for a in ACTIONS:
+            c.execute("INSERT INTO work.action_type VALUES (%s, true)", [a])
+        c.execute(
+            sql.SQL("ALTER TABLE work.decision_event ALTER COLUMN event_id RESTART WITH {}").format(
+                sql.Literal(base + RUN_OFFSET)
+            )
+        )
+    return name
+
+
+def record_events(work: str, specs: list[tuple[str, dict]]) -> tuple[list[int], list[int]]:
+    """Allocate one entity ID per spec (before recording, D20a) and record one event each."""
+    from standard import events
+
+    actor = events.Actor("rt-s05", "system")
+    with psycopg.connect(app("stdref")) as ref, psycopg.connect(app(work)) as w:
+        ids = events.allocate_entity_ids(ref, len(specs))
+        ref.commit()
+        evs = [
+            events.record(
+                w,
+                actor,
+                action,
+                "entity",
+                str(eid),
+                payload={"entity_id": eid, "entity_type": "skill", **extra},
+            )
+            for eid, (action, extra) in zip(ids, specs, strict=True)
+        ]
+        w.commit()
+    return ids, evs
+
+
+def state(work: str, ids: list[int], evs: list[int]):
+    with psycopg.connect(admin("stdref"), autocommit=True) as r:
+        ent = r.execute(
+            "SELECT entity_id, count(*) FROM ref.entity WHERE entity_id = ANY(%s) GROUP BY 1 "
+            "ORDER BY 1",
+            [ids],
+        ).fetchall()
+        appl = r.execute(
+            "SELECT event_id FROM ref.applied_event WHERE event_id = ANY(%s) ORDER BY 1", [evs]
+        ).fetchall()
+        log = r.execute(
+            "SELECT event_id, pid FROM ref.rt_log WHERE event_id = ANY(%s) ORDER BY at, seq",
+            [evs],
+        ).fetchall()
+    with psycopg.connect(admin(work), autocommit=True) as w:
+        ob = w.execute(
+            "SELECT event_id, applied_at IS NOT NULL, attempts, last_error FROM work.outbox_state "
+            "WHERE event_id = ANY(%s) ORDER BY 1",
+            [evs],
+        ).fetchall()
+    return ent, [a[0] for a in appl], log, ob
+
+
+def dump(work: str, ids: list[int], evs: list[int]) -> None:
+    ent, appl, log, ob = state(work, ids, evs)
+    print(f"  events={evs}")
+    print(f"  ref.entity (id,count)={ent}")
+    print(f"  ref.applied_event={appl}")
+    print(f"  apply order (rt_log event_id,pid)={log}")
+    print(f"  outbox (event,applied,attempts,last_error)={ob}")
+
+
+# ----------------------------------------------------------------------------- cases
+
+
+def case_order_lock() -> None:
+    """Lead point 1a: an earlier event is locked by another session (a process working on it);
+    a single `std events apply` applies the later ones and exits 0."""
+    work = new_work("order_lock", 100_000)
+    ids, evs = record_events(work, [("rt.create", {})] * 3)
+    holder = psycopg.connect(admin(work))
+    holder.execute("SELECT 1 FROM work.outbox_state WHERE event_id = %s FOR UPDATE", [evs[0]])
+    print(f"  holding a FOR UPDATE lock on outbox row {evs[0]} (as another apply process would)")
+    r = std(["events", "apply"], work, runner=True)
+    show("std events apply", r)
+    dump(work, ids, evs)
+    holder.rollback()
+    holder.close()
+
+
+def case_order_slow() -> None:
+    """Lead point 1b: two real processes; process A works on a slow first event, B starts 1 s
+    later. Which order are the events applied in?"""
+    work = new_work("order_slow", 200_000)
+    ids, evs = record_events(work, [("rt.slow", {"sleep": 4})] + [("rt.create", {})] * 4)
+    a = popen(work)
+    time.sleep(2.5)
+    b = popen(work)
+    oa, ea = a.communicate(timeout=120)
+    ob_, eb = b.communicate(timeout=120)
+    print(f"  A pid-wrapper rc={a.returncode} out={tidy(oa)!r} err={tidy(ea)[-300:]!r}")
+    print(f"  B pid-wrapper rc={b.returncode} out={tidy(ob_)!r} err={tidy(eb)[-300:]!r}")
+    dump(work, ids, evs)
+
+
+def case_order_fail() -> None:
+    """Lead point 1c: the first event fails (after a 4 s handler); a second process started
+    meanwhile. Plan: processing stops at the first failing event (ordering matters)."""
+    work = new_work("order_fail", 300_000)
+    ids, evs = record_events(work, [("rt.failslow", {"sleep": 4})] + [("rt.create", {})] * 4)
+    a = popen(work)
+    time.sleep(2.5)
+    b = popen(work)
+    oa, ea = a.communicate(timeout=120)
+    ob_, eb = b.communicate(timeout=120)
+    print(f"  A rc={a.returncode} out={tidy(oa)!r} err={tidy(ea)[-300:]!r}")
+    print(f"  B rc={b.returncode} out={tidy(ob_)!r} err={tidy(eb)[-300:]!r}")
+    dump(work, ids, evs)
+
+
+def case_order_fail_single() -> None:
+    """Control: the same queue with ONE process. The plan's ordering holds there."""
+    work = new_work("order_fail_single", 350_000)
+    ids, evs = record_events(work, [("rt.failslow", {"sleep": 0})] + [("rt.create", {})] * 4)
+    show("std events apply", std(["events", "apply"], work, runner=True))
+    show("std events apply (again)", std(["events", "apply"], work, runner=True))
+    dump(work, ids, evs)
+
+
+def case_crash() -> None:
+    """RT-DATA-05 / lead point 3: crash hook between the commits, with a NOT idempotent handler
+    (plain INSERT), 3 events; then a normal run; then applied_at reset to NULL by std_app."""
+    work = new_work("crash", 400_000)
+    ids, evs = record_events(work, [("rt.create", {})] * 3)
+    show(f"run 1 with {CRASH}=1", std(["events", "apply"], work, {CRASH: "1"}, runner=True))
+    dump(work, ids, evs)
+    show("run 2 (no hook)", std(["events", "apply"], work, runner=True))
+    dump(work, ids, evs)
+    with psycopg.connect(app(work), autocommit=True) as w:
+        n = w.execute("UPDATE work.outbox_state SET applied_at = NULL WHERE event_id = ANY(%s)", [evs])
+        print(f"  std_app reset applied_at to NULL on {n.rowcount} rows")
+    show("run 3 (all already in applied_event)", std(["events", "apply"], work, runner=True))
+    dump(work, ids, evs)
+
+
+def case_sigkill() -> None:
+    """RT-DATA-05 variant: SIGKILL in the middle of a handler (before the stdref commit), then a
+    normal run. The non-idempotent handler must run exactly once per event in the end."""
+    work = new_work("sigkill", 500_000)
+    ids, evs = record_events(work, [("rt.create", {}), ("rt.slow", {"sleep": 5}), ("rt.create", {})])
+    p = subprocess.Popen(
+        ["uv", "run", "--frozen", "--project", str(REPO), "python", str(RUNNER), "events", "apply"],
+        cwd=env_dir(work),
+        env=clean_env(),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        start_new_session=True,
+    )
+    time.sleep(3.5)
+    os.killpg(p.pid, signal.SIGKILL)
+    p.wait()
+    print(f"  SIGKILLed process group rc={p.returncode}")
+    time.sleep(1)
+    dump(work, ids, evs)
+    show("run 2", std(["events", "apply"], work, runner=True))
+    dump(work, ids, evs)
+
+
+def case_hook_values() -> None:
+    """RT-SEC-02: which values of the crash variable crash? Playbook: only == "1"."""
+    for i, value in enumerate(("1", "0", "false", "no", " ", "")):
+        work = new_work(f"hook_{i}", 600_000 + i * 1000)
+        ids, evs = record_events(work, [("rt.create", {})])
+        r = std(["events", "apply"], work, {CRASH: value}, runner=True)
+        ent, appl, _, ob = state(work, ids, evs)
+        crashed = bool(appl) and not ob[0][1]
+        print(f"  {CRASH}={value!r}: rc={r.returncode} stdout={tidy(r.stdout)!r} "
+              f"applied_event={appl} applied_at_set={ob[0][1]} -> crashed={crashed}")
+
+
+def case_outbox_flags() -> None:
+    """Lead point 4b: one event per seeded action (as std_app); outbox rows must be exactly the
+    actions with applies_to_ref (oracle: the test's own SQL on work.action_type)."""
+    from standard import events
+
+    work = new_work("outbox_flags", 700_000)
+    with psycopg.connect(admin(work), autocommit=True) as c:
+        flags = dict(c.execute("SELECT code, applies_to_ref FROM work.action_type").fetchall())
+    ev_of = {}
+    with psycopg.connect(app(work)) as w:
+        for code in sorted(flags):
+            ev_of[code] = events.record(w, events.Actor("rt", "rule"), code, "value", "1")
+        w.commit()
+    with psycopg.connect(admin(work), autocommit=True) as c:
+        out = {r[0] for r in c.execute("SELECT event_id FROM work.outbox_state").fetchall()}
+        n_ev = c.execute("SELECT count(*) FROM work.decision_event").fetchone()[0]
+    want = {ev_of[c] for c, f in flags.items() if f}
+    print(f"  actions={len(flags)} with applies_to_ref={sum(flags.values())}; events={n_ev}")
+    print(f"  outbox rows={len(out)}; equal to the flagged actions' events: {out == want}")
+    print(f"  extra={sorted(out - want)} missing={sorted(want - out)}")
+    try:
+        with psycopg.connect(app(work)) as w:
+            events.record(w, events.Actor("rt", "rule"), "rt.no_such_action", "value", "1")
+            w.commit()
+        print("  unknown action: accepted (unexpected)")
+    except psycopg.Error as e:
+        print(f"  unknown action: {type(e).__name__}: {str(e).splitlines()[0]}")
+
+
+def case_append_only() -> None:
+    """Lead point 4a / RT-DATA-03: decision_event is append-only for std_app and std_admin, also
+    for events written through record()."""
+    from standard import events
+
+    work = new_work("append_only", 800_000)
+    with psycopg.connect(app(work)) as w:
+        ev = events.record(w, events.Actor("rt", "human"), "rt.create", "entity", "1", payload={"a": 1})
+        w.commit()
+    for role, url in (("std_app", app(work)), ("std_admin", admin(work))):
+        for stmt in (
+            "UPDATE work.decision_event SET reason = 'tampered' WHERE event_id = %s",
+            "DELETE FROM work.decision_event WHERE event_id = %s",
+            "TRUNCATE work.decision_event CASCADE",
+        ):
+            with psycopg.connect(url) as c:
+                try:
+                    c.execute(stmt, [ev] if "%s" in stmt else None)
+                    print(f"  {role}: {stmt.split()[0]}: SUCCEEDED (rolled back)")
+                    c.rollback()
+                except psycopg.Error as e:
+                    print(f"  {role}: {stmt.split()[0]}: {type(e).__name__}: {str(e).splitlines()[0]}")
+    with psycopg.connect(admin(work), autocommit=True) as c:
+        print(f"  events after: {c.execute('SELECT count(*), max(reason) FROM work.decision_event').fetchone()}")
+
+
+def case_d20a() -> None:
+    """Lead point 4c: IDs are allocated from ref.entity_id_seq before the event is written, the
+    event payload holds them before apply, and apply allocates nothing."""
+    from standard import events
+
+    work = new_work("d20a", 900_000)
+    with psycopg.connect(admin("stdref"), autocommit=True) as r:
+        before = r.execute("SELECT last_value, is_called FROM ref.entity_id_seq").fetchone()
+    ids, evs = record_events(work, [("rt.create", {})] * 3)
+    with psycopg.connect(admin("stdref"), autocommit=True) as r:
+        mid = r.execute("SELECT last_value FROM ref.entity_id_seq").fetchone()[0]
+    with psycopg.connect(admin(work), autocommit=True) as c:
+        pl = c.execute(
+            "SELECT event_id, (payload->>'entity_id')::bigint FROM work.decision_event ORDER BY 1"
+        ).fetchall()
+    print(f"  seq before={before} allocated={ids} seq after allocation={mid}")
+    print(f"  payload entity_id per event before apply={pl}")
+    show("apply", std(["events", "apply"], work, runner=True))
+    with psycopg.connect(admin("stdref"), autocommit=True) as r:
+        after = r.execute("SELECT last_value FROM ref.entity_id_seq").fetchone()[0]
+        rows = r.execute(
+            "SELECT entity_id, created_event_id FROM ref.entity WHERE entity_id = ANY(%s) ORDER BY 1",
+            [ids],
+        ).fetchall()
+    print(f"  seq after apply={after} (unchanged: {after == mid}); ref.entity={rows}")
+    with psycopg.connect(app("stdref")) as r:
+        for n in (0, -1):
+            print(f"  allocate_entity_ids(n={n}) -> {events.allocate_entity_ids(r, n)}")
+
+
+def case_hostile() -> None:
+    """Own attack: hostile values through record(); byte-exact round trip (SHA-256)."""
+    from standard import events
+
+    work = new_work("hostile", 1_000_000)
+    vals = [
+        "x'); DROP TABLE work.decision_event; --",
+        'a"b\\c$$d$tag$e',
+        "Ѕkіll ‮​ 🧪 \U0010ffff",
+        "%s %(x)s {0} {}",
+        "L" * 100_000,
+    ]
+    for v in vals:
+        payload = {v[:50]: v, "nested": [v, {"k": v}], "n": None}
+        with psycopg.connect(app(work)) as w:
+            ev = events.record(
+                w, events.Actor(v, "agent"), "rt.create", v[:200], v, reason=v,
+                evidence={"e": v}, payload=payload,
+            )
+            w.commit()
+        with psycopg.connect(admin(work), autocommit=True) as c:
+            row = c.execute(
+                "SELECT actor, subject_kind, subject_id, reason, evidence, payload "
+                "FROM work.decision_event WHERE event_id = %s",
+                [ev],
+            ).fetchone()
+        got = hashlib.sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
+        want = hashlib.sha256(
+            json.dumps([v, v[:200], v, v, {"e": v}, payload], sort_keys=True).encode()
+        ).hexdigest()
+        print(f"  value len={len(v)} sha_equal={got == want}")
+    for label, kw in (
+        ("NUL in reason", {"reason": "a\x00b"}),
+        ("NUL in payload string", {"payload": {"k": "a\x00b"}}),
+        ("actor type 'robot'", {"actor_type": "robot"}),
+        ("payload a list", {"payload": [1, 2]}),
+        ("payload empty dict", {"payload": {}}),
+    ):
+        with psycopg.connect(app(work)) as w:
+            try:
+                actor = events.Actor("rt", kw.pop("actor_type", "agent"))  # type: ignore[arg-type]
+                ev = events.record(w, actor, "rt.create", "entity", "1", **kw)
+                w.commit()
+                with psycopg.connect(admin(work), autocommit=True) as c:
+                    row = c.execute(
+                        "SELECT reason, payload, actor_type FROM work.decision_event WHERE event_id = %s",
+                        [ev],
+                    ).fetchone()
+                print(f"  {label}: accepted, stored {row!r}")
+            except Exception as e:  # report every outcome
+                print(f"  {label}: {type(e).__name__}: {str(e).splitlines()[0][:160]}")
+    with psycopg.connect(admin(work), autocommit=True) as c:
+        q = "SELECT count(*) FROM pg_tables WHERE schemaname = 'work'"
+        print(f"  tables in work after: {c.execute(q).fetchone()}")
+
+
+def case_plain_cli() -> None:
+    """Own attack: the production `std events apply` (no handler module imported) with a pending
+    event of an applies_to_ref action; and with nothing pending."""
+    work = new_work("plain_cli", 1_100_000)
+    show("nothing pending", std(["events", "apply"], work))
+    ids, evs = record_events(work, [("rt.create", {})] * 2)
+    show("pending, no handler in process", std(["events", "apply"], work))
+    show("again", std(["events", "apply"], work))
+    dump(work, ids, evs)
+    show("`std events` with no command", std(["events"], work))
+    show("`std events bogus`", std(["events", "bogus"], work))
+
+
+if __name__ == "__main__":
+    for name in CASES:
+        print(f"=== {name}")
+        globals()[f"case_{name}"]() if name != "setup" else setup()
+        sys.stdout.flush()

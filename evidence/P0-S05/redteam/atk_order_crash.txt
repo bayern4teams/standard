@@ -1,0 +1,72 @@
+=== order_lock
+  holding a FOR UPDATE lock on outbox row 370390100000 (as another apply process would)
+  std events apply: rc=0 stdout='std events apply: 2 applied, 0 already applied' stderr=''
+  events=[370390100000, 370390100001, 370390100002]
+  ref.entity (id,count)=[(28, 1), (29, 1)]
+  ref.applied_event=[370390100001, 370390100002]
+  apply order (rt_log event_id,pid)=[(370390100001, 10390), (370390100002, 10390)]
+  outbox (event,applied,attempts,last_error)=[(370390100000, False, 0, None), (370390100001, True, 0, None), (370390100002, True, 0, None)]
+=== order_fail_single
+  std events apply: rc=1 stdout='' stderr='error: event 370390350000 failed: RuntimeError: rt failslow handler failure. Fix the cause, then run `std events apply` again; later events wait for it.'
+  std events apply (again): rc=1 stdout='' stderr='error: event 370390350000 failed: RuntimeError: rt failslow handler failure. Fix the cause, then run `std events apply` again; later events wait for it.'
+  events=[370390350000, 370390350001, 370390350002, 370390350003, 370390350004]
+  ref.entity (id,count)=[]
+  ref.applied_event=[]
+  apply order (rt_log event_id,pid)=[]
+  outbox (event,applied,attempts,last_error)=[(370390350000, False, 2, 'RuntimeError: rt failslow handler failure'), (370390350001, False, 0, None), (370390350002, False, 0, None), (370390350003, False, 0, None), (370390350004, False, 0, None)]
+=== order_slow
+  A pid-wrapper rc=0 out='std events apply: 1 applied, 0 already applied' err=''
+  B pid-wrapper rc=0 out='std events apply: 4 applied, 0 already applied' err=''
+  events=[370390200000, 370390200001, 370390200002, 370390200003, 370390200004]
+  ref.entity (id,count)=[(35, 1), (36, 1), (37, 1), (38, 1), (39, 1)]
+  ref.applied_event=[370390200000, 370390200001, 370390200002, 370390200003, 370390200004]
+  apply order (rt_log event_id,pid)=[(370390200001, 10494), (370390200002, 10494), (370390200003, 10494), (370390200004, 10494), (370390200000, 10433)]
+  outbox (event,applied,attempts,last_error)=[(370390200000, True, 0, None), (370390200001, True, 0, None), (370390200002, True, 0, None), (370390200003, True, 0, None), (370390200004, True, 0, None)]
+=== order_fail
+  A rc=1 out='' err='error: event 370390300000 failed: RuntimeError: rt failslow handler failure. Fix the cause, then run `std events apply` again; later events wait for it.'
+  B rc=0 out='std events apply: 4 applied, 0 already applied' err=''
+  events=[370390300000, 370390300001, 370390300002, 370390300003, 370390300004]
+  ref.entity (id,count)=[(41, 1), (42, 1), (43, 1), (44, 1)]
+  ref.applied_event=[370390300001, 370390300002, 370390300003, 370390300004]
+  apply order (rt_log event_id,pid)=[(370390300001, 10520), (370390300002, 10520), (370390300003, 10520), (370390300004, 10520)]
+  outbox (event,applied,attempts,last_error)=[(370390300000, False, 1, 'RuntimeError: rt failslow handler failure'), (370390300001, True, 0, None), (370390300002, True, 0, None), (370390300003, True, 0, None), (370390300004, True, 0, None)]
+=== crash
+  run 1 with STD_TEST_CRASH_AFTER_REF_COMMIT=1: rc=1 stdout='' stderr=''
+  events=[370390400000, 370390400001, 370390400002]
+  ref.entity (id,count)=[(45, 1)]
+  ref.applied_event=[370390400000]
+  apply order (rt_log event_id,pid)=[(370390400000, 10539)]
+  outbox (event,applied,attempts,last_error)=[(370390400000, False, 0, None), (370390400001, False, 0, None), (370390400002, False, 0, None)]
+  run 2 (no hook): rc=0 stdout='std events apply: 2 applied, 1 already applied' stderr=''
+  events=[370390400000, 370390400001, 370390400002]
+  ref.entity (id,count)=[(45, 1), (46, 1), (47, 1)]
+  ref.applied_event=[370390400000, 370390400001, 370390400002]
+  apply order (rt_log event_id,pid)=[(370390400000, 10539), (370390400001, 10547), (370390400002, 10547)]
+  outbox (event,applied,attempts,last_error)=[(370390400000, True, 0, None), (370390400001, True, 0, None), (370390400002, True, 0, None)]
+  std_app reset applied_at to NULL on 3 rows
+  run 3 (all already in applied_event): rc=0 stdout='std events apply: 0 applied, 3 already applied' stderr=''
+  events=[370390400000, 370390400001, 370390400002]
+  ref.entity (id,count)=[(45, 1), (46, 1), (47, 1)]
+  ref.applied_event=[370390400000, 370390400001, 370390400002]
+  apply order (rt_log event_id,pid)=[(370390400000, 10539), (370390400001, 10547), (370390400002, 10547)]
+  outbox (event,applied,attempts,last_error)=[(370390400000, True, 0, None), (370390400001, True, 0, None), (370390400002, True, 0, None)]
+=== sigkill
+  SIGKILLed process group rc=-9
+  events=[370390500000, 370390500001, 370390500002]
+  ref.entity (id,count)=[(48, 1)]
+  ref.applied_event=[370390500000]
+  apply order (rt_log event_id,pid)=[(370390500000, 10610)]
+  outbox (event,applied,attempts,last_error)=[(370390500000, True, 0, None), (370390500001, False, 0, None), (370390500002, False, 0, None)]
+  run 2: rc=0 stdout='std events apply: 2 applied, 0 already applied' stderr=''
+  events=[370390500000, 370390500001, 370390500002]
+  ref.entity (id,count)=[(48, 1), (49, 1), (50, 1)]
+  ref.applied_event=[370390500000, 370390500001, 370390500002]
+  apply order (rt_log event_id,pid)=[(370390500000, 10610), (370390500001, 10624), (370390500002, 10624)]
+  outbox (event,applied,attempts,last_error)=[(370390500000, True, 0, None), (370390500001, True, 0, None), (370390500002, True, 0, None)]
+=== hook_values
+  STD_TEST_CRASH_AFTER_REF_COMMIT='1': rc=1 stdout='' applied_event=[370390600000] applied_at_set=False -> crashed=True
+  STD_TEST_CRASH_AFTER_REF_COMMIT='0': rc=1 stdout='' applied_event=[370390600000] applied_at_set=False -> crashed=True
+  STD_TEST_CRASH_AFTER_REF_COMMIT='false': rc=1 stdout='' applied_event=[370390600000] applied_at_set=False -> crashed=True
+  STD_TEST_CRASH_AFTER_REF_COMMIT='no': rc=1 stdout='' applied_event=[370390600000] applied_at_set=False -> crashed=True
+  STD_TEST_CRASH_AFTER_REF_COMMIT=' ': rc=1 stdout='' applied_event=[370390600000] applied_at_set=False -> crashed=True
+  STD_TEST_CRASH_AFTER_REF_COMMIT='': rc=0 stdout='std events apply: 0 applied, 1 already applied' applied_event=[370390600000] applied_at_set=True -> crashed=False
