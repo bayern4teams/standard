@@ -1,6 +1,6 @@
 # Implementation plans: how to use them
 
-Status: v1.0, 2026-10-20. Binding decisions: [design.md](../design.md) D1–D35 and [decision-log.md](../decision-log.md) #1–#163.
+Status: v1.0, 2026-10-20. Binding decisions: [design.md](../design.md) D1–D35 and [decision-log.md](../decision-log.md) #1–#164.
 
 These plans tell implementing agents **exactly** what to build, in which order, and how to prove it works.
 
