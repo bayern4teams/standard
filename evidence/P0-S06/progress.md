@@ -15,7 +15,13 @@ Done:
 - first run (`pytest --runxfail`): all 6 fail for the missing command (`not implemented in this
   version`, exit 2) or the missing module `standard.refdata`
 
-Next: scratch-clone proof with a plan-literal implementation, verify run, TESTS_FAIL.md.
+- scratch clone with a plan-literal implementation: 6 passed; 3 wrong implementations each caught
+  (TESTS_FAIL.md)
+- `verify.sh --cloud --step P0-S06`: 148 passed, 13 xfailed, 0 errors; mutation gate fails only for
+  the missing `[tool.mutmut]` test selection (the implementer's change)
+- TESTS_FAIL.md; TEST commit
+
+Next: nothing; waiting for the lead's check of the tests (stage 3).
 
 Reachability from the cloud (2026-10-25, `curl -I`): publicsuffix.org 200 (ETag, Last-Modified,
 Range); raw.githubusercontent.com 200 (ETag, If-None-Match gives 304); api.github.com and
