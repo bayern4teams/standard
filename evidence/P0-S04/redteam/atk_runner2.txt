@@ -1,0 +1,8 @@
+status on never-migrated pair: (0, 'stdref 0001 core pending 3a32687a6c171fe32a912b492f7151e174ba7f2d6c5cdffe4c4f9a0ff2078c01 | stdwork 0001 core pending c119934e1b15114dc03cd4bc5f7d6ad7f10c25b788a7966ea37ff59cecb9d8b7')
+schema_migrations exists after status (must be none): [(None,)] [(None,)]
+migrate stdwork only: (0, 'std db migrate: stdwork: 1 applied')
+migrate all, stdwork edited, stdref has pending 0002: (1, 'error: migration 0001 of stdwork was edited after it was applied; add a new migration instead (restore the original file with `git checkout`)')
+stdref versions after (partial apply across DBs?): [(1,), (2,)]
+status: (0, 'stdref 0001 core applied 3a32687a6c171fe32a912b492f7151e174ba7f2d6c5cdffe4c4f9a0ff2078c01 | stdref 0002 new applied 9dbc9e20d644bf8d8eedbab66d514a39641acc3e3bd162335203024ff7d3e8f3 | stdwork 0001 core edited 1c1509db3e4057aeadd13825fa66800b5e334874172a8137d7ae16e231adbf63')
+hostile target: (2, "usage: std db migrate [-h] [--verbose] [--target {stdref,stdwork,all}] | std db migrate: error: argument --target: invalid choice: 'stdref; DROP TABLE x' (choose from 'stdref', 'stdwork', 'all')")
+hostile target 2: (2, "usage: std db migrate [-h] [--verbose] [--target {stdref,stdwork,all}] | std db migrate: error: argument --target: invalid choice: '../..' (choose from 'stdref', 'stdwork', 'all')")

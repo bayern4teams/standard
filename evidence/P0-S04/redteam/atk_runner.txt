@@ -1,0 +1,40 @@
+[E1 baseline] append comment (0, 'std db migrate: stdwork: 1 applied')
+[E1] append comment rc 1 error: migration 0001 of stdwork was edited after it was applied; add a new migration instead (restore the original file with `git checkout`) | rows [(1, 'c119934e')]
+[E1 status] stdref 0001 core edited 3a32687a6c171fe32a912b492f7151e174ba7f2d6c5cdffe4c4f9a0ff2078c01 | stdwork 0001 core edited 9b86ff2fdeab79976c7148c39e19f337bc77ccd89b84bf4aae1ddc7117cbe5c6
+[E1 baseline] append blank line (0, 'std db migrate: stdwork: 1 applied')
+[E1] append blank line rc 1 error: migration 0001 of stdwork was edited after it was applied; add a new migration instead (restore the original file with `git checkout`) | rows [(1, 'c119934e')]
+[E1 status] stdref 0001 core edited 3a32687a6c171fe32a912b492f7151e174ba7f2d6c5cdffe4c4f9a0ff2078c01 | stdwork 0001 core edited a6608a8369298bce8074ee4ba06b4f5068366e12e8ae2426e4d125ce38d527e1
+[E1 baseline] trailing space on line 1 (0, 'std db migrate: stdwork: 1 applied')
+[E1] trailing space on line 1 rc 1 error: migration 0001 of stdwork was edited after it was applied; add a new migration instead (restore the original file with `git checkout`) | rows [(1, 'c119934e')]
+[E1 status] stdref 0001 core edited 3a32687a6c171fe32a912b492f7151e174ba7f2d6c5cdffe4c4f9a0ff2078c01 | stdwork 0001 core edited 0fb7765f71b5ce9490c227b3ccd69fdf53405d259868859ec335e33dc0a41f25
+[E1 baseline] LF->CRLF (0, 'std db migrate: stdwork: 1 applied')
+[E1] LF->CRLF rc 1 error: migration 0001 of stdwork was edited after it was applied; add a new migration instead (restore the original file with `git checkout`) | rows [(1, 'c119934e')]
+[E1 status] stdref 0001 core edited 3a32687a6c171fe32a912b492f7151e174ba7f2d6c5cdffe4c4f9a0ff2078c01 | stdwork 0001 core edited f94fe6d056de1f8202bde305fb3ee29eb507eac91da592157f26a46be8db89f5
+[E1 baseline] add UTF-8 BOM (0, 'std db migrate: stdwork: 1 applied')
+[E1] add UTF-8 BOM rc 1 error: migration 0001 of stdwork was edited after it was applied; add a new migration instead (restore the original file with `git checkout`) | rows [(1, 'c119934e')]
+[E1 status] stdref 0001 core edited 3a32687a6c171fe32a912b492f7151e174ba7f2d6c5cdffe4c4f9a0ff2078c01 | stdwork 0001 core edited d6e5cab97e57a7bd903f98eab3d45a2288286ac1e7c0da183c2db5bac54a58b8
+[E2] (1, 'error: migration 0001 of stdwork was edited after it was applied; add a new migration instead (restore the original file with `git checkout`)') | rt_e2 exists: [(None,)] | versions [(1,)]
+[E2b] see note: target all with edited stdwork is run separately in E2c
+[E3] (1, 'error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.') | rt_e3: [(None,)] | versions [(1,)]
+[E3 after fixing the not-yet-recorded file] (0, 'std db migrate: stdwork: 1 applied') [(1, 'core'), (2, 'bad')]
+[E4] 1 error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause. | rt_e4a: [('rt_e4a',)] versions [(1,)]
+[E5a one CONCURRENTLY statement] (0, 'std db migrate: stdwork: 1 applied') [(1,), (2,)] [('rt_idx',)]
+[E5b two CONCURRENTLY statements (plan: exactly one allowed)] 1 error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause. [(1,), (2,)] []
+[E5c two plain statements, 2nd fails] 1 error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --v [(None,)] [(1,), (2,)]
+[E5d marker on line 2 is ignored -> transactional -> CONCURRENTLY fails loudly] 1 error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --v [(1,), (2,)]
+[E5e CRLF marker line] 0 std db migrate: stdwork: 1 applied [(1,), (2,), (3,)]
+[E5f BOM before marker] 1 error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --v [(1,), (2,), (3,)]
+[E6a misnamed files] 0 std db migrate: stdwork: 0 applied tables: [(0,)] status: stdref 0001 core edited 3a32687a6c171fe32a912b492f7151e174ba7f2d6c5cdffe4c4f9a0ff2078c01 | stdwork 0001 core applied c119934e1b15114dc03cd4bc5f7d6ad7f10c25b788a7966ea37ff59cecb9d8b7
+[E6b gap 0001,0003] (0, 'std db migrate: stdwork: 1 applied') [(1,), (3,)]
+[E6c 0002 added after 0003 applied (out of order)] (0, 'std db migrate: stdwork: 1 applied') [(1,), (2,), (3,)]
+[E6d applied 0003 file deleted] (0, 'std db migrate: stdwork: 0 applied') | status: ed c119934e1b15114dc03cd4bc5f7d6ad7f10c25b788a7966ea37ff59cecb9d8b7 | stdwork 0002 late applied 8fafcf1e9a083e445fd2d53e64bdc68d7f529ccf2416accaf6d4b173378185a5
+[E6e two files with version 0004] 1 error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --v [(1, 'core'), (2, 'late'), (3, 'gap'), (4, 'a')] [('rt_e6_a', None)]
+[E7a sha256 in table == sha256sum of file bytes] True
+[E7b % { } $$ in a file] 0 std db migrate: stdwork: 1 applied [('%s %(x)s {0} {} %%',)]
+[E7c invalid UTF-8 file] 1 error: std db migrate failed. Fix: start docker/refdb, check the host, port and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with --verbose to see the cause.
+[E7d empty file] 0 std db migrate: stdwork: 1 applied [(1,), (2,), (3,)]
+[E7e NUL byte in file] 0 std db migrate: stdwork: 1 applied [(1,), (2,), (3,), (4,)]
+[E8 killed rc] -9 | tables right after kill: [(None,)] | lock holders: [(1,)]
+[E8 re-run] 0 std db migrate: stdwork: 1 applied 3.8s [(1,), (2,)] [('rt_e8',)]
+[E9a missing dir] (0, 'std db migrate: stdwork: 0 applied')
+[E9b status on a never-migrated db] stdref 0001 core pending 3a32687a6c171fe32a912b492f7151e174ba7f2d6c5cdffe4c4f9a0ff2078c01 | stdwork 0001 core pending c119934e1b15114dc03cd4bc5f7d6ad7f10c25b788a7966ea37ff59cecb9d8b7 | tables: [(1,)]

@@ -1,0 +1,44 @@
+verify.sh: mode=cloud step=P0-S04 seed=1537256561 run_dir=/tmp/std-verify.JrcKQB
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+============================= test session starts ==============================
+platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
+std test seed: STD_TEST_SEED=1537256561 (set it to reproduce this run)
+rootdir: /home/user/standard
+configfile: pyproject.toml
+plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
+timeout: 3600.0s
+timeout method: signal
+timeout func_only: False
+created: 4/4 workers
+4 workers [123 items]
+
+........xx....x.xx...................................................... [ 58%]
+..............................................x...x                      [100%]
+------------- generated xml file: /tmp/std-verify.JrcKQB/junit.xml -------------
+================================== Hypothesis ==================================
+`git apply .hypothesis/patches/2026-10-25--fe146cbb.patch` to add failing test cases to your code.
+================== 116 passed, 7 xfailed in 66.06s (0:01:06) ===================
+check_cloud_deferred: OK (0 deferred)
+check_contract_ran: OK (28 contract tests passed or deferred)
+🎉 standard.db.migrate.x_status__mutmut_21
+🎉 standard.db.migrate.x_status__mutmut_22
+🎉 standard.db.migrate.x_status__mutmut_23
+🎉 standard.db.migrate.x_status__mutmut_24
+🎉 standard.db.migrate.x_status__mutmut_25
+🎉 standard.db.migrate.x_status__mutmut_26
+🎉 standard.db.migrate.x_status__mutmut_27
+🎉 standard.db.migrate.x_status__mutmut_28
+🎉 standard.db.migrate.x_status__mutmut_29
+🎉 standard.db.migrate.x_status__mutmut_3
+🎉 standard.db.migrate.x_status__mutmut_30
+🎉 standard.db.migrate.x_status__mutmut_4
+🎉 standard.db.migrate.x_status__mutmut_5
+🎉 standard.db.migrate.x_status__mutmut_6
+🙁 standard.db.migrate.x_status__mutmut_7
+🎉 standard.db.migrate.x_status__mutmut_8
+🙁 standard.db.migrate.x_status__mutmut_9
+
+src/standard/db/migrate.py: kill_rate=0.929 threshold=0.9 PASS
+mutation_gate: OK (evidence/P0-S04/mutation.json)
+verify.sh: passed; wrote evidence/P0-S04/verify.json
+exit=0

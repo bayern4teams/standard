@@ -53,3 +53,11 @@ Done:
 - Run 2 after the fix: passed, kill rate 0.929 (117 killed, 9 survived, all listed). Evidence committed.
 
 Open questions: none that block. The docker daemon was down at the start of the session; I restarted it with `dockerd` as `scripts/cloud_setup.sh` does.
+
+## Red team (round 1)
+
+Graphs (#164): not used; the step is one 135-line module and two SQL files, read raw.
+
+Done so far: `verify.sh --cloud --step P0-S04` re-run (116 passed, 7 xfailed = P0-S03 pending, mutation 0.929); privilege matrix and trigger attacks (`redteam/atk_priv.txt`, `atk_sql_misc.txt`); concurrent migrate, 8 processes x 10 trials (`atk_concurrent_real.txt`); runner attacks (`atk_runner.txt`, `atk_runner2.txt`).
+Next: wrong-implementation mutants on a scratch clone (`mutants.py`), no-lock detection rate of T03, mutation gate with profile `deep`, SURVIVORS.md equivalence check, REDTEAM.md.
+Open questions: none.

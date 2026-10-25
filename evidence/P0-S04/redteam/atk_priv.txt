@@ -1,0 +1,134 @@
+### seed one event as std_admin
+INSERT 0 1
+ events 
+--------
+      1
+(1 row)
+
+### std_app: UPDATE / DELETE / TRUNCATE / TRUNCATE CASCADE / INSERT..ON CONFLICT DO UPDATE / MERGE on decision_event
+ERROR:  permission denied for table decision_event
+ERROR:  permission denied for table decision_event
+ERROR:  permission denied for table decision_event
+ERROR:  permission denied for table decision_event
+ERROR:  permission denied for table decision_event
+ERROR:  permission denied for table decision_event
+ERROR:  permission denied to set parameter "session_replication_role"
+ERROR:  must be owner of table decision_event
+ERROR:  must be owner of relation decision_event
+ERROR:  permission denied for table decision_event
+ERROR:  must be owner of table decision_event
+### std_admin (superuser): UPDATE / DELETE / TRUNCATE / TRUNCATE CASCADE / ON CONFLICT DO UPDATE / MERGE
+ERROR:  append-only table decision_event: UPDATE is not allowed (design.md D35)
+CONTEXT:  PL/pgSQL function work.forbid_change() line 2 at RAISE
+ERROR:  append-only table decision_event: DELETE is not allowed (design.md D35)
+CONTEXT:  PL/pgSQL function work.forbid_change() line 2 at RAISE
+ERROR:  cannot truncate a table referenced in a foreign key constraint
+DETAIL:  Table "outbox_state" references "decision_event".
+HINT:  Truncate table "outbox_state" at the same time, or use TRUNCATE ... CASCADE.
+NOTICE:  truncate cascades to table "outbox_state"
+NOTICE:  truncate cascades to table "source_db"
+NOTICE:  truncate cascades to table "profile_run"
+NOTICE:  truncate cascades to table "profile_column"
+ERROR:  append-only table decision_event: TRUNCATE is not allowed (design.md D35)
+CONTEXT:  PL/pgSQL function work.forbid_change() line 2 at RAISE
+ERROR:  cannot truncate a table referenced in a foreign key constraint
+DETAIL:  Table "source_db" references "decision_event".
+HINT:  Truncate table "source_db" at the same time, or use TRUNCATE ... CASCADE.
+ERROR:  append-only table decision_event: UPDATE is not allowed (design.md D35)
+CONTEXT:  PL/pgSQL function work.forbid_change() line 2 at RAISE
+ERROR:  append-only table decision_event: DELETE is not allowed (design.md D35)
+CONTEXT:  PL/pgSQL function work.forbid_change() line 2 at RAISE
+ events_after | reason_after 
+--------------+--------------
+            1 | 
+(1 row)
+
+### std_app on ref: DELETE / TRUNCATE / UPDATE on ref.entity and other ref tables
+ERROR:  permission denied for table entity
+ERROR:  permission denied for table entity
+ERROR:  permission denied for table entity
+ERROR:  permission denied for table applied_event
+ERROR:  permission denied for table entity_name
+ERROR:  permission denied for sequence entity_id_seq
+ERROR:  must be owner of table entity
+ERROR:  permission denied for schema public
+LINE 1: CREATE TABLE public.x(a int);
+                     ^
+ERROR:  permission denied for schema ref
+LINE 1: CREATE TABLE ref.x(a int);
+                     ^
+### privilege matrix for std_app over every table/sequence in ref and work (catalog query)
+             tbl              | s | i | u | d | t | trg | r 
+------------------------------+---+---+---+---+---+-----+---
+ ref.applied_event            | t | t | t | f | f | f   | f
+ ref.authority                | t | t | t | f | f | f   | f
+ ref.authority_release        | t | t | t | f | f | f   | f
+ ref.concept_crosswalk        | t | t | t | f | f | f   | f
+ ref.entity                   | t | t | t | f | f | f   | f
+ ref.entity_attribute         | t | t | t | f | f | f   | f
+ ref.entity_external_map      | t | t | t | f | f | f   | f
+ ref.entity_name              | t | t | t | f | f | f   | f
+ ref.entity_redirect          | t | t | t | f | f | f   | f
+ ref.entity_relation          | t | t | t | f | f | f   | f
+ ref.entity_split             | t | t | t | f | f | f   | f
+ ref.entity_type              | t | t | t | f | f | f   | f
+ ref.external_concept         | t | t | t | f | f | f   | f
+ ref.external_concept_version | t | t | t | f | f | f   | f
+(14 rows)
+
+                  seq                   | usage | upd | sel 
+----------------------------------------+-------+-----+-----
+ ref.authority_release_release_id_seq   | f     | f   | f
+ ref.concept_crosswalk_crosswalk_id_seq | f     | f   | f
+ ref.entity_id_seq                      | t     | f   | f
+ ref.entity_name_name_id_seq            | f     | f   | f
+ ref.entity_relation_relation_id_seq    | f     | f   | f
+ ref.external_concept_concept_id_seq    | f     | f   | f
+(6 rows)
+
+     role      | sel_tables_in_ref 
+---------------+-------------------
+ stdref_reader |                 0
+(1 row)
+
+ app_create_public | app_create_ref 
+-------------------+----------------
+ f                 | f
+(1 row)
+
+           tbl            | s | i | u | d | t | trg | r 
+--------------------------+---+---+---+---+---+-----+---
+ public.schema_migrations | f | f | f | f | f | f   | f
+ work.action_type         | t | t | t | f | f | f   | f
+ work.decision_event      | t | t | f | f | f | f   | f
+ work.outbox_state        | t | t | t | f | f | f   | f
+ work.profile_column      | t | t | t | f | f | f   | f
+ work.profile_run         | t | t | t | f | f | f   | f
+ work.source_db           | t | t | t | f | f | f   | f
+(7 rows)
+
+   attname    | col_update 
+--------------+------------
+ event_id     | f
+ at           | f
+ actor        | f
+ actor_type   | f
+ action       | f
+ subject_kind | f
+ subject_id   | f
+ reason       | f
+ evidence     | f
+ payload      | f
+(10 rows)
+
+           tgname           | tgenabled |                                                             pg_get_triggerdef                                                             
+----------------------------+-----------+-------------------------------------------------------------------------------------------------------------------------------------------
+ decision_event_no_update   | O         | CREATE TRIGGER decision_event_no_update BEFORE DELETE OR UPDATE ON work.decision_event FOR EACH ROW EXECUTE FUNCTION work.forbid_change()
+ decision_event_no_truncate | O         | CREATE TRIGGER decision_event_no_truncate BEFORE TRUNCATE ON work.decision_event FOR EACH STATEMENT EXECUTE FUNCTION work.forbid_change()
+(2 rows)
+
+    relname     | relrowsecurity 
+----------------+----------------
+ decision_event | f
+(1 row)
+

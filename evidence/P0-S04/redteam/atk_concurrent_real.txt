@@ -1,0 +1,11 @@
+trial 0: exit codes [0, 0, 0, 0, 0, 0, 0, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> OK; sample=['std db migrate: stdref: 0 applied, stdwork: 0 applied'] ['std db migrate: stdref: 0 applied, stdwork: 0 applied']
+trial 1: exit codes [0, 0, 0, 0, 0, 0, 0, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> OK; sample=['std db migrate: stdref: 0 applied, stdwork: 0 applied'] ['std db migrate: stdref: 0 applied, stdwork: 0 applied']
+trial 2: exit codes [0, 0, 0, 0, 0, 0, 0, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> OK; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['std db migrate: stdref: 0 applied, stdwork: 0 applied']
+trial 3: exit codes [0, 0, 0, 0, 0, 0, 0, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> OK; sample=['std db migrate: stdref: 0 applied, stdwork: 0 applied'] ['std db migrate: stdref: 0 applied, stdwork: 0 applied']
+trial 4: exit codes [0, 0, 0, 0, 0, 0, 0, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> OK; sample=['std db migrate: stdref: 0 applied, stdwork: 0 applied'] ['std db migrate: stdref: 0 applied, stdwork: 0 applied']
+trial 5: exit codes [0, 0, 0, 0, 0, 0, 0, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> OK; sample=['std db migrate: stdref: 0 applied, stdwork: 0 applied'] ['std db migrate: stdref: 0 applied, stdwork: 0 applied']
+trial 6: exit codes [0, 0, 0, 0, 0, 0, 0, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> OK; sample=['std db migrate: stdref: 0 applied, stdwork: 0 applied'] ['std db migrate: stdref: 0 applied, stdwork: 0 applied']
+trial 7: exit codes [0, 0, 0, 0, 0, 0, 0, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> OK; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['std db migrate: stdref: 0 applied, stdwork: 0 applied']
+trial 8: exit codes [0, 0, 0, 0, 0, 0, 0, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> OK; sample=['std db migrate: stdref: 0 applied, stdwork: 0 applied'] ['std db migrate: stdref: 0 applied, stdwork: 0 applied']
+trial 9: exit codes [0, 0, 0, 0, 0, 0, 0, 0] rows(version,count) ref=[(1, 1)] work=[(1, 1)] -> OK; sample=['std db migrate: stdref: 1 applied, stdwork: 1 applied'] ['std db migrate: stdref: 0 applied, stdwork: 0 applied']
+RESULT procs=8 trials=10 broken=0

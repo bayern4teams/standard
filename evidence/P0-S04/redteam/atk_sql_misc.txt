@@ -1,0 +1,105 @@
+### one active release per authority (as std_app, rolled back)
+BEGIN
+INSERT 0 2
+INSERT 0 1
+SAVEPOINT
+ERROR:  duplicate key value violates unique constraint "authority_release_one_active"
+DETAIL:  Key (authority_id)=(900) already exists.
+ROLLBACK
+INSERT 0 1
+INSERT 0 3
+SAVEPOINT
+ERROR:  duplicate key value violates unique constraint "authority_release_one_active"
+DETAIL:  Key (authority_id)=(900) already exists.
+ROLLBACK
+UPDATE 2
+ authority_id | version |   status   
+--------------+---------+------------
+          900 | v0      | superseded
+          900 | v1      | superseded
+          900 | v3      | active
+          900 | v4      | staged
+          901 | v1      | active
+(5 rows)
+
+ROLLBACK
+### duplicate (authority_id,version) is a different constraint
+BEGIN
+INSERT 0 1
+INSERT 0 1
+ERROR:  duplicate key value violates unique constraint "authority_release_authority_id_version_key"
+DETAIL:  Key (authority_id, version)=(902, v1) already exists.
+ROLLBACK
+### concurrent activation of two staged releases of one authority (two sessions)
+INSERT 0 1
+INSERT 0 2
+BEGIN
+UPDATE 1
+ pg_sleep 
+----------
+ 
+(1 row)
+
+COMMIT
+ERROR:  duplicate key value violates unique constraint "authority_release_one_active"
+DETAIL:  Key (authority_id)=(903) already exists.
+ version | status 
+---------+--------
+ v1      | active
+ v2      | staged
+(2 rows)
+
+DELETE 2
+DELETE 1
+### std_app INSERT into identity tables without sequence privilege (rolled back)
+BEGIN
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+ name_id 
+---------
+       1
+(1 row)
+
+ currval 
+---------
+       1
+(1 row)
+
+ROLLBACK
+### vocabulary tables writable by std_app (rolled back)
+BEGIN
+INSERT 0 1
+INSERT 0 1
+UPDATE 1
+     code      | applies_to_ref 
+---------------+----------------
+ alias.add     | f
+ rt.new_action | f
+(2 rows)
+
+ROLLBACK
+### superuser bypass of the trigger (LIMIT: deliberately hostile), rolled back
+BEGIN
+SET
+UPDATE 1
+  reason  
+----------
+ tampered
+(1 row)
+
+ROLLBACK
+BEGIN
+ALTER TABLE
+DELETE 1
+ count 
+-------
+     0
+(1 row)
+
+ROLLBACK
+ events_after 
+--------------
+            1
+(1 row)
+
