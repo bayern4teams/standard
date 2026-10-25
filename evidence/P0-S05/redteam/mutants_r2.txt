@@ -1,0 +1,17 @@
+# Round 2: hand-written mutants (mutants.py.txt, run_mutants.sh) in a scratch clone of 02f7fa5 (tests b5b53a5, code 4b7a9c1)
+# per run: uv run --frozen pytest tests/contract/p0_s05 tests/unit/test_events.py -p no:cacheprovider -q -n 2
+
+== baseline (no mutant)
+22 passed in 18.60s
+
+== AE1_no_applied_check
+FAILED tests/contract/p0_s05/test_p0_s05_apply_processes.py::test_P0_S05_T03_crash_between_commits_is_safe
+FAILED tests/unit/test_events.py::test_apply_pending_reports_counts_and_honours_the_limit
+E             error: event 1 failed: UniqueViolation: duplicate key value violates unique constraint "applied_event_pkey"
+2 failed, 20 passed in 14.27s
+
+== AE2_no_check_on_conflict
+FAILED tests/contract/p0_s05/test_p0_s05_apply_processes.py::test_P0_S05_T03_crash_between_commits_is_safe
+FAILED tests/unit/test_events.py::test_apply_pending_reports_counts_and_honours_the_limit
+E           AssertionError: handler runs for the event after both runs: {1: 2}
+2 failed, 20 passed in 14.97s

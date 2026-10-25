@@ -62,7 +62,9 @@ Done:
 - Deep-profile mutation gate in a scratch clone (RT-ALL-02): kill rate 0.967, the same 3 survivors; PASS.
 - `REDTEAM.md` round 1: 16 PASS, 2 FAIL (RT-SEC-02 hook truthiness; RT-S05-O3 idempotent test handler hides a missing applied_event check), 0 LIMIT, 1 OWNER (RT-S05-ORDER), 0 DEFERRED. Throwaway container removed.
 
-Next: round 2 when the lead sends it (re-check RT-SEC-02 and RT-S05-O3 only).
+Round 2 (re-check only, #153): own verify at `02f7fa5` (148 passed, 7 xfailed, kill rate 0.968). RT-SEC-02 PASS (only "1" crashes; `0`, `false`, `no`, space, empty are inert). RT-S05-O3 PASS (AE2 now fails T03 with handler calls `{1: 2}`, AE1 fails T03 on the PK, the current code passes 22/22, and `p0_s05_test.handler_call` exists only in the throwaway test refdb). RT-S05-ORDER carried as OWNER. Round 1 moved to `redteam/rounds.md`. Throwaway container removed. Graphs: not needed (the diff since round 1 is 4 files, read raw).
+
+Next: nothing; a round 3 is not needed (no FAIL open).
 
 Open questions: none beyond the OWNER row (ordering under SKIP LOCKED).
 
