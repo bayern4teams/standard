@@ -1,0 +1,96 @@
+"""Round 2 re-check of RT-S04-12 and RT-S04-13. usage: python3 atk_round2.py.txt <port>  (run with the repo's .venv python)."""
+import os, pathlib, shutil, subprocess, sys, tempfile
+import psycopg
+
+port = int(sys.argv[1])
+REPO = pathlib.Path("/home/user/standard")
+STD = str(REPO / ".venv/bin/std")
+admin = f"postgresql://std_admin:rtadmin@127.0.0.1:{port}/postgres"
+n = 0
+
+def fresh():
+    global n
+    n += 1
+    db = f"rt_r2_{os.getpid()}_{n}"
+    with psycopg.connect(admin, autocommit=True) as c:
+        c.execute(f'CREATE DATABASE "{db}"')
+    return db
+
+def tree():
+    d = pathlib.Path(tempfile.mkdtemp(prefix="rt-mig-")) / "m"
+    shutil.copytree(REPO / "src/standard/migrations", d)
+    return d
+
+def std(db, mig, *args):
+    env = dict(os.environ, STD_ADMIN_URL=admin, STD_REF_URL=f"postgresql://std_app:rtapp@127.0.0.1:{port}/{db}",
+               STD_WORK_URL=f"postgresql://std_app:rtapp@127.0.0.1:{port}/{db}")
+    if mig is None:
+        env.pop("STD_MIGRATIONS_DIR", None)
+    else:
+        env["STD_MIGRATIONS_DIR"] = str(mig)
+    r = subprocess.run([STD, "db", *args], env=env, capture_output=True, text=True)
+    return r.returncode, (r.stdout + r.stderr).strip().replace("\n", " | ")
+
+def q(db, sql):
+    with psycopg.connect(admin.replace("/postgres", f"/{db}"), autocommit=True) as c:
+        return c.execute(sql).fetchall()
+
+def show(tag, rc_out):
+    rc, out = rc_out
+    hint = "CONNECTION-HINT" if "start docker/refdb" in out else "no-connection-hint"
+    print(f"[{tag}] rc={rc} {hint} :: {out[:420]}", flush=True)
+
+T = ["migrate", "--target", "stdwork"]
+db = fresh()
+show("12a STD_MIGRATIONS_DIR=/nonexistent", std(db, "/nonexistent", *T))
+show("12a' STD_MIGRATIONS_DIR=/nonexistent, status", std(db, "/nonexistent", "status"))
+m = tree(); shutil.rmtree(m / "stdwork")
+show("12b folder exists but stdwork/ missing", std(db, m, *T))
+m = tree(); (m / "stdref").rename(m / "x")
+show("12c stdref/ missing, --target stdref", std(db, m, "migrate", "--target", "stdref"))
+for name in ["002_x.sql", "0002_X.SQL", "0002-x.sql", "00002_long.sql", "0002_.sql", "0002_x.Sql"]:
+    db = fresh(); m = tree()
+    (m / "stdwork" / name).write_text("CREATE TABLE public.rt_r2(a int);\n")
+    show(f"12d misnamed {name}", std(db, m, *T))
+    print("     table created:", q(db, "select to_regclass('public.rt_r2')"), "rows:", q(db, "select count(*) from public.schema_migrations") if q(db, "select to_regclass('public.schema_migrations')")[0][0] else "no table (nothing ran)")
+db = fresh(); m = tree()
+for name in ["0002_x.sql.bak", "0002_noext", "README.md", ".gitkeep"]:
+    (m / "stdwork" / name).write_text("not a migration\n")
+show("12e non-.sql files are still ignored", std(db, m, *T))
+db = fresh(); m = tree()
+(m / "stdwork" / "0002_ok.sql").write_text("CREATE TABLE public.rt_r2_ok(a int);\n")
+show("12f well-named file still applies", std(db, m, *T))
+show("12g unset STD_MIGRATIONS_DIR uses built-in", std(fresh(), None, *T))
+
+db = fresh(); m = tree()
+show("13 baseline", std(db, m, *T))
+(m / "stdwork/0002_bad.sql").write_text("CREATE TABLE public.rt_r2_bad(a int);\nINSERT INTO public.rt_r2_bad VALUES (1);\nSELECT 1/0;\n")
+show("13a SELECT 1/0 (transactional)", std(db, m, *T))
+print("     rolled back:", q(db, "select to_regclass('public.rt_r2_bad')"), "versions:", q(db, "select version from public.schema_migrations order by 1"))
+(m / "stdwork/0002_bad.sql").write_text("SELECT * FROM public.no_such_table;\n")
+show("13b undefined table", std(db, m, *T))
+(m / "stdwork/0002_bad.sql").write_text("CREATE TABLEE x;\n")
+show("13c syntax error", std(db, m, *T))
+(m / "stdwork/0002_bad.sql").write_text("-- no-transaction\nCREATE INDEX CONCURRENTLY rt_r2_i ON work.nope (a);\n")
+show("13d failing no-transaction file", std(db, m, *T))
+(m / "stdwork/0002_bad.sql").write_text("SELECT 1/0;\n")
+show("13e --verbose", std(db, m, "migrate", "--target", "stdwork", "--verbose"))
+(m / "stdwork/0002_bad.sql").write_bytes(b"SELECT 1; -- \xff\xfe invalid utf-8\n")
+show("13f invalid UTF-8 body", std(db, m, *T))
+(m / "stdwork/0002_bad.sql").write_bytes(b"\xff")
+show("13g invalid UTF-8 single byte, status", std(db, m, "status"))
+(m / "stdwork/0002_bad.sql").write_bytes(b"\xef\xbb\xbfSELECT 1;\n")
+show("13h BOM before SQL: valid UTF-8 but a server syntax error, reported as SQL failure", std(db, m, *T))
+(m / "stdwork/0002_bad.sql").write_text("SELECT 1;\n")
+(m / "stdwork/0003_pw.sql").write_text("DO $$ BEGIN RAISE EXCEPTION 'boom'; END $$;\n")
+rc, out = std(db, m, *T)
+show("13i RAISE EXCEPTION", (rc, out)); print("     password canary 'rtadmin' in output:", "rtadmin" in out)
+(m / "stdwork/0003_pw.sql").unlink()
+show("13j fixed re-run", std(db, m, *T))
+# migrations still run with a stuck-then-fixed file
+db = fresh(); m = tree()
+(m / "stdwork/0002_bad.sql").write_text("SELECT 1/0;\n")
+std(db, m, *T)
+(m / "stdwork/0002_bad.sql").write_text("CREATE TABLE public.rt_r2_fixed(a int);\n")
+show("13k fix then re-run", std(db, m, *T))
+print("     versions:", q(db, "select version from public.schema_migrations order by 1"))

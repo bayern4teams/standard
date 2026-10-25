@@ -1,0 +1,34 @@
+[12a STD_MIGRATIONS_DIR=/nonexistent] rc=1 no-connection-hint :: error: migrations folder /nonexistent/stdwork not found. Fix: STD_MIGRATIONS_DIR must hold the folders stdref and stdwork; unset it to use the built-in migrations
+[12a' STD_MIGRATIONS_DIR=/nonexistent, status] rc=1 no-connection-hint :: error: migrations folder /nonexistent/stdref not found. Fix: STD_MIGRATIONS_DIR must hold the folders stdref and stdwork; unset it to use the built-in migrations
+[12b folder exists but stdwork/ missing] rc=1 no-connection-hint :: error: migrations folder /tmp/rt-mig-X/m/stdwork not found. Fix: STD_MIGRATIONS_DIR must hold the folders stdref and stdwork; unset it to use the built-in migrations
+[12c stdref/ missing, --target stdref] rc=1 no-connection-hint :: error: migrations folder /tmp/rt-mig-X/m/stdref not found. Fix: STD_MIGRATIONS_DIR must hold the folders stdref and stdwork; unset it to use the built-in migrations
+[12d misnamed 002_x.sql] rc=1 no-connection-hint :: error: /tmp/rt-mig-X/m/stdwork/002_x.sql is not named like a migration. Fix: rename it to NNNN_slug.sql (4 digits, an underscore, a name, and a lower-case .sql)
+     table created: [(None,)] rows: no table (nothing ran)
+[12d misnamed 0002_X.SQL] rc=1 no-connection-hint :: error: /tmp/rt-mig-X/m/stdwork/0002_X.SQL is not named like a migration. Fix: rename it to NNNN_slug.sql (4 digits, an underscore, a name, and a lower-case .sql)
+     table created: [(None,)] rows: no table (nothing ran)
+[12d misnamed 0002-x.sql] rc=1 no-connection-hint :: error: /tmp/rt-mig-X/m/stdwork/0002-x.sql is not named like a migration. Fix: rename it to NNNN_slug.sql (4 digits, an underscore, a name, and a lower-case .sql)
+     table created: [(None,)] rows: no table (nothing ran)
+[12d misnamed 00002_long.sql] rc=1 no-connection-hint :: error: /tmp/rt-mig-X/m/stdwork/00002_long.sql is not named like a migration. Fix: rename it to NNNN_slug.sql (4 digits, an underscore, a name, and a lower-case .sql)
+     table created: [(None,)] rows: no table (nothing ran)
+[12d misnamed 0002_.sql] rc=1 no-connection-hint :: error: /tmp/rt-mig-X/m/stdwork/0002_.sql is not named like a migration. Fix: rename it to NNNN_slug.sql (4 digits, an underscore, a name, and a lower-case .sql)
+     table created: [(None,)] rows: no table (nothing ran)
+[12d misnamed 0002_x.Sql] rc=1 no-connection-hint :: error: /tmp/rt-mig-X/m/stdwork/0002_x.Sql is not named like a migration. Fix: rename it to NNNN_slug.sql (4 digits, an underscore, a name, and a lower-case .sql)
+     table created: [(None,)] rows: no table (nothing ran)
+[12e non-.sql files are still ignored] rc=0 no-connection-hint :: std db migrate: stdwork: 1 applied
+[12f well-named file still applies] rc=0 no-connection-hint :: std db migrate: stdwork: 2 applied
+[12g unset STD_MIGRATIONS_DIR uses built-in] rc=0 no-connection-hint :: std db migrate: stdwork: 1 applied
+[13 baseline] rc=0 no-connection-hint :: std db migrate: stdwork: 1 applied
+[13a SELECT 1/0 (transactional)] rc=1 no-connection-hint :: error: stdwork migration 0002_bad.sql failed: DivisionByZero (SQLSTATE 22012): division by zero. Fix: correct the SQL in that file and run again
+     rolled back: [(None,)] versions: [(1,)]
+[13b undefined table] rc=1 no-connection-hint :: error: stdwork migration 0002_bad.sql failed: UndefinedTable (SQLSTATE 42P01): relation "public.no_such_table" does not exist | LINE 1: SELECT * FROM public.no_such_table; |                       ^. Fix: correct the SQL in that file and run again
+[13c syntax error] rc=1 no-connection-hint :: error: stdwork migration 0002_bad.sql failed: SyntaxError (SQLSTATE 42601): syntax error at or near "TABLEE" | LINE 1: CREATE TABLEE x; |                ^. Fix: correct the SQL in that file and run again
+[13d failing no-transaction file] rc=1 no-connection-hint :: error: stdwork migration 0002_bad.sql failed: UndefinedTable (SQLSTATE 42P01): relation "work.nope" does not exist. Fix: correct the SQL in that file and run again
+[13e --verbose] rc=1 no-connection-hint :: error: stdwork migration 0002_bad.sql failed: DivisionByZero (SQLSTATE 22012): division by zero. Fix: correct the SQL in that file and run again
+[13f invalid UTF-8 body] rc=1 no-connection-hint :: error: /tmp/rt-mig-X/m/stdwork/0002_bad.sql is not valid UTF-8 (invalid start byte at byte 13). Fix: save the file as UTF-8
+[13g invalid UTF-8 single byte, status] rc=1 no-connection-hint :: error: /tmp/rt-mig-X/m/stdwork/0002_bad.sql is not valid UTF-8 (invalid start byte at byte 0). Fix: save the file as UTF-8
+[13h BOM before SQL: valid UTF-8 but a server syntax error, reported as SQL failure] rc=1 no-connection-hint :: error: stdwork migration 0002_bad.sql failed: SyntaxError (SQLSTATE 42601): syntax error at or near "﻿SELECT" | LINE 1: ﻿SELECT 1; |         ^. Fix: correct the SQL in that file and run again
+[13i RAISE EXCEPTION] rc=1 no-connection-hint :: error: stdwork migration 0003_pw.sql failed: RaiseException (SQLSTATE P0001): boom | CONTEXT:  PL/pgSQL function inline_code_block line 1 at RAISE. Fix: correct the SQL in that file and run again
+     password canary 'rtadmin' in output: False
+[13j fixed re-run] rc=0 no-connection-hint :: std db migrate: stdwork: 0 applied
+[13k fix then re-run] rc=0 no-connection-hint :: std db migrate: stdwork: 1 applied
+     versions: [(1,), (2,)]

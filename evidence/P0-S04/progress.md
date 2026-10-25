@@ -59,5 +59,5 @@ Open questions: none that block. The docker daemon was down at the start of the 
 Graphs (#164): not used; the step is one 135-line module and two SQL files, read raw.
 
 Done: `verify.sh --cloud --step P0-S04` re-run (116 passed, 7 xfailed = P0-S03 pending, mutation 0.929, same 9 survivors with profile `deep`); privilege matrix and trigger attacks; one-active index; RT-DATA-01; 8-process concurrent migrate (10 trials, 0 broken); runner attacks (edit, transaction, no-transaction, file set, SIGKILL, raw bytes); 20 wrong implementations on a scratch clone; SURVIVORS.md equivalences checked with own SQL; `REDTEAM.md` written: 18 PASS, 2 FAIL, 3 LIMIT, 6 OWNER, 1 DEFERRED.
-Next: round 2 re-checks only RT-S04-12 and RT-S04-13 (the two FAILs) after the lead's fix.
+Round 2 (re-check of RT-S04-12 and RT-S04-13 at `e1a2062`): both PASS; `REDTEAM.md` now holds round 2 (2 PASS, 0 FAIL, 3 LIMIT, 6 OWNER, 1 DEFERRED, the last three groups carried from round 1); round 1 is in `redteam/rounds.md`. Removed the `STD_REF_READER_PASSWORD` literal from the two other attack scripts.
 Open questions: none (the OWNER rows carry their options in `REDTEAM.md`).

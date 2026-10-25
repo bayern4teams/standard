@@ -23,7 +23,7 @@ def tree():
 
 def std(db, mig, *args, timeout=60):
     env = dict(os.environ, STD_ADMIN_URL=admin, STD_REF_URL=f"postgresql://std_app:rtapp@127.0.0.1:{port}/{db}",
-               STD_WORK_URL=f"postgresql://std_app:rtapp@127.0.0.1:{port}/{db}", STD_REF_READER_PASSWORD="x",
+               STD_WORK_URL=f"postgresql://std_app:rtapp@127.0.0.1:{port}/{db}",
                STD_MIGRATIONS_DIR=str(mig))
     r = subprocess.run([STD, "db", *args], env=env, capture_output=True, text=True, timeout=timeout)
     return r.returncode, (r.stdout + r.stderr).strip().replace("\n", " | ")
@@ -141,7 +141,7 @@ db, m = fresh(), tree()
 std(db, m, "migrate", "--target", "stdwork")
 (m / "stdwork/0002_slow.sql").write_text("CREATE TABLE public.rt_e8(a int);\nSELECT pg_sleep(6);\n")
 env = dict(os.environ, STD_ADMIN_URL=admin, STD_REF_URL=f"postgresql://std_app:rtapp@127.0.0.1:{port}/{db}",
-           STD_WORK_URL=f"postgresql://std_app:rtapp@127.0.0.1:{port}/{db}", STD_REF_READER_PASSWORD="x", STD_MIGRATIONS_DIR=str(m))
+           STD_WORK_URL=f"postgresql://std_app:rtapp@127.0.0.1:{port}/{db}", STD_MIGRATIONS_DIR=str(m))
 p = subprocess.Popen([STD, "db", "migrate", "--target", "stdwork"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 time.sleep(2.5)
 p.send_signal(signal.SIGKILL); p.wait()

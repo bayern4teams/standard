@@ -13,7 +13,7 @@ for d, exts in ((ref, ("vector", "pg_trgm", "unaccent", "btree_gist")), (work, (
 m = pathlib.Path(tempfile.mkdtemp(prefix="rt-mig-")) / "m"; shutil.copytree(REPO / "src/standard/migrations", m)
 def std(*a):
     env = dict(os.environ, STD_ADMIN_URL=admin, STD_REF_URL=f"postgresql://std_app:rtapp@127.0.0.1:{port}/{ref}",
-               STD_WORK_URL=f"postgresql://std_app:rtapp@127.0.0.1:{port}/{work}", STD_REF_READER_PASSWORD="x", STD_MIGRATIONS_DIR=str(m))
+               STD_WORK_URL=f"postgresql://std_app:rtapp@127.0.0.1:{port}/{work}", STD_MIGRATIONS_DIR=str(m))
     r = subprocess.run([STD, "db", *a], env=env, capture_output=True, text=True)
     return r.returncode, (r.stdout + r.stderr).strip().replace("\n", " | ")
 def q(db, sql):
