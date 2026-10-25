@@ -82,7 +82,9 @@ def test_register_handler_refuses_a_second_handler_for_one_action() -> None:
     events.register_handler(action, first)  # the same handler again is fine
     with pytest.raises(ValueError, match="already registered") as err:
         events.register_handler(action, second)
-    assert "Fix:" in str(err.value)
+    assert str(err.value).endswith(
+        "Fix: register each action once, in the module of the step that introduces it."
+    )
 
 
 def test_allocate_entity_ids_are_increasing_and_never_reused(
@@ -141,25 +143,29 @@ def test_apply_pending_reports_counts_and_honours_the_limit(
     events.register_handler(action, handler)
     with connections(refdb, work_db) as (ref, work):
         ids = [
-            events.record(work, ACTOR, action, "run", str(n), payload={"n": n}) for n in range(3)
+            events.record(work, ACTOR, action, "run", str(n), payload={"n": n}) for n in range(5)
         ]
         work.commit()
-        # Event 2 is already in applied_event (a crash between the two commits): skipped, not run.
-        ref.execute("INSERT INTO ref.applied_event (event_id) VALUES (%s)", [ids[1]])
+        # Events 1 and 3 are already in applied_event (a crash between the two commits): they are
+        # skipped, not run, and still get applied_at.
+        for skipped_id in (ids[1], ids[3]):
+            ref.execute("INSERT INTO ref.applied_event (event_id) VALUES (%s)", [skipped_id])
         ref.commit()
 
-        first = events.apply_pending(ref, work, limit=2)
-        assert first == events.ApplyReport(applied=1, skipped=1)
-        assert calls == [(ids[0], {"n": 0})]
+        first = events.apply_pending(ref, work, limit=4)
+        assert first == events.ApplyReport(applied=2, skipped=2)
+        assert calls == [(ids[0], {"n": 0}), (ids[2], {"n": 2})]
         assert [(e, done) for e, done, _, _ in outbox(work_db)] == [
             (ids[0], True),
             (ids[1], True),
-            (ids[2], False),
+            (ids[2], True),
+            (ids[3], True),
+            (ids[4], False),
         ]
 
         assert events.apply_pending(ref, work) == events.ApplyReport(applied=1)
         assert events.apply_pending(ref, work) == events.ApplyReport()
-    assert [c[0] for c in calls] == [ids[0], ids[2]]
+    assert [c[0] for c in calls] == [ids[0], ids[2], ids[4]]
 
 
 def test_handler_error_is_reported_and_retried_next_run(request: pytest.FixtureRequest) -> None:
@@ -222,6 +228,7 @@ def test_std_events_apply_names_the_failed_event_and_the_fix(
     [(_, applied, attempts, last_error)] = outbox(work_db)
     assert (applied, attempts) == (False, 1)
     assert last_error is not None and last_error.startswith("LookupError: no handler")
+    assert last_error.endswith("Fix: import the module of the step that introduces the action.")
 
 
 def test_std_events_apply_with_nothing_pending_exits_0(request: pytest.FixtureRequest) -> None:

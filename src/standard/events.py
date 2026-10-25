@@ -31,6 +31,25 @@ _HANDLERS: dict[str, Handler] = {}
 
 CRASH_VAR = "STD_TEST_CRASH_AFTER_REF_COMMIT"
 
+# The queries are module constants: they read as the schema they touch, and a test sees a wrong
+# one fail on the database, not in a text comparison.
+INSERT_EVENT_SQL = (
+    "INSERT INTO work.decision_event "
+    "(actor, actor_type, action, subject_kind, subject_id, reason, evidence, payload) "
+    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING event_id"
+)
+INSERT_OUTBOX_SQL = (
+    "INSERT INTO work.outbox_state (event_id) "
+    "SELECT %s FROM work.action_type WHERE code = %s AND applies_to_ref"
+)
+NEXTVAL_SQL = "SELECT nextval('ref.entity_id_seq') FROM generate_series(1, %s)"
+IS_APPLIED_SQL = "SELECT 1 FROM ref.applied_event WHERE event_id = %s"
+INSERT_APPLIED_SQL = "INSERT INTO ref.applied_event (event_id) VALUES (%s)"
+FAILED_SQL = (
+    "UPDATE work.outbox_state SET attempts = attempts + 1, last_error = %s WHERE event_id = %s"
+)
+DONE_SQL = "UPDATE work.outbox_state SET applied_at = now() WHERE event_id = %s"
+
 # The next event to apply: the lowest event_id with applied_at NULL that no other process holds.
 # SKIP LOCKED is what lets two `std events apply` processes share the queue (T06).
 NEXT_SQL = (
@@ -80,9 +99,7 @@ def record(
     """Write one decision event, and its outbox row if the action applies to `stdref`. Runs in the
     caller's transaction: the caller commits. Returns the event ID."""
     ((event_id,),) = work_conn.execute(
-        "INSERT INTO work.decision_event "
-        "(actor, actor_type, action, subject_kind, subject_id, reason, evidence, payload) "
-        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING event_id",
+        INSERT_EVENT_SQL,
         [
             actor.name,
             actor.type,
@@ -94,20 +111,14 @@ def record(
             Jsonb(payload or {}),
         ],
     ).fetchall()
-    work_conn.execute(
-        "INSERT INTO work.outbox_state (event_id) "
-        "SELECT %s FROM work.action_type WHERE code = %s AND applies_to_ref",
-        [event_id, action],
-    )
+    work_conn.execute(INSERT_OUTBOX_SQL, [event_id, action])
     return int(event_id)
 
 
 def allocate_entity_ids(ref_conn: psycopg.Connection[Any], n: int) -> list[int]:
     """Take n IDs from `ref.entity_id_seq`. They go into the event payload before `record`, so the
     event fully describes the change (D20a). A sequence never rolls back: unused IDs are a gap."""
-    rows = ref_conn.execute(
-        "SELECT nextval('ref.entity_id_seq') FROM generate_series(1, %s)", [n]
-    ).fetchall()
+    rows = ref_conn.execute(NEXTVAL_SQL, [n]).fetchall()
     return [r[0] for r in rows]
 
 
@@ -137,21 +148,15 @@ def apply_pending(
                     f"no handler registered for action {action!r} in this process. "
                     "Fix: import the module of the step that introduces the action."
                 )
-            done = ref_conn.execute(
-                "SELECT 1 FROM ref.applied_event WHERE event_id = %s", [event_id]
-            ).fetchone()
+            done = ref_conn.execute(IS_APPLIED_SQL, [event_id]).fetchone()
             if not done:
                 handler(ref_conn, event_id, payload)
-                ref_conn.execute("INSERT INTO ref.applied_event (event_id) VALUES (%s)", [event_id])
+                ref_conn.execute(INSERT_APPLIED_SQL, [event_id])
             ref_conn.commit()
         except Exception as exc:
             ref_conn.rollback()
             error = f"{type(exc).__name__}: {exc}"
-            work_conn.execute(
-                "UPDATE work.outbox_state SET attempts = attempts + 1, last_error = %s "
-                "WHERE event_id = %s",
-                [error, event_id],
-            )
+            work_conn.execute(FAILED_SQL, [error, event_id])
             work_conn.commit()
             return ApplyReport(applied, skipped, event_id, error)
         if done:
@@ -160,8 +165,6 @@ def apply_pending(
             applied += 1
         if os.environ.get(CRASH_VAR):
             os._exit(1)
-        work_conn.execute(
-            "UPDATE work.outbox_state SET applied_at = now() WHERE event_id = %s", [event_id]
-        )
+        work_conn.execute(DONE_SQL, [event_id])
         work_conn.commit()
     return ApplyReport(applied, skipped)
