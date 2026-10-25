@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-25T10:29:54Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T10:29:54Z
+**Lock:** (none) · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T10:30:25Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -70,7 +70,9 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S03 (depends on P0-S01) and P0-S04 (depends on P0-S02): test writers (Opus), one step at a time on the shared branch. Neither depends on questions 22-26.
+waiting for the owner: usage checkpoint after P0-S02 (#157). `ACCEPT P0-S02` is b78305d. #157 says the lead stops after `ACCEPT P0-S02`; the owner's "continue" of 2026-10-25 came at the checkpoint stop made before ACCEPT, so the lead does not read it as covering this one (A5). The owner answers "continue" (or not) after comparing the usage meter. When the run continues: P0-S03 (depends on P0-S01) and P0-S04 (depends on P0-S02), test writers (Opus), one step at a time on the shared branch; neither depends on questions 22-26.
+
+Usage of this tick (for #157): lead session plus 2 test-writer runs (P0-S01, P0-S02), 1 implementer (Sonnet, 2 turns), 1 red-team agent (Sonnet, 2 rounds). Graph use (#164): the lead used none (it read guard diffs and compose files raw, no code lookup); P0-S01 test writer used codebase-memory-mcp and graphify; P0-S02 test writer used graphify; implementer and red team none (Docker and shell files only).
 
 ## Owner questions
 
@@ -88,6 +90,7 @@ Questions 17-20 were answered "17a 18a 19a 20a" on 2026-10-25 (#165-#168); point
 
 Append `[PHASE n DONE]`, `[BLOCKED]` and `[PHASES 0-3 COMPLETE]` entries here; the same tags go in the commit subjects. Entries up to `ACCEPT P0-S01` are in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md).
 
+- 2026-10-25 waiting for the owner: usage checkpoint after `ACCEPT P0-S02` (#157).
 - 2026-10-25 P0-S02 accepted (`cloud-accepted, deferred, owner-review`): Argilla starts in the cloud; owner questions 22-26 opened (none blocks).
 - 2026-10-25 owner: "continue" after the usage checkpoint; run continues with P0-S02.
 - 2026-10-25 owner answers #165-#169 merged into the branch; the usage checkpoint wait stays until the owner says to continue.
