@@ -201,7 +201,7 @@ def head_size(client: httpx.Client, url: str) -> int | None:
     """Content-Length from a HEAD request, None when the server does not say."""
     response = client.head(url)
     value = response.headers.get("Content-Length", "")
-    return int(value) if response.is_success and value.isdigit() else None
+    return int(value) if response.is_success and value.isascii() and value.isdigit() else None
 
 
 def require_free(data_dir: Path, expected: int) -> None:
@@ -215,32 +215,36 @@ def require_free(data_dir: Path, expected: int) -> None:
         )
 
 
-def _attempt(client: httpx.Client, url: str, part: Path) -> dict[str, Any]:
-    """One download attempt, resuming a partial file when the server honours Range."""
-    start = part.stat().st_size if part.exists() else 0
-    headers = {"Range": f"bytes={start}-"} if start else {}
+def _attempt(client: httpx.Client, url: str, part: Path, validator: list[str]) -> dict[str, Any]:
+    """One download attempt. A partial file is resumed with Range, guarded by `If-Range` with the
+    ETag or Last-Modified of the first answer, so a file that changed meanwhile comes back whole,
+    never as a mismatched tail. `validator` is empty until an answer has given one."""
+    start = part.stat().st_size if part.exists() and validator else 0
+    headers = {"Range": f"bytes={start}-", "If-Range": validator[0]} if start else {}
     with client.stream("GET", url, headers=headers) as response:
-        if (
-            response.status_code == 416
-            or response.status_code == 429
-            or response.status_code >= 500
-        ):
-            part.unlink(missing_ok=True)  # a Range the server cannot satisfy: start over
+        if response.status_code == 416:  # the partial file is longer than the file now
+            part.unlink(missing_ok=True)
+            raise _Retry("HTTP 416")
+        if response.status_code == 429 or response.status_code >= 500:
             raise _Retry(f"HTTP {response.status_code}")
         response.raise_for_status()
-        resumed = start > 0 and response.status_code == 206
-        with part.open("ab" if resumed else "wb") as fh:
+        etag = response.headers.get("ETag")
+        modified = response.headers.get("Last-Modified")
+        if strong := (etag if etag and not etag.startswith("W/") else modified):
+            validator[:] = [strong]
+        with part.open("ab" if response.status_code == 206 else "wb") as fh:
             for chunk in response.iter_bytes(CHUNK):
                 fh.write(chunk)
-        return {
-            "last_modified": response.headers.get("Last-Modified"),
-            "etag": response.headers.get("ETag"),
-        }
+        return {"last_modified": modified, "etag": etag}
 
 
 def download(client: httpx.Client, url: str, dest: Path) -> dict[str, Any]:
     """Download `url` to `dest` through `dest.part`, with 5 retries (P0-S06 Fetch step 2)."""
     part = dest.with_name(dest.name + ".part")
+    # ponytail: a partial file from an earlier run is discarded, because no validator is stored for
+    # it; only the retries inside one run resume. Upgrade path: keep the validator in a sidecar.
+    part.unlink(missing_ok=True)
+    validator: list[str] = []
     retrying = Retrying(
         stop=stop_after_attempt(RETRIES + 1),
         wait=wait_exponential_jitter(initial=1, max=30),
@@ -248,7 +252,7 @@ def download(client: httpx.Client, url: str, dest: Path) -> dict[str, Any]:
         reraise=True,
     )
     try:
-        meta = retrying(_attempt, client, url, part)
+        meta = retrying(_attempt, client, url, part, validator)
     except httpx.HTTPStatusError as exc:
         raise RefdataError(
             f"{url} answered HTTP {exc.response.status_code}. Fix: check the URL in "
@@ -257,7 +261,7 @@ def download(client: httpx.Client, url: str, dest: Path) -> dict[str, Any]:
     except (_Retry, httpx.TransportError) as exc:
         raise RefdataError(
             f"{url} failed after {RETRIES} retries ({exc}). Fix: check the network and run the "
-            "same command again; it resumes the partial file"
+            "same command again; it downloads the file again from the start"
         ) from exc
     part.replace(dest)
     return {
@@ -397,6 +401,8 @@ def tag_has_version(tag: str, version: str) -> bool:
 def _header_probe(
     client: httpx.Client, source: Source, local: tuple[str, dict[str, Any]] | None
 ) -> tuple[str, bool | None]:
+    """`last_modified` or `etag`: compare the header of a HEAD request with the one recorded in
+    the local manifest."""
     header = "ETag" if source.version_probe == "etag" else "Last-Modified"
     url = source.files[0]
     remote = client.head(url).headers.get(header)
@@ -409,32 +415,44 @@ def _header_probe(
     return remote, remote != recorded
 
 
+def _listing_probe(client: httpx.Client, source: Source, current: str) -> tuple[str, bool | None]:
+    """`listing_date`: the date of the first file in the server's directory listing."""
+    base = source.files[0].rsplit("/", 1)[0] + "/"
+    response = client.get(base)
+    response.raise_for_status()
+    remote = listing_date(response.text, file_name(source, source.files[0])) or "-"
+    return remote, None if remote == "-" else remote > current
+
+
+def latest_tag(client: httpx.Client, file_url: str) -> str:
+    """`github_release`: the tag of the latest release of the repository that `file_url` is in."""
+    owner, repo = urlparse(file_url).path.strip("/").split("/")[:2]
+    response = client.get(f"https://api.github.com/repos/{owner}/{repo}/releases/latest")
+    response.raise_for_status()
+    return str(response.json()["tag_name"])
+
+
 def probe_source(client: httpx.Client, source: Source, data_dir: Path) -> Probe:
     """One version probe, with no download (P0-S06 Check)."""
     local = latest_local(data_dir, source)
     current = local[0] if local else "-"
-    kind = source.version_probe
     if source.manual or not source.files:
         # ponytail: how to read the version off the ESCO, NACE or BLS page is a handoff-02 item
         # (reference-data-setup.md §9); the check names the page for a person to look at.
         where = source.manual or "no remote version (re-run the queries, §6)"
         return Probe(source.code, current, where, None)
-    if kind == "gleif_api":
+    remote: str
+    changed: bool | None
+    if source.version_probe == "gleif_api":
         remote = gleif_latest(client, source.files[0])[0]
-        return Probe(source.code, current, remote, remote != current)
-    if kind == "listing_date":
-        base = source.files[0].rsplit("/", 1)[0] + "/"
-        response = client.get(base)
-        response.raise_for_status()
-        remote = listing_date(response.text, file_name(source, source.files[0])) or "-"
-        return Probe(source.code, current, remote, None if remote == "-" else remote > current)
-    if kind == "github_release":
-        parts = urlparse(source.files[0]).path.strip("/").split("/")
-        response = client.get(f"https://api.github.com/repos/{parts[0]}/{parts[1]}/releases/latest")
-        response.raise_for_status()
-        tag = str(response.json()["tag_name"])
-        return Probe(source.code, current, tag, not tag_has_version(tag, current))
-    remote, changed = _header_probe(client, source, local)
+        changed = remote != current
+    elif source.version_probe == "listing_date":
+        remote, changed = _listing_probe(client, source, current)
+    elif source.version_probe == "github_release":
+        remote = latest_tag(client, source.files[0])
+        changed = current == "-" or not tag_has_version(remote, current)
+    else:
+        remote, changed = _header_probe(client, source, local)
     return Probe(source.code, current, remote, changed)
 
 
