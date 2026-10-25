@@ -1,0 +1,58 @@
+== check linguist, no local release
+0 source	current_local	latest_remote	changed
+linguist	-	"3e160e3854bb1df892daf7eef8dd673481d8cc755fe27ab36256c748e5d4d9b9"	true
+ {"event": "http", "method": "HEAD", "url": "https://raw.githubusercontent.com/github-linguist/linguist/main/lib/linguist/languages.yml", "status": 200}
+
+tree unchanged: True
+== fetch linguist then check
+0 linguist 2026-10-25: fetched 1 file(s), 166017 bytes
+
+0 source	current_local	latest_remote	changed
+linguist	2026-10-25	"3e160e3854bb1df892daf7eef8dd673481d8cc755fe27ab36256c748e5d4d9b9"	false
+ {"event": "http", "method": "HEAD", "url": "https://raw.githubusercontent.com/github-linguist/linguist/main/lib/linguist/languages.yml", "status": 200}
+
+tree unchanged: True
+methods: [('HEAD', 200)]
+== check all sources (network: some 403 expected)
+1
+source	current_local	latest_remote	changed
+esco	-	https://esco.ec.europa.eu/en/use-esco/download	unknown
+isco08	-	Tue, 03 Aug 2021 08:07:36 GMT	true
+soc_isco	-	https://www.bls.gov/soc/	unknown
+onet	-	Tue, 25 Aug 2026 03:47:42 GMT	true
+isic5	-	Tue, 13 Feb 2024 22:31:52 GMT	true
+isic4	-	Wed, 13 Aug 2008 01:34:10 GMT	true
+naics2022	-	Mon, 13 Jul 2026 19:46:21 GMT	true
+nace2	-	https://showvoc.op.europa.eu/#/datasets/ESTAT_Statistical_Classification_of_Economic_Activities_in_the_European_Community_Rev._2.1._%28NACE_2.1%29/downloads	unknown
+nace21	-	https://showvoc.op.europa.eu/#/datasets/ESTAT_Statistical_Classification_of_Economic_Activities_in_the_European_Community_Rev._2.1._%28NACE_2.1%29/downloads	unknown
+cip2020	-	Fri, 16 Jul 2021 21:20:06 GMT	true
+iscedf2013	-	-	unknown
+isced2011	-	-	unknown
+gleif	-	2026-10-25 16:00:00	true
+gleif_elf	-	Fri, 23 Oct 2026 12:00:11 GMT	true
+geonames	-	2026-10-25	true
+cpe	-	Sat, 24 Oct 2026 04:00:29 GMT	true
+linguist	2026-10-25	"3e160e3854bb1df892daf7eef8dd673481d8cc755fe27ab36256c748e5d4d9b9"	false
+iso639_3	-	Wed, 22 Jul 2026 17:03:19 GMT	true
+psl	-	"ef9d179d774e5e76dc87dc5d7e74200b"	true
+wikidata	-	no remote version (re-run the queries, §6)	unknown
+
+HEAD 200 https://webapps.ilo.org/ilostat-files/ISCO/newdocs-08-2021/ISCO-08/ISCO-08%20EN.csv
+HEAD 200 https://www.onetcenter.org/dl_files/database/db_31_0_csv.zip
+HEAD 200 https://unstats.un.org/unsd/classifications/Econ/Download/In%20Text/ISIC_Rev_5_english_structure.csv
+HEAD 200 https://unstats.un.org/unsd/classifications/Econ/Download/In%20Text/ISIC_Rev_4_english_structure.Txt
+HEAD 200 https://www.census.gov/naics/2022NAICS/2-6%20digit_2022_Codes.xlsx
+HEAD 200 https://nces.ed.gov/ipeds/cipcode/Files/CIPCode2020.csv
+HEAD 200 https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/codelist/ESTAT/ISCEDF13
+HEAD 200 https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/codelist/ESTAT/ISCED11
+GET 200 https://goldencopy.gleif.org/api/v2/golden-copies/publishes/latest
+HEAD 307 https://www.gleif.org/lei-data/code-lists/iso-20275-entity-legal-forms-code-list/2026-02-19-elf-code-list-v1.6.csv
+HEAD 200 https://www.gleif.org/media/pages/lei-data/code-lists/iso-20275-entity-legal-forms-code-list/ea1f388e03-1771833815/2026-02-19-elf-code-list-v1.6.csv
+GET 403 https://api.github.com/repos/ror-community/ror-data/releases/latest
+GET 200 https://download.geonames.org/export/dump/
+HEAD 200 https://nvd.nist.gov/feeds/json/cpe/2.0/nvdcpe-2.0.tar.gz
+HEAD 200 https://raw.githubusercontent.com/github-linguist/linguist/main/lib/linguist/languages.yml
+HEAD 200 https://iso639-3.sil.org/sites/iso639-3/files/downloads/iso-639-3.tab
+HEAD 200 https://publicsuffix.org/list/public_suffix_list.dat
+stderr non-json: ["error: ror: HTTPStatusError: Client error '403 Forbidden' for url 'https://api.github.com/repos/ror-community/ror-data/releases/latest'", 'For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403. Fix: check the network and the URL in refdata/sources.py, then run the check again']
+tree unchanged: True

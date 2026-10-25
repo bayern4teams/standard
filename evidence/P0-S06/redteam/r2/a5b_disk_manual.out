@@ -1,0 +1,6 @@
+pages=30 free=122880 need2x=200000 [] -> rc=1 out='' err='error: not enough free disk in /tmp/rt_mnt_sdoex7fz: 122880 bytes free, 2 x 100000 bytes needed. Fix: free space or point STD_DATA_DIR at a bigger disk'
+   files after: []  src: ['big.bin']
+pages=30 free=122880 need2x=200000 ['--move'] -> rc=1 out='' err='error: not enough free disk in /tmp/rt_mnt_2g2cfhtn: 122880 bytes free, 2 x 100000 bytes needed. Fix: free space or point STD_DATA_DIR at a bigger disk'
+   files after: []  src: ['big.bin']
+pages=60 free=245760 need2x=200000 [] -> rc=0 out='esco 1.0: registered 1 file(s) (copied)' err=''
+   files after: ['releases', 'releases/esco', 'releases/esco/1.0', 'releases/esco/1.0/MANIFEST.json', 'releases/esco/1.0/SHA256SUMS', 'releases/esco/1.0/big.bin']  src: ['big.bin']

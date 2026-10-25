@@ -1,0 +1,13 @@
+isco08 0 isco08 08-2021: fetched 1 file(s), 224299 bytes 
+  files: ['ISCO-08 EN.csv', 'MANIFEST.json', 'SHA256SUMS']
+  sha256sum -c: ISCO-08 EN.csv: OK
+  refetch: 0 isco08 08-2021: already present in /tmp/a12-uk0j3izq/data/releases/isco08/08-202
+  --version bogus on fixed-version source: 1 error: isco08 has the fixed version 08-2021, not bogus. Fix: omit --version, or change the version and URLs in refdata/sources.py (owner decision)
+iso639_3 0 iso639_3 2026-07-22: fetched 1 file(s), 178280 bytes 
+  files: ['MANIFEST.json', 'SHA256SUMS', 'iso-639-3.tab']
+  sha256sum -c: iso-639-3.tab: OK
+  refetch: 0 iso639_3 2026-07-22: already present in /tmp/a12-uk0j3izq/data/releases/iso639_3
+  --version bogus on fixed-version source: 1 error: iso639_3 has the fixed version 2026-07-22, not bogus. Fix: omit --version, or change the version and URLs in refdata/sources.py (owner decision)
+source	current_local	latest_remote	changed
+isco08	08-2021	Tue, 03 Aug 2021 08:07:36 GMT	false
+

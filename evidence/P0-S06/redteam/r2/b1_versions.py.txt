@@ -1,0 +1,13 @@
+import sys, os
+sys.path.insert(0, os.path.dirname(__file__))
+from harness import mkenv, run
+def tree(p): return sorted(str(x.relative_to(p)) for x in p.rglob("*"))
+root, data, cwd = mkenv("b1")
+src = root/"src"; src.mkdir(); (src/"a.csv").write_text("x\n")
+for v in ["../x", "../../../escaped", str(root/"abs_escape"), "", ".", "..", "a/b", "a\\b", "a\nb", "ok version 1:2"]:
+    r = run(cwd, "register-manual", "--source", "esco", "--version", v, "--path", str(src))
+    print(f"register-manual version={v!r} rc={r.returncode} out={r.stdout.strip()!r} err={r.stderr.strip()[:110]!r}")
+for v in ["../../psl_escape", "", "..", "x/y"]:
+    r = run(cwd, "fetch", "--source", "psl", "--version", v)
+    print(f"fetch psl version={v!r} rc={r.returncode} out={r.stdout.strip()!r} err={r.stderr.strip()[-130:]!r}")
+print("tree:"); [print("  ", t) for t in tree(root)]

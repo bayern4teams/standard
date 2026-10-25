@@ -1,0 +1,15 @@
+[1 register A] rc=0 out='esco 1.2.1: registered 2 file(s) (copied)' err=''
+[2 register A again] rc=0 out='esco 1.2.1: already present in /tmp/a6-gosgy2gy/data/releases/esco/1.2.1' err=''
+[3 register B (f2 differs)] rc=1 out='' err='error: release exists with different content; fetch as a new version or ask owner'
+[4 register C (subset)] rc=1 out='' err='error: release exists with different content; fetch as a new version or ask owner'
+[5 register D (superset)] rc=1 out='' err='error: release exists with different content; fetch as a new version or ask owner'
+   release files after refusals: ['MANIFEST.json', 'SHA256SUMS', 'f1.csv', 'f2.csv'] f2: two
+[6 register into folder w/o SHA256SUMS holding a stale file] rc=0 out='esco 2.0: registered 2 file(s) (copied)' err=''
+   files: ['MANIFEST.json', 'SHA256SUMS', 'f1.csv', 'f2.csv', 'stale_from_failed_run.csv']  sums lines: 2
+[7 fetch esco] rc=1 out='' err='error: esco is a manual download. Fix: get the files from https://esco.ec.europa.eu/en/use-esco/download, then run `std refdata register-manual --source esco --version V --path P`'
+[8 register-manual psl] rc=1 out='' err='error: psl is not a manual source. Fix: use `std refdata fetch --source psl`'
+[9 empty --path dir] rc=1 out='' err="error: /tmp/a6-gosgy2gy/empty must hold only files, at least one. Fix: unzip the download there and move any sub-folder's files up"
+[10 --path a file] rc=1 out='' err='error: /tmp/a6-gosgy2gy/A/f1.csv is not a folder. Fix: pass the folder with the unzipped files'
+[11 unknown source with traversal] rc=1 out='' err="error: unknown source '../etc'. Fix: use one of cip2020, cpe, esco, geonames, gleif, gleif_elf, isced2011, iscedf2013, isco08, isic4, isic5, iso639_3, linguist, nace2, nace21, naics2022, onet, psl, ror, soc_isco, wikidata"
+[12 empty version] rc=1 out='' err="error: version '' cannot be a folder name. Fix: use one name without '/', '\\' or control characters, and not '.' or '..' (for example 2026-10-25)"
+   tree: ['releases', 'releases/esco', 'releases/esco/1.2.1', 'releases/esco/1.2.1/MANIFEST.json', 'releases/esco/1.2.1/SHA256SUMS', 'releases/esco/1.2.1/f1.csv', 'releases/esco/1.2.1/f2.csv', 'releases/esco/2.0', 'releases/esco/2.0/MANIFEST.json', 'releases/esco/2.0/SHA256SUMS', 'releases/esco/2.0/f1.csv', 'releases/esco/2.0/f2.csv', 'releases/esco/2.0/stale_from_failed_run.csv']

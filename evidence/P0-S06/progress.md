@@ -153,3 +153,9 @@ Next: nothing; the red team re-checks the three FAILs.
 
 Open questions: none. The `_SAFE_VERSION` rule is a denylist (separators, control characters, `.`,
 `..`, empty), not an allowlist, so any other name an owner picks still works.
+
+### Red team round 2 (Sonnet, re-check)
+
+Done: S06-01, S06-03, S06-04 re-checked against fix commits 9906417 and 4228ff2 (all PASS), plus the round-1 PASS items the fixes could touch (different-content refusal, T05, 2x disk check, GLEIF-style version, failed download and resume, own `verify.sh --cloud`: 240 passed, 7 xfailed, fetch.py 0.846). Result: 9 PASS, 0 FAIL, 3 LIMIT, 1 OWNER, 1 DEFERRED (last five carried over). Round 1 moved to `redteam/rounds.md`.
+Residue (low, not a FAIL): `std refdata check` over a corrupt `MANIFEST.json` still prints a `KeyError` with a "check the network" fix text.
+Next: nothing; round 3 only if the lead finds a new FAIL.

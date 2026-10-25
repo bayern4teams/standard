@@ -1,0 +1,9 @@
+cut twice then OK -> rtflaky v1: fetched 1 file(s), 3000000 bytes
+  gets: 3 ranges: [None, None, None] If-Range: [None, None, None]
+  folder: ['MANIFEST.json', 'SHA256SUMS', 'big.bin']
+  sha ok: True
+always cut -> RefdataError: http://127.0.0.1:40839/big.bin failed after 5 retries (peer closed connection without sending complete message body (received 700000 bytes, expected 3000000)). Fix: check the network and run the same 
+  gets: 6 ranges: [None, None, None, None] If-Range: [None, None, None]
+  folder: ['big.bin.part']
+  rerun after failure -> rtflaky v1: fetched 1 file(s), 3000000 bytes
+  folder: ['MANIFEST.json', 'SHA256SUMS', 'big.bin']

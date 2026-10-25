@@ -1,0 +1,33 @@
+import sys, os, shutil, subprocess
+sys.path.insert(0, os.path.dirname(__file__))
+from harness import mkenv, run
+def show(tag, r): print(f"[{tag}] rc={r.returncode} out={r.stdout.strip()[:110]!r} err={r.stderr.strip()[-230:]!r}")
+# S06-03
+root, data, cwd = mkenv("b2")
+s2 = root/"s2"; s2.mkdir()
+(s2/"SHA256SUMS").write_text("0"*64+"  evil\n"); (s2/"MANIFEST.json").write_text('{"evil":1}'); (s2/"real.csv").write_text("r\n")
+show("S06-03 reserved names", run(cwd,"register-manual","--source","esco","--version","2.0","--path",str(s2)))
+print("   release folder exists:", (data/"releases/esco/2.0").exists(), " src untouched:", sorted(os.listdir(s2)))
+s3 = root/"s3"; s3.mkdir(); (s3/"MANIFEST.json").write_text("{}")
+show("S06-03 only MANIFEST.json", run(cwd,"register-manual","--source","esco","--version","2.1","--path",str(s3)))
+s4 = root/"s4"; s4.mkdir(); (s4/"f.csv").write_text("ok\n")
+show("S06-03 control, plain file", run(cwd,"register-manual","--source","esco","--version","2.2","--path",str(s4)))
+# S06-04
+show("fetch1", run(cwd,"fetch","--source","psl","--version","2026-01-01"))
+rel = data/"releases/psl/2026-01-01"; f = rel/"public_suffix_list.dat"; orig = f.read_bytes(); mf = rel/"MANIFEST.json"; mo = mf.read_text(); so = (rel/"SHA256SUMS").read_text()
+show("control refetch", run(cwd,"fetch","--source","psl","--version","2026-01-01"))
+(rel/"SHA256SUMS").write_text(""); f.write_bytes(orig[:-1]+b"X")
+show("D empty SHA256SUMS + corrupt file", run(cwd,"fetch","--source","psl","--version","2026-01-01"))
+print("   data file untouched (still corrupt):", f.read_bytes()==orig[:-1]+b"X")
+(rel/"SHA256SUMS").write_text(so); f.write_bytes(orig)
+for label, content in (("B corrupt MANIFEST {corrupt:true}", '{"corrupt": true}'), ("B2 MANIFEST not JSON", "not json \xff"), ("B3 MANIFEST is a list", "[]"), ("B4 MANIFEST empty", "")):
+    mf.write_text(content, encoding="utf-8", errors="replace") if False else mf.write_bytes(content.encode("utf-8","replace"))
+    show(label+" fetch", run(cwd,"fetch","--source","psl","--version","2026-01-01"))
+mf.unlink(); show("B5 MANIFEST missing fetch", run(cwd,"fetch","--source","psl","--version","2026-01-01"))
+mf.write_text(mo)
+show("restored: refetch", run(cwd,"fetch","--source","psl","--version","2026-01-01"))
+show("check psl with restored", run(cwd,"check","--source","psl"))
+mf.write_text('{"corrupt": true}'); show("check psl with corrupt MANIFEST", run(cwd,"check","--source","psl")); mf.write_text(mo)
+# register-manual: empty SHA256SUMS in existing release
+rel2 = data/"releases/esco/2.2"; (rel2/"SHA256SUMS").write_text("")
+show("register-manual same files, empty SHA256SUMS", run(cwd,"register-manual","--source","esco","--version","2.2","--path",str(s4)))

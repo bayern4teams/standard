@@ -1,0 +1,17 @@
+[S06-03 reserved names] rc=1 out='' err='error: /tmp/b2-3m54w1tq/s2 holds MANIFEST.json and SHA256SUMS, which the release writes itself. Fix: rename or remove them, and register the data files only'
+   release folder exists: False  src untouched: ['MANIFEST.json', 'SHA256SUMS', 'real.csv']
+[S06-03 only MANIFEST.json] rc=1 out='' err='error: /tmp/b2-3m54w1tq/s3 holds MANIFEST.json, which the release writes itself. Fix: rename or remove them, and register the data files only'
+[S06-03 control, plain file] rc=0 out='esco 2.2: registered 1 file(s) (copied)' err=''
+[fetch1] rc=0 out='psl 2026-01-01: fetched 1 file(s), 338012 bytes' err='{"event": "http", "method": "HEAD", "url": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200}\n{"event": "http", "method": "GET", "url": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200}'
+[control refetch] rc=0 out='psl 2026-01-01: already present in /tmp/b2-3m54w1tq/data/releases/psl/2026-01-01' err=''
+[D empty SHA256SUMS + corrupt file] rc=1 out='' err='error: release exists with different content; fetch as a new version or ask owner. /tmp/b2-3m54w1tq/data/releases/psl/2026-01-01/SHA256SUMS is empty (an interrupted write leaves it so)'
+   data file untouched (still corrupt): True
+[B corrupt MANIFEST {corrupt:true} fetch] rc=1 out='' err='error: release exists with different content; fetch as a new version or ask owner. /tmp/b2-3m54w1tq/data/releases/psl/2026-01-01/MANIFEST.json is missing or unreadable'
+[B2 MANIFEST not JSON fetch] rc=1 out='' err='error: release exists with different content; fetch as a new version or ask owner. /tmp/b2-3m54w1tq/data/releases/psl/2026-01-01/MANIFEST.json is missing or unreadable'
+[B3 MANIFEST is a list fetch] rc=1 out='' err='error: release exists with different content; fetch as a new version or ask owner. /tmp/b2-3m54w1tq/data/releases/psl/2026-01-01/MANIFEST.json is missing or unreadable'
+[B4 MANIFEST empty fetch] rc=1 out='' err='error: release exists with different content; fetch as a new version or ask owner. /tmp/b2-3m54w1tq/data/releases/psl/2026-01-01/MANIFEST.json is missing or unreadable'
+[B5 MANIFEST missing fetch] rc=1 out='' err='error: release exists with different content; fetch as a new version or ask owner. /tmp/b2-3m54w1tq/data/releases/psl/2026-01-01/MANIFEST.json is missing or unreadable'
+[restored: refetch] rc=0 out='psl 2026-01-01: already present in /tmp/b2-3m54w1tq/data/releases/psl/2026-01-01' err=''
+[check psl with restored] rc=0 out='source\tcurrent_local\tlatest_remote\tchanged\npsl\t2026-01-01\t"ef9d179d774e5e76dc87dc5d7e74200b"\tfalse' err='{"event": "http", "method": "HEAD", "url": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200}'
+[check psl with corrupt MANIFEST] rc=1 out='source\tcurrent_local\tlatest_remote\tchanged' err="error: psl: KeyError: 'retrieved_at'. Fix: check the network and the URL in refdata/sources.py, then run the check again"
+[register-manual same files, empty SHA256SUMS] rc=1 out='' err='error: release exists with different content; fetch as a new version or ask owner'

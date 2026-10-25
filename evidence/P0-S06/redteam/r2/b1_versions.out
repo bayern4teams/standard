@@ -1,0 +1,31 @@
+register-manual version='../x' rc=1 out='' err="error: version '../x' cannot be a folder name. Fix: use one name without '/', '\\' or control characters, and n"
+register-manual version='../../../escaped' rc=1 out='' err="error: version '../../../escaped' cannot be a folder name. Fix: use one name without '/', '\\' or control chara"
+register-manual version='/tmp/b1-7tzd219r/abs_escape' rc=1 out='' err="error: version '/tmp/b1-7tzd219r/abs_escape' cannot be a folder name. Fix: use one name without '/', '\\' or co"
+register-manual version='' rc=1 out='' err="error: version '' cannot be a folder name. Fix: use one name without '/', '\\' or control characters, and not '"
+register-manual version='.' rc=1 out='' err="error: version '.' cannot be a folder name. Fix: use one name without '/', '\\' or control characters, and not "
+register-manual version='..' rc=1 out='' err="error: version '..' cannot be a folder name. Fix: use one name without '/', '\\' or control characters, and not"
+register-manual version='a/b' rc=1 out='' err="error: version 'a/b' cannot be a folder name. Fix: use one name without '/', '\\' or control characters, and no"
+register-manual version='a\\b' rc=1 out='' err="error: version 'a\\\\b' cannot be a folder name. Fix: use one name without '/', '\\' or control characters, and n"
+register-manual version='a\nb' rc=1 out='' err="error: version 'a\\nb' cannot be a folder name. Fix: use one name without '/', '\\' or control characters, and n"
+register-manual version='ok version 1:2' rc=0 out='esco ok version 1:2: registered 1 file(s) (copied)' err=''
+fetch psl version='../../psl_escape' rc=1 out='' err="e' cannot be a folder name. Fix: use one name without '/', '\\' or control characters, and not '.' or '..' (for example 2026-10-25)"
+fetch psl version='' rc=0 out='psl 2026-10-25: fetched 1 file(s), 338012 bytes' err='", "status": 200}\n{"event": "http", "method": "GET", "url": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200}'
+fetch psl version='..' rc=1 out='' err=".' cannot be a folder name. Fix: use one name without '/', '\\' or control characters, and not '.' or '..' (for example 2026-10-25)"
+fetch psl version='x/y' rc=1 out='' err="y' cannot be a folder name. Fix: use one name without '/', '\\' or control characters, and not '.' or '..' (for example 2026-10-25)"
+tree:
+   cwd
+   cwd/.env
+   data
+   data/releases
+   data/releases/esco
+   data/releases/esco/ok version 1:2
+   data/releases/esco/ok version 1:2/MANIFEST.json
+   data/releases/esco/ok version 1:2/SHA256SUMS
+   data/releases/esco/ok version 1:2/a.csv
+   data/releases/psl
+   data/releases/psl/2026-10-25
+   data/releases/psl/2026-10-25/MANIFEST.json
+   data/releases/psl/2026-10-25/SHA256SUMS
+   data/releases/psl/2026-10-25/public_suffix_list.dat
+   src
+   src/a.csv
