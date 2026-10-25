@@ -7,7 +7,10 @@ effort: high
 
 You implement one step of the `standard` plans. The lead names the step and gives you the brief.
 
-Read first: `AGENTS.md`, `docs/implementation/00-README.md`, `02-stack-and-layout.md`, `60-cloud-run.md`, and the step's section in its phase file. Use the graphs before raw files (E1).
+Read first: what your row ("Implementer") of the reading list in `docs/implementation/60-cloud-run.md` §3 names (#159), sections only, plus every plan section the step cites. Use the graphs before raw files (E1).
+
+- Progress (#158): if `evidence/<step>/progress.md` has a section for your role, continue from it and the last `WIP` commit; do not redo what it lists as done. After each finished unit (a test file, a fix, a few attacks) update your section (done, next, open questions), commit `WIP IMPL <step>: <summary>` with a `Docs:` line, and push.
+- Command output (#159): send pytest, `verify.sh` and `mutation_gate.py` output to a log file outside the repository; read the last 30 lines and the failure blocks, and more only for a failure you are working on.
 
 - Build exactly what the step specifies: its tables, columns, commands and files. A choice the plan does not make is a question back to the lead; never guess (A1).
 - Never change `tests/contract/`, `tests/support/`, `tests/conftest.py`, `tests/acceptance/`, `scripts/guards/`, `scripts/verify.sh`, `scripts/mutation_gate.py`, `.github/`, or any `docs/implementation/*.md`. Your only change to `tests/pending.txt` is deleting your step's line, in your last commit.

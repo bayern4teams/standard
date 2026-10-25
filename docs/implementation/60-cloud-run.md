@@ -1,6 +1,6 @@
 # Cloud run: phases 0–3, unattended, finished locally
 
-Status: v1.0, 2026-10-20. Decisions: #131 (cloud plus local), #132 (one work branch), #133 (Argilla memory lock), #134 (building on deferred checks), #135 (CI trigger), #149 (session tooling locked), #150 (guard limits), #153–#157 (cost limits).
+Status: v1.0, 2026-10-20. Decisions: #131 (cloud plus local), #132 (one work branch), #133 (Argilla memory lock), #134 (building on deferred checks), #135 (CI trigger), #149 (session tooling locked), #150 (guard limits), #153–#160 (cost limits).
 
 This file changes **how** the plans are run when an hourly cloud routine does the work. It changes nothing about **what** is built. Everything in 00–50 still holds, except the points listed in §2. Live state is in [cloud/HANDOFF.md](cloud/HANDOFF.md); what only the owner can check is in [cloud/LOCAL_VERIFY.md](cloud/LOCAL_VERIFY.md); the owner's launch steps are in [cloud/LAUNCH.md](cloud/LAUNCH.md).
 
@@ -33,9 +33,22 @@ Machine: 4 CPUs, 15 GB RAM, about 29 GB free disk. The cloud can run out of disk
 | **Lead** | the routine's session | Opus 5.5, medium (#156) | runs `cloud/SUPERVISOR.md`; picks the next step; briefs agents; checks every result itself (I4); writes `cloud/HANDOFF.md` and `cloud/LOCAL_VERIFY.md`; makes `LEAD` and `ACCEPT` commits. Never writes contract tests. Writes implementation code only when it takes a step over (§4, step 5) |
 | **Test writer** | `.claude/agents/std-test-writer.md` | Opus | 00-README role "test writer"; makes the `TEST` commits |
 | **Implementer** | `.claude/agents/std-implementer.md` | Sonnet | 00-README role "implementer"; makes the `IMPL` commits |
-| **Red team** | `.claude/agents/std-red-team.md` | Opus | 00-README role "red-team verifier"; writes `REDTEAM.md`, never code |
+| **Red team** | `.claude/agents/std-red-team.md` | Opus for the risk steps P0-S05, P0-S15, P1-S04, P1-S09, P1-S10, P1-S11, P1-S12, P1-S13, P3-S04, P3-S05, P3-S06, P3-S07 (writes to the owner's databases, permissions, releases, the XSS check); Sonnet for every other step (#160) | 00-README role "red-team verifier"; writes `REDTEAM.md`, never code. A Sonnet round runs the playbook and step attacks and the re-check of the previous round's FAILs, without attacks of its own (#160) |
 
-The lead passes `model` explicitly when it starts an agent. At most 2 agents run at a time (I3). One agent never takes two roles on the same step (00-README). A role is a fresh agent per step; the lead may continue the same implementer with `SendMessage` for corrections.
+The lead passes `model` explicitly when it starts an agent, the red team's by the list above.
+
+**Reading list (#159).** Every role reads `AGENTS.md`, its agent file and the step's section of its phase file (`## <step>: …` up to the next `## `), plus every plan section the step's text cites (for example "02 §4"). Beyond that only:
+
+| Role | Reads in full | Reads only these sections |
+|---|---|---|
+| Lead | this file, `cloud/HANDOFF.md` | 00-README: Workflow, Definition of done, Forbidden; 03: §2, §4, §8, §11; the phase file's Step overview |
+| Test writer | 03-test-strategy.md | 00-README: Roles, Forbidden; this file: §4 |
+| Implementer | — | 00-README: Definition of done, Forbidden; 02: §1, §2, §6; this file: §4 |
+| Red team | 50-red-team-playbook.md | 03: §1, §4, §8; this file: §4, §5 |
+
+Command output (#159): pytest, `verify.sh` and `mutation_gate.py` write their output to a log file outside the repository; a role reads the summary (the last 30 lines) and the failure blocks, and opens more of the log only for a failure it is working on. Raw excerpts for evidence files are copied from the log.
+
+Saving progress (#158): every agent commits and pushes a `WIP` commit after each finished unit of work (a test file, a fix, a few attacks) and keeps its own section in `evidence/<step>/progress.md` (done, next, open questions). An agent lost with its session is replaced by a fresh one that the lead tells to continue from `progress.md` and the last `WIP` commit, not to start over. When the lead's rate limit reaches the warning band, it starts no new agent and no long run: it commits, refreshes `cloud/HANDOFF.md`, clears the Lock, pushes and exits. At most 2 agents run at a time (I3). One agent never takes two roles on the same step (00-README). A role is a fresh agent per step; the lead may continue the same implementer with `SendMessage` for corrections.
 
 ## 4. One step, as commits (#132)
 
@@ -43,10 +56,10 @@ Every commit subject starts with one of these prefixes. Every commit body has a 
 
 | Prefix | Made by | May change | Must not change |
 |---|---|---|---|
-| `TEST <step>:` | test writer | `tests/**`, `tests/pending.txt` (adds its own line only), `evidence/<step>/TESTS_FAIL.md`; in P0-S01 also `scripts/guards/`, `scripts/verify.sh`, `scripts/mutation_gate.py`, `.github/workflows/tests.yml` | `src/**` |
+| `TEST <step>:` | test writer | `tests/**`, `tests/pending.txt` (adds its own line only), `evidence/<step>/TESTS_FAIL.md`, `evidence/<step>/progress.md` (#158); in P0-S01 also `scripts/guards/`, `scripts/verify.sh`, `scripts/mutation_gate.py`, `.github/workflows/tests.yml` | `src/**` |
 | `IMPL <step>:` | implementer (or the lead after a takeover) | everything not in the right column, for example `src/**`, `sql/**`, `docker/**`, `tests/unit/**`, the J13 docs; deleting exactly its own line from `tests/pending.txt` | every path that 03 §4 locks for `impl/*`, `.claude/**`, `.mcp.json`, `scripts/cloud_setup.sh`, `.githooks/**`, `scripts/refresh_graphs.py`, `scripts/check_docs.sh`, `scripts/check_docs_line.sh` (#149), `docs/implementation/cloud/**` |
-| `WIP TEST <step>:` / `WIP IMPL <step>:` | as above | as `TEST` / `IMPL` | as `TEST` / `IMPL` |
-| `REDTEAM <step>:` | red team | `evidence/<step>/REDTEAM.md` and its raw outputs | everything else |
+| `WIP TEST <step>:` / `WIP IMPL <step>:` / `WIP REDTEAM <step>:` (#158) | as above | as `TEST` / `IMPL` / `REDTEAM` | as `TEST` / `IMPL` / `REDTEAM` |
+| `REDTEAM <step>:` | red team | `evidence/<step>/REDTEAM.md` and its raw outputs, `evidence/<step>/redteam/rounds.md`, `evidence/<step>/progress.md` (#155, #158) | everything else |
 | `LEAD:` / `ACCEPT <step>:` | lead | `docs/implementation/cloud/**`, `evidence/<step>/**` | everything else |
 
 No commit on the work branch may change `docs/implementation/*.md` (the plans), `docs/design.md`, `docs/decision-log.md` or `AGENTS.md`. A needed change there is an owner question.
