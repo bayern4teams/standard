@@ -355,3 +355,25 @@ Command: `uv run pytest -q -p no:cacheprovider tests/contract/p0_s01/test_p0_s01
 | Z12b: same, branch mode only | `1 failed, 1 passed` | T06 as the Z12 row |
 | Z12c: same, IMPL commits only | `1 failed, 1 passed` | T12 `AssertionError` on `observed_posix`: `'IMPL adds pytest_plugins in tests/unit/test_größe.py': (0, False)` |
 | Z6: `[[:alnum:]_./ -]`, all three sites | `2 failed` | T06 and T12 (was `2 passed` in round 11) |
+
+## Owner decisions #152 and #158: FAIL verdicts in `REDTEAM.md`, `WIP REDTEAM` commits and `progress.md`
+
+Change: `scripts/guards/check_evidence.py` (both the `--cloud` and the `impl/*` path, one function `fail_verdicts`) fails only on a FAIL verdict in the latest round of `REDTEAM.md` (03 §4 "FAIL verdict (#152)"): the latest round is the text before the first `## Round <n>` heading; a FAIL verdict is a cell of a table's `Verdict` column that reads `FAIL` (also `FAIL (...)`, `**FAIL**`), a `**Result:` line whose FAIL count is above 0, or no `**Result:` line. Each finding names the rule and says how to fix it (J11). `scripts/guards/check_contract_untouched.sh --cloud` accepts `WIP REDTEAM <step>:` and checks it as a `REDTEAM` commit, and a `TEST`/`WIP TEST` commit may also change `evidence/<step>/progress.md` (#158). The happy `REDTEAM P9-S99:` report in T12 now carries a `**Result: 1 PASS, 0 FAIL.**` line, which #152 requires of a report without a FAIL verdict.
+
+New cases in T12, no new test IDs: the variant `WIP REDTEAM changes src/` (added to `variants`), and the dict `new_cases`, asserted in one comparison so every case shows. Command: `uv run --frozen pytest tests/contract/p0_s01/test_p0_s01_guards.py -k T12 -vv -p no:cacheprovider`, first with the guards of `b028b71`, then with the changed guards (`1 passed`).
+
+| Case | Before (guards of `b028b71`) | After |
+|---|---|---|
+| `WIP REDTEAM P9-S99:` changes `src/`: exit 1, naming the commit (`variants`) | already `(1, True)`: the old guard rejects the prefix itself, so this check cannot fail before | `(1, True)` |
+| same commit: its finding names `src/standard/a.py` (it fails for the path, not the prefix) | FAIL: `False`; output `76cd949 WIP REDTEAM P9-S99: attacks: subject has no allowed prefix` | `True` |
+| `WIP REDTEAM P9-S99:` changes only `evidence/P9-S99/REDTEAM.md` and `progress.md` | FAIL: `1 != 0`; `subject has no allowed prefix` | `0` |
+| `TEST P9-S99:` also changes `evidence/P9-S99/progress.md` | FAIL: `1 != 0`; `a TEST commit may not change evidence/P9-S99/progress.md` | `0` |
+| `check_evidence.py --cloud`, happy report (`**Result: 1 PASS, 0 FAIL.**`) | FAIL: `1 != 0`; `REDTEAM.md contains FAIL` | `0` |
+| report with FAIL in the legend (`PASS / FAIL / LIMIT`), in prose, in an Observed cell and in an older `## Round 1` (FAIL cell, `1 FAIL`) | FAIL: `1 != 0`; `REDTEAM.md contains FAIL` | `0` |
+| latest round with a `FAIL` verdict cell (and `0 FAIL` in its Result line) | FAIL: `(1, False) != (1, True)`: exit 1, but the finding does not name the rule (`contains FAIL`) | `(1, True)`, `has a FAIL verdict cell (row 'RT-OWN-01')` |
+| latest round whose `**Result:` line counts `1 FAIL` (no FAIL cell) | FAIL: `(1, False) != (1, True)`, same reason | `(1, True)`, `FAIL count above 0 (1 FAIL)` |
+| latest round without a `**Result:` line (one only in the older round) | FAIL: `(1, False) != (1, True)` (exit 1 only from the older round's `0 FAIL`) | `(1, True)`, `has no **Result:** line` |
+
+The existing case `| RT-GUARD-01 | FAIL |` (no header, no Result line) still exits 1, now through the missing Result line.
+
+The current report: the new `fail_verdicts` finds nothing in `evidence/P0-S01/REDTEAM.md` (round 12, 76 lines above `## Round 11`, `**Result: 29 PASS, 0 FAIL, 1 LIMIT, 1 DEFERRED.**`; the file has 83 occurrences of FAIL). In a scratch clone with an `ACCEPT P0-S01:` commit, `check_evidence.py --cloud` of `b028b71` exits 1 (`REDTEAM.md contains FAIL`) and the changed guard exits 0 (`OK`). Control: applied to each older round as if it were the latest, it reports for rounds 4 to 11 exactly as many FAIL cells as that round's own Result line counts (round 11: 2, round 5: 4), and for rounds 2 and 3 the missing Result line.

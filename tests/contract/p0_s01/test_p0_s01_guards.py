@@ -1030,9 +1030,47 @@ IMPL_COMMIT = (
         "evidence/P9-S99/verify.json": '{"status": "passed"}\n',
     },
 )
+VERDICT_TABLE = "| ID | What was tried | Observed (excerpt) | Verdict |\n|---|---|---|---|\n"
 REDTEAM_COMMIT = (
     "REDTEAM P9-S99: attacks",
-    {"evidence/P9-S99/REDTEAM.md": "| RT-GUARD-01 | PASS |\n"},
+    {
+        "evidence/P9-S99/REDTEAM.md": "**Result: 1 PASS, 0 FAIL.**\n\n"
+        + VERDICT_TABLE
+        + "| RT-GUARD-01 | a mock import | exit 1 | PASS |\n"
+    },
+)
+# #152: REDTEAM.md reports. A FAIL verdict in the latest round (the text before the first
+# `## Round <n>` heading) is a `FAIL` verdict cell, a **Result:** line with a FAIL count above 0,
+# or no **Result:** line (03 §4); the word FAIL in a legend, in prose or in an older round is not.
+REPORT_FAIL_WORDS = (
+    "# P9-S99 red team, round 2\n\n"
+    "Verdicts: PASS / FAIL / LIMIT (#150).\n\n"
+    "**Result: 2 PASS, 0 FAIL, 0 LIMIT.**\n\n"
+    + VERDICT_TABLE
+    + "| RT-GUARD-01 | a mock import | `check_no_mocks: FAIL`, exit 1 | PASS |\n"
+    "| RT-OWN-01 | the round-1 FAIL, re-checked | guard exit 1 | PASS |\n\n"
+    "No attack has a FAIL verdict in this round; the round-1 FAIL is closed.\n\n"
+    "## Round 1 (kept as written)\n\n"
+    "**Result: 1 PASS, 1 FAIL.**\n\n"
+    + VERDICT_TABLE
+    + "| RT-GUARD-01 | a mock import | exit 1 | PASS |\n"
+    "| RT-OWN-01 | own attack | guard exit 0 | FAIL |\n"
+)
+REPORT_FAIL_CELL = (
+    "**Result: 1 PASS, 0 FAIL.**\n\n"
+    + VERDICT_TABLE
+    + "| RT-GUARD-01 | a mock import | exit 1 | PASS |\n"
+    "| RT-OWN-01 | own attack | guard exit 0 | FAIL |\n"
+)
+REPORT_FAIL_COUNT = (
+    "**Result: 1 PASS, 1 FAIL.**\n\n"
+    + VERDICT_TABLE
+    + "| RT-GUARD-01 | a mock import | exit 1 | PASS |\n"
+)
+REPORT_NO_RESULT = (
+    VERDICT_TABLE + "| RT-GUARD-01 | a mock import | exit 1 | PASS |\n\n"
+    "## Round 1 (kept as written)\n\n"
+    "**Result: 1 PASS, 0 FAIL.**\n"
 )
 ACCEPT_COMMIT = (
     "ACCEPT P9-S99: accepted",
@@ -1306,8 +1344,15 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
                 "docs/implementation/cloud/HANDOFF.md",
             )
         },
+        # #158
+        "WIP REDTEAM changes src/": [
+            TEST_COMMIT,
+            IMPL_COMMIT,
+            ("WIP REDTEAM P9-S99: attacks", {"src/standard/a.py": "A = 6\n"}),
+        ],
     }
     observed = {}
+    observed_out = {}
     observed_posix = {}
     non_ascii_variants = {
         name
@@ -1319,6 +1364,7 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         bad_subject = commits[-1][0]
         r = guard("check_contract_untouched.sh", vrepo, "--cloud", vbase)
         observed[name] = (r.returncode, bad_sha[:7] in r.stdout and bad_subject in r.stdout)
+        observed_out[name] = (bad_sha, r.stdout)
         if name in non_ascii_variants:
             # RT-OWN-63: again in the cloud's POSIX locale (verify.sh)
             r = guard("check_contract_untouched.sh", vrepo, "--cloud", vbase, env=posix_env())
@@ -1396,6 +1442,78 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         tmp_path / "redteam-fail", [TEST_COMMIT, IMPL_COMMIT, failed_red, ACCEPT_COMMIT]
     )
     red_fail = guard("check_evidence.py", fail_repo, "--cloud", f_base)
+
+    # #158: WIP REDTEAM may change what REDTEAM may (REDTEAM.md, progress.md), and a TEST commit
+    # may also change evidence/<step>/progress.md (60-cloud-run.md §4). The WIP REDTEAM variant
+    # above must fail for the path it changes, not for its prefix: its finding names src/.
+    wip_red = (
+        "WIP REDTEAM P9-S99: first attacks",
+        {
+            "evidence/P9-S99/REDTEAM.md": VERDICT_TABLE + "| RT-GUARD-01 | a mock import | |  |\n",
+            "evidence/P9-S99/progress.md": "## Red team\n\nDone: RT-GUARD-01.\n",
+        },
+    )
+    test_progress = (
+        TEST_COMMIT[0],
+        {**TEST_COMMIT[1], "evidence/P9-S99/progress.md": "## Test writer\n\nDone: T01.\n"},
+    )
+    wip_sha, wip_stdout = observed_out["WIP REDTEAM changes src/"]
+    new_cases: dict[str, object] = {
+        "WIP REDTEAM changes src/: finding names the path": any(
+            line.lstrip().startswith(f"{wip_sha[:7]} WIP REDTEAM P9-S99: attacks")
+            and "src/standard/a.py" in line
+            for line in wip_stdout.splitlines()
+        ),
+    }
+    new_out = {"WIP REDTEAM changes src/: finding names the path": wip_stdout}
+    for name, commits in {
+        "WIP REDTEAM changes REDTEAM.md and progress.md": [
+            TEST_COMMIT,
+            IMPL_COMMIT,
+            wip_red,
+            REDTEAM_COMMIT,
+            ACCEPT_COMMIT,
+        ],
+        "TEST also changes progress.md": [
+            test_progress,
+            IMPL_COMMIT,
+            REDTEAM_COMMIT,
+            ACCEPT_COMMIT,
+        ],
+    }.items():
+        nrepo, nbase, _ = cloud_history(tmp_path / f"new-prefix-{len(new_cases)}", commits)
+        r = guard("check_contract_untouched.sh", nrepo, "--cloud", nbase)
+        new_cases[name], new_out[name] = r.returncode, r.stdout
+    # #152: check_evidence.py --cloud reads the verdicts of the latest round; for a FAIL verdict
+    # its finding names the report and the rule (03 §4 wording)
+    new_cases["evidence: happy report"] = happy_evidence.returncode
+    new_out["evidence: happy report"] = happy_evidence.stdout
+    for name, (report, reason) in {
+        "evidence: FAIL in legend, prose and an older round": (REPORT_FAIL_WORDS, None),
+        "evidence: FAIL verdict cell": (REPORT_FAIL_CELL, "FAIL verdict cell"),
+        "evidence: Result FAIL count above 0": (REPORT_FAIL_COUNT, "FAIL count above 0"),
+        "evidence: no Result line": (REPORT_NO_RESULT, "no **Result:** line"),
+    }.items():
+        red = ("REDTEAM P9-S99: attacks", {"evidence/P9-S99/REDTEAM.md": report})
+        erepo, ebase, _ = cloud_history(
+            tmp_path / f"evidence-{len(new_cases)}", [TEST_COMMIT, IMPL_COMMIT, red, ACCEPT_COMMIT]
+        )
+        r = guard("check_evidence.py", erepo, "--cloud", ebase)
+        named = (
+            reason is not None and reason in r.stdout and "evidence/P9-S99/REDTEAM.md" in r.stdout
+        )
+        new_cases[name] = r.returncode if reason is None else (r.returncode, named)
+        new_out[name] = r.stdout
+    assert new_cases == {
+        "WIP REDTEAM changes src/: finding names the path": True,
+        "WIP REDTEAM changes REDTEAM.md and progress.md": 0,
+        "TEST also changes progress.md": 0,
+        "evidence: happy report": 0,
+        "evidence: FAIL in legend, prose and an older round": 0,
+        "evidence: FAIL verdict cell": (1, True),
+        "evidence: Result FAIL count above 0": (1, True),
+        "evidence: no Result line": (1, True),
+    }, new_out
 
     assert happy_guard.returncode == 0, happy_guard.stdout
     assert dirty_guard.returncode == 1

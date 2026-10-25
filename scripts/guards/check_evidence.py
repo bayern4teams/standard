@@ -4,11 +4,16 @@
 Branch mode (impl/<step>; the branch is GITHUB_HEAD_REF in a pull request, else the current one):
 fails when evidence/<step>/verify.json is missing, is not valid JSON, has a `status` other than
 "passed", or has a `git_sha` that is not an ancestor of HEAD; or when evidence/<step>/REDTEAM.md
-is missing or contains FAIL. Other branches: nothing to check.
+is missing or has a FAIL verdict. Other branches: nothing to check.
 
 Cloud mode (--cloud <base>, 60-cloud-run.md §4): for every step with an `ACCEPT <step>:` commit in
 <base>..HEAD, fails when evidence/<step>/TESTS_FAIL.md, verify.json or REDTEAM.md is missing at
-HEAD, or REDTEAM.md contains FAIL.
+HEAD, or REDTEAM.md has a FAIL verdict.
+
+FAIL verdict (03 §4, #152): the latest round of REDTEAM.md is the text before the first
+`## Round <n>` heading. It has a FAIL verdict when a cell of a table's Verdict column reads FAIL,
+when a `**Result:` line counts more than 0 FAIL, or when it has no `**Result:` line. The word FAIL
+in a legend, in prose or in an older round is not a verdict.
 
 Usage: check_evidence.py [--cloud BASE]
 """
@@ -23,6 +28,47 @@ import subprocess
 import sys
 
 ACCEPT = re.compile(r"^ACCEPT (P\d+-S\d{2}):")
+ROUND = re.compile(r"^## Round \d+", re.MULTILINE)
+DELIMITER = re.compile(r"^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
+FIX_REPORT = (
+    "fix: a FAIL verdict goes back to the implementer (60-cloud-run.md §4 step 5); the latest "
+    "round (above the first `## Round <n>` heading) states its counts as "
+    "`**Result: <n> PASS, <n> FAIL, ...**`"
+)
+
+
+def cells(row: str) -> list[str]:
+    """The cells of a Markdown table row (GFM: `\\|` is a pipe inside a cell)."""
+    inner = row.strip().removeprefix("|").removesuffix("|")
+    return [c.strip().strip("*").strip() for c in re.split(r"(?<!\\)\|", inner)]
+
+
+def fail_verdicts(report: str) -> list[str]:
+    """Why the latest round of a REDTEAM.md has a FAIL verdict (03 §4, #152); [] if it has none."""
+    latest = ROUND.split(report, maxsplit=1)[0]
+    lines = latest.splitlines()
+    out = []
+    results = [line for line in lines if line.lstrip().startswith("**Result:")]
+    if not results:
+        out.append("its latest round has no **Result:** line")
+    for line in results:
+        count = sum(int(n) for n in re.findall(r"(\d+)\s+FAIL\b", line))
+        if count > 0:
+            out.append(
+                f"its latest round's **Result:** line has a FAIL count above 0 ({count} FAIL)"
+            )
+    verdict = None  # the Verdict column of the current table
+    for i, line in enumerate(lines):
+        if not line.lstrip().startswith("|"):
+            verdict = None
+        elif i + 1 < len(lines) and DELIMITER.match(lines[i + 1].strip()):
+            header = [c.lower() for c in cells(line)]
+            verdict = header.index("verdict") if "verdict" in header else None
+        elif verdict is not None and not DELIMITER.match(line.strip()):
+            row = cells(line)
+            if verdict < len(row) and re.match(r"FAIL\b", row[verdict]):
+                out.append(f"its latest round has a FAIL verdict cell (row {row[0]!r})")
+    return out
 
 
 def git(*args: str) -> subprocess.CompletedProcess[str]:
@@ -48,8 +94,9 @@ def check_cloud(base: str) -> list[str]:
             if at_head(f"evidence/{step}/{name}") is None:
                 out.append(f"{step}: evidence/{step}/{name} is missing (ACCEPT needs it)")
         red = at_head(f"evidence/{step}/REDTEAM.md")
-        if red is not None and "FAIL" in red:
-            out.append(f"{step}: evidence/{step}/REDTEAM.md contains FAIL")
+        if red is not None:
+            for why in fail_verdicts(red):
+                out.append(f"{step}: evidence/{step}/REDTEAM.md: {why}; {FIX_REPORT}")
     return out
 
 
@@ -83,8 +130,9 @@ def check_branch() -> list[str] | None:
     red = at_head(f"evidence/{step}/REDTEAM.md")
     if red is None:
         out.append(f"evidence/{step}/REDTEAM.md is missing")
-    elif "FAIL" in red:
-        out.append(f"evidence/{step}/REDTEAM.md contains FAIL")
+    else:
+        for why in fail_verdicts(red):
+            out.append(f"evidence/{step}/REDTEAM.md: {why}; {FIX_REPORT}")
     return out
 
 
@@ -99,7 +147,10 @@ def main() -> int:
     if findings:
         print("check_evidence: FAIL (00-README definition of done, item 7)")
         print("\n".join(findings))
-        print("Fix: commit the missing evidence; a REDTEAM FAIL goes back to the implementer.")
+        print(
+            "Fix: commit the missing evidence; a FAIL verdict in the latest round of REDTEAM.md "
+            "goes back to the implementer (60-cloud-run.md §4 step 5)."
+        )
         return 1
     print("check_evidence: OK")
     return 0

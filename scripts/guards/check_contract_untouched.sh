@@ -32,7 +32,8 @@
 #   test/<step>  fails on any change under src/.
 #
 # Cloud mode (--cloud <base>, 60-cloud-run.md §4, #132): checks every commit in <base>..HEAD by its
-# subject prefix and the paths it changes; a root commit by every file it adds. An IMPL commit may
+# subject prefix and the paths it changes; a root commit by every file it adds. A WIP TEST, WIP IMPL
+# or WIP REDTEAM commit is checked as its role's commit (#158). An IMPL commit may
 # not add or change pytest configuration or pytest_plugins (as in the impl/* mode above, #145). A merge commit may
 # not carry changes of its own: its tree must equal `git merge-tree` of its two parents (git 2.38 or
 # later), so it brings only changes of checked commits or of main (RT-OWN-27). An
@@ -207,10 +208,11 @@ for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
   # --root: a root commit lists every file it adds (RT-OWN-27)
   FILES=(); while IFS= read -r -d '' f; do FILES+=("$f"); done < <(git diff-tree -z --root --no-commit-id --name-only -r --no-renames "$c")
   KIND=""; STEP=""
-  if [[ "$SUBJ" =~ ^(WIP\ )?(TEST|IMPL)\ ($STEP_RE): ]]; then KIND="${BASH_REMATCH[2]}"; STEP="${BASH_REMATCH[3]}"
-  elif [[ "$SUBJ" =~ ^(REDTEAM|ACCEPT)\ ($STEP_RE): ]]; then KIND="${BASH_REMATCH[1]}"; STEP="${BASH_REMATCH[2]}"
+  # a WIP commit may change what its role's commit may (#158)
+  if [[ "$SUBJ" =~ ^(WIP\ )?(TEST|IMPL|REDTEAM)\ ($STEP_RE): ]]; then KIND="${BASH_REMATCH[2]}"; STEP="${BASH_REMATCH[3]}"
+  elif [[ "$SUBJ" =~ ^ACCEPT\ ($STEP_RE): ]]; then KIND=ACCEPT; STEP="${BASH_REMATCH[1]}"
   elif [[ "$SUBJ" =~ ^LEAD: ]]; then KIND=LEAD
-  else fail "$TAG: subject has no allowed prefix (TEST/IMPL/WIP TEST/WIP IMPL <step>:, REDTEAM/ACCEPT <step>:, LEAD:)"; continue
+  else fail "$TAG: subject has no allowed prefix (TEST/IMPL/REDTEAM <step>:, WIP TEST/WIP IMPL/WIP REDTEAM <step>:, ACCEPT <step>:, LEAD:; 60-cloud-run.md §4)"; continue
   fi
   PENDING_CHANGED=0
   for f in "${FILES[@]}"; do
@@ -221,8 +223,9 @@ for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
         ok=0
         [[ "$f" == tests/* ]] && ok=1
         [ "$f" = "evidence/$STEP/TESTS_FAIL.md" ] && ok=1
+        [ "$f" = "evidence/$STEP/progress.md" ] && ok=1
         if [ "$STEP" = P0-S01 ] && [[ "$f" =~ ^(scripts/guards/|scripts/verify\.sh$|scripts/mutation_gate\.py$|\.github/workflows/tests\.yml$) ]]; then ok=1; fi
-        [ "$ok" -eq 1 ] || fail "$TAG: a TEST commit may not change $f" ;;
+        [ "$ok" -eq 1 ] || fail "$TAG: a TEST commit may not change $f (it may change tests/, evidence/$STEP/TESTS_FAIL.md and evidence/$STEP/progress.md; move the rest to a commit of the role that owns it)" ;;
       IMPL)
         if [ "$f" = tests/pending.txt ]; then :
         # C5 exception (#151): commit 37a0f05 (WIP IMPL P0-S01, 2026-10-21) may change
