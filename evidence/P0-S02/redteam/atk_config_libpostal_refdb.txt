@@ -1,0 +1,24 @@
+# docker compose config (defaults, .env = .env.example)
+    image: normalization-libpostal:latest
+    mem_limit: "3221225472"
+    pull_policy: never
+        host_ip: 127.0.0.1
+        target: 8081
+        published: "8090"
+    restart: unless-stopped
+    image: pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84
+    shm_size: "1073741824"
+        target: /var/lib/postgresql/data
+        target: /docker-entrypoint-initdb.d
+        host_ip: 127.0.0.1
+        target: 5432
+        published: "5433"
+# unset LIBPOSTAL_PORT / REFDB_PORT -> defaults
+        host_ip: 127.0.0.1
+        published: "8090"
+# libpostal pull_policy never: image absent in cloud -> up must refuse, never pull
+image absent
+ Container rt-s02-cfg-libpostal-1 Creating 
+ service:libpostal:1 Error response from daemon: No such image: normalization-libpostal:latest 
+Error response from daemon: No such image: normalization-libpostal:latest
+ Network rt-s02-cfg_default Removed 

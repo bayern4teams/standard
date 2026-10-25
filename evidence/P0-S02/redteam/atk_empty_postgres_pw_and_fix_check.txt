@@ -1,0 +1,9 @@
+# (1) .env.example verbatim except REFDB_DATA_DIR/REFDB_PORT -> container start (empty POSTGRES_PASSWORD)
+Error: Database is uninitialized and superuser password is not specified.
+Error: Database is uninitialized and superuser password is not specified.
+state=restarting restarting=true restarts=7
+0
+ Network rt-s02-g_default Removed 
+# (2) candidate fix, checked with config only: environment: STD_APP_PASSWORD: ${STD_APP_PASSWORD?...} (no colon: unset fails, empty passes)
+key present but empty (as .env.example): rc=0
+key absent: error while interpolating services.refdb.environment.STD_APP_PASSWORD: required variable STD_APP_PASSWORD is missing a value: set STD_APP_PASSWORD in .env

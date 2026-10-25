@@ -64,3 +64,13 @@ Open questions:
 
 - `bash scripts/verify.sh --cloud --step P0-S02` at `2ac920e`: exit 0; 94 passed, 0 failed, 0 xfailed, 0 skipped, 0 errors; deferral 0; mutation gate passes with "no modules". Logs and `sql/` checked for passwords and API keys (grep for `*PASSWORD=`, `API_KEY=` values and 24-character tokens: none); `verify.sh`'s own secret scan passed.
 - Not verified here: T06 (libpostal, #169, local), the `docker compose up` of libpostal, the libpostal image ID start check.
+
+## Red team
+
+Graphs (#164): not used. The step is Docker and shell files only (no symbols in the graphs); the 8 changed files and the contract test were read raw.
+
+Done (round 1, Sonnet, #160): `REDTEAM.md` with 23 rows: 17 PASS, 1 FAIL, 0 LIMIT, 3 OWNER, 2 DEFERRED. Clean-clone `verify.sh --cloud --step P0-S02` exit 0 (94 passed); playbook attacks RT-ALL-01..06, RT-NET-01, RT-SEC-01, RT-SEC-04 (connect part); own attacks: hostile passwords, a missing `.env` key (FAIL: half-initialised refdb), empty values, other databases, 15 mutants. Raw outputs in `redteam/`. All `rt-s02-*` containers, volumes, networks and data folders removed.
+
+Next: nothing until the lead sends the FAIL back to the implementer; round 2 re-checks RT-OWN-02 only.
+
+Open questions (OWNER rows): the ES JVM option (RT-PLAN-01), the libpostal start check (RT-PLAN-02), tests for `shm_size`, `restart`, `mem_limit`, HF variables (RT-OWN-05).

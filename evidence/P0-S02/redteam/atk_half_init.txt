@@ -1,0 +1,9 @@
+# stack rt-s02-b: .env without STD_APP_PASSWORD (key absent), fresh data dir
+status: Up 24 seconds restart-count-check:
+RestartCount=1 policy=unless-stopped
+2026-10-25 10:10:00.570 UTC [49] LOG:  database system is ready to accept connections
+/docker-entrypoint-initdb.d/00-vars.sh: line 7: STD_APP_PASSWORD: unbound variable
+PostgreSQL Database directory appears to contain a database; Skipping initialization
+2026-10-25 10:10:01.267 UTC [1] LOG:  database system is ready to accept connections
+dbs ['postgres', 'std', 'template0', 'template1']
+roles ['std_admin']

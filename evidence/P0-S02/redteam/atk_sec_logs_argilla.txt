@@ -1,0 +1,7 @@
+# RT-SEC-01 on stack rt-s02-c: secrets in container logs (counts only)
+secret 'rtkey' occurrences in logs of all 5 containers: 1
+secret 'rtpass' occurrences in logs of all 5 containers: 0
+secret 'rtdb' occurrences in logs of all 5 containers: 0
+worker env (names): HF_HUB_DISABLE_TELEMETRY=1 HF_HUB_OFFLINE=1 
+argilla env: HF_HUB_OFFLINE=1 USERNAME=argilla HF_HUB_DISABLE_TELEMETRY=1 WORKSPACE=standard 
+db url shape: ARGILLA_DATABASE_URL=postgresql+asyncpg://postgres:<redacted>@postgres:5432/argilla

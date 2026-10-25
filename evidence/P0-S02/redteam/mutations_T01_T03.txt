@@ -1,0 +1,8 @@
+M1_refdb_port_all_ifaces: 1 failed, 10 deselected in 0.28s
+M2_argilla_port_unbound: 1 failed, 1 passed, 10 deselected in 0.12s
+M3_libpostal_port_unbound: 1 failed, 2 passed, 10 deselected in 0.14s
+M4_redis_digest_dropped: 1 failed, 1 passed, 10 deselected in 0.11s
+M5_es_latest: 1 failed, 1 passed, 10 deselected in 0.11s
+M6_refdb_digest_dropped: 1 failed, 10 deselected in 0.15s
+M7_extra_postgres_port_5432: 1 failed, 1 passed, 10 deselected in 0.15s
+M8_libpostal_other_image: 1 failed, 2 passed, 10 deselected in 0.12s

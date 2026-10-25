@@ -1,0 +1,5 @@
+stdref_reader -> std CONNECT OK; roles visible 18 create denied
+stdref_reader -> postgres CONNECT OK; roles visible 18 create denied
+stdref_reader -> template1 CONNECT OK; roles visible 18 create denied
+stdref_reader -> stdref CONNECT OK; roles visible 18 create denied
+stdref_reader -> stdwork DENIED

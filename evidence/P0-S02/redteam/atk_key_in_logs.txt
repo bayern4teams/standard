@@ -1,0 +1,3 @@
+# stack rt-s02-e: where does the API key appear in container logs? (key replaced by <key>)
+[argilla] • api_key: '<key>'
+(end)

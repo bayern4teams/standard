@@ -1,0 +1,38 @@
+# RT-NET-01 on a throwaway Argilla stack (unmodified compose, project rt-s02-c)
+127.0.0.1:6900 OPEN
+127.0.0.1:9200 refused
+127.0.0.1:9300 refused
+127.0.0.1:5432 refused
+127.0.0.1:6379 refused
+127.0.0.1:5433 refused
+127.0.0.1:8090 refused
+192.0.2.2:6900 refused
+192.0.2.2:9200 refused
+192.0.2.2:9300 refused
+192.0.2.2:5432 refused
+192.0.2.2:6379 refused
+192.0.2.2:5433 refused
+192.0.2.2:8090 refused
+172.17.0.1:6900 refused
+172.17.0.1:9200 refused
+172.17.0.1:9300 refused
+172.17.0.1:5432 refused
+172.17.0.1:6379 refused
+172.17.0.1:5433 refused
+172.17.0.1:8090 refused
+172.18.0.1:6900 refused
+172.18.0.1:9200 refused
+172.18.0.1:9300 refused
+172.18.0.1:5432 refused
+172.18.0.1:6379 refused
+172.18.0.1:5433 refused
+172.18.0.1:8090 refused
+--- auth
+200 <- X-Argilla-Api-Key: <key>
+401 <- X-Argilla-Api-Key: wrong
+401 <- X-Argilla-Api-Key: 
+401 <- Authorization: Bearer <key>
+401 <- X-Nothing: 1
+--- docker inspect env keys (names only) of argilla container
+ API_KEY ARGILLA_DATABASE_URL ARGILLA_ELASTICSEARCH ARGILLA_HOME_PATH ARGILLA_REDIS_URL GPG_KEY HF_HUB_DISABLE_TELEMETRY HF_HUB_OFFLINE PASSWORD PATH PYTHON_SHA256 PYTHON_VERSION USERNAME UVICORN_APP UVICORN_PORT WORKSPACE 
+--- ES host binding

@@ -1,0 +1,7 @@
+M10_reader_may_connect_stdwork: 1 failed, 12 deselected in 6.23s
+M11_no_revoke_public: 1 failed, 12 deselected in 5.60s
+M12_no_unaccent: 1 failed, 12 deselected in 3.16s
+M13_vector_also_in_stdwork: 1 failed, 12 deselected in 3.39s
+M14_no_stdwork_trgm: 1 failed, 12 deselected in 3.42s
+M15_shm_size_removed: 11 passed, 2 deselected in 3.73s
+M16_restart_removed: 11 passed, 2 deselected in 3.72s

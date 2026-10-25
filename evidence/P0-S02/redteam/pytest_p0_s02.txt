@@ -1,0 +1,4 @@
+# uv run pytest tests/contract/p0_s02 -m 'not libpostal' in a clean clone at 49e5879 (origin/main set to the real aa431f2)
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+............                                                             [100%]
+12 passed, 1 deselected in 37.37s

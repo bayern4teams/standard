@@ -1,0 +1,23 @@
+# stack rt-s02-f (refdb): own checks
+shm_size=1073741824 restart=unless-stopped image=pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84 mounts_ro_init=/docker-entrypoint-initdb.d:false /var/lib/postgresql/data:true 
+--- port scan non-loopback
+127.0.0.1:36613 OPEN
+192.0.2.2:36613 refused
+172.17.0.1:36613 refused
+172.18.0.1:36613 refused
+--- logs: password occurrences
+adminpw-F-: 0
+apppw-F-: 0
+readerpw-F-: 0
+--- SQL (as std_admin)
+PostgreSQL 17.11 (Debian 17.11-1.pgdg13+
+db owners [('stdref', 'std_admin'), ('stdwork', 'std_admin')]
+db acl [('stdref', ['std_admin=CTc/std_admin', 'std_app=Tc/std_admin', 'stdref_reader=c/std_admin']), ('stdwork', ['std_admin=CTc/std_admin', 'std_app=Tc/std_admin'])]
+shared_buffers/shm ('128MB',)
+stdref [('btree_gist', '1.7'), ('pg_trgm', '1.6'), ('plpgsql', '1.0'), ('unaccent', '1.1'), ('vector', '0.8.7')]
+stdwork [('btree_gist', '1.7'), ('pg_trgm', '1.6'), ('plpgsql', '1.0')]
+--- init scripts mounted RO / not world-visible secrets
+total 8
+-rwxr-xr-x 1 root root 487 Oct 25 10:16 00-vars.sh
+-rw-r--r-- 1 root root 726 Oct 25 10:16 01-databases.sql.in
+touch: cannot touch '/docker-entrypoint-initdb.d/x': Read-only file system

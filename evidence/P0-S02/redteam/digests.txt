@@ -1,0 +1,6 @@
+== pgvector/pgvector:0.8.7-pg17-trixie
+"sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84"== postgres:14
+"sha256:8ab94f61668dc73bbab4dc13273ff2fc37e635536af62aef5306a49a9682a446"== docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+"sha256:2f602552550869fb29b6fd5848c5118d3ef3a2e1d5d45802e3ab9088cb2de8e2"== redis:7.4.6
+"sha256:a9cc41d6d01da2aa26c219e4f99ecbeead955a7b656c1c499cce8922311b2514"== argilla/argilla-server:v2.8.0
+"sha256:6f4af8fcf4b809d25aa88a6a4f8838dbacab9296c83b055a9a58f1db7526431a"

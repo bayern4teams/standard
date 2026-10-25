@@ -1,0 +1,17 @@
+# ES with the official option only (no IgnoreUnrecognizedVMOptions), throwaway container rt-s02-es
+Unrecognized VM option 'UseSVE=0'
+Error: Could not create the Java Virtual Machine.
+Error: A fatal exception has occurred. Program will exit.
+exit=1
+x86_64
+# running stack: JVM flags
+-Xms4m
+-Xms512m
+-Xmx512m
+-Xmx64m
+IgnoreUnrecognizedVMOptions
+UseSVE=0
+# ulimit memlock in running ES container
+Ulimits=null
+8192
+ES not reachable from host (ok)
