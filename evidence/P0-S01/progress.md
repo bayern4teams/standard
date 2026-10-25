@@ -25,6 +25,11 @@ Done:
 
 - T09 (#167): new function `test_P0_S01_T09_mutation_gate_step_without_modules` (no container; a scratch repo with four steps). Before the gate change it failed with `cannot read mutmut's stats` for the no-module step (the P0-S02 symptom); the unchanged gate also passed a step with modules but no M test (exit 0) and failed one with an M test but no module only on the missing stats file. `mutation_gate.py`: no module and no M test passes without mutmut, `mutation.json` records `"modules": []` and `"reason": "no modules"`; only one of the two fails naming MUTATE.txt. After: passed.
 
-Next: TESTS_FAIL.md section; verify.sh --cloud --step P0-S01; TEST commit.
+- TESTS_FAIL.md: section "Owner decisions #165 and #167" with before/after per case.
+- `bash scripts/verify.sh --cloud --step P0-S01` (2026-10-25, tree = `993e755` plus the TESTS_FAIL.md section): exit 1. 81 passed, 12 xfailed (P0-S02 pending), 1 error, 0 skipped; mutation gate `config.py` kill_rate 1.0, OK. The error: the existing T09 probe test, `src_pg` setup could not pull `postgres@sha256:ca0bd48...`: Docker Hub `429 Too Many Requests` (a manual `docker pull` retry got the same). From it, `check_cloud_deferred` and `check_contract_ran` fail (T09 not deferrable), and the secret scan fails: the setup traceback prints the fixture's `POSTGRES_PASSWORD` into `pytest.log` and `junit.xml`. Both new cases passed in that run. The regenerated `evidence/P0-S01/verify.json` and `logs/` are left uncommitted (not TEST paths, and they hold that throwaway password).
 
-Open questions: none yet.
+Next: re-run verify.sh when Docker Hub accepts pulls again (lead).
+
+Open questions (for the lead):
+- A container fixture that fails on setup prints its password into the pytest log (pytest shows the `environment` argument in the traceback); verify.sh's secret scan catches it, but the run then fails twice for one cause. Not changed here (outside #165/#167).
+- `.claude/agents/std-red-team.md` says "its raw outputs" without naming `redteam/`; the guard now rejects raw outputs elsewhere. `.claude/**` is not a TEST path.

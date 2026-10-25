@@ -377,3 +377,28 @@ New cases in T12, no new test IDs: the variant `WIP REDTEAM changes src/` (added
 The existing case `| RT-GUARD-01 | FAIL |` (no header, no Result line) still exits 1, now through the missing Result line.
 
 The current report: the new `fail_verdicts` finds nothing in `evidence/P0-S01/REDTEAM.md` (round 12, 76 lines above `## Round 11`, `**Result: 29 PASS, 0 FAIL, 1 LIMIT, 1 DEFERRED.**`; the file has 83 occurrences of FAIL). In a scratch clone with an `ACCEPT P0-S01:` commit, `check_evidence.py --cloud` of `b028b71` exits 1 (`REDTEAM.md contains FAIL`) and the changed guard exits 0 (`OK`). Control: applied to each older round as if it were the latest, it reports for rounds 4 to 11 exactly as many FAIL cells as that round's own Result line counts (round 11: 2, round 5: 4), and for rounds 2 and 3 the missing Result line.
+
+## Owner decisions #165 and #167: red-team write scope (T12) and the gate without modules (T09)
+
+L3 (2026-10-25): each new case run first against the guard and gate of `0650066`, then against the changed ones. Logs were kept outside the repository.
+
+T12, `check_contract_untouched.sh --cloud` (history: `TEST`, `IMPL`, then the red-team commit). Before: the test failed at the `new_cases` assert (`AssertionError ... Differing items: {'REDTEAM changes verify.json: finding names the path': False} != {...: True}`, the same for the other three); the guard printed `check_contract_untouched: OK` and exited 0 for each.
+
+| Case | Before (`0650066`) | After |
+|---|---|---|
+| `REDTEAM P9-S99:` changes `evidence/P9-S99/verify.json` | FAIL: exit 0, `OK`; no finding | exit 1, finding names the commit and the path |
+| `REDTEAM P9-S99:` changes `evidence/P9-S99/TESTS_FAIL.md` | FAIL: exit 0, `OK` | exit 1, commit and path named |
+| `WIP REDTEAM P9-S99:` changes `evidence/P9-S99/verify.json` | FAIL: exit 0, `OK` | exit 1, commit and path named |
+| `REDTEAM P9-S99:` changes `evidence/P9-S99/redteam.log` (beside `redteam/`, not in it) | FAIL: exit 0, `OK` | exit 1, commit and path named |
+| control: `REDTEAM P9-S99:` changes `REDTEAM.md`, `redteam/rounds.md`, `redteam/round1/rt-guard-01.log`, `progress.md` | `0` (already allowed) | `0` |
+
+The guard on the real branch (`--cloud aa431f2`) flags none of the 13 committed red-team commits of P0-S01; every path they change is `REDTEAM.md` or under `redteam/`.
+
+T09, `test_P0_S01_T09_mutation_gate_step_without_modules` (a scratch repository, `mutation_gate.py --step`). Before: the test failed at its first assert (`AssertionError: mutation_gate: FAIL: cannot read mutmut's stats .../mutants/mutmut-stats.json: [Errno 2] No such file or directory`, `assert 1 == 0`); the three later cases were run by hand with the unchanged gate on the same scratch repository.
+
+| Case | Before (`0650066`) | After |
+|---|---|---|
+| `MUTATE.txt` with comments only (like P0-S02): exit 0, no `mutants/`, `mutation.json` with `"modules": []`, the reason `no modules`, `pass` true | FAIL: exit 1, `cannot read mutmut's stats` (the P0-S02 symptom) | exit 0, `mutation_gate: OK, no modules in tests/contract/p9_s91/MUTATE.txt`; `mutants/` cleared and not recreated |
+| a module, no M test: exit 1, output names `MUTATE.txt`, no passing `mutation.json` | FAIL: exit 0, `src/standard/m.py: kill_rate=1.0 threshold=0.75 PASS`, `mutation_gate: OK` | exit 1, `MUTATE.txt lists modules but no M test` |
+| an M test, no module: same expectation | FAIL: exit 1 only from `cannot read mutmut's stats` (does not name `MUTATE.txt`) | exit 1, `MUTATE.txt lists M tests but no module` |
+| no `MUTATE.txt`: same expectation | exit 1, `.../p9_s94/MUTATE.txt missing` (already right; kept so it never passes silently, #167) | the same |
