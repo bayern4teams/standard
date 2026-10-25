@@ -1,0 +1,10 @@
+# Mutation gate input for P0-S03 (03-test-strategy.md §6). LOCKED.
+# Modules: the two core modules the step creates (10-phase-0.md P0-S03, 02 §2).
+# Tests: the M tests of the step's contract table (T04 is not M: it needs the source containers).
+module src/standard/norm.py
+module src/standard/db/ident.py
+test P0-S03-T01
+test P0-S03-T02
+test P0-S03-T03
+test P0-S03-T05
+test P0-S03-T06
