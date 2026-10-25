@@ -1,0 +1,7 @@
+SELECT name, default_version FROM pg_available_extensions WHERE name IN ('vector', 'pg_trgm', 'unaccent', 'btree_gist') ORDER BY 1
+
+-- rows (counts, IDs and statuses only; B6)
+["btree_gist", "1.7"]
+["pg_trgm", "1.6"]
+["unaccent", "1.1"]
+["vector", "0.8.7"]

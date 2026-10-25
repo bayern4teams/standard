@@ -1,0 +1,6 @@
+SELECT extname, extversion FROM pg_extension ORDER BY 1
+
+-- rows (counts, IDs and statuses only; B6)
+["btree_gist", "1.7"]
+["pg_trgm", "1.6"]
+["plpgsql", "1.0"]

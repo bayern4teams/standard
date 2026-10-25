@@ -1,0 +1,5 @@
+SELECT datname FROM pg_database WHERE datname IN ('stdref', 'stdwork') ORDER BY 1
+
+-- rows (counts, IDs and statuses only; B6)
+["stdref"]
+["stdwork"]

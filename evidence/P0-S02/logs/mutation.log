@@ -1,2 +1,2 @@
 warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
-mutation_gate: FAIL: cannot read mutmut's stats /home/user/standard/mutants/mutmut-stats.json: [Errno 2] No such file or directory: '/home/user/standard/mutants/mutmut-stats.json'
+mutation_gate: OK, no modules in tests/contract/p0_s02/MUTATE.txt (evidence/P0-S02/mutation.json)
