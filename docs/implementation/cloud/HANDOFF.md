@@ -70,7 +70,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S01: apply owner answer #152 (`check_evidence.py` fails only on a FAIL verdict in the latest round, 03 §4; T12 cases per 10-phase-0 T12) as a `TEST P0-S01` commit, re-run `verify.sh --cloud --step P0-S01`, then `ACCEPT P0-S01`.
+P0-S01: apply owner answer #152 (`check_evidence.py` fails only on a FAIL verdict in the latest round, 03 §4; T12 cases per 10-phase-0 T12) as a `TEST P0-S01` commit, re-run `verify.sh --cloud --step P0-S01`, then `ACCEPT P0-S01`. In the same `TEST P0-S01` work, apply #158 to the guard (prefix `WIP REDTEAM <step>:`, `evidence/<step>/progress.md` for TEST and REDTEAM; T12 cases per 10-phase-0 T12).
 
 Owner answers #153-#157 (2026-10-25, 60-cloud-run.md §4-§6): red-team scope and the 3-round limit apply from P0-S02 on (P0-S01 round 12 already passed). In the `ACCEPT P0-S01` commit, trim as #155 says: rounds 1-11 move from `evidence/P0-S01/REDTEAM.md` to `evidence/P0-S01/redteam/rounds.md`; the P0-S01 lead notes and "Known guard limits" move to `cloud/HANDOFF_ARCHIVE.md`. Then P0-S02. After `ACCEPT P0-S02`, stop (#157): Next action "waiting for the owner: usage checkpoint after P0-S02", clear the Lock, push.
 
@@ -121,6 +121,7 @@ Question 16 was answered "16 a" on 2026-10-25 (#152). Question 15 was answered "
 
 Append `[PHASE n DONE]`, `[BLOCKED]` and `[PHASES 0-3 COMPLETE]` entries here; the same tags go in the commit subjects.
 
+- 2026-10-25 owner answers #158-#160 (progress saving, reading list, red team by risk) merged into the branch.
 - 2026-10-25 owner answers #153-#157 (cost limits) merged into the branch.
 - 2026-10-25 owner answer #152 merged into the branch; run continues.
 - 2026-10-24 [BLOCKED] P0-S01: red-team rounds 10-12 (RT-OWN-60, -62, -63 fixed in TEST 0970e13, 2eb7d1d); round 12 passed, 0 FAIL. ACCEPT is blocked: the locked `check_evidence.py` fails on any `FAIL` substring in `REDTEAM.md`. Owner question 16. All other steps depend on P0-S01.
