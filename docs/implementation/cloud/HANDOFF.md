@@ -70,26 +70,21 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-waiting for the owner: usage checkpoint after P0-S02 (#157). `ACCEPT P0-S02` is b78305d. #157 says the lead stops after `ACCEPT P0-S02`; the owner's "continue" of 2026-10-25 came at the checkpoint stop made before ACCEPT, so the lead does not read it as covering this one (A5). The owner answers "continue" (or not) after comparing the usage meter. When the run continues: P0-S03 (depends on P0-S01) and P0-S04 (depends on P0-S02), test writers (Opus), one step at a time on the shared branch; neither depends on questions 22-26.
+The owner said "continue" after the checkpoint following `ACCEPT P0-S02` (2026-10-25, #157 done; no further checkpoint). First the P0-S02 follow-ups of #172 and #173 (#170, #171 and #174 need no code change): a `TEST P0-S02` commit adds T08 (10-phase-0.md), an `IMPL P0-S02` commit adds the #173 compose comment and anything T08 needs; the lead re-runs `verify.sh --cloud --step P0-S02` and records it in the P0-S02 row (the step stays `cloud-accepted, deferred`; owner-review is cleared). Then: P0-S03 (depends on P0-S01) and P0-S04 (depends on P0-S02), test writers (Opus), one step at a time on the shared branch; neither depends on questions 22-26.
 
 Usage of this tick (for #157): lead session plus 2 test-writer runs (P0-S01, P0-S02), 1 implementer (Sonnet, 2 turns), 1 red-team agent (Sonnet, 2 rounds). Graph use (#164): the lead used none (it read guard diffs and compose files raw, no code lookup); P0-S01 test writer used codebase-memory-mcp and graphify; P0-S02 test writer used graphify; implementer and red team none (Docker and shell files only).
 
 ## Owner questions
 
-P0-S02, red-team round 2 (OWNER verdicts, #154) and one lead call; none blocks a later step. Answer e.g. "22a 23a 24a 25a 26a".
+(none open)
 
-- **22** (RT-PLAN-01) Argilla's Elasticsearch exits on x86 with `Unrecognized VM option 'UseSVE=0'` (an ARM-only option of the official compose file). The implementer added `-XX:+IgnoreUnrecognizedVMOptions` to `ES_JAVA_OPTS` and `CLI_JAVA_OPTS`; 02 §1.2 says "the only changes are ..." and does not list it. (a) add it to 02 §1.2 as an allowed change (recommended: closest to the official file, works on both); (b) delete `-XX:UseSVE=0` instead.
-- **23** (RT-PLAN-02) The libpostal image-ID start check (`99103e2b82da`) exists only as a comment in `docker/libpostal/compose.yml` plus `pull_policy: never`; 10-phase-0 allows tag plus check, 02 §1.2 says digest pin, and neither can be resolved in the cloud (#169). (a) accept comment plus T06 and `LOCAL_VERIFY.md` §1 step 3 (recommended); (b) a plan line naming an executable check and its file.
-- **24** (RT-OWN-05) Mutants that delete `shm_size`, `restart`, or refdb's new `environment:` block survive; nothing tests `mem_limit`, the HF variables, the read-only init mount or the missing memlock block. The tests match the phase file, so this is a plan gap. (a) add a static T08 to P0-S02 that checks these compose settings (recommended; a `TEST P0-S02` commit); (b) accept as is.
-- **25** (RT-OWN-06) Because the RT-OWN-02 fix reads the two role passwords through compose interpolation, an exported shell variable `STD_APP_PASSWORD` or `STDREF_READER_PASSWORD` overrides `.env` (as `REFDB_PORT` already does). (a) accept and name the rule in a compose comment (recommended); (b) another fail-closed design.
-- **26** (lead call, test) T06 reads #168 strictly: `input` must equal the address sent, and no extra keys on the object or a component. It was not checked against `server.py`, which is not in this repo. (a) keep strict; local T06 shows whether the server matches (recommended); (b) relax to the listed keys only.
-
-Questions 17-20 were answered "17a 18a 19a 20a" on 2026-10-25 (#165-#168); point 21 (missing local libpostal image) "21b", left to local verification (#169). Question 16 was answered "16 a" on 2026-10-25 (#152). Question 15 was answered "15 a" on 2026-10-24 (#151). The red-team verdict question was answered "a" on 2026-10-24 (#150). Questions 13-14 were answered "13 a′ 14 a" on 2026-10-24 (#148-#149); questions 10-12 "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
+Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Questions 17-20 were answered "17a 18a 19a 20a" on 2026-10-25 (#165-#168); point 21 (missing local libpostal image) "21b", left to local verification (#169). Question 16 was answered "16 a" on 2026-10-25 (#152). Question 15 was answered "15 a" on 2026-10-24 (#151). The red-team verdict question was answered "a" on 2026-10-24 (#150). Questions 13-14 were answered "13 a′ 14 a" on 2026-10-24 (#148-#149); questions 10-12 "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
 
 ## Notifications
 
 Append `[PHASE n DONE]`, `[BLOCKED]` and `[PHASES 0-3 COMPLETE]` entries here; the same tags go in the commit subjects. Entries up to `ACCEPT P0-S01` are in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md).
 
+- 2026-10-25 owner answers #170-#174 merged; owner: "continue"; run continues with the P0-S02 follow-ups, then P0-S03 and P0-S04.
 - 2026-10-25 waiting for the owner: usage checkpoint after `ACCEPT P0-S02` (#157).
 - 2026-10-25 P0-S02 accepted (`cloud-accepted, deferred, owner-review`): Argilla starts in the cloud; owner questions 22-26 opened (none blocks).
 - 2026-10-25 owner: "continue" after the usage checkpoint; run continues with P0-S02.
