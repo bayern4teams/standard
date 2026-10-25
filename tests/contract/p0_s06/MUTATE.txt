@@ -1,0 +1,9 @@
+# Mutation gate input for P0-S06 (03-test-strategy.md §6). LOCKED.
+# Modules: the step's `refdata/sources.py` (registry) and `refdata/fetch.py` (fetch, manifest, disk
+# check, manual registration, version probe), 02 §2; neither is a core module. The `std refdata`
+# wiring in cli.py is not listed, as P0-S01, P0-S04 and P0-S05 did not list cli.py.
+# Tests: the M tests of the step's contract table (T02-T05 are not M).
+module src/standard/refdata/sources.py
+module src/standard/refdata/fetch.py
+test P0-S06-T01
+test P0-S06-T06
