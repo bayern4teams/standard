@@ -41,7 +41,7 @@ It is the probe's setup script, which ran cleanly on 2026-10-20. Docker, uv and 
 |---|---|
 | Repository | `bayern4teams/standard` |
 | Environment | `standard-impl` |
-| Model / effort | Opus 5.5, high |
+| Model / effort | Opus 5.5, medium (#156) |
 | Trigger | every hour (cron `0 * * * *`) |
 | Connector | GitHub |
 | Instructions | the pointer below, verbatim |
