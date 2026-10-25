@@ -76,13 +76,25 @@ Done:
 
 - `src/standard/refdata/sources.py` (registry, 21 entries), `fetch.py` (fetch, check,
   register-manual, JSON request log), `migrations/stdref/0002_authorities.sql` (24 authorities)
-- `std refdata check|fetch|register-manual` in `cli.py`
-- `pytest tests/contract/p0_s06 --runxfail`: 6 passed
+- `std refdata check|fetch|register-manual` in `cli.py`; `[tool.mutmut]` selects T01 and T06
+- unit tests: `tests/unit/test_refdata_sources.py` (registry against reference-data-setup.md §4),
+  `test_refdata_fetch.py` (offline), `test_refdata_live.py` (real servers, like T02-T06);
+  `tests/unit/test_cli.py`: the "unbuilt command" case now uses `refdata load` (fetch is built)
+- README.md: status line and quickstart (J13)
+- mutation gate (own run): `fetch.py` 0.848, `sources.py` 1.0; SURVIVORS.md lists the survivor classes
+- `pytest tests/contract/p0_s06`: 6 passed
 
-Next: unit tests, `[tool.mutmut]` selection, J13 docs, remove `P0-S06` from pending.txt, verify.sh.
+Found while testing against the real servers (2026-10-25):
+
+- Eurostat SDMX answers HEAD with `Content-Length: 0` for a file with a body, so a size of 0 counts as
+  unknown (the disk check cannot size it; a warning line is logged).
+- `api.github.com` answers 403 from the cloud, so the `github_release` probe (ROR) never ran live.
+- The ESCO download page answers 403 from the cloud; the `page_version` probe does not read the page
+  (see choice 5).
+
+Next: verify.sh, final commit.
 
 Choices the plan does not make (A1; for the lead):
-
 1. Source `code` = authority code (the loader steps say `--source isco08`, `isic5`, `nace2`),
    so the release folder is `releases/isco08/08-2021/`, not `releases/isco/...` of §4.
    `soc_isco` (BLS crosswalk, manual) is filed under authority `isco08`.
@@ -97,3 +109,8 @@ Choices the plan does not make (A1; for the lead):
    a version off those pages is unverified (esco page answers 403 from the cloud).
 6. `ref.authority.authority_id` has no default: ids 1..24 in the plan's list order.
 7. `check` prints a header line and tab-separated rows.
+8. A partial `.part` file of an earlier run is discarded; only the retries inside one run resume
+   (`If-Range` guards the resume, so a file that changed comes back whole). Cross-run resume needs
+   a stored validator (ponytail comment in `download`).
+9. `check` reads the first file of a source only (ponytail), and `--version` on `fetch` is accepted
+   only for date-versioned sources.

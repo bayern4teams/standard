@@ -11,6 +11,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
+import os
 import shutil
 from datetime import UTC, datetime
 from pathlib import Path
@@ -308,16 +309,18 @@ def write_env(folder: Path, data_dir: Path | None) -> None:
 
 
 def run_main(folder: Path, *argv: str) -> int:
+    """`std ...` in-process in `folder`, with STD_DATA_DIR taken from its .env only."""
     from standard.cli import main
 
-    with contextlib.chdir(folder):
-        return main(list(argv))
+    saved = {k: os.environ.pop(k) for k in list(os.environ) if k.upper() == "STD_DATA_DIR"}
+    try:
+        with contextlib.chdir(folder):
+            return main(list(argv))
+    finally:
+        os.environ.update(saved)
 
 
-def test_cli_register_manual_and_check(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.delenv("STD_DATA_DIR", raising=False)
+def test_cli_register_manual_and_check(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     env = tmp_path / "env"
     env.mkdir()
     data = tmp_path / "data"
@@ -341,9 +344,8 @@ def test_cli_register_manual_and_check(
 
 
 def test_cli_refuses_a_changed_release_with_exit_1(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.delenv("STD_DATA_DIR", raising=False)
     env = tmp_path / "env"
     env.mkdir()
     write_env(env, tmp_path / "data")
@@ -359,9 +361,8 @@ def test_cli_refuses_a_changed_release_with_exit_1(
 
 
 def test_cli_names_the_missing_option_and_the_missing_data_dir(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.delenv("STD_DATA_DIR", raising=False)
     env = tmp_path / "env"
     env.mkdir()
     write_env(env, None)

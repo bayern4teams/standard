@@ -411,7 +411,7 @@ def _header_probe(
     """`last_modified` or `etag`: compare the header of a HEAD request with the one recorded in
     the local manifest."""
     header = "ETag" if source.version_probe == "etag" else "Last-Modified"
-    url = source.files[0]
+    url = source.files[0]  # ponytail: the first file stands for the release; one request per source
     remote = client.head(url).headers.get(header)
     if remote is None:
         return "-", None
