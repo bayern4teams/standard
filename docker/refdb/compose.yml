@@ -7,6 +7,8 @@ services:
     environment:
       # Fail closed: init/00-vars.sh needs both. Without them `up` refuses to start, instead of a
       # first init that dies half-way and is skipped on the next start (RT-OWN-02).
+      # Compose interpolation reads .env, but an exported shell variable of the same name overrides
+      # .env, as for REFDB_PORT (#173). Unset the variable in the shell to use the .env value.
       STD_APP_PASSWORD: ${STD_APP_PASSWORD?set STD_APP_PASSWORD in .env}
       STDREF_READER_PASSWORD: ${STDREF_READER_PASSWORD?set STDREF_READER_PASSWORD in .env}
     ports: ["127.0.0.1:${REFDB_PORT:-5433}:5432"]   # local only (#105); 5433 avoids the existing server
