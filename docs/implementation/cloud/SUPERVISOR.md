@@ -33,7 +33,8 @@ never push main.
    - agents: std-test-writer (model "opus"), std-implementer (model "sonnet"), std-red-team
      (model "opus" for the risk steps of 60-cloud-run.md §3, else "sonnet", #160); at most 2 at a
      time; one role per agent per step; if evidence/<step>/progress.md has a section for the role,
-     brief the new agent to continue from it and the last WIP commit (#158);
+     brief the new agent to continue from it and the last WIP commit (#158); for red-team rounds 2
+     and 3 of a step, continue the same red-team agent with SendMessage while it exists (#162);
    - in the rate-limit warning band: start no new agent and no long run; commit, refresh
      HANDOFF.md, clear the Lock, push, exit (#158);
    - every commit has an allowed prefix (60-cloud-run.md §4) and a Docs: line; refresh the Lock
