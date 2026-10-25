@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-25T09:52:57Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T09:52:57Z
+**Lock:** 2026-10-25T10:22:09Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T10:22:09Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -51,7 +51,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
 | P0-S01 | Repository bootstrap, test harness, guards, CI | cloud-accepted, deferred | fec40ba | TEST fec40ba applied #152 (check_evidence reads FAIL verdicts of the latest round) and #158 (WIP REDTEAM prefix, progress.md). Lead re-ran `verify.sh --cloud --step P0-S01` on fec40ba: exit 0, 8 guards pass, 81 passed 0 skipped, kill_rate 1.0; lead checked `fail_verdicts`: none on round 12 or on a report naming FAIL in legend, prose and an older round; found on a FAIL cell and on a missing Result line. Red-team round 12: 29 PASS, 0 FAIL, 1 LIMIT, 1 DEFERRED (local). Deferred: T11 (`full_verify`, LOCAL_VERIFY.md). Rounds 1-11 in `evidence/P0-S01/redteam/rounds.md`; lead notes and guard limits in `cloud/HANDOFF_ARCHIVE.md` (#155) |
-| P0-S02 | Docker services | in-progress | 562b1a4 | TEST 562b1a4: T01-T07 written; the test writer's `verify.sh --cloud --step P0-S02` (9f4d416): 93 tests, 81 passed, 12 xfailed, 0 errors, 0 skipped; every P0-S02 test fails on the missing compose file (T06 deselected, `libpostal`); exit 1 only from the mutation gate (question 19). Lead check of the tests (stage 3): accepted; assertions match the phase file. In a scratch clone the test writer showed refdb as planned passes T02-T05 [refdb] and fails T01 [refdb] (question 18); without `REVOKE ... FROM PUBLIC`, T05 fails. Not implemented yet: ACCEPT cannot pass until 18 and 19 are answered |
+| P0-S02 | Docker services | in-progress | d1faae9 | TEST 562b1a4: T01-T07 written; the test writer's `verify.sh --cloud --step P0-S02` (9f4d416): 93 tests, 81 passed, 12 xfailed, 0 errors, 0 skipped; every P0-S02 test fails on the missing compose file (T06 deselected, `libpostal`); exit 1 only from the mutation gate (question 19). Lead check of the tests (stage 3): accepted; assertions match the phase file. In a scratch clone the test writer showed refdb as planned passes T02-T05 [refdb] and fails T01 [refdb] (question 18); without `REVOKE ... FROM PUBLIC`, T05 fails. Not implemented yet: ACCEPT cannot pass until 18 and 19 are answered |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
 | P0-S05 | Decision events, append-only rules, outbox | todo | | |
