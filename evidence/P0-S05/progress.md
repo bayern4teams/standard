@@ -12,7 +12,10 @@ Done:
 - `tests/pending.txt`: `P0-S05`.
 - Positive check in a scratch clone (not committed) with a plan-literal `events.py` and `std events apply` wiring: 6 passed. Negative checks there: without the crash hook T03 fails ("applied_at is set"); without `FOR UPDATE … SKIP LOCKED` T06 fails (a process exits 1 on a duplicate apply), 2 of 2 runs.
 
-Next: `scripts/verify.sh --cloud --step P0-S05`, `TESTS_FAIL.md`, the `TEST` commit.
+- WIP commit `d79e03a`. `verify.sh --cloud --step P0-S05` at that commit: 126 passed, 13 xfailed (7 P0-S03, 6 P0-S05), 0 errors; only the mutation gate fails, as expected (see `TESTS_FAIL.md`).
+- `TESTS_FAIL.md`. The run left `evidence/P0-S05/verify.json` and `evidence/P0-S05/logs/` uncommitted, because they are not a TEST path.
+
+Next: wait for the lead (open questions below).
 
 Small choices I made in the tests (for the lead):
 - The test actions (`test.create_entity`, `test.create_entity_slow`, `test.fail_entity`) are inserted into the test's own `work.action_type` as `std_admin` with `applies_to_ref = true`, as P0-S04 T04 does; the foreign key needs them. Done as admin, so it does not depend on owner question 31.
