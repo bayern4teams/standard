@@ -1,0 +1,53 @@
+# P0-S03 progress (#158)
+
+## Test writer
+
+Graphs (#164): graphify (`graphify query "hostile_identifier src_pg src_ch container fixtures"`) found `tests/support/gen.py::hostile_identifier`, `tests/support/containers.py` (`src_pg`, `src_ch`, `PgServer`, `ChServer`) and `tests/support/evidence.py`. I then read those files, `tests/conftest.py`, `scripts/mutation_gate.py` and the earlier MUTATE.txt files as raw files, because I needed their exact behaviour. I did not need graft or codebase-memory-mcp.
+
+Done:
+- `tests/contract/p0_s03/test_p0_s03_norm.py`: T01 (Hypothesis `st.text()`, `@seed(gen.SEED)`), T02, T03.
+- `tests/contract/p0_s03/test_p0_s03_ident.py`: T04 (one test per database, 500 names from `gen.hostile_identifier(rng)`), T05, T06.
+- `tests/contract/p0_s03/MUTATE.txt`: modules `src/standard/norm.py` and `src/standard/db/ident.py`; M tests T01, T02, T03, T05, T06.
+- `tests/pending.txt`: `P0-S03`.
+- WIP commit `2b7091d`. `verify.sh --cloud --step P0-S03` at that commit: 95 passed, 7 xfailed, 0 errors. Only the mutation gate fails, which is expected (see `TESTS_FAIL.md`).
+- Positive check in a scratch clone with plan-literal modules (see `TESTS_FAIL.md`).
+- That check needed ClickHouse and PostgreSQL facts, so I probed them in two throwaway containers labelled `std.test=1` (pinned images, started with `--rm`, then stopped).
+
+The run left `evidence/P0-S03/verify.json` and `evidence/P0-S03/logs/` uncommitted, because they are not a TEST path. Hypothesis wrote `.hypothesis/patches/...` (git-ignored).
+
+Small choices I made in the tests (for the lead):
+- T02 and T03 write the plan's invisible characters as escapes: U+00A0 in `"  Software\u00a0ENGINEER\t"` (the plan text has a NO-BREAK SPACE there), U+200B and U+FEFF.
+- T03 asserts `is True` / `is False`, because the signature is `-> bool`.
+- T04 names both the table and its column with the drawn name. PostgreSQL: `pg_ident("public", name)` for the table, `pg_ident(name)` for the column, type `text`, connected as `src_admin` to `src`. ClickHouse: `ch_ident("src") + "." + ch_ident(name)`, column type `String`, `ENGINE = MergeTree ORDER BY tuple()`, `DROP TABLE ... SYNC`. The row value is `gen.rand_name(rng)` and is bound as a parameter (`%s`, `{v:String}`).
+- T04 also checks after the DROP that the catalog has no columns left for the name. It saves the catalog SQL with counts only through `support.evidence.save_sql`.
+- T04 builds the ClickHouse statement text with a small helper, `_ch(*parts)` (a `" ".join`), rather than `+` concatenation, because ruff S608 flags the concatenation. Its names come only from `ch_ident`. There is no lint suppression.
+- T05 checks the table's 60-byte case twice, once in ASCII and once with 30 × U+00E9, so bytes are counted, not characters. It requires the plan's message text as well as "63".
+- T05 also checks the plan's return values and the boundary computed from the plan's rule: `f"{col}_std_status"` adds 11 bytes, so a 52-byte column passes and a 53-byte column raises.
+- T06 checks the plan's `a`b` case and a random multi-backtick name (expected value: wrap in backticks and double each backtick). A 255-byte name passes (ASCII and 85 × U+4E2D). `""`, `"a\x00"` and three 256-byte names raise `IdentifierError`, the error the plan names for `ch_ident`. The table says only "raise errors".
+- `IdentifierError` is imported from `standard.db.ident`. The plan names the error next to `ident.py` but gives no module for it.
+
+Next: wait for the lead (open questions 1-3).
+
+Open questions (the tests keep the plan's literal reading):
+
+1. **T01 cannot hold for every text with the plan's definition.** NFKC → casefold → whitespace → strip is not idempotent. Example: `norm_value("\u0130\u0316")` is `"i\u0307\u0316"`, and applying it again gives `"i\u0316\u0307"`. Casefold turns U+0130 into `i` + U+0307, and the second NFKC reorders the combining marks. I checked this with Python's `unicodedata`, not with project code. Every single code point is stable, but in a random sample of 300,000 strings (a cased letter plus 1-3 combining marks), 2,037 were not. NFKC → casefold → NFKC failed none. Hypothesis `st.text()` hit none in 5 × 5000 examples, so T01 would pass now and then fail rarely, on a later run. Options:
+   - (a) The owner approves a final NFKC after casefold (as Unicode NFKC_Casefold does) in both `norm_value` and ground-truth-guide.md §3.5, since the two must agree. T01 then also gets `@example("\u0130\u0316")`.
+   - (b) T01 is limited to texts without combining marks. That weakens the test and needs the owner.
+   - (c) Leave it as it is and accept rare failures.
+
+   I recommend (a).
+2. **T04 PostgreSQL cannot pass with `pg_ident` = `sql.Identifier`.** PostgreSQL cuts identifiers to 63 bytes with only a NOTICE. `hostile_identifier()` returns more than 63 bytes for its `len64` kind and often for its `unicode` kind (up to 4 × 10 characters of up to 3 bytes). `information_schema.columns` then differs from the input. I confirmed this on postgres 16.15 and in the scratch run. Options:
+   - (a) `pg_ident` raises `IdentifierError` when a part is over 63 bytes (the "no silent truncation" rule of #37), and T04 expects that error for those names and the round trip for all others.
+   - (b) T04 draws only names of at most 63 bytes (a weakening).
+
+   I recommend (a), which needs a plan change.
+3. **T04 ClickHouse cannot pass for long Unicode table names.** ClickHouse 26.8 rejects a table name whose file-name-escaped form is over 210 characters (`Code: 69 ... max length of table name for database src is 210`). Each non-ASCII byte escapes to three characters, so a name of about 70 bytes of non-ASCII characters is already too long. Column names have no such limit. Options:
+   - (a) `ch_ident` stays as specified; T04 expects an error naming the limit for such table names, or uses a fixed safe table name with only the column hostile.
+   - (b) `ch_ident` checks the 210-character table limit (a new rule).
+
+   This needs an owner call. I recommend (a) with the hostile name kept for the column and checked for the table only where it fits.
+4. (Not blocking for T04, for the red team, RT-SQLI-01.) ClickHouse reads backslash escapes inside backticks. I checked on 26.8.2.7: `` `x\\y` `` is stored as `x\y`, and `` `t\tb` `` gets a TAB. An unknown escape such as `\s` keeps its backslash. So `ch_ident` as specified (backticks doubled only) changes names that contain `\\`, `\t`, `\n` and so on. A name that ends in `\` escapes the closing backtick. `hostile_identifier()` has only `back\slash`, which round-trips, so T04 does not catch this. Options:
+   - (a) `ch_ident` also doubles backslashes.
+   - (b) `ch_ident` rejects backslashes.
+
+   I recommend (a), as a plan change.
