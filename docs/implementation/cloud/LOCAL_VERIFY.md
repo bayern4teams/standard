@@ -54,3 +54,11 @@ In dependency order: check the earliest first, because later steps build on it (
 - Command: `docker image inspect normalization-libpostal --format '{{.Id}}'` (must start with `sha256:99103e2b82da`), then `uv run pytest tests/contract/p0_s02 -m libpostal`; RT-NET-01d and RT-DEF-01 commands in `evidence/P0-S02/REDTEAM.md`
 - Independent check: `docker compose -p rt-libpostal --project-directory docker/libpostal up -d --wait` reports the container healthy; port 8090 refuses on every non-127 address of `hostname -I`; `/parse` returns the #168 shape (question 26)
 - Result (filled in locally):
+
+### P0-S06 — Source registry, fetch, manifest, manual registration
+
+- Deferred tests: none; red-team ror probe and fetch `DEFERRED (local)`
+- Why the cloud could not run them: api.github.com and github.com answer 403 from the cloud proxy
+- Command: `uv run std refdata check --source ror` and `uv run std refdata fetch --source ror`, each with `STD_DATA_DIR` set to a temporary folder
+- Independent check: `check` prints a ror row with a release tag; after `fetch`, `sha256sum -c --strict SHA256SUMS` passes in `releases/ror/<version>/` and each `MANIFEST.json` `bytes` equals the file size
+- Result (filled in locally):

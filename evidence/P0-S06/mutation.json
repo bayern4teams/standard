@@ -2,7 +2,7 @@
   "modules": {
     "src/standard/refdata/fetch.py": {
       "core": false,
-      "kill_rate": 0.8475,
+      "kill_rate": 0.84625,
       "pass": true,
       "problems": [],
       "survivors": [
@@ -42,6 +42,7 @@
         "standard.refdata.fetch.x__listing_probe__mutmut_8",
         "standard.refdata.fetch.x_check__mutmut_16",
         "standard.refdata.fetch.x_check__mutmut_3",
+        "standard.refdata.fetch.x_check__mutmut_5",
         "standard.refdata.fetch.x_check_existing__mutmut_12",
         "standard.refdata.fetch.x_check_existing__mutmut_21",
         "standard.refdata.fetch.x_download__mutmut_21",
@@ -119,9 +120,9 @@
       ],
       "threshold": 0.75,
       "totals": {
-        "killed": 677,
+        "killed": 676,
         "no tests": 12,
-        "survived": 110,
+        "survived": 111,
         "timeout": 1
       }
     },

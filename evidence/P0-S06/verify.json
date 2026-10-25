@@ -1,8 +1,8 @@
 {
   "cloud": true,
   "deferred": [],
-  "end": "2026-10-25T21:08:15Z",
-  "git_sha": "99064178e06ca481da23139dce8cc2947752582a",
+  "end": "2026-10-25T21:31:58Z",
+  "git_sha": "acc06e77f55a38961e38ff80a19b64df1253cd8b",
   "gpu_models": {},
   "guard_base": "61a8bc083fd4bd2a8962a9d354e5c42e3a17956e",
   "guards": {
@@ -28,7 +28,7 @@
     "modules": {
       "src/standard/refdata/fetch.py": {
         "core": false,
-        "kill_rate": 0.8475,
+        "kill_rate": 0.84625,
         "pass": true,
         "problems": [],
         "survivors": [
@@ -68,6 +68,7 @@
           "standard.refdata.fetch.x__listing_probe__mutmut_8",
           "standard.refdata.fetch.x_check__mutmut_16",
           "standard.refdata.fetch.x_check__mutmut_3",
+          "standard.refdata.fetch.x_check__mutmut_5",
           "standard.refdata.fetch.x_check_existing__mutmut_12",
           "standard.refdata.fetch.x_check_existing__mutmut_21",
           "standard.refdata.fetch.x_download__mutmut_21",
@@ -145,9 +146,9 @@
         ],
         "threshold": 0.75,
         "totals": {
-          "killed": 677,
+          "killed": 676,
           "no tests": 12,
-          "survived": 110,
+          "survived": 111,
           "timeout": 1
         }
       },
@@ -168,7 +169,7 @@
     "unreached_tests": []
   },
   "no_gpu": false,
-  "seed": 22260898,
+  "seed": 3008478272,
   "stages": {
     "accept": "skipped",
     "contract": "pass",
@@ -180,7 +181,7 @@
     "pytest": "pass",
     "secrets": "pass"
   },
-  "start": "2026-10-25T20:58:16Z",
+  "start": "2026-10-25T21:21:32Z",
   "status": "passed",
   "step": "P0-S06",
   "suites": {

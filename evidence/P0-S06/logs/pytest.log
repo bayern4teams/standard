@@ -1,8 +1,7 @@
-scripts/verify.sh: line 159: ulimit: virtual memory: cannot modify limit: Operation not permitted
 warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
 ============================= test session starts ==============================
 platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
-std test seed: STD_TEST_SEED=22260898 (set it to reproduce this run)
+std test seed: STD_TEST_SEED=3008478272 (set it to reproduce this run)
 rootdir: /home/user/standard
 configfile: pyproject.toml
 plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
@@ -15,8 +14,8 @@ created: 4/4 workers
 ..........xxx........................................................... [ 29%]
 ........................................................................ [ 58%]
 ........................................................................ [ 87%]
-........x..xxx.................                                          [100%]
-------------- generated xml file: /tmp/std-verify.rimtxR/junit.xml -------------
+..........x....xxx.............                                          [100%]
+------------- generated xml file: /tmp/std-verify.PGzIWU/junit.xml -------------
 ================================== Hypothesis ==================================
 `git apply .hypothesis/patches/2026-10-25--fe146cbb.patch` to add failing test cases to your code.
-================== 240 passed, 7 xfailed in 61.65s (0:01:01) ===================
+================== 240 passed, 7 xfailed in 74.24s (0:01:14) ===================
