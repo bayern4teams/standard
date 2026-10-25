@@ -1,0 +1,6 @@
+# Mutation gate input for P0-S04 (03-test-strategy.md §6). LOCKED.
+# Modules: the runner of 02 §5 (`db/migrate.py`, a core module, 02 §2). The migrations are SQL, not
+# Python modules; the `std db` wiring in cli.py is not listed, as P0-S01 did not list cli.py.
+# Tests: the M tests of the step's contract table.
+module src/standard/db/migrate.py
+test P0-S04-T02
