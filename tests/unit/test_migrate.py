@@ -137,10 +137,10 @@ def test_load_refuses_a_sql_file_with_a_misnamed_migration(tmp_path: Path, name:
     with pytest.raises(MigrationError) as err:
         load("d", tmp_path)
 
-    assert f"{tmp_path / 'd' / name} is not named like a migration. Fix: rename it to " in str(
-        err.value
+    assert str(err.value) == (
+        f"{tmp_path / 'd' / name} is not named like a migration. Fix: rename it to NNNN_slug.sql "
+        "(4 digits, an underscore, a name, and a lower-case .sql)"
     )
-    assert "NNNN_slug.sql" in str(err.value)
 
 
 def test_load_names_a_file_that_is_not_utf8(tmp_path: Path) -> None:

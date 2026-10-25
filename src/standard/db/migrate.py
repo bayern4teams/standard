@@ -137,7 +137,7 @@ def migrate(db: str, url: str, root: Path) -> int:
             except psycopg.Error as exc:
                 raise MigrationError(
                     f"{db} migration {m.version:04d}_{m.slug}.sql failed: {type(exc).__name__} "
-                    f"(SQLSTATE {exc.sqlstate}): {exc.diag.message_primary or exc}. "
+                    f"(SQLSTATE {exc.sqlstate}): {exc}. "
                     "Fix: correct the SQL in that file and run again"
                 ) from exc
     return len(pending)
