@@ -1,8 +1,8 @@
 {
   "cloud": true,
   "deferred": [],
-  "end": "2026-10-25T20:03:59Z",
-  "git_sha": "9ba50192ec69f9960460c77e344f9ff66c8efa0f",
+  "end": "2026-10-25T21:08:15Z",
+  "git_sha": "99064178e06ca481da23139dce8cc2947752582a",
   "gpu_models": {},
   "guard_base": "61a8bc083fd4bd2a8962a9d354e5c42e3a17956e",
   "guards": {
@@ -28,7 +28,7 @@
     "modules": {
       "src/standard/refdata/fetch.py": {
         "core": false,
-        "kill_rate": 0.8483660130718954,
+        "kill_rate": 0.8475,
         "pass": true,
         "problems": [],
         "survivors": [
@@ -68,8 +68,8 @@
           "standard.refdata.fetch.x__listing_probe__mutmut_8",
           "standard.refdata.fetch.x_check__mutmut_16",
           "standard.refdata.fetch.x_check__mutmut_3",
-          "standard.refdata.fetch.x_check__mutmut_5",
-          "standard.refdata.fetch.x_check_existing__mutmut_9",
+          "standard.refdata.fetch.x_check_existing__mutmut_12",
+          "standard.refdata.fetch.x_check_existing__mutmut_21",
           "standard.refdata.fetch.x_download__mutmut_21",
           "standard.refdata.fetch.x_download__mutmut_22",
           "standard.refdata.fetch.x_download__mutmut_23",
@@ -98,6 +98,8 @@
           "standard.refdata.fetch.x_latest_local__mutmut_21",
           "standard.refdata.fetch.x_latest_local__mutmut_23",
           "standard.refdata.fetch.x_latest_local__mutmut_25",
+          "standard.refdata.fetch.x_manifest_readable__mutmut_3",
+          "standard.refdata.fetch.x_manifest_readable__mutmut_5",
           "standard.refdata.fetch.x_new_client__mutmut_11",
           "standard.refdata.fetch.x_new_client__mutmut_12",
           "standard.refdata.fetch.x_new_client__mutmut_16",
@@ -123,6 +125,10 @@
           "standard.refdata.fetch.x_probe_source__mutmut_71",
           "standard.refdata.fetch.x_read_sums__mutmut_2",
           "standard.refdata.fetch.x_read_sums__mutmut_4",
+          "standard.refdata.fetch.x_register_manual__mutmut_20",
+          "standard.refdata.fetch.x_register_manual__mutmut_21",
+          "standard.refdata.fetch.x_release_dir__mutmut_4",
+          "standard.refdata.fetch.x_release_dir__mutmut_5",
           "standard.refdata.fetch.x_require_free__mutmut_9",
           "standard.refdata.fetch.x_retry_policy__mutmut_14",
           "standard.refdata.fetch.x_sha256_file__mutmut_5",
@@ -139,9 +145,10 @@
         ],
         "threshold": 0.75,
         "totals": {
-          "killed": 649,
+          "killed": 677,
           "no tests": 12,
-          "survived": 104
+          "survived": 110,
+          "timeout": 1
         }
       },
       "src/standard/refdata/sources.py": {
@@ -161,7 +168,7 @@
     "unreached_tests": []
   },
   "no_gpu": false,
-  "seed": 3593233158,
+  "seed": 22260898,
   "stages": {
     "accept": "skipped",
     "contract": "pass",
@@ -173,26 +180,26 @@
     "pytest": "pass",
     "secrets": "pass"
   },
-  "start": "2026-10-25T19:54:06Z",
+  "start": "2026-10-25T20:58:16Z",
   "status": "passed",
   "step": "P0-S06",
   "suites": {
     "pytest": {
       "errors": 0,
       "failed": 0,
-      "passed": 219,
+      "passed": 240,
       "skipped": 0,
-      "tests": 226,
+      "tests": 247,
       "xfailed": 7
     }
   },
   "totals": {
     "errors": 0,
     "failed": 0,
-    "passed": 219,
+    "passed": 240,
     "skipped": 0,
-    "tests": 226,
+    "tests": 247,
     "xfailed": 7
   },
-  "worktree_dirty": true
+  "worktree_dirty": false
 }

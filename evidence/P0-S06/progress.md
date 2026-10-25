@@ -147,7 +147,9 @@ Done (S06-01, S06-03, S06-04, all in `src/standard/refdata/fetch.py`):
   machine, because the bug wrote there; the safety check refused my `rmdir`, so the owner may
   remove `/abs` by hand.
 
-Next: `verify.sh --cloud --step P0-S06`, final commit.
+verify.sh --cloud --step P0-S06 passed on 9906417: 240 passed, 7 xfailed; kill rate fetch.py 0.848, sources.py 1.0.
+
+Next: nothing; the red team re-checks the three FAILs.
 
 Open questions: none. The `_SAFE_VERSION` rule is a denylist (separators, control characters, `.`,
 `..`, empty), not an allowlist, so any other name an owner picks still works.
