@@ -1,0 +1,43 @@
+"""Attack tool, not a test: a local HTTP server that cuts the body mid-way, to see what fetch.py leaves behind."""
+import sys, os, threading, http.server, pathlib, tempfile, hashlib, json, socket
+sys.path[:0] = ["/home/user/standard/src"]
+from standard.refdata import fetch as F
+from standard.refdata.sources import Source, SOURCES
+import tenacity
+BODY = os.urandom(3_000_000)
+STATE = {"gets": 0, "cut_first": 0, "ranges": [], "ifrange": []}
+class H(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    def log_message(self, *a): pass
+    def do_HEAD(self):
+        self.send_response(200); self.send_header("Content-Length", str(len(BODY))); self.send_header("ETag", '"v1"'); self.send_header("Accept-Ranges", "bytes"); self.end_headers()
+    def do_GET(self):
+        STATE["gets"] += 1
+        rng = self.headers.get("Range"); STATE["ranges"].append(rng); STATE["ifrange"].append(self.headers.get("If-Range"))
+        start = int(rng.split("=")[1].split("-")[0]) if rng else 0
+        body = BODY[start:]
+        self.send_response(206 if rng else 200)
+        self.send_header("Content-Length", str(len(body))); self.send_header("ETag", '"v1"')
+        if rng: self.send_header("Content-Range", f"bytes {start}-{len(BODY)-1}/{len(BODY)}")
+        self.end_headers()
+        if STATE["gets"] <= STATE["cut_first"]:
+            self.wfile.write(body[:700_000]); self.wfile.flush(); self.close_connection = True; self.connection.shutdown(socket.SHUT_RDWR); return
+        self.wfile.write(body)
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+url = f"http://127.0.0.1:{srv.server_port}/big.bin"
+SOURCES["rtflaky"] = Source(code="rtflaky", authority_code="psl", files=(url,), manual=None, cadence="daily", version_probe="etag", license="x", attribution="y", version="v1")
+# no sleeping between retries
+F.retry_policy = lambda: tenacity.Retrying(stop=tenacity.stop_after_attempt(F.RETRIES + 1), wait=tenacity.wait_none(), retry=tenacity.retry_if_exception_type((F._Retry, F.httpx.TransportError)), reraise=True)
+for cut, label in ((2, "cut twice then OK"), (99, "always cut")):
+    d = pathlib.Path(tempfile.mkdtemp(prefix="rt_flaky_")); STATE.update(gets=0, cut_first=cut, ranges=[], ifrange=[])
+    try:
+        print(label, "->", F.fetch("rtflaky", d))
+    except F.RefdataError as e:
+        print(label, "-> RefdataError:", str(e)[:200])
+    rel = d/"releases/rtflaky/v1"
+    print("  gets:", STATE["gets"], "ranges:", STATE["ranges"][:4], "If-Range:", STATE["ifrange"][:3])
+    print("  folder:", sorted(p.name for p in rel.iterdir()) if rel.exists() else "none")
+    if (rel/"big.bin").exists(): print("  sha ok:", hashlib.sha256((rel/"big.bin").read_bytes()).hexdigest() == hashlib.sha256(BODY).hexdigest())
+    if label == "always cut":
+        STATE.update(gets=0, cut_first=0)
+        print("  rerun after failure ->", F.fetch("rtflaky", d)); print("  folder:", sorted(p.name for p in rel.iterdir()))

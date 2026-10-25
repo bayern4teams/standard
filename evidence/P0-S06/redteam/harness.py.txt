@@ -1,0 +1,23 @@
+"""Red-team harness for P0-S06: run `std refdata ...` in a temp cwd with a dummy .env.
+Usage from attack scripts: from harness import run, mkenv. (copy to a scratch dir as harness.py)"""
+import os, subprocess, tempfile, pathlib, stat
+
+STD = "/home/user/standard/.venv/bin/std"
+
+def mkenv(prefix="rt"):
+    root = pathlib.Path(tempfile.mkdtemp(prefix=prefix + "-"))
+    data = root / "data"; data.mkdir()
+    cwd = root / "cwd"; cwd.mkdir()
+    env = cwd / ".env"
+    env.write_text(
+        f"STD_DATA_DIR={data}\n"
+        "STD_ADMIN_URL=postgresql://dummy:dummy@127.0.0.1:1/x\n"
+        "STD_REF_URL=postgresql://dummy:dummy@127.0.0.1:1/x\n"
+        "STD_WORK_URL=postgresql://dummy:dummy@127.0.0.1:1/x\n")
+    env.chmod(0o600)
+    return root, data, cwd
+
+def run(cwd, *args, timeout=300):
+    e = {k: v for k, v in os.environ.items() if not k.startswith("STD_")}
+    r = subprocess.run([STD, "refdata", *args], cwd=cwd, env=e, capture_output=True, text=True, timeout=timeout)
+    return r

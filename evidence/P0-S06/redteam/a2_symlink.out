@@ -1,0 +1,37 @@
+== symlink to outside file in --path
+1  error: /tmp/a2-3cs08d02/src must hold only files, at least one. Fix: unzip the download there and move any sub-folder's files up
+
+== --path is a symlink to a dir
+0 esco 9.9: registered 1 file(s) (copied)
+ 
+== file named SHA256SUMS / MANIFEST.json in --path
+0 esco 2.0: registered 3 file(s) (copied)
+ 
+f3afe36c1a74271c8673a9f21074d91a769ec7ec68a990d2100eaa6ceaa4b2fa  MANIFEST.json
+110af45c1785d7906e5d094e649ac511b3fd053f05feb201f574fd71aadb6bcd  SHA256SUMS
+8e54b0ca18020275e4aef1ca0eb5e197e066c065c1864817652a8a39c55402cd  real.csv
+
+{
+  "source": "esco",
+  "version": "2.0",
+  "files": [
+    {
+      "name": "MANIFEST.json",
+      "url": "manual:https://esco.ec.europa.eu/en/use-esco/download",
+      "bytes": 10,
+      "sha256": "f3afe36c1a74271c8673a9f21074d91a769ec7ec68a990d2100eaa6ceaa4b2fa",
+      "last_modified": null,
+      "etag": null
+    },
+    {
+      "name": "SHA256SUMS",
+      "url": "manual:https://esco.ec.europa.eu
+re-register: 1  error: release exists with different content; fetch as a new version or ask owner. Files that differ from SHA256SUMS: MANIFEST.json, SHA256SUMS
+
+== newline / odd file names
+0 esco 3.0: registered 3 file(s) (copied)
+ 
+'a4fb621495a0122493b2203591c448903c472e306a1ede54fabad829e01075c0   lead.csv\na4fb621495a0122493b2203591c448903c472e306a1ede54fabad829e01075c0  *star.csv\na4fb621495a0122493b2203591c448903c472e306a1ede54fabad829e01075c0  a\nb.csv\n'
+CompletedProcess(args=['sha256sum', '-c', 'SHA256SUMS'], returncode=1, stdout=' lead.csv: OK\n*star.csv: OK\na: FAILED open or read\n', stderr='sha256sum: a: No such file or directory\nsha256sum: WARNING: 1 line is improperly formatted\nsha256sum: WARNING: 1 listed file could not be read\n')
+re-register: 1  error: /tmp/a2-3cs08d02/data/releases/esco/3.0/SHA256SUMS is not in sha256sum format. Fix: ask the owner; do not edit a release
+

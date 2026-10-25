@@ -1,0 +1,14 @@
+import sys, os
+sys.path.insert(0, os.path.dirname(__file__))
+from harness import mkenv, run
+root, data, cwd = mkenv("a2b")
+secret = root / "outside_secret.txt"; secret.write_text("SECRET-VALUE-DO-NOT-COPY\n")
+src = root / "src"; src.mkdir()
+(src / "ok.csv").write_text("a\n")
+os.symlink(secret, src / "link.csv")
+for mode in ("--copy", "--move"):
+    r = run(cwd, "register-manual", "--source", "esco", "--version", "1.2" + mode[-1], "--path", str(src), mode)
+    print(mode, r.returncode, r.stdout, r.stderr)
+    rel = data / ("releases/esco/1.2" + mode[-1])
+    for p in sorted(rel.iterdir()): print("  ", p.name, "symlink->" + str(os.readlink(p)) if p.is_symlink() else "regular", p.stat().st_size)
+    print("  src now:", sorted(os.listdir(src)), "secret exists:", secret.exists())

@@ -1,0 +1,7 @@
+0 psl 2026-10-25: fetched 1 file(s), 338012 bytes
+public_suffix_list.dat: OK
+{'source': 'psl', 'version': '2026-10-25', 'files': '...', 'retrieved_at': '2026-10-25T20:52:01+00:00', 'license': 'MPL-2.0', 'attribution': 'MPL-2.0 notice (reference-data-setup §8)'}
+public_suffix_list.dat bytes ok: True sha ok: True etag: "ef9d179d774e5e76dc87dc5d7e74200b" lm: Thu, 22 Oct 2026 08:36:50 GMT url: https://publicsuffix.org/list/public_suffix_list.dat
+sorted keys of file entry: ['bytes', 'etag', 'last_modified', 'name', 'sha256', 'url']
+source	current_local	latest_remote	changed
+gleif	-	2026-10-25 16:00:00	true

@@ -1,0 +1,9 @@
+migrate rc 0 std db migrate: stdref: 2 applied, stdwork: 1 applied
+migrate again rc 0 std db migrate: stdref: 0 applied, stdwork: 0 applied
+authority count 24 == plan list: True missing: set() extra: set()
+ids (24, 24, 1, 24)
+blank license/attribution (0,)
+migration tables [('public', 'schema_migrations')]
+std_app grants on ref.authority ['INSERT', 'SELECT', 'UPDATE']
+dup code refused: UniqueViolation
+std_app UPDATE of ref.authority rowcount 1

@@ -1,0 +1,4 @@
+cut twice at 2.5MB then OK -> rtflaky v1: fetched 1 file(s), 3000000 bytes
+  gets: 2 ranges: [None, 'bytes=2097152-'] If-Range: [None, '"v1"']
+  folder: ['MANIFEST.json', 'SHA256SUMS', 'big.bin']
+  sha ok: True

@@ -1,0 +1,25 @@
+import sys, pathlib, os
+sys.path.insert(0, os.path.dirname(__file__))
+from harness import mkenv, run
+def tree(p):
+    return sorted(str(x.relative_to(p)) for x in p.rglob("*"))
+root, data, cwd = mkenv("a1")
+src = root / "src"; src.mkdir()
+(src / "a.csv").write_text("x,y\n1,2\n")
+print("== register-manual --version ../x")
+r = run(cwd, "register-manual", "--source", "esco", "--version", "../x", "--path", str(src))
+print(r.returncode, r.stdout, r.stderr)
+print("== register-manual --version ../../../../escaped")
+r = run(cwd, "register-manual", "--source", "esco", "--version", "../../../escaped", "--path", str(src))
+print(r.returncode, r.stdout, r.stderr)
+print("== register-manual --version (absolute) /tmp-ish")
+esc = root / "abs_escape"
+r = run(cwd, "register-manual", "--source", "esco", "--version", str(esc), "--path", str(src))
+print(r.returncode, r.stdout, r.stderr)
+print("== tree under root")
+for t in tree(root): print(t)
+print("== fetch psl --version ../../psl_escape")
+r = run(cwd, "fetch", "--source", "psl", "--version", "../../psl_escape")
+print(r.returncode, r.stdout[:300], r.stderr[-600:])
+print("== tree under root")
+for t in tree(root): print(t)

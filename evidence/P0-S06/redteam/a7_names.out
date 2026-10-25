@@ -1,0 +1,14 @@
+'https://h/a/..' -> REFUSED cannot name a file from https://h/a/... Fix: add it to local
+'https://h/a/%2e%2e' -> REFUSED cannot name a file from https://h/a/%2e%2e. Fix: add it to l
+'https://h/a/..%2Fx' -> REFUSED cannot name a file from https://h/a/..%2Fx. Fix: add it to l
+'https://h/a/%2Fetc%2Fpasswd' -> REFUSED cannot name a file from https://h/a/%2Fetc%2Fpasswd. Fix: ad
+'https://h/a/' -> REFUSED cannot name a file from https://h/a/. Fix: add it to local_n
+'https://h/a/%00x' -> '\x00x'
+'https://h/a/SHA256SUMS' -> 'SHA256SUMS'
+'https://h/a/MANIFEST.json' -> 'MANIFEST.json'
+'https://h/a/x%0Ay.csv' -> 'x\ny.csv'
+'https://h/a/x.part' -> 'x.part'
+'https://h/a/..%5Cx' -> '..\\x'
+'https://h/a/..' -> REFUSED cannot name a file from https://h/a/... Fix: add it to local
+== duplicate local file names per source
+registry sources: 21 files: 33

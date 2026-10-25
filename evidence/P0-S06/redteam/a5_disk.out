@@ -1,0 +1,6 @@
+pages=165 free=675840 need2x=676024 -> rc=1 out='' err='", "method": "HEAD", "url": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200}\nerror: not enough free disk in /tmp/rt_mnt_b2e84ysu: 675840 bytes free, 2 x 338012 bytes needed. Fix: free space or point STD_DATA_DIR at a bigger disk'
+   files after: []
+pages=166 free=679936 need2x=676024 -> rc=0 out='psl 2026-02-02: fetched 1 file(s), 338012 bytes' err='{"event": "http", "method": "HEAD", "url": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200}\n{"event": "http", "method": "GET", "url": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200}'
+   files after: ['releases', 'releases/psl', 'releases/psl/2026-02-02', 'releases/psl/2026-02-02/MANIFEST.json', 'releases/psl/2026-02-02/SHA256SUMS', 'releases/psl/2026-02-02/public_suffix_list.dat']
+pages=82 free=335872 need2x=676024 -> rc=1 out='' err='", "method": "HEAD", "url": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200}\nerror: not enough free disk in /tmp/rt_mnt_gcu60nst: 335872 bytes free, 2 x 338012 bytes needed. Fix: free space or point STD_DATA_DIR at a bigger disk'
+   files after: []

@@ -1,0 +1,15 @@
+import sys, os, json, subprocess, hashlib
+sys.path.insert(0, os.path.dirname(__file__))
+from harness import mkenv, run
+root, data, cwd = mkenv("a11")
+r = run(cwd, "fetch", "--source", "psl"); print(r.returncode, r.stdout.strip())
+rel = next((data/"releases/psl").iterdir())
+print(subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=rel, capture_output=True, text=True).stdout.strip())
+m = json.loads((rel/"MANIFEST.json").read_text())
+print({k: (v if k != "files" else "...") for k, v in m.items()})
+for f in m["files"]:
+    p = rel/f["name"]
+    print(f["name"], "bytes ok:", f["bytes"] == p.stat().st_size, "sha ok:", f["sha256"] == hashlib.sha256(p.read_bytes()).hexdigest(), "etag:", f["etag"], "lm:", f["last_modified"], "url:", f["url"])
+print("sorted keys of file entry:", sorted(m["files"][0]))
+# gleif (api reachable?) and a multi-file source check via HEAD only
+r = run(cwd, "check", "--source", "gleif"); print(r.stdout.strip())

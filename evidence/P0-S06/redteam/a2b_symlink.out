@@ -1,0 +1,14 @@
+--copy 0 esco 1.2y: registered 2 file(s) (copied)
+ 
+   MANIFEST.json regular 841
+   SHA256SUMS regular 148
+   link.csv regular 25
+   ok.csv regular 2
+  src now: ['link.csv', 'ok.csv'] secret exists: True
+--move 0 esco 1.2e: registered 2 file(s) (moved)
+ 
+   MANIFEST.json regular 841
+   SHA256SUMS regular 148
+   link.csv symlink->/tmp/a2b-pquw4ege/outside_secret.txt 25
+   ok.csv regular 2
+  src now: [] secret exists: True

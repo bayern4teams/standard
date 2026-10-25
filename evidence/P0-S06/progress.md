@@ -114,3 +114,15 @@ Choices the plan does not make (A1; for the lead):
    a stored validator (ponytail comment in `download`).
 9. `check` reads the first file of a source only (ponytail), and `--version` on `fetch` is accepted
    only for date-versioned sources.
+
+## Red team (round 1, Sonnet)
+
+Graphs (#164): not used; the step's code is two files and one CLI hook (read raw). The verify and mutation runs are the lead's and the implementer's numbers, re-run twice here (working repo and a clean clone).
+
+Done: all playbook attacks that apply (RT-ALL-01..06, RT-GUARD-05, RT-NET-02, RT-RES-02, RT-SEC-01/02) and the step attacks (version traversal, symlinks, hostile names, existing-release states, failed downloads, T05, 2x disk check at the exact boundary, own SQL, manifest claims, test review). Scripts and raw output: `redteam/`.
+
+Result: 18 PASS, 3 FAIL (S06-01 version path traversal, S06-03 reserved file names, S06-04 empty SHA256SUMS or broken MANIFEST.json reported as present), 3 LIMIT, 1 OWNER (release folder names versus reference-data-setup §4), 1 DEFERRED (ror probe and fetch, hosts blocked in the cloud).
+
+Next: a round 2 re-check of the three FAILs after the implementer's fix (re-run `a1_traversal`, `a6_manual_exists` case 12, `a2_symlink` reserved names, `a3_exists` B and D).
+
+Open questions: none beyond the OWNER row.

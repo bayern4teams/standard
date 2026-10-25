@@ -1,0 +1,9 @@
+
+tests/contract/p0_s06/test_p0_s06_manual.py:79: AssertionError
+=========================== short test summary info ============================
+FAILED tests/contract/p0_s06/test_p0_s06_fetch.py::test_P0_S06_T02_fetch_psl_writes_sums_and_manifest
+FAILED tests/contract/p0_s06/test_p0_s06_fetch.py::test_P0_S06_T03_refetch_is_noop_and_corruption_is_refused
+FAILED tests/contract/p0_s06/test_p0_s06_fetch.py::test_P0_S06_T05_check_sends_only_head_or_conditional_requests
+FAILED tests/contract/p0_s06/test_p0_s06_fetch.py::test_P0_S06_T06_disk_check_refuses_below_twice_the_size
+FAILED tests/contract/p0_s06/test_p0_s06_manual.py::test_P0_S06_T04_register_manual_copies_with_sums_and_manual_manifest
+5 failed, 1 passed in 7.07s

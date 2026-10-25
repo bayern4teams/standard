@@ -1,0 +1,13 @@
+import sys, os, subprocess, pathlib
+sys.path.insert(0, os.path.dirname(__file__))
+from harness import mkenv, STD
+root, data, cwd = mkenv("a9")
+src = root/"s"; src.mkdir(); (src/"f.csv").write_text("x\n")
+env = {k: v for k, v in os.environ.items() if not k.startswith("STD_")}
+for k in ("HTTPS_PROXY","HTTP_PROXY","https_proxy","http_proxy","ALL_PROXY"): env.pop(k, None)
+def nonet(*args):
+    return subprocess.run(["unshare", "-n", "--", STD, *args], cwd=cwd, env=env, capture_output=True, text=True, timeout=120)
+r = nonet("refdata", "register-manual", "--source", "esco", "--version", "1", "--path", str(src)); print("register-manual no network:", r.returncode, r.stdout.strip(), r.stderr.strip()[-200:])
+r = nonet("refdata", "fetch", "--source", "psl"); print("fetch no network (expected to fail cleanly):", r.returncode, r.stdout.strip(), r.stderr.strip()[-300:])
+r = nonet("refdata", "check", "--source", "psl"); print("check no network (expected failure):", r.returncode, r.stderr.strip()[-250:])
+r = nonet("refdata", "load"); print("refdata load (unbuilt) no network:", r.returncode, r.stdout.strip())

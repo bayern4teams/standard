@@ -1,0 +1,59 @@
+== register-manual --version ../x
+0 esco ../x: registered 1 file(s) (copied)
+ 
+== register-manual --version ../../../../escaped
+0 esco ../../../escaped: registered 1 file(s) (copied)
+ 
+== register-manual --version (absolute) /tmp-ish
+0 esco /tmp/a1-n80bc46g/abs_escape: registered 1 file(s) (copied)
+ 
+== tree under root
+abs_escape
+abs_escape/MANIFEST.json
+abs_escape/SHA256SUMS
+abs_escape/a.csv
+cwd
+cwd/.env
+data
+data/releases
+data/releases/esco
+data/releases/x
+data/releases/x/MANIFEST.json
+data/releases/x/SHA256SUMS
+data/releases/x/a.csv
+escaped
+escaped/MANIFEST.json
+escaped/SHA256SUMS
+escaped/a.csv
+src
+src/a.csv
+== fetch psl --version ../../psl_escape
+0 psl ../../psl_escape: fetched 1 file(s), 338012 bytes
+ {"event": "http", "method": "HEAD", "url": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200}
+{"event": "http", "method": "GET", "url": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200}
+
+== tree under root
+abs_escape
+abs_escape/MANIFEST.json
+abs_escape/SHA256SUMS
+abs_escape/a.csv
+cwd
+cwd/.env
+data
+data/psl_escape
+data/psl_escape/MANIFEST.json
+data/psl_escape/SHA256SUMS
+data/psl_escape/public_suffix_list.dat
+data/releases
+data/releases/esco
+data/releases/psl
+data/releases/x
+data/releases/x/MANIFEST.json
+data/releases/x/SHA256SUMS
+data/releases/x/a.csv
+escaped
+escaped/MANIFEST.json
+escaped/SHA256SUMS
+escaped/a.csv
+src
+src/a.csv

@@ -1,0 +1,4 @@
+register-manual no network: 0 esco 1: registered 1 file(s) (copied) 
+fetch no network (expected to fail cleanly): 1  error: psl: ConnectError: [Errno -3] Temporary failure in name resolution. Fix: check the network and the URL in refdata/sources.py, then run the same command again
+check no network (expected failure): 1 error: psl: ConnectError: [Errno -3] Temporary failure in name resolution. Fix: check the network and the URL in refdata/sources.py, then run the check again
+refdata load (unbuilt) no network: 2 std refdata load: not implemented in this version

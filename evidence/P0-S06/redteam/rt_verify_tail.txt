@@ -1,0 +1,30 @@
+........................................................................ [ 63%]
+.................................................................xx..... [ 95%]
+..........                                                               [100%]
+------------- generated xml file: /tmp/std-verify.ongK20/junit.xml -------------
+================================== Hypothesis ==================================
+`git apply .hypothesis/patches/2026-10-25--fe146cbb.patch` to add failing test cases to your code.
+================== 219 passed, 7 xfailed in 73.70s (0:01:13) ===================
+check_cloud_deferred: OK (0 deferred)
+check_contract_ran: OK (40 contract tests passed or deferred)
+🎉 standard.refdata.fetch.x_write_release__mutmut_54
+🎉 standard.refdata.fetch.x_write_release__mutmut_55
+🎉 standard.refdata.fetch.x_write_release__mutmut_56
+🎉 standard.refdata.fetch.x_write_release__mutmut_57
+🙁 standard.refdata.fetch.x_write_release__mutmut_58
+🎉 standard.refdata.fetch.x_write_release__mutmut_6
+🎉 standard.refdata.fetch.x_write_release__mutmut_7
+🎉 standard.refdata.fetch.x_write_release__mutmut_8
+🎉 standard.refdata.fetch.x_write_release__mutmut_9
+🎉 standard.refdata.fetch.xǁ_JsonLinesǁemit__mutmut_1
+🎉 standard.refdata.fetch.xǁ_JsonLinesǁemit__mutmut_2
+🙁 standard.refdata.fetch.xǁ_JsonLinesǁemit__mutmut_3
+🎉 standard.refdata.fetch.xǁ_JsonLinesǁemit__mutmut_4
+🎉 standard.refdata.fetch.xǁ_JsonLinesǁemit__mutmut_5
+🙁 standard.refdata.fetch.xǁ_JsonLinesǁemit__mutmut_6
+🙁 standard.refdata.fetch.xǁ_JsonLinesǁemit__mutmut_7
+
+src/standard/refdata/sources.py: kill_rate=1.0 threshold=0.75 PASS
+src/standard/refdata/fetch.py: kill_rate=0.848 threshold=0.75 PASS
+mutation_gate: OK (evidence/P0-S06/mutation.json)
+verify.sh: passed; wrote evidence/P0-S06/verify.json

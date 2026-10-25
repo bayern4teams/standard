@@ -1,0 +1,46 @@
+import sys, os, json, pathlib, shutil
+sys.path.insert(0, os.path.dirname(__file__))
+from harness import mkenv, run
+def show(tag, r): print(f"[{tag}] rc={r.returncode} out={r.stdout.strip()!r} err={r.stderr.strip()[-300:]!r}")
+root, data, cwd = mkenv("a3")
+r = run(cwd, "fetch", "--source", "psl", "--version", "2026-01-01"); show("fetch1", r)
+rel = data / "releases/psl/2026-01-01"
+f = rel / "public_suffix_list.dat"
+orig = f.read_bytes()
+# A. extra file beyond SHA256SUMS
+(rel / "extra.dat").write_text("stray")
+show("A extra file, refetch", run(cwd, "fetch", "--source", "psl", "--version", "2026-01-01"))
+print("   extra still there:", (rel/"extra.dat").exists(), " sha256sum list:", (rel/"SHA256SUMS").read_text().count("\n"), "line(s)")
+(rel / "extra.dat").unlink()
+# B. corrupt MANIFEST.json (not covered by SHA256SUMS)
+mf = rel / "MANIFEST.json"; mf_orig = mf.read_text()
+mf.write_text('{"corrupt": true}')
+show("B manifest corrupted, refetch", run(cwd, "fetch", "--source", "psl", "--version", "2026-01-01"))
+show("B manifest corrupted, check", run(cwd, "check", "--source", "psl"))
+mf.write_text(mf_orig)
+# C. SHA256SUMS missing, data corrupted (failed run / manual delete)
+(rel / "SHA256SUMS").unlink()
+f.write_bytes(orig[:-1] + b"X")
+show("C no SHA256SUMS + corrupt file, refetch", run(cwd, "fetch", "--source", "psl", "--version", "2026-01-01"))
+print("   file restored to remote?", f.read_bytes() != orig[:-1] + b"X")
+# D. SHA256SUMS empty file
+(rel / "SHA256SUMS").write_text("")
+f.write_bytes(orig[:-1] + b"X")
+show("D empty SHA256SUMS + corrupt file, refetch", run(cwd, "fetch", "--source", "psl", "--version", "2026-01-01"))
+print("   file still corrupt?", f.read_bytes() == orig[:-1] + b"X")
+# E. SHA256SUMS lists a file but file missing
+(rel / "SHA256SUMS").write_text(f"{'0'*64}  nothere.dat\n")
+show("E sums lists missing file", run(cwd, "fetch", "--source", "psl", "--version", "2026-01-01"))
+# F. a .part leftover (failed download) with no SHA256SUMS
+shutil.rmtree(rel)
+rel.mkdir(parents=True); (rel / "public_suffix_list.dat.part").write_bytes(b"partial-junk")
+show("F leftover .part, no sums", run(cwd, "fetch", "--source", "psl", "--version", "2026-01-01"))
+print("   folder:", sorted(os.listdir(rel)))
+import subprocess
+print(subprocess.run(["sha256sum","-c","SHA256SUMS"],cwd=rel,capture_output=True,text=True).stdout)
+# G. Corrupt data, sums fine -> different content; and with other-version fetch OK
+f.write_bytes(b"corrupt")
+show("G corrupted file, refetch", run(cwd, "fetch", "--source", "psl", "--version", "2026-01-01"))
+# H. dir at SHA256SUMS position
+(rel / "SHA256SUMS").unlink(); (rel / "SHA256SUMS").mkdir()
+show("H SHA256SUMS is a dir", run(cwd, "fetch", "--source", "psl", "--version", "2026-01-01"))

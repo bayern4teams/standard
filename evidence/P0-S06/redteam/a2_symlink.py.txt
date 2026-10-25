@@ -1,0 +1,49 @@
+import sys, os, pathlib
+sys.path.insert(0, os.path.dirname(__file__))
+from harness import mkenv, run
+root, data, cwd = mkenv("a2")
+secret = root / "outside_secret.txt"; secret.write_text("SECRET-VALUE-DO-NOT-COPY\n")
+src = root / "src"; src.mkdir()
+(src / "ok.csv").write_text("a\n")
+os.symlink(secret, src / "link.csv")
+os.symlink(root / "nonexistent", src / "dangling.csv")
+print("== symlink to outside file in --path")
+r = run(cwd, "register-manual", "--source", "esco", "--version", "1.2.1", "--path", str(src))
+print(r.returncode, r.stdout, r.stderr)
+rel = data / "releases/esco/1.2.1"
+if rel.exists():
+    for p in sorted(rel.iterdir()): print(p.name, "symlink" if p.is_symlink() else "file", p.stat().st_size)
+    print((rel/"SHA256SUMS").read_text())
+# symlinked dir as --path
+print("== --path is a symlink to a dir")
+lnk = root / "srclink"; os.symlink(src, lnk)
+(src / "link.csv").unlink(); (src / "dangling.csv").unlink()
+r = run(cwd, "register-manual", "--source", "esco", "--version", "9.9", "--path", str(lnk))
+print(r.returncode, r.stdout, r.stderr)
+# hostile file names
+print("== file named SHA256SUMS / MANIFEST.json in --path")
+s2 = root / "s2"; s2.mkdir()
+(s2 / "SHA256SUMS").write_text("0"*64 + "  evil\n")
+(s2 / "MANIFEST.json").write_text('{"evil":1}')
+(s2 / "real.csv").write_text("r\n")
+r = run(cwd, "register-manual", "--source", "esco", "--version", "2.0", "--path", str(s2))
+print(r.returncode, r.stdout, r.stderr)
+rel = data / "releases/esco/2.0"
+if rel.exists():
+    print((rel/"SHA256SUMS").read_text()); print((rel/"MANIFEST.json").read_text()[:400])
+    r = run(cwd, "register-manual", "--source", "esco", "--version", "2.0", "--path", str(s2))
+    print("re-register:", r.returncode, r.stdout, r.stderr)
+print("== newline / odd file names")
+s3 = root / "s3"; s3.mkdir()
+(s3 / "a\nb.csv").write_text("n\n")
+(s3 / " lead.csv").write_text("n\n")
+(s3 / "*star.csv").write_text("n\n")
+r = run(cwd, "register-manual", "--source", "esco", "--version", "3.0", "--path", str(s3))
+print(r.returncode, r.stdout, r.stderr)
+rel = data / "releases/esco/3.0"
+if rel.exists():
+    print(repr((rel/"SHA256SUMS").read_text()))
+    import subprocess
+    print(subprocess.run(["sha256sum","-c","SHA256SUMS"],cwd=rel,capture_output=True,text=True))
+    r = run(cwd, "register-manual", "--source", "esco", "--version", "3.0", "--path", str(s3))
+    print("re-register:", r.returncode, r.stdout, r.stderr)

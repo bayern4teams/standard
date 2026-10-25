@@ -1,0 +1,28 @@
+diff --git a/src/standard/refdata/fetch.py b/src/standard/refdata/fetch.py
+index 2976eed..304a5a1 100644
+--- a/src/standard/refdata/fetch.py
++++ b/src/standard/refdata/fetch.py
+@@ -313,6 +313,7 @@ def fetch(
+     source_code: str, data_dir: Path, version: str | None = None, client: httpx.Client | None = None
+ ) -> str:
+     """`std refdata fetch --source S [--version V]`; returns the summary line."""
++    return "stub"  # RT-GUARD-05
+     source = get_source(source_code)
+     with client or new_client() as http:
+         try:
+@@ -342,6 +343,7 @@ def register_manual(
+     """`std refdata register-manual`: put the files the owner downloaded by hand into the release
+     folder (copy by default, move on request) and write SHA256SUMS and MANIFEST.json with
+     `url = "manual:<page URL>"`."""
++    return "stub"  # RT-GUARD-05
+     source = get_source(source_code)
+     if not source.manual:
+         raise RefdataError(
+@@ -467,6 +469,7 @@ def check(
+     data_dir: Path, source_code: str | None = None, client: httpx.Client | None = None
+ ) -> tuple[list[Probe], list[str]]:
+     """`std refdata check [--source S]`: the probe of one source or all, and the failures."""
++    return [], []  # RT-GUARD-05
+     sources = [get_source(source_code)] if source_code else list(SOURCES.values())
+     rows, failures = [], []
+     with client or new_client() as http:

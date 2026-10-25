@@ -1,0 +1,16 @@
+[fetch1] rc=0 out='psl 2026-01-01: fetched 1 file(s), 338012 bytes' err='{"event": "http", "method": "HEAD", "url": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200}\n{"event": "http", "method": "GET", "url": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200}'
+[A extra file, refetch] rc=0 out='psl 2026-01-01: already present in /tmp/a3-pcthdedz/data/releases/psl/2026-01-01' err=''
+   extra still there: True  sha256sum list: 1 line(s)
+[B manifest corrupted, refetch] rc=0 out='psl 2026-01-01: already present in /tmp/a3-pcthdedz/data/releases/psl/2026-01-01' err=''
+[B manifest corrupted, check] rc=1 out='source\tcurrent_local\tlatest_remote\tchanged' err="error: psl: KeyError: 'retrieved_at'. Fix: check the network and the URL in refdata/sources.py, then run the check again"
+[C no SHA256SUMS + corrupt file, refetch] rc=0 out='psl 2026-01-01: fetched 1 file(s), 338012 bytes' err='{"event": "http", "method": "HEAD", "url": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200}\n{"event": "http", "method": "GET", "url": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200}'
+   file restored to remote? True
+[D empty SHA256SUMS + corrupt file, refetch] rc=0 out='psl 2026-01-01: already present in /tmp/a3-pcthdedz/data/releases/psl/2026-01-01' err=''
+   file still corrupt? True
+[E sums lists missing file] rc=1 out='' err='error: release exists with different content; fetch as a new version or ask owner. Files that differ from SHA256SUMS: nothere.dat'
+[F leftover .part, no sums] rc=0 out='psl 2026-01-01: fetched 1 file(s), 338012 bytes' err='{"event": "http", "method": "HEAD", "url": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200}\n{"event": "http", "method": "GET", "url": "https://publicsuffix.org/list/public_suffix_list.dat", "status": 200}'
+   folder: ['MANIFEST.json', 'SHA256SUMS', 'public_suffix_list.dat']
+public_suffix_list.dat: OK
+
+[G corrupted file, refetch] rc=1 out='' err='error: release exists with different content; fetch as a new version or ask owner. Files that differ from SHA256SUMS: public_suffix_list.dat'
+[H SHA256SUMS is a dir] rc=1 out='' err='/usr/lib/python3.13/pathlib/_local.py", line 537, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nIsADirectoryError: [Errno 21] Is a directory: \'/tmp/a3-pcthdedz/data/releases/psl/2026-01-01/SHA256SUMS\''

@@ -1,0 +1,12 @@
+import sys, os, subprocess
+sys.path.insert(0, os.path.dirname(__file__))
+from harness import mkenv, run
+root, data, cwd = mkenv("a12")
+for src in ("isco08", "iso639_3"):
+    r = run(cwd, "fetch", "--source", src); print(src, r.returncode, r.stdout.strip(), r.stderr.strip()[-200:] if r.returncode else "")
+    rel = next((data/f"releases/{src}").iterdir())
+    print("  files:", sorted(p.name for p in rel.iterdir()))
+    print("  sha256sum -c:", subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=rel, capture_output=True, text=True).stdout.strip().replace("\n", " | "))
+    r = run(cwd, "fetch", "--source", src); print("  refetch:", r.returncode, r.stdout.strip()[:80])
+    r = run(cwd, "fetch", "--source", src, "--version", "bogus"); print("  --version bogus on fixed-version source:", r.returncode, r.stderr.strip()[-160:])
+r = run(cwd, "check", "--source", "isco08"); print(r.stdout)

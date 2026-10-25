@@ -1,0 +1,37 @@
+"""D1: own SQL against a fresh refdb container (pinned pgvector image, through tests/support)."""
+import sys, os, pathlib, tempfile
+sys.path[:0] = ["/home/user/standard/tests", "/home/user/standard/src"]
+os.chdir("/home/user/standard")
+os.environ["RYUK_CONTAINER_IMAGE"]="testcontainers/ryuk:0.8.1@sha256:bf3f74a47dee0acda89aba4b2fc9c7fdcf994a084db02a2d06566f07baae022e"
+os.environ["TESTCONTAINERS_RYUK_DISABLED"]="true"
+import psycopg
+from support.containers import _start_refdb, write_env
+from support.cli import run_std
+
+PLAN = "esco isco08 onet cip2020 cip2010 statcan_cip_iscedf iscedf2013 isced2011 isic5 isic4 nace2 nace21 naics2022 naics2017 gleif gleif_elf ror geonames cpe linguist iso639_3 psl wikidata std_vocab".split()
+srv = _start_refdb(volume=None)
+try:
+    env = write_env(pathlib.Path(tempfile.mkdtemp(prefix="rt_env_")), refdb=srv)
+    r = run_std(["db", "migrate"], env); print("migrate rc", r.returncode, r.stdout.strip()[-200:])
+    r = run_std(["db", "migrate"], env); print("migrate again rc", r.returncode, r.stdout.strip()[-200:])
+    with psycopg.connect(srv.admin_url("stdref")) as c, c.cursor() as cur:
+        cur.execute("select code from ref.authority order by authority_id"); got = [x[0] for x in cur.fetchall()]
+        print("authority count", len(got), "== plan list:", got == PLAN, "missing:", set(PLAN) - set(got), "extra:", set(got) - set(PLAN))
+        cur.execute("select count(*), count(distinct authority_id), min(authority_id), max(authority_id) from ref.authority"); print("ids", cur.fetchone())
+        cur.execute("select count(*) from ref.authority where license is null or attribution is null or license = '' or attribution = ''"); print("blank license/attribution", cur.fetchone())
+        cur.execute("select version, name from public.schema_migrations order by 1") if False else None
+        cur.execute("select table_schema, table_name from information_schema.tables where table_name like '%migration%'"); print("migration tables", cur.fetchall())
+        # privileges of std_app on ref.authority
+        cur.execute("select privilege_type from information_schema.role_table_grants where grantee='std_app' and table_schema='ref' and table_name='authority' order by 1"); print("std_app grants on ref.authority", [x[0] for x in cur.fetchall()])
+    # duplicate code as app: must fail on unique
+    with psycopg.connect(srv.app_url("stdref")) as c, c.cursor() as cur:
+        try:
+            cur.execute("insert into ref.authority(authority_id, code, name, license, attribution) values (99,'psl','dup','x','y')"); print("DUP INSERT ACCEPTED")
+        except Exception as e: print("dup code refused:", type(e).__name__); c.rollback()
+        try:
+            cur.execute("update ref.authority set license='tampered' where code='psl'"); print("std_app UPDATE of ref.authority rowcount", cur.rowcount); c.rollback()
+        except Exception as e: print("std_app update refused:", type(e).__name__); c.rollback()
+    with psycopg.connect(srv.admin_url("stdref")) as c, c.cursor() as cur:
+        cur.execute("select version from public.schema_migrations") if False else None
+finally:
+    srv.container.stop()

@@ -1,0 +1,6 @@
+1:verify.sh: mode=cloud step=P0-S06 seed=3769539357 run_dir=/tmp/std-verify.SiK3Kw
+22:================== 219 passed, 7 xfailed in 64.64s (0:01:04) ===================
+24:check_contract_ran: OK (40 contract tests passed or deferred)
+42:src/standard/refdata/sources.py: kill_rate=1.0 threshold=0.75 PASS
+43:src/standard/refdata/fetch.py: kill_rate=0.848 threshold=0.75 PASS
+45:verify.sh: passed; wrote evidence/P0-S06/verify.json

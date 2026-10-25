@@ -1,0 +1,16 @@
+import sys
+sys.path.insert(0, "/home/user/standard/src")
+from standard.refdata.fetch import file_name, RefdataError
+from standard.refdata.sources import SOURCES
+src = SOURCES["psl"]
+for url in ["https://h/a/..", "https://h/a/%2e%2e", "https://h/a/..%2Fx", "https://h/a/%2Fetc%2Fpasswd", "https://h/a/", "https://h/a/%00x", "https://h/a/SHA256SUMS", "https://h/a/MANIFEST.json", "https://h/a/x%0Ay.csv", "https://h/a/x.part", "https://h/a/..%5Cx", "https://h/a/.."]:
+    try: print(repr(url), "->", repr(file_name(src, url)))
+    except RefdataError as e: print(repr(url), "-> REFUSED", str(e)[:60])
+# duplicate local names within a source (would overwrite)
+print("== duplicate local file names per source")
+for s in SOURCES.values():
+    names = [file_name(s, u) for u in s.files]
+    d = {n for n in names if names.count(n) > 1}
+    reserved = {n for n in names if n in ("SHA256SUMS", "MANIFEST.json") or n.endswith(".part")}
+    if d or reserved: print(s.code, d, reserved)
+print("registry sources:", len(SOURCES), "files:", sum(len(s.files) for s in SOURCES.values()))

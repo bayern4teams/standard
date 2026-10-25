@@ -1,0 +1,20 @@
+import sys, os, subprocess, pathlib, tempfile
+sys.path.insert(0, os.path.dirname(__file__))
+from harness import run
+def attempt(pages, extra):
+    mnt = pathlib.Path(tempfile.mkdtemp(prefix="rt_mnt_", dir="/tmp"))
+    subprocess.run(["mount", "-t", "tmpfs", "-o", f"size={pages*4096}", "tmpfs", str(mnt)], check=True)
+    try:
+        cwd = pathlib.Path(tempfile.mkdtemp(prefix="rt_cwd_"))
+        (cwd/".env").write_text(f"STD_DATA_DIR={mnt}\nSTD_ADMIN_URL=postgresql://d:d@127.0.0.1:1/x\nSTD_REF_URL=postgresql://d:d@127.0.0.1:1/x\nSTD_WORK_URL=postgresql://d:d@127.0.0.1:1/x\n")
+        (cwd/".env").chmod(0o600)
+        src = pathlib.Path(tempfile.mkdtemp(prefix="rt_src_")); (src/"big.bin").write_bytes(os.urandom(100_000))
+        st = os.statvfs(mnt); free = st.f_bavail * st.f_frsize
+        r = run(cwd, "register-manual", "--source", "esco", "--version", "1.0", "--path", str(src), *extra)
+        print(f"pages={pages} free={free} need2x=200000 {extra} -> rc={r.returncode} out={r.stdout.strip()!r} err={r.stderr.strip()[-200:]!r}")
+        print("   files after:", sorted(str(p.relative_to(mnt)) for p in mnt.rglob("*")), " src:", sorted(os.listdir(src)))
+    finally:
+        subprocess.run(["umount", str(mnt)]); mnt.rmdir()
+attempt(30, [])          # 122880 free < 200000
+attempt(30, ["--move"])  # move on another fs also needs the space; same refusal expected
+attempt(60, [])          # 245760 free >= 200000

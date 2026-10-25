@@ -1,0 +1,28 @@
+import sys, os, shutil, hashlib, pathlib
+sys.path.insert(0, os.path.dirname(__file__))
+from harness import mkenv, run
+def show(tag, r): print(f"[{tag}] rc={r.returncode} out={r.stdout.strip()!r} err={r.stderr.strip()[-250:]!r}")
+root, data, cwd = mkenv("a6")
+A = root/"A"; A.mkdir(); (A/"f1.csv").write_text("one\n"); (A/"f2.csv").write_text("two\n")
+show("1 register A", run(cwd,"register-manual","--source","esco","--version","1.2.1","--path",str(A)))
+show("2 register A again", run(cwd,"register-manual","--source","esco","--version","1.2.1","--path",str(A)))
+B = root/"B"; B.mkdir(); (B/"f1.csv").write_text("one\n"); (B/"f2.csv").write_text("CHANGED\n")
+show("3 register B (f2 differs)", run(cwd,"register-manual","--source","esco","--version","1.2.1","--path",str(B)))
+C = root/"C"; C.mkdir(); (C/"f1.csv").write_text("one\n")
+show("4 register C (subset)", run(cwd,"register-manual","--source","esco","--version","1.2.1","--path",str(C)))
+D = root/"D"; D.mkdir(); [(D/n).write_text(t) for n,t in (("f1.csv","one\n"),("f2.csv","two\n"),("f3.csv","three\n"))]
+show("5 register D (superset)", run(cwd,"register-manual","--source","esco","--version","1.2.1","--path",str(D)))
+rel = data/"releases/esco/1.2.1"
+print("   release files after refusals:", sorted(os.listdir(rel)), "f2:", (rel/"f2.csv").read_text().strip())
+# stale folder without SHA256SUMS (failed registration)
+rel2 = data/"releases/esco/2.0"; rel2.mkdir(parents=True); (rel2/"stale_from_failed_run.csv").write_text("stale\n")
+show("6 register into folder w/o SHA256SUMS holding a stale file", run(cwd,"register-manual","--source","esco","--version","2.0","--path",str(A)))
+print("   files:", sorted(os.listdir(rel2)), " sums lines:", (rel2/"SHA256SUMS").read_text().count("\n"))
+# manual source via fetch, fetch source via register-manual
+show("7 fetch esco", run(cwd,"fetch","--source","esco"))
+show("8 register-manual psl", run(cwd,"register-manual","--source","psl","--version","1","--path",str(A)))
+show("9 empty --path dir", run(cwd,"register-manual","--source","esco","--version","3","--path",str(root/"empty") if (root/"empty").mkdir() is None else ""))
+show("10 --path a file", run(cwd,"register-manual","--source","esco","--version","3","--path",str(A/"f1.csv")))
+show("11 unknown source with traversal", run(cwd,"fetch","--source","../etc"))
+show("12 empty version", run(cwd,"register-manual","--source","esco","--version","","--path",str(A)))
+print("   tree:", sorted(str(p.relative_to(data)) for p in data.rglob("*"))[:40])

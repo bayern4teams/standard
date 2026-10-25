@@ -1,0 +1,19 @@
+import sys, os, subprocess, pathlib, tempfile
+sys.path.insert(0, os.path.dirname(__file__))
+from harness import run
+SIZE = 338012  # Content-Length of the PSL file (HEAD, checked below by the tool itself)
+def attempt(pages):
+    mnt = pathlib.Path(tempfile.mkdtemp(prefix="rt_mnt_", dir="/tmp"))
+    subprocess.run(["mount", "-t", "tmpfs", "-o", f"size={pages*4096}", "tmpfs", str(mnt)], check=True)
+    try:
+        cwd = pathlib.Path(tempfile.mkdtemp(prefix="rt_cwd_"))
+        (cwd/".env").write_text(f"STD_DATA_DIR={mnt}\nSTD_ADMIN_URL=postgresql://d:d@127.0.0.1:1/x\nSTD_REF_URL=postgresql://d:d@127.0.0.1:1/x\nSTD_WORK_URL=postgresql://d:d@127.0.0.1:1/x\n")
+        (cwd/".env").chmod(0o600)
+        st = os.statvfs(mnt); free = st.f_bavail * st.f_frsize
+        r = run(cwd, "fetch", "--source", "psl", "--version", "2026-02-02")
+        print(f"pages={pages} free={free} need2x={2*SIZE} -> rc={r.returncode} out={r.stdout.strip()[:100]!r} err={r.stderr.strip()[-250:]!r}")
+        print("   files after:", sorted(str(p.relative_to(mnt)) for p in mnt.rglob("*")))
+    finally:
+        subprocess.run(["umount", str(mnt)]); mnt.rmdir()
+for pages in (165, 166, 82):
+    attempt(pages)
