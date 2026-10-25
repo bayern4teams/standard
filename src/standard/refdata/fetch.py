@@ -34,6 +34,11 @@ FREE_FACTOR = 2  # P0-S06 Fetch step 5: free space must be at least 2x the expec
 CHUNK = 1 << 20
 DIFFERENT = "release exists with different content; fetch as a new version or ask owner"
 _SUMS_LINE = re.compile(r"^([0-9a-f]{64}) [ *](.+)$")  # `sha256sum` output format
+# One folder name: not empty, not `.` or `..`, no path separator, no control character. Spaces and
+# colons stay (the GLEIF version is `2026-10-25 16:00:00`).
+_SAFE_VERSION = re.compile(r"(?!\.{1,2}$)[^/\\\x00-\x1f\x7f]+")
+RELEASE_FILES = ("SHA256SUMS", "MANIFEST.json")  # written by write_release, never data files
+MANIFEST_KEYS = ("source", "version", "files", "retrieved_at", "license", "attribution")
 
 log = logging.getLogger("standard.refdata.fetch")
 
@@ -149,6 +154,11 @@ def file_name(source: Source, url: str) -> str:
 
 
 def release_dir(data_dir: Path, source: Source, version: str) -> Path:
+    if not _SAFE_VERSION.fullmatch(version):
+        raise RefdataError(
+            f"version {version!r} cannot be a folder name. Fix: use one name without '/', '\\' "
+            "or control characters, and not '.' or '..' (for example 2026-10-25)"
+        )
     return data_dir / "releases" / source.code / version
 
 
@@ -298,14 +308,27 @@ def write_release(
     (folder / "SHA256SUMS").write_text(sums, encoding="utf-8")
 
 
+def manifest_readable(path: Path) -> bool:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):  # missing, unreadable, not UTF-8, not JSON
+        return False
+    return isinstance(data, dict) and all(key in data for key in MANIFEST_KEYS)
+
+
 def check_existing(folder: Path, label: str) -> str | None:
-    """None when the folder holds no finished release; the 'already present' message when it
-    verifies; an error when its files differ from its SHA256SUMS (P0-S06 Fetch step 4)."""
-    if not (folder / "SHA256SUMS").is_file():
+    """None when the folder holds no finished release (no SHA256SUMS); the 'already present'
+    message when it verifies completely; an error otherwise: a non-empty SHA256SUMS, every listed
+    file matching and a readable MANIFEST.json are all needed (P0-S06 Fetch step 4)."""
+    sums = folder / "SHA256SUMS"
+    if not sums.is_file():
         return None
-    bad = mismatches(folder)
-    if bad:
+    if not read_sums(sums):
+        raise RefdataError(f"{DIFFERENT}. {sums} is empty (an interrupted write leaves it so)")
+    if bad := mismatches(folder):
         raise RefdataError(f"{DIFFERENT}. Files that differ from SHA256SUMS: {', '.join(bad)}")
+    if not manifest_readable(folder / "MANIFEST.json"):
+        raise RefdataError(f"{DIFFERENT}. {folder / 'MANIFEST.json'} is missing or unreadable")
     return f"{label}: already present in {folder}"
 
 
@@ -355,6 +378,11 @@ def register_manual(
         raise RefdataError(
             f"{path} must hold only files, at least one. Fix: unzip the download there and move "
             "any sub-folder's files up"
+        )
+    if reserved := [p.name for p in files if p.name in RELEASE_FILES]:
+        raise RefdataError(
+            f"{path} holds {' and '.join(reserved)}, which the release writes itself. Fix: rename "
+            "or remove them, and register the data files only"
         )
     folder = release_dir(data_dir, source, version)
     label = f"{source.code} {version}"

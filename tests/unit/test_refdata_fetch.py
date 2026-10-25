@@ -582,3 +582,138 @@ def test_latest_local_reads_the_manifests_it_finds(tmp_path: Path) -> None:
     found = latest_local(tmp_path, SOURCES["onet"])
 
     assert found == ("b", {"retrieved_at": "2026-01-01T00:00:00+00:00", "who": "onet"})
+
+
+# --- round-1 red team fixes: S06-01, S06-03, S06-04 --------------------------------------------
+
+UNSAFE_VERSIONS = ["../x", "../../../escaped", "/abs/path", "", ".", "..", "a/b", "a\\b", "a\nb"]
+
+
+@pytest.mark.parametrize("version", UNSAFE_VERSIONS)
+def test_register_manual_refuses_a_version_that_is_not_one_folder_name(
+    tmp_path: Path, version: str
+) -> None:
+    from standard.refdata.fetch import RefdataError, register_manual
+
+    src = make_files(tmp_path / "dl", {"a.csv": b"a"})
+    data = tmp_path / "work" / "data"
+    before = sorted(tmp_path.rglob("*"))
+
+    with pytest.raises(RefdataError, match=r"cannot be a folder name\. Fix: use one name"):
+        register_manual("esco", version, src, data)
+
+    assert sorted(tmp_path.rglob("*")) == before  # nothing written, inside or outside data/
+
+
+@pytest.mark.parametrize("version", UNSAFE_VERSIONS[:3])
+def test_fetch_refuses_a_version_that_is_not_one_folder_name(tmp_path: Path, version: str) -> None:
+    from standard.refdata.fetch import RefdataError, fetch
+
+    data = tmp_path / "work" / "data"
+
+    with pytest.raises(RefdataError, match="cannot be a folder name"):
+        fetch("psl", data, version)  # refused before any request: no network is needed
+
+    assert not (tmp_path / "work").exists()
+
+
+def test_release_dir_keeps_the_versions_of_the_registry_and_of_gleif(tmp_path: Path) -> None:
+    from standard.refdata.fetch import release_dir
+    from standard.refdata.sources import SOURCES
+
+    for version in ("08-2021", "2013-v2.3", "1.2.1", "2026-10-25 16:00:00"):
+        folder = release_dir(tmp_path, SOURCES["gleif"], version)
+        assert folder == tmp_path / "releases" / "gleif" / version
+
+
+def test_register_manual_refuses_the_names_of_the_release_files(tmp_path: Path) -> None:
+    from standard.refdata.fetch import RefdataError, register_manual
+
+    for reserved in ("SHA256SUMS", "MANIFEST.json"):
+        src = make_files(tmp_path / reserved / "dl", {"a.csv": b"a", reserved: b"owner's own"})
+        data = tmp_path / reserved / "data"
+
+        with pytest.raises(RefdataError, match=rf"{reserved}.*Fix: rename or remove"):
+            register_manual("esco", "1", src, data)
+
+        assert not data.exists()
+        assert (src / reserved).read_bytes() == b"owner's own"
+
+
+def release_with(tmp_path: Path) -> Path:
+    """A finished psl release made by write_release, to damage in the tests below."""
+    from standard.refdata.fetch import write_release
+    from standard.refdata.sources import SOURCES
+
+    folder = make_files(tmp_path / "data" / "releases" / "psl" / "2026-01-01", {"x.dat": b"data"})
+    entry = {"name": "x.dat", "url": "https://u/x.dat", "bytes": 4, "sha256": sha(b"data"),
+             "last_modified": None, "etag": None}  # fmt: skip
+    write_release(folder, SOURCES["psl"], "2026-01-01", [entry])
+    return folder
+
+
+def test_a_release_with_an_empty_sha256sums_is_not_present(tmp_path: Path) -> None:
+    from standard.refdata.fetch import DIFFERENT, RefdataError, check_existing, fetch
+
+    folder = release_with(tmp_path)
+    (folder / "SHA256SUMS").write_text("", encoding="utf-8")  # what a full disk leaves
+    (folder / "x.dat").write_bytes(b"corrupt")
+
+    with pytest.raises(RefdataError, match=DIFFERENT) as excinfo:
+        check_existing(folder, "psl 2026-01-01")
+    assert "SHA256SUMS is empty" in str(excinfo.value)
+    with pytest.raises(RefdataError, match=DIFFERENT):  # before any request
+        fetch("psl", tmp_path / "data", "2026-01-01")
+    assert (folder / "x.dat").read_bytes() == b"corrupt"
+
+
+@pytest.mark.parametrize("manifest", ['{"corrupt": true}', "not json", "[]", None])
+def test_a_release_without_a_readable_manifest_is_not_present(
+    tmp_path: Path, manifest: str | None
+) -> None:
+    from standard.refdata.fetch import DIFFERENT, RefdataError, check_existing, fetch
+
+    folder = release_with(tmp_path)
+    if manifest is None:
+        (folder / "MANIFEST.json").unlink()
+    else:
+        (folder / "MANIFEST.json").write_text(manifest, encoding="utf-8")
+
+    with pytest.raises(RefdataError, match=DIFFERENT) as excinfo:
+        check_existing(folder, "psl 2026-01-01")
+    assert "MANIFEST.json" in str(excinfo.value)
+    with pytest.raises(RefdataError, match=DIFFERENT):
+        fetch("psl", tmp_path / "data", "2026-01-01")
+
+
+def test_register_manual_does_not_call_a_release_with_a_broken_manifest_present(
+    tmp_path: Path,
+) -> None:
+    from standard.refdata.fetch import DIFFERENT, RefdataError, register_manual
+
+    src = make_files(tmp_path / "dl", {"a.csv": b"a"})
+    register_manual("esco", "1", src, tmp_path / "data")
+    (tmp_path / "data" / "releases" / "esco" / "1" / "MANIFEST.json").write_text("{}")
+
+    with pytest.raises(RefdataError, match=DIFFERENT):
+        register_manual("esco", "1", src, tmp_path / "data")
+
+
+def test_cli_exits_1_for_a_bad_version_and_for_an_empty_sha256sums(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = tmp_path / "env"
+    env.mkdir()
+    write_env(env, tmp_path / "data")
+    src = make_files(tmp_path / "dl", {"a.csv": b"a"})
+    base = ("refdata", "register-manual", "--source", "esco", "--path", str(src))
+
+    assert run_main(env, *base, "--version", "../x") == 1
+    assert "cannot be a folder name" in capsys.readouterr().err
+    assert not (tmp_path / "data" / "releases" / "x").exists()
+
+    assert run_main(env, *base, "--version", "1") == 0
+    (tmp_path / "data" / "releases" / "esco" / "1" / "SHA256SUMS").write_text("")
+    capsys.readouterr()
+    assert run_main(env, *base, "--version", "1") == 1
+    assert "release exists with different content" in capsys.readouterr().err

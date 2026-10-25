@@ -126,3 +126,28 @@ Result: 18 PASS, 3 FAIL (S06-01 version path traversal, S06-03 reserved file nam
 Next: a round 2 re-check of the three FAILs after the implementer's fix (re-run `a1_traversal`, `a6_manual_exists` case 12, `a2_symlink` reserved names, `a3_exists` B and D).
 
 Open questions: none beyond the OWNER row.
+
+## Implementer (round-1 fixes)
+
+Graphs (#164): not used; the three fixes are in one file (`fetch.py`) whose code I had read in full.
+
+Done (S06-01, S06-03, S06-04, all in `src/standard/refdata/fetch.py`):
+
+- S06-01: `release_dir` (the one place both `fetch` and `register-manual` build the folder) refuses a
+  version that is empty, `.`/`..`, or holds `/`, `\` or a control character; the GLEIF version
+  `2026-10-25 16:00:00` stays valid. J11 message.
+- S06-03: `register_manual` refuses a source folder holding `SHA256SUMS` or `MANIFEST.json`, before
+  anything is written.
+- S06-04: `check_existing` counts a release as present only when SHA256SUMS is non-empty, every
+  listed file matches and MANIFEST.json is a JSON object with the keys `write_release` writes;
+  otherwise the "different content" message plus the reason. `register-manual` goes through it too.
+- Unit tests (new, in `tests/unit/test_refdata_fetch.py`, 20 failed before the fix with "DID NOT
+  RAISE" or exit 0, all pass after).
+- Note: the first, failing run of the version tests created `/abs/path` (empty folders) on this
+  machine, because the bug wrote there; the safety check refused my `rmdir`, so the owner may
+  remove `/abs` by hand.
+
+Next: `verify.sh --cloud --step P0-S06`, final commit.
+
+Open questions: none. The `_SAFE_VERSION` rule is a denylist (separators, control characters, `.`,
+`..`, empty), not an allowlist, so any other name an owner picks still works.
