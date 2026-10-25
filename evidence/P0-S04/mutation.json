@@ -2,7 +2,7 @@
   "modules": {
     "src/standard/db/migrate.py": {
       "core": true,
-      "kill_rate": 0.9285714285714286,
+      "kill_rate": 0.94,
       "pass": true,
       "problems": [],
       "survivors": [
@@ -18,7 +18,7 @@
       ],
       "threshold": 0.9,
       "totals": {
-        "killed": 117,
+        "killed": 141,
         "survived": 9
       }
     }
