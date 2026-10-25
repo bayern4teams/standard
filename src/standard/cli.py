@@ -13,8 +13,10 @@ import sys
 from collections.abc import Sequence
 from urllib.parse import unquote
 
+import psycopg
 from pydantic import ValidationError
 
+from standard import events
 from standard.config import ConfigError, Settings
 from standard.db import migrate as migrations
 
@@ -143,12 +145,44 @@ def db_command(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def events_command(settings: Settings) -> int:
+    """`std events apply`: apply pending outbox events to stdref until nothing is pending."""
+    applied = skipped = 0
+    try:
+        with (
+            psycopg.connect(settings.std_ref_url.get_secret_value()) as ref,
+            psycopg.connect(settings.std_work_url.get_secret_value()) as work,
+        ):
+            while True:
+                report = events.apply_pending(ref, work)
+                applied, skipped = applied + report.applied, skipped + report.skipped
+                if report.failed_event is not None:
+                    print(
+                        f"error: event {report.failed_event} failed: "
+                        f"{redact(str(report.error), settings)}. Fix the cause, then run "
+                        "`std events apply` again; later events wait for it.",
+                        file=sys.stderr,
+                    )
+                    return 1
+                if not report.applied + report.skipped:
+                    break
+    except psycopg.Error as exc:
+        print(
+            "error: std events apply failed. Fix: start docker/refdb, run `std db migrate`, and "
+            f"check STD_REF_URL and STD_WORK_URL in .env. Detail: {redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"std events apply: {applied} applied, {skipped} already applied")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     # ponytail: leaves of unbuilt steps accept any arguments until their step defines them.
     args, rest = parser.parse_known_args(argv)
     command = getattr(args, "command", None)
-    if args.group != "db":
+    if args.group not in ("db", "events"):
         print(f"std {args.group} {command or ''}".rstrip() + ": not implemented in this version")
         return EXIT_NOT_IMPLEMENTED
     if rest:
@@ -158,7 +192,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (ConfigError, ValidationError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    return db_command(settings, args)
+    return events_command(settings) if args.group == "events" else db_command(settings, args)
 
 
 if __name__ == "__main__":

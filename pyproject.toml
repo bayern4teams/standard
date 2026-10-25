@@ -83,6 +83,10 @@ pytest_add_cli_args_test_selection = [
   "tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds",
   "tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T10_verbose_connect_failure_does_not_leak_password",
   "tests/contract/p0_s04/test_p0_s04_migrate.py::test_P0_S04_T02_edited_applied_migration_aborts",
+  "tests/contract/p0_s05/test_p0_s05_events.py::test_P0_S05_T01_record_writes_outbox_row_only_for_ref_actions",
+  "tests/contract/p0_s05/test_p0_s05_events.py::test_P0_S05_T02_apply_pending_applies_once",
+  "tests/contract/p0_s05/test_p0_s05_events.py::test_P0_S05_T04_failing_handler_stops_processing",
+  "tests/contract/p0_s05/test_p0_s05_events.py::test_P0_S05_T05_event_ids_unique_and_time_ordered",
   "tests/unit",
   "tests/property",
 ]

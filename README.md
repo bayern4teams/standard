@@ -2,7 +2,7 @@
 
 The platform maps free-text values (organizations, locations, job titles, skills, technologies and similar) to entries in authoritative reference data. Only deterministic rules approve automatically; AI tiers only suggest, and people review the rest.
 
-**Status:** design phase. The code starts with the package skeleton and the `std` command line (implementation step P0-S01) and the migration runner (P0-S04); most other commands print "not implemented in this version".
+**Status:** design phase. The code starts with the package skeleton and the `std` command line (implementation step P0-S01), the migration runner (P0-S04) and the decision events with the outbox (P0-S05); most other commands print "not implemented in this version".
 
 ## Quickstart
 
@@ -12,6 +12,7 @@ cp .env.example .env && chmod 600 .env      # the app refuses a .env that others
 uv run std --help                           # lists the command groups
 uv run std db migrate                       # needs docker/refdb running; applies the pending SQL migrations
 uv run std db status                        # lists each migration as applied or pending, with its SHA-256
+uv run std events apply                     # applies pending decision events to the reference database
 ```
 
 ## Reading order

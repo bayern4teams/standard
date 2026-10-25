@@ -33,3 +33,18 @@ Open questions (the tests keep the plan's literal reading):
 1. **Handler interface.** The plan names `register_handler` but gives neither its signature nor the handler's. The tests call `register_handler(action, handler)`. The test handlers accept any arguments and find the stdref connection (an object with `execute`), the event ID and the payload: from `event_id`/`payload` keywords, an event object or mapping with those fields, or a bare int plus a dict holding `entity_id`. A handler needs the event ID because `ref.entity.created_event_id` is NOT NULL. Options: (a) keep this tolerant reading, and the implementer documents the interface it chooses; (b) the plan fixes `register_handler(action, handler)` with `handler(ref_conn, event)`, where `event` has `event_id`, `action` and `payload`, and the tests use exactly that. I recommend (a) now and (b) in the next plan revision.
 2. **Subprocess handlers in T03 and T06.** A plain `std events apply` subprocess cannot know a handler that only the test registers. Before P0-S13 no step has a handler (P0-S05 introduces none), so an event with a real action cannot be applied. The tests run `uv run python tests/contract/p0_s05/p0_s05_handlers.py events apply`: the script registers the test handlers and then calls `standard.cli.main(["events", "apply"])`, the `std events apply` code path, in its own process. Options: (a) keep this; (b) a plan change that defers T03/T06 to P0-S13 and uses `entity.seed`; (c) a new handler-module setting (a new seam, which the plan forbids). I recommend (a).
 3. **`apply_pending` on a handler error: raise or return?** The plan says only "processing stops at the first failing event". T04 accepts both. The CLI must exit non-zero then (02 §4), which T03/T06 do not exercise. Options: (a) leave it to the implementer; (b) the plan says "returns an ApplyReport with the failed event; the CLI exits 1". I recommend (b) in the next plan revision, (a) for now.
+
+## Implementer
+
+Graphs (#164): I did not query the graphs; the step adds one new module and a small CLI branch, and I read `src/standard/cli.py`, both `0001_core.sql` files and the locked tests directly (the test writer's graph notes above already located the helpers).
+
+Done:
+- `src/standard/events.py`: `Actor`, `ApplyReport`, `register_handler(action, handler)` with `handler(ref_conn, event_id, payload)` (a second, different handler for one action raises), `record`, `allocate_entity_ids`, `apply_pending` (`FOR UPDATE OF o SKIP LOCKED`, one event per stdref transaction, `ref.applied_event` check, returns the `ApplyReport` on a handler error), and the `STD_TEST_CRASH_AFTER_REF_COMMIT` hook (inert unless set).
+- `src/standard/cli.py`: `std events apply` loops `apply_pending` until nothing is pending; a failed event exits 1 naming the event and the fix.
+- No new migration: `decision_event`, `outbox_state`, `ref.applied_event` and `ref.entity_id_seq` already exist in both `0001_core.sql`.
+- `tests/unit/test_events.py` (8 tests), `pyproject.toml [tool.mutmut]` selection (T01, T02, T04, T05), README (status line, quickstart).
+- `pytest tests/contract/p0_s05 --runxfail`: 6 passed.
+
+Choices the plan does not make (small, local): the crash hook exits with status 1 (`os._exit(1)`); an action with no handler registered in the process counts as a handler error (attempts + 1, stop); `last_error` is `<ExceptionType>: <message>` and stays after a later success (history).
+
+Next: remove the `P0-S05` line from `tests/pending.txt`, run `scripts/verify.sh --cloud --step P0-S05`.

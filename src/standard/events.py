@@ -1,0 +1,167 @@
+"""Decision events and the outbox (10-phase-0.md P0-S05; design.md D20a, D35).
+
+Every state change of a decision is first written as a row of `work.decision_event` by `record`.
+An event whose action has `applies_to_ref` also gets a `work.outbox_state` row. `apply_pending`
+then carries those events to `stdref` by running the handler registered for the action. The two
+databases cannot share a transaction, so `ref.applied_event` makes each event idempotent: a crash
+between the stdref commit and the stdwork update is repaired by the next run.
+
+Handler interface: `register_handler(action, handler)` with `handler(ref_conn, event_id, payload)`.
+`ref_conn` is the stdref connection inside the transaction of this event; the handler must not
+commit. `payload` is the event's payload. A handler is idempotent and uses only the IDs in the
+payload (so `allocate_entity_ids` runs before `record`).
+
+Test seam (the only one allowed in `src/`, 10-phase-0.md P0-S05 T03): if the environment variable
+`STD_TEST_CRASH_AFTER_REF_COMMIT` is set to a non-empty value, `apply_pending` exits the process
+right after the stdref commit of an event and before the stdwork update. It is inert otherwise.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any, Literal
+
+import psycopg
+from psycopg.types.json import Jsonb
+
+Handler = Callable[[psycopg.Connection[Any], int, dict[str, Any]], None]
+_HANDLERS: dict[str, Handler] = {}
+
+CRASH_VAR = "STD_TEST_CRASH_AFTER_REF_COMMIT"
+
+# The next event to apply: the lowest event_id with applied_at NULL that no other process holds.
+# SKIP LOCKED is what lets two `std events apply` processes share the queue (T06).
+NEXT_SQL = (
+    "SELECT o.event_id, e.action, e.payload FROM work.outbox_state o "
+    "JOIN work.decision_event e USING (event_id) WHERE o.applied_at IS NULL "
+    "ORDER BY o.event_id LIMIT 1 FOR UPDATE OF o SKIP LOCKED"
+)
+
+
+@dataclass(frozen=True)
+class Actor:
+    name: str
+    type: Literal["human", "agent", "rule", "system"]
+
+
+@dataclass(frozen=True)
+class ApplyReport:
+    """What one `apply_pending` call did. `failed_event` and `error` are set when a handler failed
+    (processing stopped there); `skipped` counts events already in `ref.applied_event`."""
+
+    applied: int = 0
+    skipped: int = 0
+    failed_event: int | None = None
+    error: str | None = None
+
+
+def register_handler(action: str, handler: Handler) -> None:
+    """Register the handler of an action. A second, different handler for it is a bug."""
+    if _HANDLERS.setdefault(action, handler) is not handler:
+        raise ValueError(
+            f"a different handler is already registered for action {action!r}. "
+            "Fix: register each action once, in the module of the step that introduces it."
+        )
+
+
+def record(
+    work_conn: psycopg.Connection[Any],
+    actor: Actor,
+    action: str,
+    subject_kind: str,
+    subject_id: str,
+    *,
+    reason: str | None = None,
+    evidence: dict[str, Any] | None = None,
+    payload: dict[str, Any] | None = None,
+) -> int:
+    """Write one decision event, and its outbox row if the action applies to `stdref`. Runs in the
+    caller's transaction: the caller commits. Returns the event ID."""
+    ((event_id,),) = work_conn.execute(
+        "INSERT INTO work.decision_event "
+        "(actor, actor_type, action, subject_kind, subject_id, reason, evidence, payload) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING event_id",
+        [
+            actor.name,
+            actor.type,
+            action,
+            subject_kind,
+            subject_id,
+            reason,
+            Jsonb(evidence or {}),
+            Jsonb(payload or {}),
+        ],
+    ).fetchall()
+    work_conn.execute(
+        "INSERT INTO work.outbox_state (event_id) "
+        "SELECT %s FROM work.action_type WHERE code = %s AND applies_to_ref",
+        [event_id, action],
+    )
+    return int(event_id)
+
+
+def allocate_entity_ids(ref_conn: psycopg.Connection[Any], n: int) -> list[int]:
+    """Take n IDs from `ref.entity_id_seq`. They go into the event payload before `record`, so the
+    event fully describes the change (D20a). A sequence never rolls back: unused IDs are a gap."""
+    rows = ref_conn.execute(
+        "SELECT nextval('ref.entity_id_seq') FROM generate_series(1, %s)", [n]
+    ).fetchall()
+    return [r[0] for r in rows]
+
+
+def apply_pending(
+    ref_conn: psycopg.Connection[Any], work_conn: psycopg.Connection[Any], limit: int = 1000
+) -> ApplyReport:
+    """Apply up to `limit` pending events, oldest first, one stdref transaction each.
+
+    Both connections must be in transaction mode (not autocommit) and the caller must have
+    committed what it wants applied. On a handler error the event gets `attempts + 1` and
+    `last_error`, and processing stops there: later events may depend on it. The report names it.
+
+    ponytail: the stop-at-first-failure order holds for one process. With two processes, one may
+    apply a later event while the other still works on, or has failed, an earlier one; `std events
+    apply` run again repairs it. Upgrade path: an advisory lock around the whole run.
+    """
+    applied = skipped = 0
+    for _ in range(limit):
+        row = work_conn.execute(NEXT_SQL).fetchone()
+        if row is None:
+            break
+        event_id, action, payload = row
+        try:
+            handler = _HANDLERS.get(action)
+            if handler is None:
+                raise LookupError(
+                    f"no handler registered for action {action!r} in this process. "
+                    "Fix: import the module of the step that introduces the action."
+                )
+            done = ref_conn.execute(
+                "SELECT 1 FROM ref.applied_event WHERE event_id = %s", [event_id]
+            ).fetchone()
+            if not done:
+                handler(ref_conn, event_id, payload)
+                ref_conn.execute("INSERT INTO ref.applied_event (event_id) VALUES (%s)", [event_id])
+            ref_conn.commit()
+        except Exception as exc:
+            ref_conn.rollback()
+            error = f"{type(exc).__name__}: {exc}"
+            work_conn.execute(
+                "UPDATE work.outbox_state SET attempts = attempts + 1, last_error = %s "
+                "WHERE event_id = %s",
+                [error, event_id],
+            )
+            work_conn.commit()
+            return ApplyReport(applied, skipped, event_id, error)
+        if done:
+            skipped += 1
+        else:
+            applied += 1
+        if os.environ.get(CRASH_VAR):
+            os._exit(1)
+        work_conn.execute(
+            "UPDATE work.outbox_state SET applied_at = now() WHERE event_id = %s", [event_id]
+        )
+        work_conn.commit()
+    return ApplyReport(applied, skipped)
