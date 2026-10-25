@@ -37,6 +37,8 @@ never push main.
      and 3 of a step, continue the same red-team agent with SendMessage while it exists (#162);
    - in the rate-limit warning band: start no new agent and no long run; commit, refresh
      HANDOFF.md, clear the Lock, push, exit (#158);
+   - find code through the graphs first (E1, #164): graphify, then graft, then codebase-memory-mcp;
+     raw files last; note in HANDOFF.md whether you and the agents used them;
    - every commit has an allowed prefix (60-cloud-run.md §4) and a Docs: line; refresh the Lock
      time in every LEAD/ACCEPT commit; push after every commit; commit "WIP ..." before any long run;
    - a question only the owner can answer goes under "Owner questions" in HANDOFF.md, the step

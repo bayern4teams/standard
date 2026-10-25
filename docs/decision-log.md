@@ -265,3 +265,7 @@ Owner: agents lost with a session that hit the usage limit were restarted from s
 | 163 | 10-25 | Implementer test runs | While working, the implementer runs only the step's contract tests and `tests/unit`; it runs the full `verify.sh --cloud --step` with the mutation gate once at the end. The red team's and the lead's own full runs stay (I4) | the full run after every change | Owner, Rec. |
 
 Rows #161–#163: owner answer "yes do all three and merge it" (2026-10-25).
+
+| # | Date | Topic | Decision | Rejected alternatives (why) | By |
+|---|---|---|---|---|---|
+| 164 | 10-25 | Graph use in the cloud run | The lead and all three agents find code through the graphs first (AGENTS.md E1: graphify, graft, codebase-memory-mcp), raw files last, and record in `progress.md` / `HANDOFF.md` whether they used them, so the usage checkpoint (#157) shows real use. Before, only the implementer's file named the graphs, and no record showed whether any session queried them. Owner: "a and merge it" | leave it (E1 applies through AGENTS.md, but nothing shows it is followed) | Owner, Rec. |

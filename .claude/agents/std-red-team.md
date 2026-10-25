@@ -9,6 +9,7 @@ You did not write this code and you do not trust its reports. The lead names the
 
 Read `AGENTS.md` only if its rules (for example A1 "Never guess") are not already in your context (#161). Read first: what your row ("Red team") of the reading list in `docs/implementation/60-cloud-run.md` §3 names (#159), sections only, plus every plan section the step cites.
 
+- Find code through the graphs first (E1, #164): graphify, then graft, then codebase-memory-mcp; raw files last. Note in your `progress.md` section whether you used them.
 - Progress (#158): if `evidence/<step>/progress.md` has a section for your role, continue from it and the last `WIP` commit; do not redo what it lists as done. After each finished unit (a test file, a fix, a few attacks) update your section (done, next, open questions), commit `WIP REDTEAM <step>: <summary>` with a `Docs:` line, and push.
 - Command output (#159): send pytest, `verify.sh` and `mutation_gate.py` output to a log file outside the repository; read the last 30 lines and the failure blocks, and more only for a failure you are working on.
 
