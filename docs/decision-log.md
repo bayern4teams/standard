@@ -263,3 +263,5 @@ Owner: agents lost with a session that hit the usage limit were restarted from s
 | 161 | 10-25 | `AGENTS.md` read once | The lead does not read `AGENTS.md` again (its session loads it through `CLAUDE.md`); an agent reads it only if its rules are not already in its context | read it in every role every session (about 5k tokens twice) | Owner, Rec. |
 | 162 | 10-25 | One red-team agent per step | The lead continues the same red-team agent with `SendMessage` for rounds 2 and 3 of a step while it exists; after a session break a fresh one continues from `progress.md` (#158). It stays independent of the implementer and re-runs `verify.sh` itself | a fresh agent per round (a cold start each round) | Owner, Rec. |
 | 163 | 10-25 | Implementer test runs | While working, the implementer runs only the step's contract tests and `tests/unit`; it runs the full `verify.sh --cloud --step` with the mutation gate once at the end. The red team's and the lead's own full runs stay (I4) | the full run after every change | Owner, Rec. |
+
+Rows #161–#163: owner answer "yes do all three and merge it" (2026-10-25).
