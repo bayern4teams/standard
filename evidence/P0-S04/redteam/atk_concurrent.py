@@ -24,7 +24,7 @@ for t in range(trials):
         STD_ADMIN_URL=admin,
         STD_REF_URL=f"postgresql://std_app:rtapp@127.0.0.1:{port}/{ref}",
         STD_WORK_URL=f"postgresql://std_app:rtapp@127.0.0.1:{port}/{work}",
-        STD_REF_READER_PASSWORD="rtreader", PYTHONPATH=f"{root}/src")
+        PYTHONPATH=f"{root}/src")
     ps = [subprocess.Popen([f"/home/user/standard/.venv/bin/python", "-m", "standard.cli", "db", "migrate"],
           env=env, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for _ in range(procs)]
     outs = [(p.wait(), p.stdout.read().strip().splitlines()[-1:]) for p in ps]
