@@ -87,6 +87,8 @@ pytest_add_cli_args_test_selection = [
   "tests/contract/p0_s05/test_p0_s05_events.py::test_P0_S05_T02_apply_pending_applies_once",
   "tests/contract/p0_s05/test_p0_s05_events.py::test_P0_S05_T04_failing_handler_stops_processing",
   "tests/contract/p0_s05/test_p0_s05_events.py::test_P0_S05_T05_event_ids_unique_and_time_ordered",
+  "tests/contract/p0_s06/test_p0_s06_registry.py::test_P0_S06_T01_registry_covers_section1_and_authorities_exist",
+  "tests/contract/p0_s06/test_p0_s06_fetch.py::test_P0_S06_T06_disk_check_refuses_below_twice_the_size",
   "tests/unit",
   "tests/property",
 ]

@@ -449,5 +449,8 @@ def check(
             try:
                 rows.append(probe_source(http, source, data_dir))
             except (httpx.HTTPError, KeyError, ValueError) as exc:
-                failures.append(f"{source.code}: {type(exc).__name__}: {exc}")
+                failures.append(
+                    f"{source.code}: {type(exc).__name__}: {exc}. Fix: check the network and the "
+                    "URL in refdata/sources.py, then run the check again"
+                )
     return rows, failures
