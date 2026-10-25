@@ -5,7 +5,9 @@ The red-team verifier runs after the implementer finishes a step. It never trust
 - writes the exact command or script it used
 - states the expected result
 - gives an excerpt of the observed result
-- marks the attack PASS, FAIL or LIMIT in `evidence/<step>/REDTEAM.md`
+- marks the attack PASS, FAIL, LIMIT or OWNER in `evidence/<step>/REDTEAM.md`
+
+**Scope per round (#153).** The attacks of this playbook and of the step, a re-check of the previous round's FAILs only, and at most 5 attacks of the red team's own. Findings closed in earlier rounds are not re-run. `REDTEAM.md` holds only the latest round; the previous one moves to `evidence/<step>/redteam/rounds.md` (#155). OWNER: a FAIL that needs a design or plan change, or that is still open after the re-check round 3 (60-cloud-run.md §4 step 5, #154); it does not block the step and goes to the owner.
 
 **LIMIT (#150).** A new way around a guard of 03 §4 (one the red team found itself, not an attack listed below or in the step) is a LIMIT, not a FAIL, when it works only through code written on purpose to defeat the checks, which the step's plan does not ask for, and the step's diff does not use it. A LIMIT does not fail the step and is not an owner question; the lead lists it in `cloud/HANDOFF.md` under "Known guard limits" for the owner's review at the end. It stays a FAIL when a listed attack gets through, when an honest implementer could trigger it by accident, or when the step's diff uses it (RT-ALL-06).
 
