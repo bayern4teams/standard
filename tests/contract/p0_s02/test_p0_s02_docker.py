@@ -404,27 +404,35 @@ def libpostal_stack(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Compos
 
 # libpostal's start budget of support.containers::libpostal (P0-S01); the plan gives none for T06.
 LIBPOSTAL_START_S = 300
+PARSE_ADDRESS = "10 Downing Street, London SW1A 2AA, United Kingdom"
 PARSE_LABELS = {"house_number", "road", "city", "postcode", "country"}
 
 
-def _labels(obj: Any) -> set[str]:
-    """Every component label in a /parse response: the value of a `label` field or a component key.
+def _parse_labels(response: Any, addresses: list[str]) -> list[str]:
+    """The component labels of a /parse response, asserting its only accepted shape (#168).
 
-    ponytail: the plan does not give the /parse response shape (10-phase-0.md P0-S02 T06); this
-    reads both usual forms ([{label, value}] and {label: value}). Narrow it once the shape is known.
+    `[{"input": <address>, "components": [{"label": <str>, "value": <str>}, ...]}, ...]`, one
+    object per address in request order (normalization project, `services/libpostal/server.py`).
     """
-    found: set[str] = set()
-    if isinstance(obj, dict):
-        if isinstance(obj.get("label"), str):
-            found.add(obj["label"])
-        for key, value in obj.items():
-            if isinstance(value, str):
-                found.add(key)
-            found |= _labels(value)
-    elif isinstance(obj, list):
-        for item in obj:
-            found |= _labels(item)
-    return found
+    assert isinstance(response, list) and len(response) == len(addresses), (
+        f"/parse: expected a JSON list of {len(addresses)} object(s), got {response!r}"
+    )
+    labels: list[str] = []
+    for item, address in zip(response, addresses, strict=True):
+        assert isinstance(item, dict) and set(item) == {"input", "components"}, (
+            f"/parse: expected an object with exactly `input` and `components`, got {item!r}"
+        )
+        assert item["input"] == address, f"/parse: input {item['input']!r} is not {address!r}"
+        assert isinstance(item["components"], list), f"/parse: components is not a list: {item!r}"
+        for comp in item["components"]:
+            assert (
+                isinstance(comp, dict)
+                and set(comp) == {"label", "value"}
+                and isinstance(comp["label"], str)
+                and isinstance(comp["value"], str)
+            ), f"/parse: component {comp!r} is not {{'label': <str>, 'value': <str>}}"
+            labels.append(comp["label"])
+    return labels
 
 
 @pytest.mark.libpostal
@@ -459,13 +467,9 @@ def test_P0_S02_T06_libpostal_health_and_parse(libpostal_stack: ComposeStack) ->
     assert health.get("status") == "ok", health
     assert isinstance(health.get("model_sha256"), str) and health["model_sha256"], health
 
-    status, body = _http(
-        "POST",
-        f"{base}/parse",
-        {"addresses": ["10 Downing Street, London SW1A 2AA, United Kingdom"]},
-    )
+    status, body = _http("POST", f"{base}/parse", {"addresses": [PARSE_ADDRESS]})
     assert status == 200, f"POST /parse returned {status}"
-    labels = _labels(json.loads(body))
+    labels = set(_parse_labels(json.loads(body), [PARSE_ADDRESS]))
     assert labels >= PARSE_LABELS, f"/parse labels {sorted(labels)} miss {PARSE_LABELS - labels}"
 
 

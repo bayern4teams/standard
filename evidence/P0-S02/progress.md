@@ -21,9 +21,19 @@ Choices made in the tests (small and local, named for the lead):
 - T06 waits for health with `up -d --wait --wait-timeout 300` (the 300 s of the `libpostal` fixture; the plan gives no time) and never pulls.
 - T07 polls `/api/v1/me` for 300 s after the `argilla` fixture returns, using the header `X-Argilla-Api-Key` (Argilla's API key header). It then expects `ConnectionRefusedError` on the first non-127 address from `hostname -I` (in this cloud, 192.0.2.2) at the fixture's port.
 
-Next: final `TEST P0-S02:` commit; then wait for the lead's answers.
+- `TEST P0-S02` commit `562b1a4`.
+- T06 narrowed to the `/parse` shape of #168 (helper `_parse_labels`): a JSON list with one object per address, each with exactly `input` (equal to the address sent) and `components`, each component exactly `{"label": <str>, "value": <str>}`; the plan's label assertion is unchanged. The `ponytail:` comment is gone. Graphs for this change: graphify (`graphify query`) located T06 in `test_p0_s02_docker.py`; the lines were then read raw. Checked: `pytest --collect-only -m libpostal` collects T06; ruff check and format pass; `check_test_quality` and `check_no_mocks` pass; the helper accepts the #168 shape and rejects six other shapes (hand-written inputs, not the service). T06 itself was not run against libpostal (no image in the cloud, #169); with `--runxfail -m libpostal` it still fails on its image precondition.
 
-Open questions (for the lead):
+Next: nothing; wait for the lead.
+
+Open questions: 1, 3 and 4 are resolved by owner decisions, 2 by a lead call; 5 is the lead's call.
+
+- 1 resolved by #166 (`.env.example` placeholder `REFDB_DATA_DIR=/path/with/enough/disk/refdb`, now in the plan text); T01 is unchanged.
+- 2 resolved by a lead call in `docs/implementation/cloud/HANDOFF.md` (no owner decision): the implementer adds `docker/libpostal/.env.example` (`LIBPOSTAL_PORT=8090`), since T01 copies each service's `.env.example` and 90-owner-actions.md names that file; T01 is unchanged.
+- 3 resolved by #168: T06 accepts only the `/parse` shape of the normalization project's `services/libpostal/server.py` (done, see above).
+- 4 resolved by #167: the mutation gate passes a step whose `MUTATE.txt` lists no module and no M test, with `"modules": []` and the reason "no modules" in `mutation.json` (gate change and T09 in `WIP TEST P0-S01` commit `993e755`, closed by `TEST P0-S01` commit `ffdabf9`).
+
+Original questions (kept for the record):
 1. T01 [refdb] cannot pass as the plan is written. `.env.example` has `REFDB_DATA_DIR=` (empty) and the volume is `${REFDB_DATA_DIR}`, so `docker compose config` fails with `invalid spec: :/var/lib/postgresql/data: empty section between colons` (checked in a scratch clone). Options: (a) `.env.example` carries a placeholder path, as reference-data-setup.md §2.1 does (`/path/with/enough/disk/refdb`); (b) the compose uses `${REFDB_DATA_DIR:?set REFDB_DATA_DIR in .env}`, but that also fails `config` when the value is empty; (c) T01 also sets `REFDB_DATA_DIR` to a temporary folder. Recommendation: (a), an owner decision because it changes the plan's `.env.example` text; the test stays literal until then.
 2. T01 [libpostal] needs `docker/libpostal/.env.example`, but the P0-S02 Files list names none. Options: (a) the implementer adds one with `LIBPOSTAL_PORT=8090`; (b) T01 runs libpostal without an `.env`. Recommendation: (a), since T01 says "for all three, with their `.env.example`".
 3. T06: the plan does not give the `/parse` response shape. The test accepts a label as the value of a `label` field or as a key with a string value, anywhere in the response (marked `ponytail:`). Recommendation: the owner gives the shape from the normalization project, and the test is narrowed to that path. T06 is deselected in the cloud and cannot run here (no image).
