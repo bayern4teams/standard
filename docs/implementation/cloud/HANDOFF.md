@@ -6,7 +6,7 @@ The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh sessi
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
-**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01 accepted; P0-S02 tests written, blocked-owner on questions 18-19) · **Argilla in cloud:** not checked yet (P0-S02, #133)
+**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01 accepted; P0-S02 tests written, owner answers #165-#168 to apply) · **Argilla in cloud:** not checked yet (P0-S02, #133)
 
 ## Steps
 
@@ -51,7 +51,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
 | P0-S01 | Repository bootstrap, test harness, guards, CI | cloud-accepted, deferred | fec40ba | TEST fec40ba applied #152 (check_evidence reads FAIL verdicts of the latest round) and #158 (WIP REDTEAM prefix, progress.md). Lead re-ran `verify.sh --cloud --step P0-S01` on fec40ba: exit 0, 8 guards pass, 81 passed 0 skipped, kill_rate 1.0; lead checked `fail_verdicts`: none on round 12 or on a report naming FAIL in legend, prose and an older round; found on a FAIL cell and on a missing Result line. Red-team round 12: 29 PASS, 0 FAIL, 1 LIMIT, 1 DEFERRED (local). Deferred: T11 (`full_verify`, LOCAL_VERIFY.md). Rounds 1-11 in `evidence/P0-S01/redteam/rounds.md`; lead notes and guard limits in `cloud/HANDOFF_ARCHIVE.md` (#155) |
-| P0-S02 | Docker services | blocked-owner | 562b1a4 | TEST 562b1a4: T01-T07 written; the test writer's `verify.sh --cloud --step P0-S02` (9f4d416): 93 tests, 81 passed, 12 xfailed, 0 errors, 0 skipped; every P0-S02 test fails on the missing compose file (T06 deselected, `libpostal`); exit 1 only from the mutation gate (question 19). Lead check of the tests (stage 3): accepted; assertions match the phase file. In a scratch clone the test writer showed refdb as planned passes T02-T05 [refdb] and fails T01 [refdb] (question 18); without `REVOKE ... FROM PUBLIC`, T05 fails. Not implemented yet: ACCEPT cannot pass until 18 and 19 are answered |
+| P0-S02 | Docker services | in-progress | 562b1a4 | TEST 562b1a4: T01-T07 written; the test writer's `verify.sh --cloud --step P0-S02` (9f4d416): 93 tests, 81 passed, 12 xfailed, 0 errors, 0 skipped; every P0-S02 test fails on the missing compose file (T06 deselected, `libpostal`); exit 1 only from the mutation gate (question 19). Lead check of the tests (stage 3): accepted; assertions match the phase file. In a scratch clone the test writer showed refdb as planned passes T02-T05 [refdb] and fails T01 [refdb] (question 18); without `REVOKE ... FROM PUBLIC`, T05 fails. Not implemented yet: ACCEPT cannot pass until 18 and 19 are answered |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
 | P0-S05 | Decision events, append-only rules, outbox | todo | | |
@@ -70,7 +70,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-waiting for the owner: usage checkpoint after P0-S02 (#157). Lead call, for owner review: `ACCEPT P0-S02` cannot happen until questions 18 and 19 are answered, so the lead stopped at this point instead of starting P0-S03 (which depends only on P0-S01), because #157 asks for a usage measurement before the run goes further. After the checkpoint: one `TEST P0-S01` commit for #165 (red-team write scope, T12) and #167 (gate passes with no modules, T09); one `TEST P0-S02` commit for #166 is not needed (the `.env.example` is implementation) but T06 narrows to the #168 shape; then the P0-S02 implementer (Sonnet) with the #166 placeholder, red team (Sonnet, #160), ACCEPT.
+P0-S02 (the owner said "continue" after the usage checkpoint, 2026-10-25, #157): one `TEST P0-S01` commit for #165 (red-team write scope, T12) and #167 (gate passes with no modules, T09); one `TEST P0-S02` commit for #166 is not needed (the `.env.example` is implementation) but T06 narrows to the #168 shape; then the P0-S02 implementer (Sonnet) with the #166 placeholder, red team (Sonnet, #160), ACCEPT.
 
 Lead call for owner review: `docker/libpostal/.env.example` (`LIBPOSTAL_PORT=8090`) is not in the P0-S02 file list, but T01 copies each service's `.env.example`; the implementer adds it (question 2 of the test writer, no owner answer needed unless the owner objects).
 
@@ -86,6 +86,7 @@ Questions 17-20 were answered "17a 18a 19a 20a" on 2026-10-25 (#165-#168); point
 
 Append `[PHASE n DONE]`, `[BLOCKED]` and `[PHASES 0-3 COMPLETE]` entries here; the same tags go in the commit subjects. Entries up to `ACCEPT P0-S01` are in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md).
 
+- 2026-10-25 owner: "continue" after the usage checkpoint; run continues with P0-S02.
 - 2026-10-25 owner answers #165-#169 merged into the branch; the usage checkpoint wait stays until the owner says to continue.
 - 2026-10-25 waiting for the owner: usage checkpoint after P0-S02 (#157); P0-S02 tests committed (562b1a4), ACCEPT blocked on owner questions 18-19; question 20 open (does not block).
 - 2026-10-25 P0-S01 accepted (`cloud-accepted, deferred`: T11 runs locally); owner question 17 opened (does not block).
