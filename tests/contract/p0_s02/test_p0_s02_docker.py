@@ -1,0 +1,504 @@
+"""P0-S02 contract tests T01-T07: the Docker services (10-phase-0.md P0-S02).
+
+The compose files under docker/ are the code under test. Every compose run happens in the test body
+(the `ComposeStack.up` call), never in a fixture's setup: before P0-S02 the files are missing, and
+that must fail the test (a strict xfail while the step is pending), not error its setup (03 §2).
+
+Each compose run uses a copy of docker/<service>/ in a temporary folder with its own `.env` and a
+`std-test-*` project name, so it never reads or touches the owner's docker/<service>/.env or the
+owner's running stack (B4, B5). Passwords come from `gen.secret()` (registered for the log scan).
+"""
+
+from __future__ import annotations
+
+import http.client
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import time
+import uuid
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+import psycopg
+import pytest
+import yaml
+from psycopg import sql
+from support import gen
+from support.containers import (
+    LIBPOSTAL_IMAGE,
+    LIBPOSTAL_IMAGE_ID,
+    LOOPBACK,
+    START_TIMEOUT_S,
+    PgServer,
+)
+from support.evidence import REPO, save_sql
+
+DOCKER = REPO / "docker"
+SERVICES = ["refdb", "argilla", "libpostal"]
+PGDATA = "/var/lib/postgresql/data"
+
+
+# --------------------------------------------------------------------------- helpers
+
+
+def _env_example(path: Path) -> dict[str, str]:
+    """KEY=VALUE pairs of a .env.example (the same reading as support.containers)."""
+    out: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, _, value = line.partition("=")
+            out[key.strip()] = value.split(" #", 1)[0].strip()
+    return out
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind((LOOPBACK, 0))
+        port: int = s.getsockname()[1]
+        return port
+
+
+def _copy_service(service: str, dest: Path) -> Path:
+    """docker/<service>/ copied to dest/<service>/ without any .env; fails if compose.yml is
+    missing."""
+    src = DOCKER / service
+    compose = src / "compose.yml"
+    if not compose.is_file():
+        pytest.fail(f"{compose} missing: it is created in P0-S02 (10-phase-0.md)", pytrace=False)
+    copy = dest / service
+    shutil.copytree(src, copy, ignore=shutil.ignore_patterns(".env"))
+    return copy
+
+
+def _write_env(folder: Path, values: dict[str, str]) -> None:
+    path = folder / ".env"
+    path.write_text("".join(f"{k}={v}\n" for k, v in values.items()), encoding="utf-8")
+    path.chmod(0o600)
+
+
+def _compose(
+    folder: Path, project: str, *args: str, timeout: int = 900
+) -> subprocess.CompletedProcess[str]:
+    """`docker compose` on folder/compose.yml with folder/.env; the shell environment cannot
+    override a key of that .env (compose gives the shell precedence over .env)."""
+    env_keys = set(_env_example(folder / ".env")) if (folder / ".env").is_file() else set()
+    child_env = {k: v for k, v in os.environ.items() if k not in env_keys}
+    return subprocess.run(
+        [
+            "docker",
+            "compose",
+            "-p",
+            project,
+            "--project-directory",
+            str(folder),
+            "-f",
+            str(folder / "compose.yml"),
+            *args,
+        ],
+        cwd=folder,
+        env=child_env,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+    )
+
+
+class ComposeStack:
+    """One compose stack of a copied docker/<service>/ folder, started by `up()` in a test body."""
+
+    def __init__(self, service: str, base: Path) -> None:
+        self.service = service
+        self.base = base
+        self.project = f"std-test-{service}-{uuid.uuid4().hex[:8]}"
+        self.folder: Path | None = None
+        self.env: dict[str, str] = {}
+        self.started_at = 0.0
+        self._error = ""
+
+    def up(self, values: dict[str, str], *up_args: str, pull: bool = True) -> None:
+        """Copy the folder, write .env = .env.example overlaid with `values`, pull (so the start
+        time excludes the download), `up -d`."""
+        if self._error:
+            pytest.fail(self._error, pytrace=False)
+        if self.folder is not None:
+            return
+        folder = _copy_service(self.service, self.base)
+        example = folder / ".env.example"
+        self.env = {**(_env_example(example) if example.is_file() else {}), **values}
+        _write_env(folder, self.env)
+        self.folder = folder
+        steps = [["pull", "--quiet"]] if pull else []
+        for args in [*steps, ["up", "-d", *up_args]]:
+            if args[0] == "up":
+                self.started_at = time.monotonic()
+            r = _compose(folder, self.project, *args)
+            if r.returncode != 0:
+                self._error = (
+                    f"{self.service}: `docker compose {' '.join(args)}` exited {r.returncode}:\n"
+                    f"{r.stderr[-2000:]}"
+                )
+                pytest.fail(self._error, pytrace=False)
+
+    def logs(self) -> str:
+        if self.folder is None:
+            return ""
+        r = _compose(self.folder, self.project, "logs", "--no-color", "--tail", "30", timeout=60)
+        return r.stdout[-3000:]
+
+    def down(self) -> None:
+        if self.folder is None:
+            return
+        if self.service == "refdb" and os.getuid() != 0:
+            # The server owns the bind-mounted data folder; hand it back so tmp cleanup removes it.
+            _compose(
+                self.folder,
+                self.project,
+                "exec",
+                "-T",
+                "-u",
+                "root",
+                "refdb",
+                "chown",
+                "-R",
+                f"{os.getuid()}:{os.getgid()}",
+                PGDATA,
+                timeout=120,
+            )
+        _compose(self.folder, self.project, "down", "-v", "--remove-orphans", timeout=300)
+
+
+def _http(
+    method: str, url: str, body: Any = None, headers: dict[str, str] | None = None
+) -> tuple[int, bytes]:
+    """(status, body) of one request to a loopback URL, without any proxy; (0, b"") if nothing
+    answers."""
+    parts = urlsplit(url)
+    conn = http.client.HTTPConnection(parts.hostname or LOOPBACK, parts.port or 80, timeout=10)
+    data = json.dumps(body).encode() if body is not None else None
+    hdrs = dict(headers or {})
+    if data is not None:
+        hdrs["Content-Type"] = "application/json"
+    try:
+        conn.request(method, parts.path or "/", body=data, headers=hdrs)
+        resp = conn.getresponse()
+        return resp.status, resp.read()
+    except (ConnectionError, TimeoutError, OSError, http.client.HTTPException):
+        return 0, b""
+    finally:
+        conn.close()
+
+
+# --------------------------------------------------------------------------- T01-T03: the files
+
+
+@pytest.mark.parametrize("service", SERVICES)
+def test_P0_S02_T01_compose_config_succeeds(service: str, tmp_path: Path) -> None:
+    folder = _copy_service(service, tmp_path)
+    example = folder / ".env.example"
+    assert example.is_file(), f"docker/{service}/.env.example missing (T01 copies it to .env)"
+    shutil.copyfile(example, folder / ".env")
+    (folder / ".env").chmod(0o600)
+    r = _compose(
+        folder, f"std-test-config-{uuid.uuid4().hex[:8]}", "config", "--quiet", timeout=120
+    )
+    assert r.returncode == 0, (
+        f"`docker compose config` for docker/{service} failed:\n{r.stderr[-2000:]}"
+    )
+
+
+_IMAGE_LINE = re.compile(r"^\s*-?\s*image:\s*['\"]?(?P<ref>[^'\"\s#]+)")
+_LATEST = re.compile(r":latest\b")
+
+
+@pytest.mark.parametrize("service", SERVICES)
+def test_P0_S02_T02_images_pinned_by_digest(service: str) -> None:
+    compose = DOCKER / service / "compose.yml"
+    assert compose.is_file(), f"{compose} missing: it is created in P0-S02"
+    lines = compose.read_text(encoding="utf-8").splitlines()
+
+    def libpostal_line(line: str) -> bool:
+        m = _IMAGE_LINE.match(line)
+        return (
+            service == "libpostal"
+            and m is not None
+            and m["ref"].startswith("normalization-libpostal")
+        )
+
+    images = [(n, m["ref"]) for n, line in enumerate(lines, 1) if (m := _IMAGE_LINE.match(line))]
+    assert images, f"{compose}: no `image:` line"
+    unpinned = [
+        f"line {n}: {ref}"
+        for n, ref in images
+        if "@sha256:" not in ref and not libpostal_line(lines[n - 1])
+    ]
+    assert not unpinned, f"{compose}: image not pinned by digest (02 §1.2): {unpinned}"
+    latest = [
+        f"line {n}: {line.strip()}"
+        for n, line in enumerate(lines, 1)
+        if _LATEST.search(line) and "@sha256:" not in line and not libpostal_line(line)
+    ]
+    assert not latest, f"{compose}: `:latest` without a digest: {latest}"
+
+
+@pytest.mark.parametrize("service", SERVICES)
+def test_P0_S02_T03_ports_bind_loopback_only(service: str) -> None:
+    compose = DOCKER / service / "compose.yml"
+    assert compose.is_file(), f"{compose} missing: it is created in P0-S02"
+    doc = yaml.safe_load(compose.read_text(encoding="utf-8")) or {}
+    entries = [
+        (name, entry)
+        for name, svc in (doc.get("services") or {}).items()
+        for entry in ((svc or {}).get("ports") or [])
+    ]
+    assert entries, f"{compose}: no `ports:` entry"
+    exposed = [
+        f"{name}: {entry!r}"
+        for name, entry in entries
+        if not (isinstance(entry, str) and entry.startswith("127.0.0.1:"))
+    ]
+    assert not exposed, f"{compose}: ports not bound to 127.0.0.1 (#105): {exposed}"
+
+
+# --------------------------------------------------------------------------- T04-T05: refdb stack
+
+
+@pytest.fixture(scope="module")
+def refdb_stack(tmp_path_factory: pytest.TempPathFactory) -> Iterator[ComposeStack]:
+    """A not yet started refdb stack; `refdb_server` starts it in the test body."""
+    stack = ComposeStack("refdb", tmp_path_factory.mktemp("refdb-compose"))
+    yield stack
+    stack.down()
+
+
+def refdb_server(stack: ComposeStack, limit_s: float) -> PgServer:
+    """Start the refdb stack (once) with a temporary data directory and fresh passwords, then wait
+    until std_admin connects over TCP (during first init the server listens on a socket only)."""
+    data_dir = stack.base / "data"
+    data_dir.mkdir(exist_ok=True)
+    stack.up(
+        {
+            "POSTGRES_PASSWORD": gen.secret(),
+            "STD_APP_PASSWORD": gen.secret(),
+            "STDREF_READER_PASSWORD": gen.secret(),
+            "REFDB_PORT": str(_free_port()),
+            "REFDB_DATA_DIR": str(data_dir),
+        }
+    )
+    srv = PgServer(
+        "refdb-compose",
+        LOOPBACK,
+        int(stack.env["REFDB_PORT"]),
+        "std_admin",
+        stack.env["POSTGRES_PASSWORD"],
+        "std",
+        None,
+        app_password=stack.env["STD_APP_PASSWORD"],
+        reader_password=stack.env["STDREF_READER_PASSWORD"],
+    )
+    deadline = stack.started_at + limit_s
+    last: Exception | None = None
+    while time.monotonic() < deadline:
+        try:
+            with psycopg.connect(srv.admin_url("postgres"), connect_timeout=5) as conn:
+                conn.execute("SELECT 1")
+            return srv
+        except psycopg.OperationalError as e:
+            last = e
+            time.sleep(1)
+    pytest.fail(
+        f"refdb compose stack: std_admin cannot connect within {limit_s:.0f} s "
+        f"({type(last).__name__}); logs:\n{stack.logs()}",
+        pytrace=False,
+    )
+
+
+STDREF_EXTENSIONS = {"vector", "pg_trgm", "unaccent", "btree_gist"}
+STDWORK_EXTENSIONS = {"pg_trgm", "btree_gist"}
+
+
+def test_P0_S02_T04_refdb_databases_extensions_and_version(refdb_stack: ComposeStack) -> None:
+    srv = refdb_server(refdb_stack, 120)
+    with psycopg.connect(srv.admin_url("postgres")) as conn:
+        q_db = "SELECT datname FROM pg_database WHERE datname IN ('stdref', 'stdwork') ORDER BY 1"
+        dbs = [r[0] for r in conn.execute(q_db).fetchall()]
+        save_sql("t04_databases", q_db, [(d,) for d in dbs])
+        assert dbs == ["stdref", "stdwork"]
+
+        q_avail = (
+            "SELECT name, default_version FROM pg_available_extensions "
+            "WHERE name IN ('vector', 'pg_trgm', 'unaccent', 'btree_gist') ORDER BY 1"
+        )
+        avail = dict(conn.execute(q_avail).fetchall())
+        save_sql("t04_available_extensions", q_avail, sorted(avail.items()))
+        assert set(avail) == STDREF_EXTENSIONS
+        assert avail["vector"] == "0.8.7"
+
+        version = conn.execute("SELECT version()").fetchone()
+        assert version is not None and str(version[0]).startswith("PostgreSQL 17"), version
+
+    for db, expected in (("stdref", STDREF_EXTENSIONS), ("stdwork", STDWORK_EXTENSIONS)):
+        q_ext = "SELECT extname, extversion FROM pg_extension ORDER BY 1"
+        with psycopg.connect(srv.admin_url(db)) as conn:
+            installed = dict(conn.execute(q_ext).fetchall())
+        save_sql(f"t04_extensions_{db}", q_ext, sorted(installed.items()))
+        assert expected <= set(installed), f"{db}: missing extensions {expected - set(installed)}"
+        if db == "stdwork":
+            wrong = (STDREF_EXTENSIONS - STDWORK_EXTENSIONS) & set(installed)
+            assert not wrong, f"stdwork: extensions of stdref installed there: {wrong}"
+
+
+def _connect_as(srv: PgServer, user: str, password: str, db: str) -> tuple[str, str]:
+    with psycopg.connect(srv.url(user, password, db), connect_timeout=10) as conn:
+        row = conn.execute("SELECT current_user, current_database()").fetchone()
+    assert row is not None
+    return str(row[0]), str(row[1])
+
+
+def test_P0_S02_T05_refdb_role_connect_rights(refdb_stack: ComposeStack) -> None:
+    srv = refdb_server(refdb_stack, START_TIMEOUT_S)
+
+    for db in ("stdref", "stdwork"):
+        assert _connect_as(srv, "std_app", srv.app_password, db) == ("std_app", db)
+
+    assert _connect_as(srv, "stdref_reader", srv.reader_password, "stdref") == (
+        "stdref_reader",
+        "stdref",
+    )
+    with pytest.raises(psycopg.OperationalError, match="permission denied for database"):
+        _connect_as(srv, "stdref_reader", srv.reader_password, "stdwork")
+
+    # PUBLIC has no CONNECT: a fresh role with no grants is refused by both databases.
+    fresh, fresh_pw = f"std_test_public_{uuid.uuid4().hex[:8]}", gen.secret()
+    with psycopg.connect(srv.admin_url("postgres"), autocommit=True) as conn:
+        conn.execute(
+            sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(
+                sql.Identifier(fresh), sql.Literal(fresh_pw)
+            )
+        )
+    try:
+        for db in ("stdref", "stdwork"):
+            with pytest.raises(psycopg.OperationalError, match="permission denied for database"):
+                _connect_as(srv, fresh, fresh_pw, db)
+    finally:
+        with psycopg.connect(srv.admin_url("postgres"), autocommit=True) as conn:
+            conn.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(fresh)))
+
+
+# --------------------------------------------------------------------------- T06: libpostal
+
+
+@pytest.fixture(scope="module")
+def libpostal_stack(tmp_path_factory: pytest.TempPathFactory) -> Iterator[ComposeStack]:
+    stack = ComposeStack("libpostal", tmp_path_factory.mktemp("libpostal-compose"))
+    yield stack
+    stack.down()
+
+
+# libpostal's start budget of support.containers::libpostal (P0-S01); the plan gives none for T06.
+LIBPOSTAL_START_S = 300
+PARSE_LABELS = {"house_number", "road", "city", "postcode", "country"}
+
+
+def _labels(obj: Any) -> set[str]:
+    """Every component label in a /parse response: the value of a `label` field or a component key.
+
+    ponytail: the plan does not give the /parse response shape (10-phase-0.md P0-S02 T06); this
+    reads both usual forms ([{label, value}] and {label: value}). Narrow it once the shape is known.
+    """
+    found: set[str] = set()
+    if isinstance(obj, dict):
+        if isinstance(obj.get("label"), str):
+            found.add(obj["label"])
+        for key, value in obj.items():
+            if isinstance(value, str):
+                found.add(key)
+            found |= _labels(value)
+    elif isinstance(obj, list):
+        for item in obj:
+            found |= _labels(item)
+    return found
+
+
+@pytest.mark.libpostal
+def test_P0_S02_T06_libpostal_health_and_parse(libpostal_stack: ComposeStack) -> None:
+    r = subprocess.run(
+        ["docker", "image", "inspect", LIBPOSTAL_IMAGE, "--format", "{{.Id}}"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    image_id = r.stdout.strip()
+    assert r.returncode == 0 and image_id.removeprefix("sha256:").startswith(LIBPOSTAL_IMAGE_ID), (
+        f"{LIBPOSTAL_IMAGE}: image ID {image_id or 'missing'} is not {LIBPOSTAL_IMAGE_ID}: "
+        "image changed, ask owner (#104)"
+    )
+
+    port = _free_port()
+    # never pulled: the image is local only (#104)
+    libpostal_stack.up(
+        {"LIBPOSTAL_PORT": str(port)},
+        "--wait",
+        "--wait-timeout",
+        str(LIBPOSTAL_START_S),
+        pull=False,
+    )
+    base = f"http://{LOOPBACK}:{port}"
+
+    status, body = _http("GET", f"{base}/health")
+    assert status == 200, f"GET /health returned {status}; logs:\n{libpostal_stack.logs()}"
+    health = json.loads(body)
+    assert health.get("status") == "ok", health
+    assert isinstance(health.get("model_sha256"), str) and health["model_sha256"], health
+
+    status, body = _http(
+        "POST",
+        f"{base}/parse",
+        {"addresses": ["10 Downing Street, London SW1A 2AA, United Kingdom"]},
+    )
+    assert status == 200, f"POST /parse returned {status}"
+    labels = _labels(json.loads(body))
+    assert labels >= PARSE_LABELS, f"/parse labels {sorted(labels)} miss {PARSE_LABELS - labels}"
+
+
+# --------------------------------------------------------------------------- T07: Argilla
+
+
+def _first_non_loopback_ip() -> str:
+    r = subprocess.run(["hostname", "-I"], capture_output=True, text=True, timeout=10, check=False)
+    addresses = [a for a in r.stdout.split() if not a.startswith("127.")]
+    assert addresses, f"`hostname -I` lists no non-127 address (rc {r.returncode}: {r.stdout!r})"
+    return addresses[0]
+
+
+@pytest.mark.review
+def test_P0_S02_T07_argilla_api_key_and_loopback_only(request: pytest.FixtureRequest) -> None:
+    # The locked `argilla` fixture runs `docker compose up` on docker/argilla/compose.yml. It is
+    # requested here, in the test body, so that a missing compose file fails this test (03 §2).
+    argilla = request.getfixturevalue("argilla")
+    me = f"{argilla.url}/api/v1/me"
+    assert argilla.api_key, "docker/argilla/.env.example gives no API_KEY key"
+
+    deadline = time.monotonic() + 300
+    status = 0
+    while time.monotonic() < deadline:
+        status, _ = _http("GET", me, headers={"X-Argilla-Api-Key": argilla.api_key})
+        if status == 200:
+            break
+        time.sleep(2)
+    assert status == 200, f"GET /api/v1/me with the API key: {status} within 300 s"
+
+    status, _ = _http("GET", me)
+    assert status == 401, f"GET /api/v1/me without a key returned {status}"
+
+    ip, port = _first_non_loopback_ip(), urlsplit(argilla.url).port or 6900
+    with pytest.raises(ConnectionRefusedError):
+        socket.create_connection((ip, port), timeout=5).close()
