@@ -7,6 +7,7 @@ std_admin), the way the P0-S05 contract tests do.
 
 from __future__ import annotations
 
+import os
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -186,18 +187,19 @@ def test_handler_error_is_reported_and_retried_next_run(request: pytest.FixtureR
         assert outbox(work_db) == [(event_id, True, 1, "RuntimeError: boom")]
 
 
-def test_crash_variable_set_to_empty_is_inert(
-    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_crash_variable_set_to_empty_is_inert(request: pytest.FixtureRequest) -> None:
     refdb: PgServer = request.getfixturevalue("refdb")
     work_db: WorkDb = request.getfixturevalue("work_db")
     action = new_action(work_db)
     events.register_handler(action, lambda ref, event_id, payload: None)
-    monkeypatch.setenv(events.CRASH_VAR, "")
-    with connections(refdb, work_db) as (ref, work):
-        events.record(work, ACTOR, action, "run", "1")
-        work.commit()
-        assert events.apply_pending(ref, work) == events.ApplyReport(applied=1)
+    os.environ[events.CRASH_VAR] = ""
+    try:
+        with connections(refdb, work_db) as (ref, work):
+            events.record(work, ACTOR, action, "run", "1")
+            work.commit()
+            assert events.apply_pending(ref, work) == events.ApplyReport(applied=1)
+    finally:
+        del os.environ[events.CRASH_VAR]
 
 
 def test_std_events_apply_names_the_failed_event_and_the_fix(
