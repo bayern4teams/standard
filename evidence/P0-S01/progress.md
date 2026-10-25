@@ -9,6 +9,7 @@ Done:
 - `check_contract_untouched.sh --cloud`: `WIP REDTEAM <step>:` checked as `REDTEAM`; `TEST`/`WIP TEST` may change `evidence/<step>/progress.md` (#158).
 - T12: the #152 and #158 cases; L3 before/after in `TESTS_FAIL.md` (section "Owner decisions #152 and #158").
 - The current `REDTEAM.md` (round 12) passes the new check.
+- On the clean tree at `ec6a3f2`: `uv run pytest tests/contract/p0_s01` 13 passed; `scripts/verify.sh --cloud --step P0-S01` exit 0, 81 passed, 0 skipped, every guard pass, `config.py` kill_rate 1.0 (31 killed). The run rewrote `evidence/P0-S01/verify.json` and `logs/`, left uncommitted (not a TEST path); the T11 run left an untracked `evidence/full/`.
 
 Next: none for this task.
 
