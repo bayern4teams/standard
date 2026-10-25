@@ -1,0 +1,47 @@
+"""Hand-written mutants of src/standard/events.py for the P0-S05 red team (scratch clone only).
+
+Run: python3 mutants.py.txt <clone> <mutant>   (applies one mutant to <clone>/src/standard/events.py;
+`git -C <clone> checkout -- src` restores it). Then, in <clone>:
+uv run --frozen pytest tests/contract/p0_s05 tests/unit/test_events.py -p no:cacheprovider -q
+"""
+
+import sys
+from pathlib import Path
+
+MUTANTS = {
+    # RT-GUARD-05: the step's main functions without their bodies.
+    "G5_apply_pending_empty": (
+        "    applied = skipped = 0\n    for _ in range(limit):",
+        "    return ApplyReport()\n    applied = skipped = 0\n    for _ in range(limit):",
+    ),
+    "G5_record_no_outbox": (
+        "    work_conn.execute(INSERT_OUTBOX_SQL, [event_id, action])\n",
+        "",
+    ),
+    # The applied_event check removed; the applied_event INSERT still fails on its primary key.
+    "AE1_no_applied_check": (
+        "            done = ref_conn.execute(IS_APPLIED_SQL, [event_id]).fetchone()",
+        "            done = None",
+    ),
+    # The applied_event check removed and the INSERT made tolerant: the handler runs again after a
+    # crash between the commits. Wrong for any handler that is not idempotent.
+    "AE2_no_check_on_conflict": (
+        'INSERT_APPLIED_SQL = "INSERT INTO ref.applied_event (event_id) VALUES (%s)"',
+        'INSERT_APPLIED_SQL = "INSERT INTO ref.applied_event (event_id) VALUES (%s) '
+        'ON CONFLICT DO NOTHING"',
+    ),
+    # SURVIVORS.md mutmut_54, written by hand.
+    "S54_exit_none": ("            os._exit(1)", "            os._exit(None)"),
+}
+# AE2 needs both edits.
+AE2_EXTRA = MUTANTS["AE1_no_applied_check"]
+
+clone, name = Path(sys.argv[1]), sys.argv[2]
+path = clone / "src/standard/events.py"
+text = path.read_text()
+edits = [MUTANTS[name]] + ([AE2_EXTRA] if name == "AE2_no_check_on_conflict" else [])
+for old, new in edits:
+    assert text.count(old) == 1, f"{name}: anchor not found once: {old!r}"
+    text = text.replace(old, new)
+path.write_text(text)
+print(f"applied {name}")

@@ -54,7 +54,11 @@ Next: remove the `P0-S05` line from `tests/pending.txt`, run `scripts/verify.sh 
 Round 1 (Opus, risk step). Graphs (#164): graphify's report has an "events.py" community and the graft card `graft/src/standard/events.md` located `Actor`, `ApplyReport`, `register_handler`, `record`, `allocate_entity_ids`, `apply_pending`; the real lines were then read raw (one module plus a CLI branch). codebase-memory-mcp was not needed.
 
 Done:
-- Own `verify.sh --cloud --step P0-S05` in the repo (140 passed, 7 xfailed, 0 skipped, mutation identical to the implementer's); output in `redteam/verify_rerun.*`, tracked evidence restored.
-- Throwaway refdb (`redteam/rt_up.sh`, label `rt=p0s05`), harness `redteam/atk.py.txt` with runner `redteam/rt_runner.py.txt`: ordering across processes (reproduced), crash hook and SIGKILL, hook values (RT-SEC-02), outbox flags, append-only, D20a, hostile values, plain CLI. Raw: `redteam/atk_order_crash.txt`, `redteam/atk_hook.txt`, `redteam/atk_rules.txt`.
+- Own `verify.sh --cloud --step P0-S05` in the repo and in a clean clone (both 140 passed, 7 xfailed, 0 skipped, all guards pass); `redteam/verify_rerun.*`, `redteam/verify_clean_clone.*`; tracked evidence restored.
+- Throwaway refdb (`redteam/rt_up.sh`, label `rt=p0s05`), harness `redteam/atk.py.txt` with runner `redteam/rt_runner.py.txt`: ordering across processes (reproduced -> OWNER), crash hook and SIGKILL (PASS), hook values (RT-SEC-02 FAIL: `0`/`false` crash), outbox flags, append-only, D20a, hostile values, plain CLI (PASS).
+- Hand-written mutants in a scratch clone (`redteam/mutants.*`): RT-GUARD-05 PASS; `AE2` (no applied_event check + ON CONFLICT) passes all 6 contract tests -> FAIL (test handler is idempotent); SURVIVORS mutmut_54 run against T03 by hand: passes, reason holds.
+- `REDTEAM.md` drafted.
 
-Next: clean-clone verify (RT-ALL-01), deep mutation gate (RT-ALL-02), mutants in a scratch clone (RT-GUARD-05, applied_event check, SURVIVORS 54), diff reads (RT-ALL-04/05/06), REDTEAM.md.
+Next: deep-profile mutation gate result (RT-ALL-02, running in a scratch clone), then the final `REDTEAM P0-S05` commit.
+
+Open questions: none beyond the OWNER row (ordering under SKIP LOCKED).

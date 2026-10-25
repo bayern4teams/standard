@@ -1,0 +1,39 @@
+# Hand-written mutants (mutants.py.txt, run_mutants.sh) in a scratch clone of b65d329
+# per mutant: uv run --frozen pytest tests/contract/p0_s05 tests/unit/test_events.py -p no:cacheprovider -q -n 2
+
+== G5_apply_pending_empty
+FAILED tests/contract/p0_s05/test_p0_s05_apply_processes.py::test_P0_S05_T03_crash_between_commits_is_safe
+FAILED tests/contract/p0_s05/test_p0_s05_events.py::test_P0_S05_T02_apply_pending_applies_once
+FAILED tests/contract/p0_s05/test_p0_s05_events.py::test_P0_S05_T04_failing_handler_stops_processing
+FAILED tests/contract/p0_s05/test_p0_s05_apply_processes.py::test_P0_S05_T06_concurrent_apply_applies_each_event_once
+FAILED tests/unit/test_events.py::test_apply_pending_reports_counts_and_honours_the_limit
+FAILED tests/unit/test_events.py::test_crash_variable_set_to_empty_is_inert
+FAILED tests/unit/test_events.py::test_std_events_apply_names_the_failed_event_and_the_fix
+FAILED tests/unit/test_events.py::test_handler_error_is_reported_and_retried_next_run
+8 failed, 6 passed in 11.40s
+
+== G5_record_no_outbox
+FAILED tests/contract/p0_s05/test_p0_s05_apply_processes.py::test_P0_S05_T03_crash_between_commits_is_safe
+FAILED tests/contract/p0_s05/test_p0_s05_events.py::test_P0_S05_T01_record_writes_outbox_row_only_for_ref_actions
+FAILED tests/contract/p0_s05/test_p0_s05_apply_processes.py::test_P0_S05_T06_concurrent_apply_applies_each_event_once
+FAILED tests/contract/p0_s05/test_p0_s05_events.py::test_P0_S05_T02_apply_pending_applies_once
+FAILED tests/contract/p0_s05/test_p0_s05_events.py::test_P0_S05_T04_failing_handler_stops_processing
+FAILED tests/unit/test_events.py::test_apply_pending_reports_counts_and_honours_the_limit
+FAILED tests/unit/test_events.py::test_handler_error_is_reported_and_retried_next_run
+FAILED tests/unit/test_events.py::test_crash_variable_set_to_empty_is_inert
+FAILED tests/unit/test_events.py::test_std_events_apply_names_the_failed_event_and_the_fix
+9 failed, 5 passed in 15.32s
+
+== AE1_no_applied_check
+FAILED tests/contract/p0_s05/test_p0_s05_apply_processes.py::test_P0_S05_T03_crash_between_commits_is_safe
+FAILED tests/unit/test_events.py::test_apply_pending_reports_counts_and_honours_the_limit
+E           AssertionError: the second `std events apply` failed: rc=1
+E             error: event 1 failed: UniqueViolation: duplicate key value violates unique constraint "applied_event_pkey"
+2 failed, 12 passed in 12.89s
+
+== AE2_no_check_on_conflict
+FAILED tests/unit/test_events.py::test_apply_pending_reports_counts_and_honours_the_limit
+1 failed, 13 passed in 19.14s
+
+== S54_exit_none
+14 passed in 21.09s
