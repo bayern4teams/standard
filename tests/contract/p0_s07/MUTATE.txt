@@ -1,0 +1,17 @@
+# Mutation gate input for P0-S07 (03-test-strategy.md §6). LOCKED.
+# Modules: the step's staging framework `refdata/stage.py` and its loaders `refdata/loaders/<source>.py`
+# with the names of 02 §2 (isco, isic, cip, iscedf, isced, naics); none is a core module.
+# `loaders/nace.py` is not listed: the NACE files are behind gate G-NACE and their format is
+# confirmed only when they exist (10-phase-0.md P0-S07). The `std refdata load` wiring in cli.py is
+# not listed, as P0-S01, P0-S04, P0-S05 and P0-S06 did not list cli.py.
+# Tests: the M tests of the step's contract table (T06, T07; the others load real releases or
+# run a first and a second load).
+module src/standard/refdata/stage.py
+module src/standard/refdata/loaders/isco.py
+module src/standard/refdata/loaders/isic.py
+module src/standard/refdata/loaders/cip.py
+module src/standard/refdata/loaders/iscedf.py
+module src/standard/refdata/loaders/isced.py
+module src/standard/refdata/loaders/naics.py
+test P0-S07-T06
+test P0-S07-T07

@@ -21,6 +21,10 @@ Done:
   fail on `std refdata load: not implemented in this version` (exit 2) after their file oracles
   passed on the real files; T05 fails on `release naics2022/2022 missing`
 
-Next: T06-T08 (generated releases), T09-T10, MUTATE.txt, verify.sh, TESTS_FAIL.md.
+- T06-T08 `test_p0_s07_staging.py` (generated cip2020 releases); `MUTATE.txt` (stage.py and the
+  six loaders of 02 §2; T06, T07); first run with `--runxfail`: T06 no release row (load exits 2,
+  "not implemented"), T07 no "checksum mismatch", T08 the first load exits 2
+
+Next: T09-T10, verify.sh, TESTS_FAIL.md.
 
 Open questions: see the list at the end of this section (filled in as the tests are written).
