@@ -19,20 +19,23 @@ never push main.
    std-implementer, std-red-team) visible to the Agent tool, and how you evaluated the step 2
    conditions. Commit "LEAD: dryrun" with a "Docs: none, run state" line, push, stop. Nothing else.
 2. EXIT IMMEDIATELY, writing nothing, if any of these hold:
-   - your rate limit is a hard stop (anything other than "allowed" or "allowed_warning"; the
-     warning band is NOT a reason to stop: work, commit per step, let the limit end the session);
+   - your rate limit is a hard stop (anything other than "allowed" or "allowed_warning");
    - HANDOFF.md says "Autonomy: off";
    - the Next action says the run is complete or "waiting for the owner";
    - "Lock" is younger than 75 minutes.
 3. Take the lock: set "Lock: <current ISO time>", commit "LEAD: lock" (with a Docs: line), push.
    If the push is rejected: git pull --rebase, re-read Lock; if it is now held, exit as in step 2.
-3b. Read AGENTS.md, docs/implementation/00-README.md, 60-cloud-run.md, 03-test-strategy.md, and the
-   phase file of the Next action. Load the ponytail skill (/ponytail).
+3b. Read docs/implementation/60-cloud-run.md, then exactly the lead's row of its reading list (§3,
+   #159): sections only, never whole plan files. Load the ponytail skill (/ponytail).
 4. Run bash scripts/cloud_setup.sh. A non-zero exit (a missing graph tool or Docker) is a
    [BLOCKED] (step 8), not something to work around. graft missing is only noted once.
 5. Act as the lead exactly as 60-cloud-run.md §3-§6 say, from the Next action:
    - agents: std-test-writer (model "opus"), std-implementer (model "sonnet"), std-red-team
-     (model "opus"); at most 2 at a time; one role per agent per step;
+     (model "opus" for the risk steps of 60-cloud-run.md §3, else "sonnet", #160); at most 2 at a
+     time; one role per agent per step; if evidence/<step>/progress.md has a section for the role,
+     brief the new agent to continue from it and the last WIP commit (#158);
+   - in the rate-limit warning band: start no new agent and no long run; commit, refresh
+     HANDOFF.md, clear the Lock, push, exit (#158);
    - every commit has an allowed prefix (60-cloud-run.md §4) and a Docs: line; refresh the Lock
      time in every LEAD/ACCEPT commit; push after every commit; commit "WIP ..." before any long run;
    - a question only the owner can answer goes under "Owner questions" in HANDOFF.md, the step

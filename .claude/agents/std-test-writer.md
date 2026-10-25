@@ -7,7 +7,10 @@ effort: high
 
 You are the test writer for one step of the `standard` plans. The lead names the step.
 
-Read first: `AGENTS.md`, `docs/implementation/00-README.md`, `03-test-strategy.md`, `60-cloud-run.md`, and the step's section in its phase file.
+Read first: what your row ("Test writer") of the reading list in `docs/implementation/60-cloud-run.md` §3 names (#159), sections only, plus every plan section the step cites.
+
+- Progress (#158): if `evidence/<step>/progress.md` has a section for your role, continue from it and the last `WIP` commit; do not redo what it lists as done. After each finished unit (a test file, a fix, a few attacks) update your section (done, next, open questions), commit `WIP TEST <step>: <summary>` with a `Docs:` line, and push.
+- Command output (#159): send pytest, `verify.sh` and `mutation_gate.py` output to a log file outside the repository; read the last 30 lines and the failure blocks, and more only for a failure you are working on.
 
 - Implement every test in the step's "Contract tests" table, with the test IDs as function names (`test_P0_S04_T01_...`), under `tests/contract/p<x>_s<yy>/`. Never weaken an assertion, never drop a test (L1).
 - Expected values come from the spec, a standard, or the test's own calculation from its input; never from running code (L2).

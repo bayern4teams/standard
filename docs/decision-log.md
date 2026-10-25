@@ -250,3 +250,13 @@ P0-S01 took 12 red-team rounds and more than half of the owner's weekly usage. O
 | 155 | 10-25 | Files every session reads | `REDTEAM.md` holds only the latest round (older ones in `evidence/<step>/redteam/rounds.md`); at each ACCEPT the step's lead notes and guard limits move from `cloud/HANDOFF.md` to `cloud/HANDOFF_ARCHIVE.md`, which the lead does not read in a normal tick | keep everything in the read-every-tick files (P0-S01: a 909-line report) | Owner, Rec. |
 | 156 | 10-25 | Lead effort | The routine's lead runs Opus 5.5 at medium effort (set by the owner in the Routines UI); test writer and red team stay Opus | keep high; also move the test writer to Sonnet | Owner, Rec. |
 | 157 | 10-25 | Usage checkpoint | After `ACCEPT P0-S02` the lead stops with Next action "waiting for the owner: usage checkpoint after P0-S02"; the owner compares the usage meter and decides whether the run continues | let it run unmeasured | Owner, Rec. |
+
+## Cloud run, startup cost and lost agents (2026-10-25)
+
+Owner: agents lost with a session that hit the usage limit were restarted from scratch, and the cloud cost more than expected. Owner: "1. a 2. a 3. a and merge it".
+
+| # | Date | Topic | Decision | Rejected alternatives (why) | By |
+|---|---|---|---|---|---|
+| 158 | 10-25 | Saving agent progress | Every agent pushes a `WIP` commit after each finished unit and keeps its section in `evidence/<step>/progress.md`; a replacement agent continues from it; new prefix `WIP REDTEAM <step>:`; in the rate-limit warning band the lead starts no new agent or long run, commits and exits (replaces "the warning band is not a reason to stop"). The guard change is a `TEST P0-S01` commit | only the warning-band rule (work inside a running agent is still lost); no change | Owner, Rec. |
+| 159 | 10-25 | Reading list and command output | Each role reads `AGENTS.md`, its agent file, the step's section and the plan sections it cites, plus a fixed per-role list (60-cloud-run.md §3), never whole plan files; test, verify and mutation output goes to a log file and only the summary and failure blocks are read | whole files every session (about 40k tokens per agent before any work) | Owner, Rec. |
+| 160 | 10-25 | Red team by risk | Opus red team for the risk steps P0-S05, P0-S15, P1-S04, P1-S09, P1-S10, P1-S11, P1-S12, P1-S13, P3-S04, P3-S05, P3-S06, P3-S07; Sonnet red team for the others, running the playbook and step attacks and the re-check of the previous round's FAILs without attacks of its own | Opus everywhere (cost); no red team (P0-S01 rounds 1-2 found 26 real defects the lead had missed) | Owner, Rec. |
