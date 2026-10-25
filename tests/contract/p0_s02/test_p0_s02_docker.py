@@ -1,4 +1,4 @@
-"""P0-S02 contract tests T01-T07: the Docker services (10-phase-0.md P0-S02).
+"""P0-S02 contract tests T01-T08: the Docker services (10-phase-0.md P0-S02).
 
 The compose files under docker/ are the code under test. Every compose run happens in the test body
 (the `ComposeStack.up` call), never in a fixture's setup: before P0-S02 the files are missing, and
@@ -506,3 +506,103 @@ def test_P0_S02_T07_argilla_api_key_and_loopback_only(request: pytest.FixtureReq
     ip, port = _first_non_loopback_ip(), urlsplit(argilla.url).port or 6900
     with pytest.raises(ConnectionRefusedError):
         socket.create_connection((ip, port), timeout=5).close()
+
+
+# --------------------------------------------------------------------------- T08: static settings
+
+GIB = 1024**3  # compose reads `1g` / `3g` as binary units and emits bytes
+
+
+def _compose_config(service: str, base: Path, *flags: str) -> tuple[Path, dict[str, Any]]:
+    """`docker compose config --format json` of a copy of docker/<service>/ with its .env.example
+    as .env (T01's setup); returns (copy folder, parsed JSON)."""
+    folder = _copy_service(service, base)
+    example = folder / ".env.example"
+    assert example.is_file(), f"docker/{service}/.env.example missing (T08 copies it to .env)"
+    shutil.copyfile(example, folder / ".env")
+    (folder / ".env").chmod(0o600)
+    project = f"std-test-config-{uuid.uuid4().hex[:8]}"
+    r = _compose(folder, project, "config", "--format", "json", *flags, timeout=120)
+    assert r.returncode == 0, (
+        f"`docker compose config --format json {' '.join(flags)}` for docker/{service} failed:\n"
+        f"{r.stderr[-2000:]}"
+    )
+    return folder, json.loads(r.stdout)
+
+
+def _service(doc: dict[str, Any], name: str) -> dict[str, Any]:
+    svc: dict[str, Any] = (doc.get("services") or {}).get(name) or {}
+    return svc
+
+
+def _image_base(svc: dict[str, Any]) -> str:
+    """The last path component of a service's image repository (no registry, tag or digest)."""
+    ref = str(svc.get("image") or "").split("@", 1)[0].rsplit("/", 1)[-1]
+    return ref.split(":", 1)[0]
+
+
+def test_P0_S02_T08_static_compose_settings(tmp_path: Path) -> None:
+    missing: list[str] = []
+
+    # refdb (10-phase-0.md P0-S02 Files): shm_size 1g, restart, environment, read-only init mount
+    folder, doc = _compose_config("refdb", tmp_path / "interp")
+    refdb = _service(doc, "refdb")
+    if str(refdb.get("shm_size")) != str(GIB):
+        missing.append(f"refdb: shm_size is {refdb.get('shm_size')!r}, expected 1 GiB ({GIB})")
+    if refdb.get("restart") != "unless-stopped":
+        missing.append(f"refdb: restart is {refdb.get('restart')!r}, expected 'unless-stopped'")
+    init = (folder / "init").resolve()
+    mounts = [
+        v
+        for v in refdb.get("volumes") or []
+        if v.get("target") == "/docker-entrypoint-initdb.d"
+        and Path(str(v.get("source"))).resolve() == init
+    ]
+    if not mounts:
+        missing.append("refdb: volume ./init mounted at /docker-entrypoint-initdb.d is missing")
+    elif not all(v.get("read_only") is True for v in mounts):
+        missing.append(f"refdb: ./init at /docker-entrypoint-initdb.d is not read-only: {mounts}")
+    # The interpolated output merges env_file (.env has both keys) into `environment`, so a removed
+    # `environment:` block is only visible without interpolation, where env_file stays apart.
+    _, raw = _compose_config("refdb", tmp_path / "raw", "--no-interpolate")
+    raw_env = _service(raw, "refdb").get("environment") or {}
+    for key in ("STD_APP_PASSWORD", "STDREF_READER_PASSWORD"):
+        if not re.match(rf"\$\{{?{key}\b", str(raw_env.get(key) or "")):
+            missing.append(
+                f"refdb: environment: block does not pass {key} "
+                f"(got {raw_env.get(key)!r}, expected a reference to ${{{key}}})"
+            )
+
+    # Argilla: HF offline variables on every service with an argilla image (#172); no memlock on ES
+    _, doc = _compose_config("argilla", tmp_path / "interp")
+    services: dict[str, Any] = doc.get("services") or {}
+    argilla = {n: s for n, s in services.items() if "argilla/" in str(s.get("image") or "")}
+    if not argilla:
+        missing.append("argilla: no service with an argilla image")
+    for name, svc in argilla.items():
+        env = svc.get("environment") or {}
+        for key in ("HF_HUB_DISABLE_TELEMETRY", "HF_HUB_OFFLINE"):
+            if str(env.get(key)) != "1":
+                missing.append(f"argilla/{name}: {key} is {env.get(key)!r}, expected 1")
+    elastic = {n: s for n, s in services.items() if _image_base(s) == "elasticsearch"}
+    if not elastic:
+        missing.append("argilla: no Elasticsearch service")
+    for name, svc in elastic.items():
+        if "memlock" in (svc.get("ulimits") or {}):
+            missing.append(f"argilla/{name}: ulimits.memlock is set (removed by #133)")
+
+    # libpostal: mem_limit 3g, pull_policy never
+    _, doc = _compose_config("libpostal", tmp_path / "interp")
+    libpostal = _service(doc, "libpostal")
+    if str(libpostal.get("mem_limit")) != str(3 * GIB):
+        missing.append(
+            f"libpostal: mem_limit is {libpostal.get('mem_limit')!r}, expected 3 GiB ({3 * GIB})"
+        )
+    if libpostal.get("pull_policy") != "never":
+        missing.append(
+            f"libpostal: pull_policy is {libpostal.get('pull_policy')!r}, expected never"
+        )
+
+    assert not missing, "compose settings of 10-phase-0.md P0-S02 (T08, #172):\n" + "\n".join(
+        missing
+    )

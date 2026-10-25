@@ -40,6 +40,24 @@ Original questions (kept for the record):
 4. Mutation gate for a step without modules or M tests: `mutation_gate.py --step P0-S02` fails with `cannot read mutmut's stats` (with no module, mutmut never runs), so `verify.sh --cloud --step P0-S02` stays at exit 1 even after a correct implementation. The gate is locked (03 §6); only P0-S01's TEST may change it (60-cloud-run.md §4). Options: (a) an owner-approved TEST change to the gate: no module and no M test means pass, recorded in `mutation.json`; (b) verify P0-S02 without `--step`; (c) an owner decision that a step without modules has no MUTATE.txt and no gate. Recommendation: (a).
 5. T07 requests the locked `argilla` fixture inside the test body (`request.getfixturevalue`), so that a missing compose file is a call-phase failure (xfail), not a setup error. The same applies to `ComposeStack.up` in T04-T06. The side effect is that a broken Docker also shows as xfail while the step is pending. Recommendation: accept; the alternative, the fixture as a parameter, makes T07 a setup error before IMPL, which L3 rejects.
 
+### T08 follow-up (#172)
+
+Graphs (#164): graphify (`graphify query`) returned only plan nodes for P0-S02; the test file and the compose files were read raw (exact helpers and settings needed). graft and codebase-memory-mcp not needed.
+
+Done:
+- `test_P0_S02_T08_static_compose_settings` in `tests/contract/p0_s02/test_p0_s02_docker.py`, reusing `_copy_service` and `_compose` (T01's copy with `.env.example` as `.env`). It collects every missing setting and fails with one line per setting.
+- T08 passes on the committed compose files; each of 11 single-setting changes fails it, naming the setting (table in `TESTS_FAIL.md`, section T08). `docker/` restored after each run, never committed.
+- ruff check and format, `check_test_quality`, `check_no_mocks`: pass.
+
+Choices made (for the lead):
+- The `environment:` block is read from a second `docker compose config --format json --no-interpolate` run: the interpolated output merges `env_file: .env` (which has both keys) into `environment`, so a removed block is invisible there. "Passes" a role password = the raw value references the variable of the same name (`${KEY...}` or `$KEY`).
+- Argilla services are chosen by image (`argilla/` in the image), per #172; at least one must exist. The Elasticsearch service is chosen by image too (last repository component `elasticsearch`); at least one must exist. refdb and libpostal are found by their service names from the plan's Files list.
+- Sizes are compared as bytes: 1 GiB = 1073741824, 3 GiB = 3221225472 (what compose v5.6.1 emits for `1g` / `3g`).
+
+Next: nothing; wait for the lead.
+
+Open questions: none blocking. Not in T08 (not in the plan text): the red team's RT-OWN-05 also suggested a check that `config` fails when a password key is missing; T08 as specified checks the block's presence only.
+
 ## Implementer
 
 Graphs (#164): not used. The step writes Docker and shell files only, with no code to look up; the contract test and `tests/support/containers.py` were read raw to see how the `argilla` fixture passes `.env`.

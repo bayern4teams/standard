@@ -24,3 +24,25 @@ Commands, at `9f4d416`, with output in logs outside the repository (#159):
 | P0-S02-T07 | XFAIL (marker `review`; selected, because HANDOFF does not say `Argilla in cloud: no`) | missing compose file | `Failed: docker/argilla/compose.yml or docker/argilla/.env.example missing: they are created in P0-S02`. This message comes from the locked `argilla` fixture (`tests/support/containers.py`), which the test requests in its body with `request.getfixturevalue("argilla")` |
 
 Positive check (scratch clone, not committed, no `docker/` file in the repository): a `docker/refdb/` written literally from the P0-S02 text (pinned image, `127.0.0.1:${REFDB_PORT:-5433}:5432`, `${REFDB_DATA_DIR}` volume, `init/00-vars.sh` with `01-databases.sql.in`, `.env.example` with the listed keys) gave T02 [refdb], T03 [refdb], T04 and T05 passed. T01 [refdb] failed with `invalid spec: :/var/lib/postgresql/data: empty section between colons`, because `.env.example` leaves `REFDB_DATA_DIR=` empty (an open question, see `progress.md`). With the `REVOKE ... FROM PUBLIC` line removed, T05 failed with `DID NOT RAISE OperationalError`.
+
+## T08 (#172, added after cloud acceptance)
+
+P0-S02 is cloud-accepted and not in `tests/pending.txt`, so T08 runs normally. On the committed compose files (base `625a6bf`) it passes: `uv run pytest tests/contract/p0_s02 -k "T01 or T02 or T03 or T08"` gave `10 passed, 4 deselected`.
+
+The "must fail first" proof (L3): each setting below was changed alone in the working tree's `docker/` (never committed; `git checkout -- docker/` after each run), and T08 was run. Every run gave `1 failed, 13 deselected`; the failure line names the setting.
+
+| Setting changed | T08 failure line |
+|---|---|
+| refdb `shm_size: 1g` removed | `refdb: shm_size is None, expected 1 GiB (1073741824)` |
+| refdb `restart: unless-stopped` removed | `refdb: restart is None, expected 'unless-stopped'` |
+| refdb `environment:` block removed (both keys and its comment) | `refdb: environment: block does not pass STD_APP_PASSWORD (got None, expected a reference to ${STD_APP_PASSWORD})` and the same line for `STDREF_READER_PASSWORD` |
+| refdb `STDREF_READER_PASSWORD` line of the block removed | `refdb: environment: block does not pass STDREF_READER_PASSWORD (got None, expected a reference to ${STDREF_READER_PASSWORD})` |
+| refdb `:ro` of the init mount removed | `refdb: ./init at /docker-entrypoint-initdb.d is not read-only: [{'type': 'bind', 'source': '<tmp>/interp/refdb/init', 'target': '/docker-entrypoint-initdb.d', 'bind': {}}]` |
+| refdb init mount line removed | `refdb: volume ./init mounted at /docker-entrypoint-initdb.d is missing` |
+| Argilla service `argilla`: `HF_HUB_DISABLE_TELEMETRY: 1` removed | `argilla/argilla: HF_HUB_DISABLE_TELEMETRY is None, expected 1` |
+| Argilla service `worker`: `HF_HUB_OFFLINE: 1` removed | `argilla/worker: HF_HUB_OFFLINE is None, expected 1` |
+| Elasticsearch `ulimits: memlock: {soft: -1, hard: -1}` added back | `argilla/elasticsearch: ulimits.memlock is set (removed by #133)` |
+| libpostal `mem_limit: 3g` removed | `libpostal: mem_limit is None, expected 3 GiB (3221225472)` |
+| libpostal `pull_policy: never` removed | `libpostal: pull_policy is None, expected never` |
+
+What `docker compose config --format json` emits (Docker Compose v5.6.1, checked on copies with `.env.example` as `.env`): `shm_size` `"1073741824"` and `mem_limit` `"3221225472"` (bytes, as strings; `1g` and `3g` are binary units), `HF_HUB_*` as `"1"`, and the init mount as `{"type": "bind", "source": "<copy>/init", "target": "/docker-entrypoint-initdb.d", "read_only": true}`. The interpolated output merges `env_file: .env` into `environment`, and `.env` has both password keys, so a removed `environment:` block is not visible there. T08 therefore reads the block from a second `config --format json --no-interpolate` run, which keeps `env_file` apart and shows `${STD_APP_PASSWORD?set STD_APP_PASSWORD in .env}`.
