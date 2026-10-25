@@ -2,11 +2,11 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-25T11:20:52Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T11:20:52Z
+**Lock:** 2026-10-25T11:37:19Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T11:37:19Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
-**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01, P0-S02 accepted, P0-S02 follow-ups done; next P0-S03, then P0-S04) · **Argilla in cloud:** yes (P0-S02: T07 passed in the lead's and the red team's `verify.sh --cloud` runs; #133)
+**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01, P0-S02 accepted, P0-S02 follow-ups done; P0-S03 blocked-owner on questions 27-30; next P0-S04) · **Argilla in cloud:** yes (P0-S02: T07 passed in the lead's and the red team's `verify.sh --cloud` runs; #133)
 
 ## Steps
 
@@ -52,7 +52,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S10 | Phase-3 exit | todo | | |
 | P0-S01 | Repository bootstrap, test harness, guards, CI | cloud-accepted, deferred | fec40ba | TEST fec40ba applied #152 (check_evidence reads FAIL verdicts of the latest round) and #158 (WIP REDTEAM prefix, progress.md). Lead re-ran `verify.sh --cloud --step P0-S01` on fec40ba: exit 0, 8 guards pass, 81 passed 0 skipped, kill_rate 1.0; lead checked `fail_verdicts`: none on round 12 or on a report naming FAIL in legend, prose and an older round; found on a FAIL cell and on a missing Result line. Red-team round 12: 29 PASS, 0 FAIL, 1 LIMIT, 1 DEFERRED (local). Deferred: T11 (`full_verify`, LOCAL_VERIFY.md). Rounds 1-11 in `evidence/P0-S01/redteam/rounds.md`; lead notes and guard limits in `cloud/HANDOFF_ARCHIVE.md` (#155) |
 | P0-S02 | Docker services | cloud-accepted, deferred | 4bab5d7 | Follow-ups #172/#173: TEST ce852ed adds T08 (static compose check; lead read it: one assertion per setting, refdb `environment:` read with `--no-interpolate` because `env_file` merges into the interpolated output; TESTS_FAIL.md T08 shows each of 11 single-setting removals failing, naming it); IMPL 4bab5d7 adds the #173 comment. Lead re-ran `verify.sh --cloud --step P0-S02` on 4bab5d7: exit 0, 95 passed, 0 deferred, mutation gate "no modules". Owner-review cleared (questions 22-26 answered, #170-#174). Earlier: red team round 2 6 PASS, 0 FAIL. Deferred: T06 and the libpostal checks (`LOCAL_VERIFY.md`). Lead notes in `cloud/HANDOFF_ARCHIVE.md` |
-| P0-S03 | Normalization and identifier quoting | todo | | |
+| P0-S03 | Normalization and identifier quoting | blocked-owner (questions 27-30) | fd3bda7 | TEST fd3bda7: T01-T06 (T04 split into PostgreSQL and ClickHouse), all 7 xfail on the missing modules; `verify.sh --cloud --step P0-S03` (test writer): 95 passed, 7 xfailed, 0 errors, mutation gate fails as expected (no code). Lead read TESTS_FAIL.md and re-checked question 27 with Python `unicodedata` (second pass of `"\u0130\u0316"` reorders the marks). Questions 28-29 are plan-literal tests that cannot pass on the real databases (test writer confirmed on the pinned images; lead did not re-run). Implementation waits for the answers |
 | P0-S04 | Migration runner and core schemas | todo | | |
 | P0-S05 | Decision events, append-only rules, outbox | todo | | |
 | P0-S06 | Source registry, fetch, manifest, manual registration | todo | | |
@@ -70,13 +70,18 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S02 follow-ups (#172, #173) are done (TEST ce852ed, IMPL 4bab5d7, lead verify on 4bab5d7). Next: P0-S03 (depends on P0-S01), test writer (Opus), then P0-S04 (depends on P0-S02); one step at a time on the shared branch. Neither depends on an open owner question.
+P0-S03 is `blocked-owner` on questions 27-30 (its tests are committed, fd3bda7; the implementer starts after the answers). Next: P0-S04 (depends on P0-S02), test writer (Opus). P0-S16 also needs P0-S03 and waits.
 
-Usage of this tick (for #157): lead session plus 1 test writer (Opus, T08) and 1 implementer (Sonnet, one comment). Graph use (#164): the lead used none (compose and test diffs read raw); the T08 test writer and implementer recorded theirs in `evidence/P0-S02/progress.md`.
+Usage of this tick (for #157): lead session plus 2 test writers (Opus: P0-S02 T08, P0-S03) and 1 implementer (Sonnet, one comment). Graph use (#164): the lead used none (diffs read raw); the agents recorded theirs in `evidence/<step>/progress.md`.
 
 ## Owner questions
 
-(none open)
+All four from the P0-S03 test writer (details, evidence and the counts in `evidence/P0-S03/progress.md`, "Open questions"). Each needs a plan change (10-phase-0.md P0-S03, and for 27 also ground-truth-guide.md §3.5). Answer e.g. "27a 28a 29a 30a".
+
+27. **`norm_value` is not idempotent (T01).** NFKC → casefold → whitespace → strip: `"\u0130\u0316"` gives `"i\u0307\u0316"`, a second pass gives `"i\u0316\u0307"` (lead re-checked). 2,037 of 300,000 sampled letter+mark strings fail; Hypothesis rarely finds one, so T01 would fail at random later. (a) add a final NFKC after casefold (as Unicode NFKC_Casefold) in `norm_value` and ground-truth-guide.md §3.5, and pin the example in T01; (b) restrict T01 to texts without combining marks (weaker test); (c) accept rare failures. **Recommended: (a).**
+28. **PostgreSQL truncates names over 63 bytes (T04).** `pg_ident` = `sql.Identifier`, and `hostile_identifier()` yields `len64` and long `unicode` names; PostgreSQL cuts them with only a NOTICE, so the round trip fails. (a) `pg_ident` raises `IdentifierError` for a part over 63 bytes (the "no silent truncation" rule of #37), and T04 expects that error for those names and the round trip for the rest; (b) T04 draws only names of at most 63 bytes (weaker). **Recommended: (a).**
+29. **ClickHouse limits table names to 210 escaped characters (T04).** Non-ASCII bytes escape to three characters, so a ~70-byte non-ASCII table name fails (Code 69); column names have no such limit. (a) `ch_ident` stays as specified; T04 keeps the hostile name for the column always and for the table only where it fits, and expects the ClickHouse error otherwise; (b) `ch_ident` itself checks the 210-character table-name limit (a new rule). **Recommended: (a).**
+30. **ClickHouse reads backslash escapes inside backticks (RT-SQLI-01).** `` `x\\y` `` is stored as `x\y`, `\t` becomes a TAB, and a name ending in `\` escapes the closing backtick; `ch_ident` as specified only doubles backticks. (a) `ch_ident` also doubles backslashes; (b) `ch_ident` rejects backslashes. **Recommended: (a).**
 
 Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Questions 17-20 were answered "17a 18a 19a 20a" on 2026-10-25 (#165-#168); point 21 (missing local libpostal image) "21b", left to local verification (#169). Question 16 was answered "16 a" on 2026-10-25 (#152). Question 15 was answered "15 a" on 2026-10-24 (#151). The red-team verdict question was answered "a" on 2026-10-24 (#150). Questions 13-14 were answered "13 a′ 14 a" on 2026-10-24 (#148-#149); questions 10-12 "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
 
@@ -84,6 +89,7 @@ Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Q
 
 Append `[PHASE n DONE]`, `[BLOCKED]` and `[PHASES 0-3 COMPLETE]` entries here; the same tags go in the commit subjects. Entries up to `ACCEPT P0-S01` are in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md).
 
+- 2026-10-25 owner questions 27-30 opened (P0-S03 blocked-owner); run continues with P0-S04.
 - 2026-10-25 P0-S02 follow-ups done: T08 (#172) and the #173 compose comment; P0-S02 is `cloud-accepted, deferred` (owner-review cleared).
 - 2026-10-25 owner answers #170-#174 merged; owner: "continue"; run continues with the P0-S02 follow-ups, then P0-S03 and P0-S04.
 - 2026-10-25 waiting for the owner: usage checkpoint after `ACCEPT P0-S02` (#157).
