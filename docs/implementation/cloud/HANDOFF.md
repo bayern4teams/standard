@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-25T09:40:40Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T09:40:40Z
+**Lock:** 2026-10-25T09:52:57Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T09:52:57Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -70,7 +70,9 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S02 (the owner said "continue" after the usage checkpoint, 2026-10-25, #157): one `TEST P0-S01` commit for #165 (red-team write scope, T12) and #167 (gate passes with no modules, T09); one `TEST P0-S02` commit for #166 is not needed (the `.env.example` is implementation) but T06 narrows to the #168 shape; then the P0-S02 implementer (Sonnet) with the #166 placeholder, red team (Sonnet, #160), ACCEPT.
+P0-S02: `TEST P0-S01` ffdabf9 (#165 T12, #167 T09) done and lead-checked (below). Next: one `TEST P0-S02` commit narrowing T06 to the #168 shape; then the P0-S02 implementer (Sonnet) with the #166 placeholder, red team (Sonnet, #160), ACCEPT.
+
+Lead check of `TEST P0-S01` ffdabf9 (2026-10-25): the test writer showed T12's four new REDTEAM cases and T09's no-module case failing on the old guard and gate, passing after. Lead re-ran `verify.sh --cloud --step P0-S01` on ffdabf9: exit 0, 82 passed, 12 xfailed (P0-S02 pending), 0 skipped, kill_rate 1.0. The test writer's own run had 1 error from a Docker Hub 429 on the `src_pg` pull; the lead pre-pulled the pinned images and the re-run was clean. Lead call: the gate now also fails a MUTATE.txt with modules but no M test (before: passed); the lead accepts it as the stricter reading of #167 (a list that is half filled is a mistake). Test writer's open points for the owner's end review: a failing container fixture prints its throwaway password into pytest's log (the secret scan catches it, so the run fails twice); `.claude/agents/std-red-team.md` does not name the `redteam/` folder for raw outputs (not a TEST path; 60-cloud-run.md §4 already says it).
 
 Lead call for owner review: `docker/libpostal/.env.example` (`LIBPOSTAL_PORT=8090`) is not in the P0-S02 file list, but T01 copies each service's `.env.example`; the implementer adds it (question 2 of the test writer, no owner answer needed unless the owner objects).
 
