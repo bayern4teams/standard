@@ -63,8 +63,10 @@ Rules:
 | `check_new_todos.sh` (exists) | C4 |
 | `check_contract_untouched.sh --cloud <base>` | in a cloud run (60-cloud-run.md §4, #132): any commit since `<base>` whose subject has no allowed prefix, or that changes a path its prefix may not change; any commit that changes `docs/implementation/*.md`, `docs/design.md`, `docs/decision-log.md` or `AGENTS.md` |
 | `check_cloud_deferred.py` | in `verify.sh --cloud`: a failed test in pytest's JUnit XML that is not in a deferral class of 60-cloud-run.md §5 (#131) |
-| `check_evidence.py --cloud <base>` | in a cloud run: for a step with an `ACCEPT <step>:` commit since `<base>`, `evidence/<step>/TESTS_FAIL.md`, `verify.json` or `REDTEAM.md` missing, or `REDTEAM.md` containing `FAIL` |
-| `check_evidence.py` | on `impl/*`: `evidence/<step>/verify.json` missing, its `git_sha` not an ancestor of HEAD, or `REDTEAM.md` missing or containing `FAIL` |
+| `check_evidence.py --cloud <base>` | in a cloud run: for a step with an `ACCEPT <step>:` commit since `<base>`, `evidence/<step>/TESTS_FAIL.md`, `verify.json` or `REDTEAM.md` missing, or a FAIL verdict in `REDTEAM.md` (#152) |
+| `check_evidence.py` | on `impl/*`: `evidence/<step>/verify.json` missing, its `git_sha` not an ancestor of HEAD, or `REDTEAM.md` missing or with a FAIL verdict (#152) |
+
+FAIL verdict (#152): the latest round of `REDTEAM.md` is the text before the first `## Round <n>` heading (older rounds are kept below it). It has a FAIL verdict when a table row's verdict cell is `FAIL`, when its `**Result:**` line has a FAIL count above 0, or when it has no `**Result:**` line. The word `FAIL` in a legend, in prose or in an older round is not a verdict.
 
 ## 5. GPU tests (marker `gpu`, decision #107)
 
