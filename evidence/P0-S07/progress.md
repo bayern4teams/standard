@@ -42,7 +42,12 @@ answered, 5 files).
   T05 fails by exactly the 25 cross-reference rows (question 4). Eleven wrong implementations, one
   per test (W1-W10, W4a, W4b): each fails its test (TESTS_FAIL.md).
 
-Next: verify.sh, TESTS_FAIL.md, TEST commit.
+- `verify.sh --cloud --step P0-S07` at 1654374: exit 1; 240 passed, 17 xfailed (10 P0-S07, 7
+  P0-S03), 0 deferred; only the mutation gate fails (the implementer's `[tool.mutmut]` test
+  selection). The run needs `STD_DATA_DIR` in the repository's git-ignored `.env` (an exported
+  `STD_DATA_DIR` breaks P0-S01 T02/T03 and two unit tests); TESTS_FAIL.md written; TEST commit.
+
+Next: nothing; waiting for the lead's check of the tests (stage 3) and the answers below.
 
 Open questions (for the lead; the tests keep the plan's literal reading where one exists):
 
