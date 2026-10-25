@@ -1,0 +1,13 @@
+## A: STD_APP_PASSWORD key absent
+error while interpolating services.refdb.environment.STD_APP_PASSWORD: required variable STD_APP_PASSWORD is missing a value: set STD_APP_PASSWORD in .env
+containers: 0; data files: 0
+## B: STDREF_READER_PASSWORD key absent
+error while interpolating services.refdb.environment.STDREF_READER_PASSWORD: required variable STDREF_READER_PASSWORD is missing a value: set STDREF_READER_PASSWORD in .env
+containers: 0; data files: 0
+## C: both keys absent
+error while interpolating services.refdb.environment.STDREF_READER_PASSWORD: required variable STDREF_READER_PASSWORD is missing a value: set STDREF_READER_PASSWORD in .env
+error while interpolating services.refdb.environment.STD_APP_PASSWORD: required variable STD_APP_PASSWORD is missing a value: set STD_APP_PASSWORD in .env
+containers: 0; data files: 0
+## D: key name alone on its line (no '=')
+error while interpolating services.refdb.environment.STD_APP_PASSWORD: required variable STD_APP_PASSWORD is missing a value: set STD_APP_PASSWORD in .env
+containers: 0; data files: 0

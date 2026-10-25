@@ -1,0 +1,9 @@
+## E: both keys present but empty
+ Container rt-s02-e-refdb-1 Starting 
+ Container rt-s02-e-refdb-1 Started 
+## F: hostile values (quote, backslash, semicolon, percent, DROP ROLE, dollar, colon, space) / apostrophe
+ Container rt-s02-f-refdb-1 Starting 
+ Container rt-s02-f-refdb-1 Started 
+## G: shell exports a different STD_APP_PASSWORD than .env
+ Container rt-s02-g-refdb-1 Starting 
+ Container rt-s02-g-refdb-1 Started 

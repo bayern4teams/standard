@@ -1,0 +1,8 @@
+## H: running stack, key then removed from .env; compose ps/stop/down
+NAME               IMAGE                                                                                                         COMMAND                  SERVICE   CREATED          STATUS          PORTS
+rt-s02-e-refdb-1   pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84   "docker-entrypoint.s…"   refdb     53 seconds ago   Up 52 seconds   127.0.0.1:36625->5432/tcp
+ Container rt-s02-e-refdb-1 Stopping 
+ Container rt-s02-e-refdb-1 Stopped 
+ Container rt-s02-e-refdb-1 Stopping 
+ Container rt-s02-e-refdb-1 Stopped 
+container still there: 0
