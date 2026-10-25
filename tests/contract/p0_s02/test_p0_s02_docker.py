@@ -135,7 +135,7 @@ class ComposeStack:
         self.env = {**(_env_example(example) if example.is_file() else {}), **values}
         _write_env(folder, self.env)
         self.folder = folder
-        steps = [["pull", "--quiet"]] if pull else []
+        steps = [["pull", "--quiet", "--policy", "missing"]] if pull else []
         for args in [*steps, ["up", "-d", *up_args]]:
             if args[0] == "up":
                 self.started_at = time.monotonic()
