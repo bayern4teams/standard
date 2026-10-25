@@ -15,3 +15,14 @@ Next: none for this task.
 
 Open questions (for the lead):
 - The REDTEAM row of the guard still allows any path under `evidence/<step>/`. 60-cloud-run.md §4 allows `REDTEAM.md` "and its raw outputs", `redteam/rounds.md` and `progress.md`, and "everything else" is forbidden (for example `verify.json`, `TESTS_FAIL.md`), but no plan file names where the raw outputs live (the reports put them under `evidence/<step>/redteam/`). Not narrowed; T12 lists no case for it.
+
+## Test writer (owner decisions #165 and #167, 2026-10-25)
+
+Graphs (#164): graphify (`graphify query`) found only the 03 §6 plan node, not the gate's code; graft indexes only `scripts/refresh_graphs.py`; codebase-memory-mcp (`search_graph`) located `scripts/mutation_gate.py::read_mutate`, `_step_gate`, `unreached_tests`. The guard's REDTEAM rule and T09/T12 were then read as raw files (exact lines needed).
+
+Done:
+- T12 (#165): four failing variants (REDTEAM changes `verify.json`, `TESTS_FAIL.md`, `redteam.log` beside the folder; WIP REDTEAM changes `verify.json`), each finding naming commit and path; one passing control (REDTEAM changes `REDTEAM.md`, `redteam/rounds.md`, `redteam/round1/*.log`, `progress.md`). Before the guard change: T12 failed, the guard printed `OK` for all four. `check_contract_untouched.sh` REDTEAM rule narrowed; after: T12 passed. The guard on the real branch flags no committed REDTEAM commit (13 red-team commits, all paths in scope).
+
+Next: T09 #167 cases; gate change; L3 before/after; verify.sh.
+
+Open questions: none yet.

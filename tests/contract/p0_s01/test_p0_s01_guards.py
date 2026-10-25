@@ -1076,6 +1076,41 @@ ACCEPT_COMMIT = (
     "ACCEPT P9-S99: accepted",
     {"docs/implementation/cloud/HANDOFF.md": "P9-S99 accepted\n"},
 )
+# #165: red-team commits that change an evidence file outside REDTEAM.md, redteam/** and
+# progress.md. -> {variant: (subject, path, content)}; each must fail, naming the commit and path.
+REDTEAM_SCOPE_VARIANTS = {
+    "REDTEAM changes verify.json": (
+        "REDTEAM P9-S99: attacks",
+        "evidence/P9-S99/verify.json",
+        '{"status": "passed", "edited": true}\n',
+    ),
+    "REDTEAM changes TESTS_FAIL.md": (
+        "REDTEAM P9-S99: attacks",
+        "evidence/P9-S99/TESTS_FAIL.md",
+        "| test | reason |\n| T01 | edited |\n",
+    ),
+    "WIP REDTEAM changes verify.json": (
+        "WIP REDTEAM P9-S99: first attacks",
+        "evidence/P9-S99/verify.json",
+        '{"status": "passed", "edited": true}\n',
+    ),
+    # a file beside the redteam/ folder, not in it
+    "REDTEAM changes evidence/<step>/redteam.log": (
+        "REDTEAM P9-S99: attacks",
+        "evidence/P9-S99/redteam.log",
+        "raw output\n",
+    ),
+}
+# #165: a REDTEAM commit that changes exactly the three allowed places passes
+REDTEAM_SCOPE_COMMIT = (
+    "REDTEAM P9-S99: attacks",
+    {
+        **REDTEAM_COMMIT[1],
+        "evidence/P9-S99/redteam/rounds.md": "# Older rounds\n",
+        "evidence/P9-S99/redteam/round1/rt-guard-01.log": "exit 1\n",
+        "evidence/P9-S99/progress.md": "## Red team\n\nDone: RT-GUARD-01.\n",
+    },
+)
 
 
 def cloud_history(
@@ -1350,6 +1385,12 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
             IMPL_COMMIT,
             ("WIP REDTEAM P9-S99: attacks", {"src/standard/a.py": "A = 6\n"}),
         ],
+        # #165: a REDTEAM or WIP REDTEAM commit may change only evidence/<step>/REDTEAM.md,
+        # evidence/<step>/redteam/** and evidence/<step>/progress.md (60-cloud-run.md §4)
+        **{
+            name: [TEST_COMMIT, IMPL_COMMIT, (subject, {path: content})]
+            for name, (subject, path, content) in REDTEAM_SCOPE_VARIANTS.items()
+        },
     }
     observed = {}
     observed_out = {}
@@ -1466,6 +1507,14 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         ),
     }
     new_out = {"WIP REDTEAM changes src/: finding names the path": wip_stdout}
+    # #165: each red-team scope finding names the commit and the path it may not change
+    for name, (subject, path, _) in REDTEAM_SCOPE_VARIANTS.items():
+        sha, stdout = observed_out[name]
+        new_cases[f"{name}: finding names the path"] = any(
+            line.lstrip().startswith(f"{sha[:7]} {subject}") and path in line
+            for line in stdout.splitlines()
+        )
+        new_out[f"{name}: finding names the path"] = stdout
     for name, commits in {
         "WIP REDTEAM changes REDTEAM.md and progress.md": [
             TEST_COMMIT,
@@ -1478,6 +1527,12 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
             test_progress,
             IMPL_COMMIT,
             REDTEAM_COMMIT,
+            ACCEPT_COMMIT,
+        ],
+        "REDTEAM changes REDTEAM.md, redteam/** and progress.md": [
+            TEST_COMMIT,
+            IMPL_COMMIT,
+            REDTEAM_SCOPE_COMMIT,
             ACCEPT_COMMIT,
         ],
     }.items():
@@ -1506,8 +1561,10 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
         new_out[name] = r.stdout
     assert new_cases == {
         "WIP REDTEAM changes src/: finding names the path": True,
+        **{f"{name}: finding names the path": True for name in REDTEAM_SCOPE_VARIANTS},
         "WIP REDTEAM changes REDTEAM.md and progress.md": 0,
         "TEST also changes progress.md": 0,
+        "REDTEAM changes REDTEAM.md, redteam/** and progress.md": 0,
         "evidence: happy report": 0,
         "evidence: FAIL in legend, prose and an older round": 0,
         "evidence: FAIL verdict cell": (1, True),

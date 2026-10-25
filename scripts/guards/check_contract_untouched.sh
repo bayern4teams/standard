@@ -33,7 +33,8 @@
 #
 # Cloud mode (--cloud <base>, 60-cloud-run.md §4, #132): checks every commit in <base>..HEAD by its
 # subject prefix and the paths it changes; a root commit by every file it adds. A WIP TEST, WIP IMPL
-# or WIP REDTEAM commit is checked as its role's commit (#158). An IMPL commit may
+# or WIP REDTEAM commit is checked as its role's commit (#158). A REDTEAM commit may change only
+# evidence/<step>/REDTEAM.md, evidence/<step>/redteam/** and evidence/<step>/progress.md (#165). An IMPL commit may
 # not add or change pytest configuration or pytest_plugins (as in the impl/* mode above, #145). A merge commit may
 # not carry changes of its own: its tree must equal `git merge-tree` of its two parents (git 2.38 or
 # later), so it brings only changes of checked commits or of main (RT-OWN-27). An
@@ -241,7 +242,9 @@ for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
           fail "$TAG: an IMPL commit may not define pytest_plugins in $f ($R); a new pytest plugin needs a TEST commit (03 §11, RT-OWN-42)"
         fi ;;
       REDTEAM)
-        [[ "$f" == "evidence/$STEP/"* ]] || fail "$TAG: a REDTEAM commit may change only evidence/$STEP/, not $f" ;;
+        # #165: the report, its raw outputs and the progress file; never verify.json or TESTS_FAIL.md
+        [[ "$f" == "evidence/$STEP/REDTEAM.md" || "$f" == "evidence/$STEP/redteam/"* || "$f" == "evidence/$STEP/progress.md" ]] \
+          || fail "$TAG: a REDTEAM commit may change only evidence/$STEP/REDTEAM.md, evidence/$STEP/redteam/ and evidence/$STEP/progress.md, not $f (put raw outputs under evidence/$STEP/redteam/; #165)" ;;
       ACCEPT)
         [[ "$f" == docs/implementation/cloud/* || "$f" == "evidence/$STEP/"* ]] || fail "$TAG: an ACCEPT commit may not change $f" ;;
       LEAD)
