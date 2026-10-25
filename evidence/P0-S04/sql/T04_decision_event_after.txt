@@ -1,0 +1,4 @@
+SELECT count(*), max(reason) FROM work.decision_event WHERE event_id = %s
+
+-- rows (counts, IDs and statuses only; B6)
+[1, null]

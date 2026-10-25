@@ -49,6 +49,7 @@ Done:
 - `README.md`: status line and quickstart.
 - `tests/contract/p0_s04 --runxfail`: 8 passed. `tests/unit`: all pass. `ruff` and `mypy --strict src` clean.
 
-Next: remove `P0-S04` from `tests/pending.txt`, run `verify.sh --cloud --step P0-S04`.
+- `verify.sh --cloud --step P0-S04` run 1: pytest green, mutation gate FAIL: kill rate 0.921 but 10 core survivors not listed. 9 are equivalent mutants (SQL keyword case, `split` limit, `autocommit` on a read), listed in `SURVIVORS.md`; 1 (`rsplit`) was real, and `test_the_marker_counts_only_on_the_first_line` now kills it.
+- Run 2 after the fix: passed, kill rate 0.929 (117 killed, 9 survived, all listed). Evidence committed.
 
 Open questions: none that block. The docker daemon was down at the start of the session; I restarted it with `dockerd` as `scripts/cloud_setup.sh` does.

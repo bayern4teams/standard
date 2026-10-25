@@ -1,0 +1,4 @@
+SELECT code, uses_vectors FROM ref.entity_type ORDER BY code
+
+-- rows (counts, IDs and statuses only; B6)
+{"rows": 12, "uses_vectors_true": 6}

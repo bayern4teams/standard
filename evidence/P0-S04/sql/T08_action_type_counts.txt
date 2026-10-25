@@ -1,0 +1,4 @@
+SELECT code FROM work.action_type
+
+-- rows (counts, IDs and statuses only; B6)
+{"action_types": 37, "d35_actions": 29, "missing": 0}

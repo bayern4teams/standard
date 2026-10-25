@@ -1,0 +1,4 @@
+SELECT version, count(*) FROM public.schema_migrations GROUP BY version ORDER BY version
+
+-- rows (counts, IDs and statuses only; B6)
+[1, 1]
