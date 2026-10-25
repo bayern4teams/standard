@@ -1,6 +1,6 @@
 # Cloud run: phases 0–3, unattended, finished locally
 
-Status: v1.0, 2026-10-20. Decisions: #131 (cloud plus local), #132 (one work branch), #133 (Argilla memory lock), #134 (building on deferred checks), #135 (CI trigger), #149 (session tooling locked), #150 (guard limits).
+Status: v1.0, 2026-10-20. Decisions: #131 (cloud plus local), #132 (one work branch), #133 (Argilla memory lock), #134 (building on deferred checks), #135 (CI trigger), #149 (session tooling locked), #150 (guard limits), #153–#157 (cost limits).
 
 This file changes **how** the plans are run when an hourly cloud routine does the work. It changes nothing about **what** is built. Everything in 00–50 still holds, except the points listed in §2. Live state is in [cloud/HANDOFF.md](cloud/HANDOFF.md); what only the owner can check is in [cloud/LOCAL_VERIFY.md](cloud/LOCAL_VERIFY.md); the owner's launch steps are in [cloud/LAUNCH.md](cloud/LAUNCH.md).
 
@@ -30,7 +30,7 @@ Machine: 4 CPUs, 15 GB RAM, about 29 GB free disk. The cloud can run out of disk
 
 | Role | Agent | Model | Rules |
 |---|---|---|---|
-| **Lead** | the routine's session | Opus 5.5, high | runs `cloud/SUPERVISOR.md`; picks the next step; briefs agents; checks every result itself (I4); writes `cloud/HANDOFF.md` and `cloud/LOCAL_VERIFY.md`; makes `LEAD` and `ACCEPT` commits. Never writes contract tests. Writes implementation code only when it takes a step over (§4, step 5) |
+| **Lead** | the routine's session | Opus 5.5, medium (#156) | runs `cloud/SUPERVISOR.md`; picks the next step; briefs agents; checks every result itself (I4); writes `cloud/HANDOFF.md` and `cloud/LOCAL_VERIFY.md`; makes `LEAD` and `ACCEPT` commits. Never writes contract tests. Writes implementation code only when it takes a step over (§4, step 5) |
 | **Test writer** | `.claude/agents/std-test-writer.md` | Opus | 00-README role "test writer"; makes the `TEST` commits |
 | **Implementer** | `.claude/agents/std-implementer.md` | Sonnet | 00-README role "implementer"; makes the `IMPL` commits |
 | **Red team** | `.claude/agents/std-red-team.md` | Opus | 00-README role "red-team verifier"; writes `REDTEAM.md`, never code |
@@ -57,8 +57,11 @@ The steps:
 2. **Tests.** The test writer writes the step's contract tests exactly as the phase file specifies. It adds the step to `tests/pending.txt`, runs `scripts/verify.sh --cloud --step <step>` (for P0-S01, `uv run pytest tests/contract/p0_s01`), and writes `evidence/<step>/TESTS_FAIL.md`: one row per test with the failure reason (L3). Commit `TEST <step>:`.
 3. **Lead check of the tests.** The lead reads the tests and `TESTS_FAIL.md`. It rejects a test that fails for a typo, an import or a fixture error, or whose assertion is weaker than the phase file (L1, L3). Rejected tests go back to the test writer.
 4. **Implementation.** The implementer implements until the tests pass. The last commit removes the step from `tests/pending.txt`. Then `scripts/verify.sh --cloud --step <step>` writes `evidence/<step>/verify.json`.
-5. **Red team.** A red-team agent runs every attack the step and 50-red-team-playbook.md name, plus its own, and writes `evidence/<step>/REDTEAM.md`. A FAIL goes back to the implementer. A LIMIT (a new route around a guard that needs deliberately hostile code the step's diff does not use, 50-red-team-playbook.md, #150) does not fail the step: the lead lists it under "Known guard limits" in `cloud/HANDOFF.md`. After two failed rounds the lead takes the step over as implementer. A FAIL that needs a design change: the step becomes `blocked-owner` with an owner question, and the lead continues with steps that do not depend on it.
-6. **Accept.** The lead re-runs `verify.sh --cloud --step <step>` itself, reads the diff, checks two claims of the step with its own SQL, and commits `ACCEPT <step>:` with the new `cloud/HANDOFF.md` row and the `cloud/LOCAL_VERIFY.md` entry for every deferred test (§5).
+5. **Red team.** A red-team agent runs, per round (#153): the attacks the step and 50-red-team-playbook.md name, a re-check of the previous round's FAILs only (earlier closed findings are not re-run), and at most 5 attacks of its own. It writes `evidence/<step>/REDTEAM.md`. A LIMIT (a new route around a guard that needs deliberately hostile code the step's diff does not use, 50-red-team-playbook.md, #150) does not fail the step: the lead lists it under "Known guard limits" in `cloud/HANDOFF.md`. Rounds (#154):
+   - Round 1: a FAIL goes back to the implementer.
+   - Round 2: a FAIL is fixed once by the lead, taking the step over as implementer.
+   - Round 3 is a re-check only: the red team re-runs the round-2 FAILs, nothing else. A FAIL still open after it, and in any round a FAIL that needs a design or plan change, gets the verdict OWNER: the lead writes it under "Owner questions", all of the step's open items in one batch, and the step becomes `cloud-accepted, owner-review` (§6). There is no round 4.
+6. **Accept.** The lead re-runs `verify.sh --cloud --step <step>` itself, reads the diff, checks two claims of the step with its own SQL, and commits `ACCEPT <step>:` with the new `cloud/HANDOFF.md` row and the `cloud/LOCAL_VERIFY.md` entry for every deferred test (§5). In the same commit it trims the files every session reads (#155): older rounds move out of `REDTEAM.md` into `evidence/<step>/redteam/rounds.md` (from P0-S02 on the red team writes only the latest round into `REDTEAM.md` and moves the previous one there itself), and the step's lead notes, its "Known guard limits" and any other text about the step that is no longer needed for the next step move from `cloud/HANDOFF.md` to `cloud/HANDOFF_ARCHIVE.md`. The lead never reads the archive in a normal tick; the owner reviews it at the end.
 
 ## 5. What the cloud defers to the owner (#131)
 
@@ -83,11 +86,12 @@ The table is part of this plan. The lead never extends it; a failure outside it 
 | `todo`, `in-progress` | |
 | `cloud-accepted` | §4 done; nothing deferred |
 | `cloud-accepted, deferred` | §4 done; some tests deferred by §5; listed in `cloud/LOCAL_VERIFY.md` |
+| `cloud-accepted, owner-review` | §4 done except red-team items with the verdict OWNER (§4 step 5, #154); they wait under "Owner questions"; may be combined with `deferred` |
 | `blocked-owner` | waits for an owner answer or action; steps that depend on it wait too |
 
-A step may start when all its dependencies are in one of the two `cloud-accepted` states. A phase hands over to the next when every step is `cloud-accepted` (with or without deferrals). A phase-exit step whose only failures are deferred counts as `cloud-accepted, deferred`.
+A step may start when all its dependencies are in one of the `cloud-accepted` states. A phase hands over to the next when every step is `cloud-accepted` (with or without deferrals). A phase-exit step whose only failures are deferred counts as `cloud-accepted, deferred`.
 
-The risk the owner accepted: if a deferred check fails locally, steps built on it may need rework. `cloud/LOCAL_VERIFY.md` lists the deferred checks in dependency order, so the owner checks the earliest first.
+The risk the owner accepted: if a deferred check fails locally, or an OWNER item is answered with a change, steps built on it may need rework (#134, #154). `cloud/LOCAL_VERIFY.md` lists the deferred checks in dependency order, so the owner checks the earliest first.
 
 ## 7. Phase end
 

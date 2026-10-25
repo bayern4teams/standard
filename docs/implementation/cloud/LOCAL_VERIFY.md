@@ -22,6 +22,7 @@ Everything here is implemented but **not proven**. The owner runs it on the loca
 | Full suite, GPU and libpostal included | `scripts/verify.sh` | exit 0; `evidence/full/verify.json` has `failed == 0`, `skipped == 0`, no `deferred` |
 | Acceptance on the real databases | `scripts/verify.sh --acceptance` | exit 0; the no-write proof in `evidence/acceptance-<date>/` holds (03 §10) |
 | Argilla tests, if the cloud set `Argilla in cloud: no` | part of `scripts/verify.sh` | the `review` and `review_browser` tests pass, including the XSS attack (#105) |
+| Red-team items with the verdict OWNER, "Known guard limits" and lead calls | `cloud/HANDOFF_ARCHIVE.md` and the "Owner questions" of `cloud/HANDOFF.md` | each one answered or accepted by you (#154, #155) |
 | Red-team attacks marked `DEFERRED (local)` | the command in each `evidence/<step>/REDTEAM.md` | each one PASS |
 | Review of the tests written in the cloud (#132) | `git log --oneline --grep '^TEST ' origin/main..impl/phases-0-3` | you agree that each `TESTS_FAIL.md` shows failures for the missing behaviour and that the tests match the phase files |
 
