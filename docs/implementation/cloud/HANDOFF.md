@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-25T11:37:19Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T11:37:19Z
+**Lock:** 2026-10-25T11:48:43Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T11:48:43Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -53,7 +53,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S01 | Repository bootstrap, test harness, guards, CI | cloud-accepted, deferred | fec40ba | TEST fec40ba applied #152 (check_evidence reads FAIL verdicts of the latest round) and #158 (WIP REDTEAM prefix, progress.md). Lead re-ran `verify.sh --cloud --step P0-S01` on fec40ba: exit 0, 8 guards pass, 81 passed 0 skipped, kill_rate 1.0; lead checked `fail_verdicts`: none on round 12 or on a report naming FAIL in legend, prose and an older round; found on a FAIL cell and on a missing Result line. Red-team round 12: 29 PASS, 0 FAIL, 1 LIMIT, 1 DEFERRED (local). Deferred: T11 (`full_verify`, LOCAL_VERIFY.md). Rounds 1-11 in `evidence/P0-S01/redteam/rounds.md`; lead notes and guard limits in `cloud/HANDOFF_ARCHIVE.md` (#155) |
 | P0-S02 | Docker services | cloud-accepted, deferred | 4bab5d7 | Follow-ups #172/#173: TEST ce852ed adds T08 (static compose check; lead read it: one assertion per setting, refdb `environment:` read with `--no-interpolate` because `env_file` merges into the interpolated output; TESTS_FAIL.md T08 shows each of 11 single-setting removals failing, naming it); IMPL 4bab5d7 adds the #173 comment. Lead re-ran `verify.sh --cloud --step P0-S02` on 4bab5d7: exit 0, 95 passed, 0 deferred, mutation gate "no modules". Owner-review cleared (questions 22-26 answered, #170-#174). Earlier: red team round 2 6 PASS, 0 FAIL. Deferred: T06 and the libpostal checks (`LOCAL_VERIFY.md`). Lead notes in `cloud/HANDOFF_ARCHIVE.md` |
 | P0-S03 | Normalization and identifier quoting | blocked-owner (questions 27-30) | fd3bda7 | TEST fd3bda7: T01-T06 (T04 split into PostgreSQL and ClickHouse), all 7 xfail on the missing modules; `verify.sh --cloud --step P0-S03` (test writer): 95 passed, 7 xfailed, 0 errors, mutation gate fails as expected (no code). Lead read TESTS_FAIL.md and re-checked question 27 with Python `unicodedata` (second pass of `"\u0130\u0316"` reorders the marks). Questions 28-29 are plan-literal tests that cannot pass on the real databases (test writer confirmed on the pinned images; lead did not re-run). Implementation waits for the answers |
-| P0-S04 | Migration runner and core schemas | todo | | |
+| P0-S04 | Migration runner and core schemas | in-progress | 577da52 | TEST 577da52: T01-T08 xfail on the missing `std db migrate` (exit 2), 0 errors; test writer verify: 95 passed, 15 xfailed. Lead read the tests against the plan rows; lead calls on the test writer's open points 1-5 (`evidence/P0-S04/progress.md`): keep all as written (status line = version + "applied" + full SHA-256; `STD_MIGRATIONS_DIR` replaces `src/standard/migrations`; T03 catches a missing lock only by chance, the red team attacks the lock; T08 per the table; MUTATE lists `migrate.py` only). Implementer next |
 | P0-S05 | Decision events, append-only rules, outbox | todo | | |
 | P0-S06 | Source registry, fetch, manifest, manual registration | todo | | |
 | P0-S07 | Staging framework and classification loaders | todo | | |
@@ -70,7 +70,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S03 is `blocked-owner` on questions 27-30 (its tests are committed, fd3bda7; the implementer starts after the answers). Next: P0-S04 (depends on P0-S02), test writer (Opus). P0-S16 also needs P0-S03 and waits.
+P0-S03 is `blocked-owner` on questions 27-30 (its tests are committed, fd3bda7; the implementer starts after the answers). Next: P0-S04 implementation (Sonnet); tests committed (577da52). P0-S16 also needs P0-S03 and waits.
 
 Usage of this tick (for #157): lead session plus 2 test writers (Opus: P0-S02 T08, P0-S03) and 1 implementer (Sonnet, one comment). Graph use (#164): the lead used none (diffs read raw); the agents recorded theirs in `evidence/<step>/progress.md`.
 
