@@ -51,7 +51,13 @@ Done:
 
 Choices (small, local): the Argilla database password variable is `ARGILLA_DB_PASSWORD`; `.env.example` of Argilla has `USERNAME=argilla`, `WORKSPACE=standard` and empty `PASSWORD`, `API_KEY`, `ARGILLA_DB_PASSWORD`.
 
-Next: T04/T05 (refdb start), T07 (Argilla start), verify.sh, docs, remove the pending line.
+- T04, T05 pass (refdb started from the compose copy, 3 s, image already local). T01-T05 and T07 pass with `--runxfail`; T06 not run (#169).
+- T07 passes: Argilla starts in the cloud (37 s test). First attempt failed: Elasticsearch exited with `Unrecognized VM option 'UseSVE=0'` (the official file's ARM-only option; the host is x86_64). Fix: `-XX:+IgnoreUnrecognizedVMOptions` on both Java option lines (see open question 2). The removed memlock ulimit (#133) caused no problem.
+- Docker Hub answered 429 on the first pulls; the four Argilla images were pulled with retries, pins unchanged.
+- The pending line is deleted in the last commit.
+
+Next: verify.sh, then commit evidence.
 
 Open questions:
 1. libpostal "start check" (10-phase-0.md): the plan says `image: normalization-libpostal:latest` plus a start check of image ID 99103e2b82da, but names no file for the check. I put the check command in a comment of `docker/libpostal/compose.yml` and set `pull_policy: never`. The digest form cannot be resolved here (the image is not in the cloud, #169). If the lead wants an executable check (a script under `docker/libpostal/`), that needs a plan line.
+2. Argilla Elasticsearch JVM option (not in the plan): the official file sets `-XX:UseSVE=0` in `ES_JAVA_OPTS` and `CLI_JAVA_OPTS`. On x86_64 the JVM stops: `Unrecognized VM option 'UseSVE=0'`. I added `-XX:+IgnoreUnrecognizedVMOptions` before it (keeps the official ARM option, harmless on x86). Alternative: delete `-XX:UseSVE=0` from both lines. Both are one-line edits; I chose the first because it stays closest to the official file. The plan's change list for the Argilla compose does not name either; please confirm or choose.

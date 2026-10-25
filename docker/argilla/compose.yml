@@ -4,7 +4,9 @@
 # USERNAME, PASSWORD, API_KEY, WORKSPACE and the database password read from .env, nothing
 # hard-coded; telemetry off and offline mode on (D4); the Elasticsearch memlock ulimit removed
 # (#133): the official file sets it but not bootstrap.memory_lock, so it has no effect, and the
-# cloud does not allow raising it.
+# cloud does not allow raising it. `-XX:+IgnoreUnrecognizedVMOptions` is added to the two Java option
+# lines: the official `-XX:UseSVE=0` is an ARM-only option, and the x86_64 JVM stops with
+# `Unrecognized VM option 'UseSVE=0'` (seen in the cloud, P0-S02).
 x-common-variables: &common-variables
   ARGILLA_HOME_PATH: /var/lib/argilla
   ARGILLA_ELASTICSEARCH: http://elasticsearch:9200
@@ -64,8 +66,8 @@ services:
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0@sha256:2f602552550869fb29b6fd5848c5118d3ef3a2e1d5d45802e3ab9088cb2de8e2
     environment:
-      - ES_JAVA_OPTS=-Xms512m -Xmx512m -XX:UseSVE=0
-      - CLI_JAVA_OPTS=-XX:UseSVE=0
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m -XX:+IgnoreUnrecognizedVMOptions -XX:UseSVE=0
+      - CLI_JAVA_OPTS=-XX:+IgnoreUnrecognizedVMOptions -XX:UseSVE=0
       - node.name=elasticsearch
       - cluster.name=es-argilla-local
       - discovery.type=single-node
