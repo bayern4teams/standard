@@ -1,0 +1,4 @@
+SELECT code FROM ref.authority ORDER BY code
+
+-- rows (counts, IDs and statuses only; B6)
+[24]
