@@ -2,11 +2,11 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-25T11:11:52Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T11:11:52Z
+**Lock:** 2026-10-25T11:20:52Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T11:20:52Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
-**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01, P0-S02 accepted; next P0-S03 and P0-S04) · **Argilla in cloud:** yes (P0-S02: T07 passed in the lead's and the red team's `verify.sh --cloud` runs; #133)
+**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01, P0-S02 accepted, P0-S02 follow-ups done; next P0-S03, then P0-S04) · **Argilla in cloud:** yes (P0-S02: T07 passed in the lead's and the red team's `verify.sh --cloud` runs; #133)
 
 ## Steps
 
@@ -51,7 +51,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
 | P0-S01 | Repository bootstrap, test harness, guards, CI | cloud-accepted, deferred | fec40ba | TEST fec40ba applied #152 (check_evidence reads FAIL verdicts of the latest round) and #158 (WIP REDTEAM prefix, progress.md). Lead re-ran `verify.sh --cloud --step P0-S01` on fec40ba: exit 0, 8 guards pass, 81 passed 0 skipped, kill_rate 1.0; lead checked `fail_verdicts`: none on round 12 or on a report naming FAIL in legend, prose and an older round; found on a FAIL cell and on a missing Result line. Red-team round 12: 29 PASS, 0 FAIL, 1 LIMIT, 1 DEFERRED (local). Deferred: T11 (`full_verify`, LOCAL_VERIFY.md). Rounds 1-11 in `evidence/P0-S01/redteam/rounds.md`; lead notes and guard limits in `cloud/HANDOFF_ARCHIVE.md` (#155) |
-| P0-S02 | Docker services | cloud-accepted, deferred, owner-review | 6c11eb6 | Lead re-ran `verify.sh --cloud --step P0-S02` on b34958e: exit 0, 94 passed, 0 deferred, mutation gate "no modules" (#167). Lead SQL on a throwaway refdb: extensions vector/unaccent only in stdref, pg_trgm/btree_gist in both; `stdref_reader` refused on stdwork (no CONNECT), `std_app` has TEMPORARY on stdwork. Red team round 1: 1 FAIL (RT-OWN-02, fixed in 6c11eb6); round 2: 6 PASS, 0 FAIL, 4 OWNER (questions 22-25), 2 DEFERRED (local). Deferred: T06 and the libpostal checks (`LOCAL_VERIFY.md`). Lead notes in `cloud/HANDOFF_ARCHIVE.md` |
+| P0-S02 | Docker services | cloud-accepted, deferred | 4bab5d7 | Follow-ups #172/#173: TEST ce852ed adds T08 (static compose check; lead read it: one assertion per setting, refdb `environment:` read with `--no-interpolate` because `env_file` merges into the interpolated output; TESTS_FAIL.md T08 shows each of 11 single-setting removals failing, naming it); IMPL 4bab5d7 adds the #173 comment. Lead re-ran `verify.sh --cloud --step P0-S02` on 4bab5d7: exit 0, 95 passed, 0 deferred, mutation gate "no modules". Owner-review cleared (questions 22-26 answered, #170-#174). Earlier: red team round 2 6 PASS, 0 FAIL. Deferred: T06 and the libpostal checks (`LOCAL_VERIFY.md`). Lead notes in `cloud/HANDOFF_ARCHIVE.md` |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
 | P0-S05 | Decision events, append-only rules, outbox | todo | | |
@@ -70,9 +70,9 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-The owner said "continue" after the checkpoint following `ACCEPT P0-S02` (2026-10-25, #157 done; no further checkpoint). First the P0-S02 follow-ups of #172 and #173 (#170, #171 and #174 need no code change): a `TEST P0-S02` commit adds T08 (10-phase-0.md), an `IMPL P0-S02` commit adds the #173 compose comment and anything T08 needs; the lead re-runs `verify.sh --cloud --step P0-S02` and records it in the P0-S02 row (the step stays `cloud-accepted, deferred`; owner-review is cleared). Then: P0-S03 (depends on P0-S01) and P0-S04 (depends on P0-S02), test writers (Opus), one step at a time on the shared branch; neither depends on questions 22-26.
+P0-S02 follow-ups (#172, #173) are done (TEST ce852ed, IMPL 4bab5d7, lead verify on 4bab5d7). Next: P0-S03 (depends on P0-S01), test writer (Opus), then P0-S04 (depends on P0-S02); one step at a time on the shared branch. Neither depends on an open owner question.
 
-Usage of this tick (for #157): lead session plus 2 test-writer runs (P0-S01, P0-S02), 1 implementer (Sonnet, 2 turns), 1 red-team agent (Sonnet, 2 rounds). Graph use (#164): the lead used none (it read guard diffs and compose files raw, no code lookup); P0-S01 test writer used codebase-memory-mcp and graphify; P0-S02 test writer used graphify; implementer and red team none (Docker and shell files only).
+Usage of this tick (for #157): lead session plus 1 test writer (Opus, T08) and 1 implementer (Sonnet, one comment). Graph use (#164): the lead used none (compose and test diffs read raw); the T08 test writer and implementer recorded theirs in `evidence/P0-S02/progress.md`.
 
 ## Owner questions
 
@@ -84,6 +84,7 @@ Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Q
 
 Append `[PHASE n DONE]`, `[BLOCKED]` and `[PHASES 0-3 COMPLETE]` entries here; the same tags go in the commit subjects. Entries up to `ACCEPT P0-S01` are in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md).
 
+- 2026-10-25 P0-S02 follow-ups done: T08 (#172) and the #173 compose comment; P0-S02 is `cloud-accepted, deferred` (owner-review cleared).
 - 2026-10-25 owner answers #170-#174 merged; owner: "continue"; run continues with the P0-S02 follow-ups, then P0-S03 and P0-S04.
 - 2026-10-25 waiting for the owner: usage checkpoint after `ACCEPT P0-S02` (#157).
 - 2026-10-25 P0-S02 accepted (`cloud-accepted, deferred, owner-review`): Argilla starts in the cloud; owner questions 22-26 opened (none blocks).
