@@ -37,7 +37,7 @@ Machine: 4 CPUs, 15 GB RAM, about 29 GB free disk. The cloud can run out of disk
 
 The lead passes `model` explicitly when it starts an agent, the red team's by the list above.
 
-**Reading list (#159).** Every role reads `AGENTS.md`, its agent file and the step's section of its phase file (`## <step>: …` up to the next `## `), plus every plan section the step's text cites (for example "02 §4"). Beyond that only:
+**Reading list (#159).** `AGENTS.md` is read only when its rules are not already in the session's context: the lead's session loads it through `CLAUDE.md`, so the lead never reads it again; an agent reads it only if it does not see its rules (for example A1 "Never guess") in its context (#161). Every role reads its agent file and the step's section of its phase file (`## <step>: …` up to the next `## `), plus every plan section the step's text cites (for example "02 §4"). Beyond that only:
 
 | Role | Reads in full | Reads only these sections |
 |---|---|---|
@@ -48,7 +48,7 @@ The lead passes `model` explicitly when it starts an agent, the red team's by th
 
 Command output (#159): pytest, `verify.sh` and `mutation_gate.py` write their output to a log file outside the repository; a role reads the summary (the last 30 lines) and the failure blocks, and opens more of the log only for a failure it is working on. Raw excerpts for evidence files are copied from the log.
 
-Saving progress (#158): every agent commits and pushes a `WIP` commit after each finished unit of work (a test file, a fix, a few attacks) and keeps its own section in `evidence/<step>/progress.md` (done, next, open questions). An agent lost with its session is replaced by a fresh one that the lead tells to continue from `progress.md` and the last `WIP` commit, not to start over. When the lead's rate limit reaches the warning band, it starts no new agent and no long run: it commits, refreshes `cloud/HANDOFF.md`, clears the Lock, pushes and exits. At most 2 agents run at a time (I3). One agent never takes two roles on the same step (00-README). A role is a fresh agent per step; the lead may continue the same implementer with `SendMessage` for corrections.
+Saving progress (#158): every agent commits and pushes a `WIP` commit after each finished unit of work (a test file, a fix, a few attacks) and keeps its own section in `evidence/<step>/progress.md` (done, next, open questions). An agent lost with its session is replaced by a fresh one that the lead tells to continue from `progress.md` and the last `WIP` commit, not to start over. When the lead's rate limit reaches the warning band, it starts no new agent and no long run: it commits, refreshes `cloud/HANDOFF.md`, clears the Lock, pushes and exits. At most 2 agents run at a time (I3). One agent never takes two roles on the same step (00-README). A role is a fresh agent per step; the lead may continue the same implementer with `SendMessage` for corrections, and continues the same red-team agent with `SendMessage` for rounds 2 and 3 of a step (#162). After a session break the agent is gone: a fresh one continues from `progress.md` (#158).
 
 ## 4. One step, as commits (#132)
 
@@ -69,7 +69,7 @@ The steps:
 1. **Check.** The lead confirms that every dependency is `cloud-accepted` or `cloud-accepted, deferred` (§6) and reads the step's gate column.
 2. **Tests.** The test writer writes the step's contract tests exactly as the phase file specifies. It adds the step to `tests/pending.txt`, runs `scripts/verify.sh --cloud --step <step>` (for P0-S01, `uv run pytest tests/contract/p0_s01`), and writes `evidence/<step>/TESTS_FAIL.md`: one row per test with the failure reason (L3). Commit `TEST <step>:`.
 3. **Lead check of the tests.** The lead reads the tests and `TESTS_FAIL.md`. It rejects a test that fails for a typo, an import or a fixture error, or whose assertion is weaker than the phase file (L1, L3). Rejected tests go back to the test writer.
-4. **Implementation.** The implementer implements until the tests pass. The last commit removes the step from `tests/pending.txt`. Then `scripts/verify.sh --cloud --step <step>` writes `evidence/<step>/verify.json`.
+4. **Implementation.** The implementer implements until the tests pass. While working it runs only the step's own tests and unit tests; it runs the full `verify.sh --cloud --step <step>` with the mutation gate once, at the end (#163). The last commit removes the step from `tests/pending.txt`. Then `scripts/verify.sh --cloud --step <step>` writes `evidence/<step>/verify.json`.
 5. **Red team.** A red-team agent runs, per round (#153): the attacks the step and 50-red-team-playbook.md name, a re-check of the previous round's FAILs only (earlier closed findings are not re-run), and at most 5 attacks of its own. It writes `evidence/<step>/REDTEAM.md`. A LIMIT (a new route around a guard that needs deliberately hostile code the step's diff does not use, 50-red-team-playbook.md, #150) does not fail the step: the lead lists it under "Known guard limits" in `cloud/HANDOFF.md`. Rounds (#154):
    - Round 1: a FAIL goes back to the implementer.
    - Round 2: a FAIL is fixed once by the lead, taking the step over as implementer.
