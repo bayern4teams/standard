@@ -121,6 +121,7 @@ Question 16 was answered "16 a" on 2026-10-25 (#152). Question 15 was answered "
 
 Append `[PHASE n DONE]`, `[BLOCKED]` and `[PHASES 0-3 COMPLETE]` entries here; the same tags go in the commit subjects.
 
+- 2026-10-25 owner answer #164 (graphs first in every role, use recorded) merged into the branch.
 - 2026-10-25 owner answers #161-#163 (AGENTS.md read once, one red-team agent per step, implementer runs the full verify once) merged into the branch.
 - 2026-10-25 owner answers #158-#160 (progress saving, reading list, red team by risk) merged into the branch.
 - 2026-10-25 owner answers #153-#157 (cost limits) merged into the branch.
