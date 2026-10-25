@@ -39,3 +39,19 @@ Original questions (kept for the record):
 3. T06: the plan does not give the `/parse` response shape. The test accepts a label as the value of a `label` field or as a key with a string value, anywhere in the response (marked `ponytail:`). Recommendation: the owner gives the shape from the normalization project, and the test is narrowed to that path. T06 is deselected in the cloud and cannot run here (no image).
 4. Mutation gate for a step without modules or M tests: `mutation_gate.py --step P0-S02` fails with `cannot read mutmut's stats` (with no module, mutmut never runs), so `verify.sh --cloud --step P0-S02` stays at exit 1 even after a correct implementation. The gate is locked (03 §6); only P0-S01's TEST may change it (60-cloud-run.md §4). Options: (a) an owner-approved TEST change to the gate: no module and no M test means pass, recorded in `mutation.json`; (b) verify P0-S02 without `--step`; (c) an owner decision that a step without modules has no MUTATE.txt and no gate. Recommendation: (a).
 5. T07 requests the locked `argilla` fixture inside the test body (`request.getfixturevalue`), so that a missing compose file is a call-phase failure (xfail), not a setup error. The same applies to `ComposeStack.up` in T04-T06. The side effect is that a broken Docker also shows as xfail while the step is pending. Recommendation: accept; the alternative, the fixture as a parameter, makes T07 a setup error before IMPL, which L3 rejects.
+
+## Implementer
+
+Graphs (#164): not used. The step writes Docker and shell files only, with no code to look up; the contract test and `tests/support/containers.py` were read raw to see how the `argilla` fixture passes `.env`.
+
+Done:
+- `docker/refdb/` (compose.yml, .env.example, init/00-vars.sh, init/01-databases.sql.in), `docker/argilla/` (compose.yml, .env.example), `docker/libpostal/` (compose.yml, .env.example).
+- T01-T03 pass with `--runxfail` (the `P0-S02` line in `tests/pending.txt` is deleted only in the last commit).
+- Digests resolved with `docker buildx imagetools inspect` on 2026-10-25: elasticsearch:8.17.0 `sha256:2f602552...`, postgres:14 `sha256:8ab94f61...` (full values in `docker/argilla/compose.yml`).
+
+Choices (small, local): the Argilla database password variable is `ARGILLA_DB_PASSWORD`; `.env.example` of Argilla has `USERNAME=argilla`, `WORKSPACE=standard` and empty `PASSWORD`, `API_KEY`, `ARGILLA_DB_PASSWORD`.
+
+Next: T04/T05 (refdb start), T07 (Argilla start), verify.sh, docs, remove the pending line.
+
+Open questions:
+1. libpostal "start check" (10-phase-0.md): the plan says `image: normalization-libpostal:latest` plus a start check of image ID 99103e2b82da, but names no file for the check. I put the check command in a comment of `docker/libpostal/compose.yml` and set `pull_policy: never`. The digest form cannot be resolved here (the image is not in the cloud, #169). If the lead wants an executable check (a script under `docker/libpostal/`), that needs a plan line.

@@ -1,0 +1,92 @@
+# Argilla v2.8.0 with Elasticsearch, a queue and its own PostgreSQL. A copy of the official file
+# https://raw.githubusercontent.com/argilla-io/argilla/v2.8.0/examples/deployments/docker/docker-compose.yaml
+# Changes (02 section 1.2): every image pinned by digest; the port bound to 127.0.0.1 (#105);
+# USERNAME, PASSWORD, API_KEY, WORKSPACE and the database password read from .env, nothing
+# hard-coded; telemetry off and offline mode on (D4); the Elasticsearch memlock ulimit removed
+# (#133): the official file sets it but not bootstrap.memory_lock, so it has no effect, and the
+# cloud does not allow raising it.
+x-common-variables: &common-variables
+  ARGILLA_HOME_PATH: /var/lib/argilla
+  ARGILLA_ELASTICSEARCH: http://elasticsearch:9200
+  ARGILLA_DATABASE_URL: postgresql+asyncpg://postgres:${ARGILLA_DB_PASSWORD}@postgres:5432/argilla
+  ARGILLA_REDIS_URL: redis://redis:6379/0
+
+services:
+  argilla:
+    image: argilla/argilla-server:v2.8.0@sha256:6f4af8fcf4b809d25aa88a6a4f8838dbacab9296c83b055a9a58f1db7526431a
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6900:6900"
+    environment:
+      <<: *common-variables
+      USERNAME: ${USERNAME}
+      PASSWORD: ${PASSWORD}
+      API_KEY: ${API_KEY}
+      WORKSPACE: ${WORKSPACE}
+      HF_HUB_DISABLE_TELEMETRY: 1
+      HF_HUB_OFFLINE: 1
+    networks:
+      - argilla
+    volumes:
+      # If you change ARGILLA_HOME_PATH, change this target too.
+      - argilladata:/var/lib/argilla
+    depends_on:
+      - postgres
+      - elasticsearch
+      - redis
+
+  worker:
+    image: argilla/argilla-server:v2.8.0@sha256:6f4af8fcf4b809d25aa88a6a4f8838dbacab9296c83b055a9a58f1db7526431a
+    environment:
+      <<: *common-variables
+      BACKGROUND_NUM_WORKERS: 2
+      HF_HUB_DISABLE_TELEMETRY: 1
+      HF_HUB_OFFLINE: 1
+    networks:
+      - argilla
+    depends_on:
+      - postgres
+      - elasticsearch
+      - redis
+    command: sh -c 'python -m argilla_server worker --num-workers $${BACKGROUND_NUM_WORKERS}'
+
+  postgres:
+    image: postgres:14@sha256:8ab94f61668dc73bbab4dc13273ff2fc37e635536af62aef5306a49a9682a446
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${ARGILLA_DB_PASSWORD}
+      POSTGRES_DB: argilla
+    networks:
+      - argilla
+    volumes:
+      - postgresdata:/var/lib/postgresql/data
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0@sha256:2f602552550869fb29b6fd5848c5118d3ef3a2e1d5d45802e3ab9088cb2de8e2
+    environment:
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m -XX:UseSVE=0
+      - CLI_JAVA_OPTS=-XX:UseSVE=0
+      - node.name=elasticsearch
+      - cluster.name=es-argilla-local
+      - discovery.type=single-node
+      - cluster.routing.allocation.disk.threshold_enabled=false
+      - xpack.security.enabled=false
+    # No ulimits.memlock here (#133, see the top of this file).
+    networks:
+      - argilla
+    volumes:
+      - elasticdata:/usr/share/elasticsearch/data/
+
+  redis:
+    image: redis:7.4.6@sha256:a9cc41d6d01da2aa26c219e4f99ecbeead955a7b656c1c499cce8922311b2514
+    networks:
+      - argilla
+
+networks:
+  argilla:
+    driver: bridge
+
+volumes:
+  argilladata:
+  elasticdata:
+  postgresdata:
