@@ -2,11 +2,11 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-25T10:22:09Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T10:22:09Z
+**Lock:** 2026-10-25T10:29:54Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T10:29:54Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
-**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01 accepted; P0-S02 tests written, owner answers #165-#168 to apply) · **Argilla in cloud:** not checked yet (P0-S02, #133)
+**Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01, P0-S02 accepted; next P0-S03 and P0-S04) · **Argilla in cloud:** yes (P0-S02: T07 passed in the lead's and the red team's `verify.sh --cloud` runs; #133)
 
 ## Steps
 
@@ -51,7 +51,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P3-S09 | Backups and restore test (D20a, #122) | todo | | |
 | P3-S10 | Phase-3 exit | todo | | |
 | P0-S01 | Repository bootstrap, test harness, guards, CI | cloud-accepted, deferred | fec40ba | TEST fec40ba applied #152 (check_evidence reads FAIL verdicts of the latest round) and #158 (WIP REDTEAM prefix, progress.md). Lead re-ran `verify.sh --cloud --step P0-S01` on fec40ba: exit 0, 8 guards pass, 81 passed 0 skipped, kill_rate 1.0; lead checked `fail_verdicts`: none on round 12 or on a report naming FAIL in legend, prose and an older round; found on a FAIL cell and on a missing Result line. Red-team round 12: 29 PASS, 0 FAIL, 1 LIMIT, 1 DEFERRED (local). Deferred: T11 (`full_verify`, LOCAL_VERIFY.md). Rounds 1-11 in `evidence/P0-S01/redteam/rounds.md`; lead notes and guard limits in `cloud/HANDOFF_ARCHIVE.md` (#155) |
-| P0-S02 | Docker services | in-progress | d1faae9 | TEST 562b1a4: T01-T07 written; the test writer's `verify.sh --cloud --step P0-S02` (9f4d416): 93 tests, 81 passed, 12 xfailed, 0 errors, 0 skipped; every P0-S02 test fails on the missing compose file (T06 deselected, `libpostal`); exit 1 only from the mutation gate (question 19). Lead check of the tests (stage 3): accepted; assertions match the phase file. In a scratch clone the test writer showed refdb as planned passes T02-T05 [refdb] and fails T01 [refdb] (question 18); without `REVOKE ... FROM PUBLIC`, T05 fails. Not implemented yet: ACCEPT cannot pass until 18 and 19 are answered |
+| P0-S02 | Docker services | cloud-accepted, deferred, owner-review | 6c11eb6 | Lead re-ran `verify.sh --cloud --step P0-S02` on b34958e: exit 0, 94 passed, 0 deferred, mutation gate "no modules" (#167). Lead SQL on a throwaway refdb: extensions vector/unaccent only in stdref, pg_trgm/btree_gist in both; `stdref_reader` refused on stdwork (no CONNECT), `std_app` has TEMPORARY on stdwork. Red team round 1: 1 FAIL (RT-OWN-02, fixed in 6c11eb6); round 2: 6 PASS, 0 FAIL, 4 OWNER (questions 22-25), 2 DEFERRED (local). Deferred: T06 and the libpostal checks (`LOCAL_VERIFY.md`). Lead notes in `cloud/HANDOFF_ARCHIVE.md` |
 | P0-S03 | Normalization and identifier quoting | todo | | |
 | P0-S04 | Migration runner and core schemas | todo | | |
 | P0-S05 | Decision events, append-only rules, outbox | todo | | |
@@ -70,17 +70,17 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-P0-S02: `TEST P0-S01` ffdabf9 (#165 T12, #167 T09) done and lead-checked (below). Next: one `TEST P0-S02` commit narrowing T06 to the #168 shape; then the P0-S02 implementer (Sonnet) with the #166 placeholder, red team (Sonnet, #160), ACCEPT.
-
-Lead check of `TEST P0-S01` ffdabf9 (2026-10-25): the test writer showed T12's four new REDTEAM cases and T09's no-module case failing on the old guard and gate, passing after. Lead re-ran `verify.sh --cloud --step P0-S01` on ffdabf9: exit 0, 82 passed, 12 xfailed (P0-S02 pending), 0 skipped, kill_rate 1.0. The test writer's own run had 1 error from a Docker Hub 429 on the `src_pg` pull; the lead pre-pulled the pinned images and the re-run was clean. Lead call: the gate now also fails a MUTATE.txt with modules but no M test (before: passed); the lead accepts it as the stricter reading of #167 (a list that is half filled is a mistake). Test writer's open points for the owner's end review: a failing container fixture prints its throwaway password into pytest's log (the secret scan catches it, so the run fails twice); `.claude/agents/std-red-team.md` does not name the `redteam/` folder for raw outputs (not a TEST path; 60-cloud-run.md §4 already says it).
-
-Lead call for owner review: `docker/libpostal/.env.example` (`LIBPOSTAL_PORT=8090`) is not in the P0-S02 file list, but T01 copies each service's `.env.example`; the implementer adds it (question 2 of the test writer, no owner answer needed unless the owner objects).
-
-P0-S01 lead calls, implementer choices and its "Known guard limits" are in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md) for the owner's review at the end. The P0-S02 test writer's own choices (temporary copies of `docker/<x>/` with project `std-test-*`, fresh secrets and a free port in T04/T05, waits of 180 s in T05 and 300 s in T06 taken from the existing fixtures, the `X-Argilla-Api-Key` header) are in `evidence/P0-S02/progress.md`.
+P0-S03 (depends on P0-S01) and P0-S04 (depends on P0-S02): test writers (Opus), one step at a time on the shared branch. Neither depends on questions 22-26.
 
 ## Owner questions
 
-(none open)
+P0-S02, red-team round 2 (OWNER verdicts, #154) and one lead call; none blocks a later step. Answer e.g. "22a 23a 24a 25a 26a".
+
+- **22** (RT-PLAN-01) Argilla's Elasticsearch exits on x86 with `Unrecognized VM option 'UseSVE=0'` (an ARM-only option of the official compose file). The implementer added `-XX:+IgnoreUnrecognizedVMOptions` to `ES_JAVA_OPTS` and `CLI_JAVA_OPTS`; 02 §1.2 says "the only changes are ..." and does not list it. (a) add it to 02 §1.2 as an allowed change (recommended: closest to the official file, works on both); (b) delete `-XX:UseSVE=0` instead.
+- **23** (RT-PLAN-02) The libpostal image-ID start check (`99103e2b82da`) exists only as a comment in `docker/libpostal/compose.yml` plus `pull_policy: never`; 10-phase-0 allows tag plus check, 02 §1.2 says digest pin, and neither can be resolved in the cloud (#169). (a) accept comment plus T06 and `LOCAL_VERIFY.md` §1 step 3 (recommended); (b) a plan line naming an executable check and its file.
+- **24** (RT-OWN-05) Mutants that delete `shm_size`, `restart`, or refdb's new `environment:` block survive; nothing tests `mem_limit`, the HF variables, the read-only init mount or the missing memlock block. The tests match the phase file, so this is a plan gap. (a) add a static T08 to P0-S02 that checks these compose settings (recommended; a `TEST P0-S02` commit); (b) accept as is.
+- **25** (RT-OWN-06) Because the RT-OWN-02 fix reads the two role passwords through compose interpolation, an exported shell variable `STD_APP_PASSWORD` or `STDREF_READER_PASSWORD` overrides `.env` (as `REFDB_PORT` already does). (a) accept and name the rule in a compose comment (recommended); (b) another fail-closed design.
+- **26** (lead call, test) T06 reads #168 strictly: `input` must equal the address sent, and no extra keys on the object or a component. It was not checked against `server.py`, which is not in this repo. (a) keep strict; local T06 shows whether the server matches (recommended); (b) relax to the listed keys only.
 
 Questions 17-20 were answered "17a 18a 19a 20a" on 2026-10-25 (#165-#168); point 21 (missing local libpostal image) "21b", left to local verification (#169). Question 16 was answered "16 a" on 2026-10-25 (#152). Question 15 was answered "15 a" on 2026-10-24 (#151). The red-team verdict question was answered "a" on 2026-10-24 (#150). Questions 13-14 were answered "13 a′ 14 a" on 2026-10-24 (#148-#149); questions 10-12 "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
 
@@ -88,6 +88,7 @@ Questions 17-20 were answered "17a 18a 19a 20a" on 2026-10-25 (#165-#168); point
 
 Append `[PHASE n DONE]`, `[BLOCKED]` and `[PHASES 0-3 COMPLETE]` entries here; the same tags go in the commit subjects. Entries up to `ACCEPT P0-S01` are in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md).
 
+- 2026-10-25 P0-S02 accepted (`cloud-accepted, deferred, owner-review`): Argilla starts in the cloud; owner questions 22-26 opened (none blocks).
 - 2026-10-25 owner: "continue" after the usage checkpoint; run continues with P0-S02.
 - 2026-10-25 owner answers #165-#169 merged into the branch; the usage checkpoint wait stays until the owner says to continue.
 - 2026-10-25 waiting for the owner: usage checkpoint after P0-S02 (#157); P0-S02 tests committed (562b1a4), ACCEPT blocked on owner questions 18-19; question 20 open (does not block).

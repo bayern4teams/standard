@@ -46,3 +46,11 @@ In dependency order: check the earliest first, because later steps build on it (
 - Command: `bash scripts/verify.sh --step P0-S01`
 - Independent check: `evidence/P0-S01/verify.json` has `status` `passed`, `failed == 0`, `skipped == 0`, `cloud` false, and `evidence/full/verify.json` was written by T11's nested run
 - Result (filled in locally):
+
+### P0-S02 — Docker services: refdb, argilla, libpostal
+
+- Deferred tests: P0-S02-T06 (class: marker `libpostal`, #169); red-team RT-NET-01d and RT-DEF-01 `DEFERRED (local)`
+- Why the cloud could not run them: the `normalization-libpostal:latest` image is local only (#104, #169)
+- Command: `docker image inspect normalization-libpostal --format '{{.Id}}'` (must start with `sha256:99103e2b82da`), then `uv run pytest tests/contract/p0_s02 -m libpostal`; RT-NET-01d and RT-DEF-01 commands in `evidence/P0-S02/REDTEAM.md`
+- Independent check: `docker compose -p rt-libpostal --project-directory docker/libpostal up -d --wait` reports the container healthy; port 8090 refuses on every non-127 address of `hostname -I`; `/parse` returns the #168 shape (question 26)
+- Result (filled in locally):

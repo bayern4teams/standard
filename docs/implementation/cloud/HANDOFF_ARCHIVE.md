@@ -68,3 +68,14 @@ New routes around the guards that the red team rated LIMIT (#150), for the owner
 - 2026-10-23 [BLOCKED] P0-S01: every red-team round-1 finding fixed except RT-OWN-20, which needs owner question 8 (mutation testing of CLI contract tests, options a/b/c). verify.sh --cloud --step P0-S01 passes on 3a823e7. All other steps depend on P0-S01.
 - 2026-10-21 owner answers #136-#142 merged; branch reset to abfe321 (#140); run continues.
 - 2026-10-20 [BLOCKED] P0-S01 tests committed (abfe321); acceptance needs owner answers 1-5 under Owner questions (5: the lead committed .pyc files in 91b7506, so the cloud guard fails); every other step depends on P0-S01.
+
+## P0-S02: Docker services
+
+### Lead notes, for owner review
+
+- `TEST P0-S01` ffdabf9 (#165 T12, #167 T09): the test writer showed the new cases failing on the old guard and gate, passing after; lead re-ran `verify.sh --cloud --step P0-S01`: exit 0, 82 passed, 12 xfailed, kill_rate 1.0. The test writer's own run had 1 error from a Docker Hub 429 on the `src_pg` pull; the lead pre-pulled the pinned images.
+- Lead call: the gate now also fails a MUTATE.txt that lists modules but no M test, or M tests but no module (before: the first passed). Accepted as the stricter reading of #167.
+- Test writer's points: a failing container fixture prints its throwaway password into pytest's log (the secret scan catches it, so the run fails twice); `.claude/agents/std-red-team.md` does not name the `redteam/` folder for raw outputs (60-cloud-run.md §4 does).
+- `TEST P0-S02` 36f483f narrowed T06 to #168 (question 26). Lead call: `docker/libpostal/.env.example` (`LIBPOSTAL_PORT=8090`) added by the implementer though the Files list does not name it.
+- Implementer choices: `ARGILLA_DB_PASSWORD`; `docker/argilla/.env.example` with `USERNAME=argilla`, `WORKSPACE=standard`, empty secrets; Elasticsearch and postgres:14 digests resolved on 2026-10-25 and written in full; `docs/reference-data-setup.md` §2.1 still shows the older refdb setup (not named by the plan, not changed).
+- Red team round 1: 17 PASS, 1 FAIL (RT-OWN-02: a missing role password left refdb half-initialised behind `restart`; fixed in 6c11eb6), 3 OWNER, 2 DEFERRED. Round 2: 6 PASS, 0 FAIL, 4 OWNER, 2 DEFERRED. Rounds in `evidence/P0-S02/redteam/rounds.md`.
