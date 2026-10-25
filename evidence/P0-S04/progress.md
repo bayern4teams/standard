@@ -35,3 +35,20 @@ Open questions (the tests keep the plan's literal reading):
 3. **T03 finds a missing advisory lock only by chance.** In the scratch clone without the lock, T03 failed 2 of 3 runs. Options: (a) accept, as the plan names two processes, and leave the lock to the red team; (b) a plan change: more processes or repeated rounds. I recommend (a).
 4. **T08 scope.** It checks the 29 D35 codes only, not the 8 further codes of the plan's comment (`entity.seed`, `relation.add`, `writeback.undo`, `audit.pause`, `audit.resume`, `release.reject`, `merge.suggest`, `vocab.approve`), and not `applies_to_ref`. Options: (a) keep the literal T08; (b) also check the full comment list with its flags. I recommend (a).
 5. **MUTATE.txt modules.** It lists only `src/standard/db/migrate.py`. 03 §6 says "the source modules the step creates or changes", and the step also changes `cli.py` (and may create `db/pg.py`). P0-S01 did not list `cli.py`. Options: (a) keep `migrate.py` only; (b) add `cli.py`. I recommend (a).
+
+## Implementer
+
+Graphs (#164): not used. The step creates new files (`db/migrate.py`, two SQL files) and changes `cli.py`, which I read in full as a raw file; the test-writer section above names the support helpers I read.
+
+Done:
+- `src/standard/migrations/stdref/0001_core.sql` and `stdwork/0001_core.sql`, extracted from the plan's SQL blocks by script (no retyping). The only addition to `stdwork`: the plan gives the action types as a comment, so I turned its 37 `(code,flag)` pairs into one `INSERT INTO work.action_type`.
+- `src/standard/db/migrate.py`: runner as in 02 §5 (`public.schema_migrations`, advisory lock `hashtext('std.migrate')`, checksum check before anything runs, `-- no-transaction`).
+- `src/standard/cli.py`: `std db migrate [--target stdref|stdwork|all] [--verbose]` and `std db status [--verbose]`. Both connect with the `STD_ADMIN_URL` login to the database named in `STD_REF_URL` (stdref) and `STD_WORK_URL` (stdwork), so the `work_db` fixture's `stdwork_<rand>` works.
+- `tests/unit/test_migrate.py` (runner, real Postgres), one new case in `tests/unit/test_cli.py`; removed the `["db","migrate"]` row from `test_unbuilt_commands_exit_2` (that command is built now).
+- `pyproject.toml [tool.mutmut]`: added T02.
+- `README.md`: status line and quickstart.
+- `tests/contract/p0_s04 --runxfail`: 8 passed. `tests/unit`: all pass. `ruff` and `mypy --strict src` clean.
+
+Next: remove `P0-S04` from `tests/pending.txt`, run `verify.sh --cloud --step P0-S04`.
+
+Open questions: none that block. The docker daemon was down at the start of the session; I restarted it with `dockerd` as `scripts/cloud_setup.sh` does.

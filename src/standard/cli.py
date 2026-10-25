@@ -13,10 +13,10 @@ import sys
 from collections.abc import Sequence
 from urllib.parse import unquote
 
-import psycopg
 from pydantic import ValidationError
 
 from standard.config import ConfigError, Settings
+from standard.db import migrate as migrations
 
 EXIT_NOT_IMPLEMENTED = 2
 
@@ -51,9 +51,11 @@ def build_parser() -> argparse.ArgumentParser:
             leaves = group_parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
             for command in commands:
                 leaf = leaves.add_parser(command, help=f"std {group} {command}")
-                if (group, command) == ("db", "status"):
+                if group == "db":
+                    leaf.add_argument("--verbose", action="store_true", help="show why it failed")
+                if (group, command) == ("db", "migrate"):
                     leaf.add_argument(
-                        "--verbose", action="store_true", help="show why a connection failed"
+                        "--target", choices=(*migrations.DATABASES, "all"), default="all"
                     )
     return parser
 
@@ -103,22 +105,42 @@ def redact(text: str, settings: Settings) -> str:
     return text
 
 
-def db_status(settings: Settings, verbose: bool) -> int:
-    """Connect to `stdref`. The migration listing comes with P0-S04."""
+def db_command(settings: Settings, args: argparse.Namespace) -> int:
+    """`std db migrate` and `std db status`: the admin role on the stdref and stdwork databases."""
+    admin = settings.std_admin_url.get_secret_value()
+    apps = {
+        "stdref": settings.std_ref_url.get_secret_value(),
+        "stdwork": settings.std_work_url.get_secret_value(),
+    }
+    target = getattr(args, "target", "all")
+    root = migrations.migrations_dir()
     try:
-        with psycopg.connect(settings.std_ref_url.get_secret_value(), connect_timeout=5):
-            pass
+        lines = []
+        for db in migrations.DATABASES:
+            if target in (db, "all"):
+                url = migrations.database_url(admin, apps[db])
+                if args.command == "migrate":
+                    lines.append(f"{db}: {migrations.migrate(db, url, root)} applied")
+                else:
+                    lines += migrations.status(db, url, root)
+    except migrations.MigrationError as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return 1
     except Exception as exc:  # ponytail: any failure here must stay one redacted line
         print(
-            "error: cannot connect to the reference server (STD_REF_URL). "
-            "Fix: start docker/refdb and check the host, port and password in .env.",
+            f"error: std db {args.command} failed. Fix: start docker/refdb, check the host, port "
+            "and password in STD_ADMIN_URL, STD_REF_URL and STD_WORK_URL in .env, or run with "
+            "--verbose to see the cause.",
             file=sys.stderr,
         )
-        if verbose:
+        if args.verbose:
             print(f"detail: {type(exc).__name__}: {redact(str(exc), settings)}", file=sys.stderr)
         return 1
-    print("std db status: connected to stdref. Migration list: not implemented in this version")
-    return EXIT_NOT_IMPLEMENTED
+    if args.command == "migrate":
+        print("std db migrate: " + ", ".join(lines))
+    else:
+        print("\n".join(lines))
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -126,7 +148,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     # ponytail: leaves of unbuilt steps accept any arguments until their step defines them.
     args, rest = parser.parse_known_args(argv)
     command = getattr(args, "command", None)
-    if (args.group, command) != ("db", "status"):
+    if args.group != "db":
         print(f"std {args.group} {command or ''}".rstrip() + ": not implemented in this version")
         return EXIT_NOT_IMPLEMENTED
     if rest:
@@ -136,7 +158,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (ConfigError, ValidationError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    return db_status(settings, args.verbose)
+    return db_command(settings, args)
 
 
 if __name__ == "__main__":

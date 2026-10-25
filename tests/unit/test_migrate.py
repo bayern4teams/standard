@@ -1,0 +1,241 @@
+"""Unit tests of standard.db.migrate (02-stack-and-layout.md §5) against a real Postgres.
+
+Each database test gets its own empty database on the session `refdb` container and a temporary
+migrations folder, so the runner is tested on files the test controls.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import threading
+import time
+import uuid
+from collections.abc import Iterator
+from pathlib import Path
+
+import psycopg
+import pytest
+from psycopg import sql
+from support.containers import PgServer
+
+from standard.db.migrate import (
+    MigrationError,
+    check_unchanged,
+    database_url,
+    load,
+    migrate,
+    status,
+)
+
+ROWS = "SELECT version, slug, sha256, applied_by FROM public.schema_migrations ORDER BY version"
+LOCK = "SELECT pg_advisory_lock(hashtext('std.migrate'))"
+
+
+def sha(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def write(root: Path, name: str, text: str, db: str = "d") -> None:
+    (root / db).mkdir(parents=True, exist_ok=True)
+    (root / db / name).write_text(text, encoding="utf-8")
+
+
+@pytest.fixture
+def empty_db(refdb: PgServer) -> Iterator[str]:
+    """The admin URL of a new empty database."""
+    name = f"unit_{uuid.uuid4().hex[:12]}"
+    with psycopg.connect(refdb.admin_url("postgres"), autocommit=True) as conn:
+        conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    try:
+        yield refdb.admin_url(name)
+    finally:
+        with psycopg.connect(refdb.admin_url("postgres"), autocommit=True) as conn:
+            conn.execute(
+                sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name))
+            )
+
+
+def rows(url: str) -> list[tuple[object, ...]]:
+    with psycopg.connect(url) as conn:
+        return list(conn.execute(ROWS).fetchall())
+
+
+# --------------------------------------------------------------------------- files
+
+
+def test_load_reads_numbered_sql_files_in_version_order(tmp_path: Path) -> None:
+    write(tmp_path, "0002_second_one.sql", "SELECT 2;")
+    write(tmp_path, "0001_first.sql", "SELECT 1;")
+    write(tmp_path, "0010_tenth.sql", "SELECT 10;")
+    write(tmp_path, "notes.txt", "x")
+    write(tmp_path, "001_short.sql", "x")
+    write(tmp_path, "0003_x.sql.bak", "x")
+    write(tmp_path, "0004.sql", "x")
+    write(tmp_path, "0005_other.sql", "x", db="other")
+
+    found = load("d", tmp_path)
+
+    assert [(m.db, m.version, m.slug, m.sha256, m.text) for m in found] == [
+        ("d", 1, "first", sha("SELECT 1;"), "SELECT 1;"),
+        ("d", 2, "second_one", sha("SELECT 2;"), "SELECT 2;"),
+        ("d", 10, "tenth", sha("SELECT 10;"), "SELECT 10;"),
+    ]
+
+
+def test_load_checksums_the_raw_bytes(tmp_path: Path) -> None:
+    (tmp_path / "d").mkdir()
+    (tmp_path / "d" / "0001_crlf.sql").write_bytes(b"SELECT 1;\r\n")
+
+    assert load("d", tmp_path)[0].sha256 == hashlib.sha256(b"SELECT 1;\r\n").hexdigest()
+
+
+def test_check_unchanged_names_the_edited_migration(tmp_path: Path) -> None:
+    write(tmp_path, "0001_a.sql", "SELECT 1;")
+    write(tmp_path, "0002_b.sql", "SELECT 2;")
+    files = load("d", tmp_path)
+
+    check_unchanged(files, {})
+    check_unchanged(files, {1: sha("SELECT 1;"), 2: sha("SELECT 2;")})
+    with pytest.raises(MigrationError) as err:
+        check_unchanged(files, {1: sha("SELECT 1;"), 2: "0" * 64})
+    assert "migration 0002 of d was edited after it was applied; add a new migration" in str(
+        err.value
+    )
+
+
+def test_database_url_keeps_the_admin_login_and_takes_the_app_database() -> None:
+    url = database_url(
+        "postgresql://std_admin:pw1@h:5433/postgres", "postgresql://std_app:pw2@h:5433/stdwork_x"
+    )
+
+    assert "dbname=stdwork_x" in url
+    assert "user=std_admin" in url
+    assert "password=pw1" in url
+    assert "pw2" not in url
+    assert "std_app" not in url
+
+
+# --------------------------------------------------------------------------- database
+
+
+def test_migrate_applies_files_in_order_and_records_them(empty_db: str, tmp_path: Path) -> None:
+    write(tmp_path, "0002_two.sql", "CREATE TABLE two (a int); INSERT INTO one VALUES (2);")
+    write(tmp_path, "0001_one.sql", "CREATE TABLE one (a int); INSERT INTO one VALUES (1);")
+
+    assert migrate("d", empty_db, tmp_path) == 2
+
+    assert rows(empty_db) == [
+        (1, "one", sha(load("d", tmp_path)[0].text), "std_admin"),
+        (2, "two", sha(load("d", tmp_path)[1].text), "std_admin"),
+    ]
+    with psycopg.connect(empty_db) as conn:
+        assert conn.execute("SELECT a FROM one ORDER BY a").fetchall() == [(1,), (2,)]
+    assert migrate("d", empty_db, tmp_path) == 0
+    assert len(rows(empty_db)) == 2
+
+
+def test_migrate_applies_only_the_new_file_of_a_later_run(empty_db: str, tmp_path: Path) -> None:
+    write(tmp_path, "0001_one.sql", "CREATE TABLE one (a int);")
+    assert migrate("d", empty_db, tmp_path) == 1
+    write(tmp_path, "0002_two.sql", "CREATE TABLE two (a int);")
+
+    assert migrate("d", empty_db, tmp_path) == 1
+
+    assert [r[0] for r in rows(empty_db)] == [1, 2]
+
+
+def test_a_failing_file_rolls_back_whole_and_stops_the_run(empty_db: str, tmp_path: Path) -> None:
+    write(tmp_path, "0001_ok.sql", "CREATE TABLE ok (a int);")
+    write(tmp_path, "0002_bad.sql", "CREATE TABLE half (a int); SELECT 1/0;")
+    write(tmp_path, "0003_later.sql", "CREATE TABLE later (a int);")
+
+    with pytest.raises(psycopg.errors.DivisionByZero):
+        migrate("d", empty_db, tmp_path)
+
+    assert [r[0] for r in rows(empty_db)] == [1]
+    with psycopg.connect(empty_db) as conn:
+        tables = conn.execute(
+            "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' "
+            "ORDER BY 1"
+        ).fetchall()
+    assert tables == [("ok",), ("schema_migrations",)]
+
+
+def test_an_edited_applied_file_aborts_before_any_pending_file_runs(
+    empty_db: str, tmp_path: Path
+) -> None:
+    write(tmp_path, "0001_one.sql", "CREATE TABLE one (a int);")
+    migrate("d", empty_db, tmp_path)
+    write(tmp_path, "0001_one.sql", "CREATE TABLE one (a int); -- edited")
+    write(tmp_path, "0002_two.sql", "CREATE TABLE two (a int);")
+
+    with pytest.raises(MigrationError, match="migration 0001 of d was edited after it was applied"):
+        migrate("d", empty_db, tmp_path)
+
+    assert [r[0] for r in rows(empty_db)] == [1]
+
+
+def test_no_transaction_file_runs_outside_a_transaction(empty_db: str, tmp_path: Path) -> None:
+    write(tmp_path, "0001_t.sql", "CREATE TABLE t (a int);")
+    write(tmp_path, "0002_idx.sql", "-- no-transaction \r\nCREATE INDEX CONCURRENTLY t_a ON t (a);")
+
+    assert migrate("d", empty_db, tmp_path) == 2
+
+    assert [r[0] for r in rows(empty_db)] == [1, 2]
+    with psycopg.connect(empty_db) as conn:
+        assert conn.execute(
+            "SELECT indexname FROM pg_indexes WHERE tablename = 't'"
+        ).fetchall() == [("t_a",)]
+
+
+def test_only_an_exact_first_line_switches_the_transaction_off(
+    empty_db: str, tmp_path: Path
+) -> None:
+    write(tmp_path, "0001_t.sql", "CREATE TABLE t (a int);")
+    write(tmp_path, "0002_idx.sql", "-- no-transactional\nCREATE INDEX CONCURRENTLY t_a ON t (a);")
+
+    with pytest.raises(psycopg.errors.ActiveSqlTransaction):
+        migrate("d", empty_db, tmp_path)
+
+    assert [r[0] for r in rows(empty_db)] == [1]
+
+
+def test_a_concurrent_run_waits_for_the_advisory_lock(empty_db: str, tmp_path: Path) -> None:
+    write(tmp_path, "0001_one.sql", "CREATE TABLE one (a int);")
+    done: list[int] = []
+    with psycopg.connect(empty_db, autocommit=True) as holder:
+        holder.execute(LOCK)
+        worker = threading.Thread(target=lambda: done.append(migrate("d", empty_db, tmp_path)))
+        worker.start()
+        time.sleep(1.5)
+        blocked = not done
+    worker.join(timeout=30)
+
+    assert blocked, "migrate ran although another session held the lock"
+    assert done == [1]
+
+
+# --------------------------------------------------------------------------- status
+
+
+def test_status_lists_pending_applied_and_edited_files(empty_db: str, tmp_path: Path) -> None:
+    write(tmp_path, "0001_one.sql", "CREATE TABLE one (a int);")
+    write(tmp_path, "0002_two.sql", "CREATE TABLE two (a int);")
+    first, second = (m.sha256 for m in load("d", tmp_path))
+
+    assert status("d", empty_db, tmp_path) == [
+        f"d 0001 one pending {first}",
+        f"d 0002 two pending {second}",
+    ]
+
+    migrate("d", empty_db, tmp_path)
+    write(tmp_path, "0003_three.sql", "CREATE TABLE three (a int);")
+    write(tmp_path, "0002_two.sql", "CREATE TABLE two (a int); -- edited")
+    third = load("d", tmp_path)[2].sha256
+    edited = load("d", tmp_path)[1].sha256
+
+    assert status("d", empty_db, tmp_path) == [
+        f"d 0001 one applied {first}",
+        f"d 0002 two edited {edited}",
+        f"d 0003 three pending {third}",
+    ]

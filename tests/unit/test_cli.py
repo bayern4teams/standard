@@ -53,7 +53,6 @@ def test_every_planned_command_parses() -> None:
         ["refdata", "fetch", "--source", "esco"],
         ["run", "--db", "x"],
         ["entity", "merge", "--from", "1", "--into", "2"],
-        ["db", "migrate"],
     ],
 )
 def test_unbuilt_commands_exit_2(argv: list[str], capsys: pytest.CaptureFixture[str]) -> None:
@@ -155,3 +154,18 @@ def test_redact_never_raises_and_removes_the_secret(ref_url: str, tmp_path: Path
     out = redact(f'invalid connection string: "{ref_url}"', s)
 
     assert CANARY not in out
+
+
+def test_db_migrate_connect_failure_is_one_line_with_the_fix(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    make_settings(tmp_path)
+    with contextlib.chdir(tmp_path):
+        code = main(["db", "migrate", "--target", "stdwork"])
+
+    out, err = capsys.readouterr()
+    assert code == 1
+    assert out == ""
+    assert err.count("\n") == 1
+    assert "Fix:" in err
+    assert "adminpw" not in err
