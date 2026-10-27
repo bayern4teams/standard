@@ -1,8 +1,8 @@
 {
   "cloud": true,
   "deferred": [],
-  "end": "2026-10-27T15:17:15Z",
-  "git_sha": "9f92630142d5244f395efee93816faca6dc3f396",
+  "end": "2026-10-27T16:44:34Z",
+  "git_sha": "b73a49eb5ed52c7c930c69145aa51a87f5cc27a5",
   "gpu_models": {},
   "guard_base": "a6d9cdd2a961a46168d312707c8241acfa79402e",
   "guards": {
@@ -24,40 +24,149 @@
     "tmpfs": "postgres:16.15-trixie@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d"
   },
   "mode": "cloud",
-  "mutation": null,
+  "mutation": {
+    "modules": {
+      "src/standard/refdata/loaders/cip.py": {
+        "core": false,
+        "kill_rate": 1.0,
+        "pass": true,
+        "problems": [],
+        "survivors": [],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 191
+        }
+      },
+      "src/standard/refdata/loaders/isced.py": {
+        "core": false,
+        "kill_rate": 1.0,
+        "pass": true,
+        "problems": [],
+        "survivors": [],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 51
+        }
+      },
+      "src/standard/refdata/loaders/iscedf.py": {
+        "core": false,
+        "kill_rate": 1.0,
+        "pass": true,
+        "problems": [],
+        "survivors": [],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 123
+        }
+      },
+      "src/standard/refdata/loaders/isco.py": {
+        "core": false,
+        "kill_rate": 1.0,
+        "pass": true,
+        "problems": [],
+        "survivors": [],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 71
+        }
+      },
+      "src/standard/refdata/loaders/isic.py": {
+        "core": false,
+        "kill_rate": 1.0,
+        "pass": true,
+        "problems": [],
+        "survivors": [],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 247
+        }
+      },
+      "src/standard/refdata/loaders/naics.py": {
+        "core": false,
+        "kill_rate": 1.0,
+        "pass": true,
+        "problems": [],
+        "survivors": [],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 303
+        }
+      },
+      "src/standard/refdata/stage.py": {
+        "core": false,
+        "kill_rate": 0.9624413145539906,
+        "pass": true,
+        "problems": [],
+        "survivors": [
+          "standard.refdata.stage.x_apply_until_done__mutmut_11",
+          "standard.refdata.stage.x_apply_until_done__mutmut_12",
+          "standard.refdata.stage.x_canonical_json__mutmut_10",
+          "standard.refdata.stage.x_canonical_json__mutmut_11",
+          "standard.refdata.stage.x_canonical_json__mutmut_4",
+          "standard.refdata.stage.x_canonical_json__mutmut_9",
+          "standard.refdata.stage.x_classify__mutmut_11",
+          "standard.refdata.stage.x_create_stage__mutmut_16",
+          "standard.refdata.stage.x_create_stage__mutmut_17",
+          "standard.refdata.stage.x_drop_stage__mutmut_10",
+          "standard.refdata.stage.x_parse_release__mutmut_4",
+          "standard.refdata.stage.x_register__mutmut_1",
+          "standard.refdata.stage.x_register__mutmut_5",
+          "standard.refdata.stage.x_register__mutmut_6",
+          "standard.refdata.stage.x_reload_deferred__mutmut_19",
+          "standard.refdata.stage.x_reload_deferred__mutmut_27",
+          "standard.refdata.stage.x_reload_deferred__mutmut_29",
+          "standard.refdata.stage.x_reload_deferred__mutmut_8",
+          "standard.refdata.stage.x_retrieved_at__mutmut_11",
+          "standard.refdata.stage.x_retrieved_at__mutmut_13",
+          "standard.refdata.stage.x_run__mutmut_138",
+          "standard.refdata.stage.x_run__mutmut_139",
+          "standard.refdata.stage.x_run__mutmut_78",
+          "standard.refdata.stage.x_start_release__mutmut_48"
+        ],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 615,
+          "survived": 24
+        }
+      }
+    },
+    "pass": true,
+    "step": "P0-S07",
+    "unreached_tests": []
+  },
   "no_gpu": false,
-  "seed": 3014586656,
+  "seed": 2974724675,
   "stages": {
     "accept": "skipped",
     "contract": "pass",
-    "deferral": "fail",
+    "deferral": "pass",
     "full_verify": "skipped",
     "guards": "pass",
     "lint": "pass",
-    "mutation": "fail",
-    "pytest": "failures (exit 1)",
+    "mutation": "pass",
+    "pytest": "pass",
     "secrets": "pass"
   },
-  "start": "2026-10-27T15:15:03Z",
-  "status": "failed",
+  "start": "2026-10-27T16:24:00Z",
+  "status": "passed",
   "step": "P0-S07",
   "suites": {
     "pytest": {
       "errors": 0,
-      "failed": 1,
-      "passed": 239,
+      "failed": 0,
+      "passed": 336,
       "skipped": 0,
-      "tests": 257,
-      "xfailed": 17
+      "tests": 336,
+      "xfailed": 0
     }
   },
   "totals": {
     "errors": 0,
-    "failed": 1,
-    "passed": 239,
+    "failed": 0,
+    "passed": 336,
     "skipped": 0,
-    "tests": 257,
-    "xfailed": 17
+    "tests": 336,
+    "xfailed": 0
   },
   "worktree_dirty": false
 }

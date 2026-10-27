@@ -181,4 +181,8 @@ Decisions that the plan does not make (reported to the lead, not asked as they h
 5. `[[tool.mypy.overrides]]` for openpyxl and lxml (no stubs; a stub package is a new dependency):
    a C5 exception in pyproject.toml, approval not yet given.
 
+- `bash scripts/verify.sh --cloud --step P0-S07` at b73a49e (main tree, clean except the P0-S03 evidence
+  files that other runs rewrite): passed. 336 passed, 0 deferred, guards pass, mutation kill rate
+  stage.py 0.962, every loader 1.0.
+
 Next: nothing; waiting for the red team and the lead.

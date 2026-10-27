@@ -1,2 +1,1 @@
-NOT DEFERRABLE tests.unit.test_refdata_sources::test_every_dl_url_of_section4_is_in_the_registry: KeyError: ('isco08', '08-2021')
-check_cloud_deferred: FAIL. Fix the test or the code; only the classes of 60-cloud-run.md §5 may be deferred, and the lead never extends them.
+check_cloud_deferred: OK (0 deferred)
