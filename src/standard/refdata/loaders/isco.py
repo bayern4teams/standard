@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from standard.refdata.loaders import csv_rows
+from standard.refdata.loaders import csv_dicts
 from standard.refdata.stage import ConceptRecord, Name, Parsed
 
 FILE = "ISCO-08 EN.csv"
+ENCODING = "cp1252"  # byte 0x92 is a right single quote
 # Verified header (the plan). The file is Windows-1252: byte 0x92 is a right single quote.
 HEADER = [
     "ISCO_version",
@@ -31,9 +32,7 @@ LEVELS = (
 
 
 def parse(folder: Path) -> Parsed:
-    all_rows = [
-        dict(zip(HEADER, r, strict=True)) for r in csv_rows(folder / FILE, "cp1252", HEADER)
-    ]
+    all_rows = csv_dicts(folder / FILE, ENCODING, HEADER)
     # The file also holds ISCO-88, -68 and -58; this authority is ISCO-08 only.
     rows = [r for r in all_rows if r["ISCO_version"] == "ISCO-08"]
     found: dict[str, tuple[str, str | None]] = {}  # code -> (label, parent code)
@@ -52,7 +51,7 @@ def parse(folder: Path) -> Parsed:
                 Name(text=label, lang="en", kind="isco_title"),
                 Name(text=code, kind="isco_code"),
             ],
-            parents=[parent] if parent else [],
+            parents=[] if parent is None else [parent],
         )
         for code, (label, parent) in found.items()
     ]

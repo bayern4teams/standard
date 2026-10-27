@@ -572,14 +572,12 @@ def summary(problems: list[str]) -> str:
     return "; ".join(problems[:10]) + more
 
 
-def load(settings: Settings, source: str, version: str) -> str:
+def load(settings: Settings, data_dir: Path, source: str, version: str) -> str:
     """`std refdata load --source S --version V`. Returns the one-line summary; raises LoadError
     (exit 1) when the release is not loaded."""
-    if settings.std_data_dir is None:
-        raise LoadError("STD_DATA_DIR is not set. Fix: set it in .env to the folder with releases/")
     try:
         src = fetch.get_source(source)
-        folder = fetch.release_dir(settings.std_data_dir, src, version)
+        folder = fetch.release_dir(data_dir, src, version)
     except fetch.RefdataError as exc:
         raise LoadError(str(exc)) from exc
     if src.code not in LOADER_MODULES:
@@ -668,14 +666,9 @@ def run(
     apply_until_done(ref, work, label)
     ((status,),) = ref.execute(STATUS_OF_SQL, [release_id]).fetchall()
     ref.commit()
-    if status != "active":
-        raise LoadError(
-            f"{label} is {status}, not active. Fix: run `std events apply`, then "
-            "`std refdata status`"
-        )
     drop_stage(admin, release_id)
     return (
-        f"{label} active: {len(parsed.records)} concepts, {len(found.resolved)} crosswalk rows, "
+        f"{label} {status}: {len(parsed.records)} concepts, {len(found.resolved)} crosswalk rows, "
         f"{found.deferred} deferred, {len(reloaded)} deferred rows of other releases loaded"
     )
 

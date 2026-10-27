@@ -9,7 +9,7 @@ from pathlib import Path
 from standard.refdata.loaders import (
     LoaderError,
     code_text,
-    column,
+    columns,
     csv_rows,
     csv_text_rows,
     xlsx_rows,
@@ -20,6 +20,8 @@ STRUCTURE = {  # source -> (file, verified header)
     "isic4": ("ISIC_Rev_4_english_structure.Txt", ["Code", "Description"]),
     "isic5": ("ISIC_Rev_5_english_structure.csv", ["ISIC Rev 5 Code", "ISIC Rev 5 Title"]),
 }
+ENCODING = "cp1252"  # the UNSD structure files are not UTF-8 (Rev.5 has byte 0xA0)
+NACE_ENCODING = "utf-8-sig"
 NOTES_FILE = "ISIC5_Exp_Notes_19_Aug_2026.xlsx"
 CORRESPONDENCE_FILE = "ISIC_Rev4_to_ISIC_Rev5_Correspondence_Table-17Jan2025.xlsx"
 # `<ISIC code>_<NACE code>` zips of the isic4 release: member name = zip stem + `.txt`; the first
@@ -61,7 +63,7 @@ def structure(source: str, folder: Path) -> tuple[list[ConceptRecord], int]:
     file, header = STRUCTURE[source]
     records: list[ConceptRecord] = []
     section: str | None = None
-    rows = csv_rows(folder / file, "cp1252", header)
+    rows = csv_rows(folder / file, ENCODING, header)
     for row in rows:
         code, title = row[0].strip(), row[1].strip()
         if code.isalpha():
@@ -76,7 +78,7 @@ def structure(source: str, folder: Path) -> tuple[list[ConceptRecord], int]:
                     Name(text=title, lang="en", kind="isic_title"),
                     Name(text=code, kind="isic_code"),
                 ],
-                parents=[parent] if parent else [],
+                parents=[] if parent is None else [parent],
             )
         )
     return records, len(rows)
@@ -91,9 +93,13 @@ def add_notes(records: list[ConceptRecord], folder: Path) -> None:
     """Explanatory notes of ISIC Rev.5 go to `attributes.notes_includes` / `notes_excludes`."""
     rows = xlsx_rows(folder / NOTES_FILE, "ISIC5")
     header = rows[0]
-    with_section = column(header, "ISIC Rev 5 Code (with Section)", NOTES_FILE)
-    includes = column(header, "ISIC Rev 5 Includes", NOTES_FILE)
-    excludes = column(header, "ISIC Rev 5 Excludes", NOTES_FILE)
+    with_section, includes, excludes = columns(
+        header,
+        NOTES_FILE,
+        "ISIC Rev 5 Code (with Section)",
+        "ISIC Rev 5 Includes",
+        "ISIC Rev 5 Excludes",
+    )
     by_code = {r.external_id: r for r in records}
     for row in rows[1:]:
         key = clean(row[with_section])
@@ -109,14 +115,19 @@ def correspondence(folder: Path) -> list[XRow]:
     """Rev.4 -> Rev.5 class pairs. Columns are found by header text; the match type is NULL (the
     "Type of change" column is not a partial/complete flag)."""
     rows = xlsx_rows(folder / CORRESPONDENCE_FILE)
-    rev4 = column(rows[0], "ISIC Rev. 4 Code", CORRESPONDENCE_FILE)
-    rev5 = column(rows[0], "ISIC Rev. 5 Code", CORRESPONDENCE_FILE)
-    pairs = dict.fromkeys(
-        (code_text(r[rev4], CODE_WIDTH), code_text(r[rev5], CODE_WIDTH))
+    rev4, rev5 = columns(rows[0], CORRESPONDENCE_FILE, "ISIC Rev. 4 Code", "ISIC Rev. 5 Code")
+    pairs = [
+        XRow(
+            "isic4_isic5",
+            "isic4",
+            code_text(r[rev4], CODE_WIDTH),
+            "isic5",
+            code_text(r[rev5], CODE_WIDTH),
+        )
         for r in rows[1:]
         if any(v is not None and str(v).strip() for v in r)
-    )
-    return [XRow("isic4_isic5", "isic4", a, "isic5", b) for a, b in pairs]
+    ]
+    return list(dict.fromkeys(pairs))
 
 
 def nace_crosswalks(folder: Path) -> list[XRow]:
@@ -127,14 +138,14 @@ def nace_crosswalks(folder: Path) -> list[XRow]:
         member = name.removesuffix(".zip") + ".txt"
         try:
             with zipfile.ZipFile(folder / name) as z:
-                text = z.read(member).decode("utf-8-sig")
+                text = z.read(member).decode(NACE_ENCODING)
         except (FileNotFoundError, KeyError, zipfile.BadZipFile) as exc:
             raise LoaderError(
                 f"{name} is missing or has no {member} ({type(exc).__name__}). Fix: run "
                 "`std refdata fetch` again"
             ) from exc
-        pairs = dict.fromkeys((r[0], r[2]) for r in csv_text_rows(text, member, header))
-        out += [XRow(source_code, left, a, right, b) for a, b in pairs]
+        rows = csv_text_rows(text, member, header)
+        out += dict.fromkeys(XRow(source_code, left, r[0], right, r[2]) for r in rows)
     return out
 
 

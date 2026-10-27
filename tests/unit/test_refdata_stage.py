@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -99,14 +100,25 @@ def test_blank_names_and_unknown_kinds_are_errors() -> None:
     ]
 
 
+# The kinds of the trust table in 10-phase-0.md P0-S13 (#115, #125), copied from the plan.
+PLAN_KINDS_TEXT = """
+esco_preferred esco_alt esco_hidden isco_title isco_code isic_code cip_code naics_code iscedf_code
+isced_code iso639_code isic_title cip_title naics_title iscedf_name isced_name onet_title
+onet_alt_title onet_short_title onet_reported_title naics_index onet_software_name gleif_legal
+gleif_ALTERNATIVE_LANGUAGE_LEGAL_NAME gleif_PREVIOUS_LEGAL_NAME gleif_TRADING_OR_OPERATING_NAME
+ror_display ror_label ror_alias ror_acronym geonames_name geonames_ascii geonames_alt
+geonames_alt_preferred geonames_alt_short geonames_code_iata geonames_code_icao geonames_code_unlc
+geonames_code_abbr iso3166_code geonames_colloquial geonames_historic cpe_derived_title
+cpe_derived_key linguist_name linguist_alias iso639_ref_name wikidata_label wikidata_alias
+vocab_label vocab_alias
+"""
+PLAN_KINDS = frozenset(re.findall(r"\w+", PLAN_KINDS_TEXT))
+
+
 def test_known_kinds_are_the_trust_table_of_p0_s13() -> None:
-    for kind in (
-        "isco_title", "isco_code", "isic_title", "isic_code", "cip_title", "cip_code",
-        "naics_title", "naics_code", "naics_index", "iscedf_name", "iscedf_code",
-        "isced_name", "isced_code", "gleif_translit_X",
-    ):  # fmt: skip
-        assert stage.known_kind(kind), kind
-    for kind in ("", "isic", "translit_x", "esco", "gleif_translit"):
+    assert PLAN_KINDS == stage.KNOWN_KINDS
+    assert stage.known_kind("gleif_translit_AUTO_ASCII_TRANSLITERATED_LEGAL_NAME")
+    for kind in ("", "isic", "translit_x", "esco", "gleif_translit", "Isic_title"):
         assert not stage.known_kind(kind), kind
 
 
@@ -168,6 +180,7 @@ def test_summary_shows_ten_problems_and_counts_the_rest() -> None:
     assert stage.summary(["a", "b"]) == "a; b"
     ten = [str(i) for i in range(10)]
     assert stage.summary(ten) == "; ".join(ten)
+    assert stage.summary([*ten, "x"]) == "; ".join(ten) + " (and 1 more)"
     assert stage.summary([*ten, "x", "y"]).endswith("; 9 (and 2 more)")
 
 
@@ -207,14 +220,24 @@ def test_verify_stops_on_a_missing_or_wrong_checksum(tmp_path: Path) -> None:
     ok = write_release(tmp_path / "a", "isco08", "1", {"f.csv": b"data", "g.csv": b"more"})
     stage.verify(ok)
     (ok / "g.csv").write_bytes(b"changed")
-    with pytest.raises(stage.LoadError, match=r"checksum mismatch in .*: g.csv\. Fix"):
+    mismatch = (
+        f"checksum mismatch in {ok}: g.csv. Fix: fetch the release again as a new version; "
+        "never edit a release"
+    )
+    with pytest.raises(stage.LoadError) as changed:
         stage.verify(ok)
+    assert str(changed.value) == mismatch
     (ok / "g.csv").unlink()
-    with pytest.raises(stage.LoadError, match="checksum mismatch in .*: g.csv"):
+    with pytest.raises(stage.LoadError) as gone:
         stage.verify(ok)
+    assert str(gone.value) == mismatch
     bare = write_release(tmp_path / "b", "isco08", "1", {"f.csv": b"data"}, sums=False)
-    with pytest.raises(stage.LoadError, match="has no SHA256SUMS. Fix: run `std refdata fetch`"):
+    with pytest.raises(stage.LoadError) as no_sums:
         stage.verify(bare)
+    assert str(no_sums.value) == (
+        f"{bare} has no SHA256SUMS. Fix: run `std refdata fetch` or `register-manual` for this "
+        "version first"
+    )
     (bare / "SHA256SUMS").write_text("not a sums line\n", encoding="utf-8")
     with pytest.raises(stage.LoadError, match="not in sha256sum format"):
         stage.verify(bare)
@@ -225,8 +248,11 @@ def test_retrieved_at_comes_from_the_manifest(tmp_path: Path) -> None:
     manifest = json.loads((folder / "MANIFEST.json").read_text(encoding="utf-8"))
     assert stage.retrieved_at(folder).isoformat(timespec="seconds") == manifest["retrieved_at"]
     (folder / "MANIFEST.json").write_text("{}", encoding="utf-8")
-    with pytest.raises(stage.LoadError, match="MANIFEST.json is missing or unreadable"):
+    with pytest.raises(stage.LoadError) as bad:
         stage.retrieved_at(folder)
+    assert str(bad.value) == (
+        f"{folder / 'MANIFEST.json'} is missing or unreadable. Fix: fetch the release again"
+    )
 
 
 # --------------------------------------------------------------------------- real database
@@ -388,7 +414,14 @@ def test_a_rejected_release_can_be_loaded_again_after_the_file_is_fixed(
         "release.stage", "release.reject", "release.stage", "release.validate", "release.activate",
     ]  # fmt: skip
     assert again.returncode == 1
-    assert "cip2020 2020 is already active" in out(again)
+    assert again.stderr.endswith(
+        "error: cip2020 2020 is already active. Fix: load a new version, or check "
+        "`std refdata status`\n"
+    )
+    assert good.stdout == (
+        "std refdata load: cip2020 2020 active: 1 concepts, 0 crosswalk rows, 0 deferred, "
+        "0 deferred rows of other releases loaded\n"
+    )
     assert stages == []  # an active release leaves no staging table
 
 
@@ -406,19 +439,34 @@ def test_load_says_how_to_fix_a_bad_request(
 ) -> None:
     data = tmp_path / "data"
     write_release(data, "cip2020", "2020", cip_files([]), sums=False)
-    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, _):
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
         unknown = load(env, "nope", "1")
         no_loader = load(env, "esco", "1")
         no_sums = load(env, "cip2020", "2020")
         no_dir = load(env, "cip2020", "1999")
+        with psycopg.connect(ref_url, autocommit=True) as conn:
+            conn.execute("DELETE FROM ref.authority WHERE code = 'cip2020'")
+        write_release(data, "cip2020", "2021", cip_files([]))
+        no_authority = load(env, "cip2020", "2021")
     assert unknown.returncode == 1
-    assert "unknown source 'nope'. Fix: use one of" in unknown.stderr
+    assert "error: unknown source 'nope'. Fix: use one of " in unknown.stderr
     assert no_loader.returncode == 1
-    assert "no loader for esco in this version. Fix: use one of" in no_loader.stderr
+    assert no_loader.stderr.endswith(
+        "error: no loader for esco in this version. Fix: use one of cip2020, isced2011, "
+        "iscedf2013, isco08, isic4, isic5, naics2022\n"
+    )
     assert no_sums.returncode == 1
-    assert "has no SHA256SUMS. Fix: run `std refdata fetch`" in no_sums.stderr
+    release = data / "releases" / "cip2020"
+    assert no_sums.stderr.endswith(
+        f"error: {release / '2020'} has no SHA256SUMS. Fix: run `std refdata fetch` or "
+        "`register-manual` for this version first\n"
+    )
     assert no_dir.returncode == 1
-    assert "has no SHA256SUMS" in no_dir.stderr
+    assert f"error: {release / '1999'} has no SHA256SUMS." in no_dir.stderr
+    assert no_authority.returncode == 1
+    assert no_authority.stderr.endswith(
+        "error: authority 'cip2020' is not in ref.authority. Fix: run `std db migrate`\n"
+    )
 
 
 def test_status_lists_every_release_with_its_record_count(
@@ -427,21 +475,71 @@ def test_status_lists_every_release_with_its_record_count(
     data = tmp_path / "data"
     rows = [["01", "01", "New", "Agri.", "d"], ["01", "01.03", "New", "Plants.", "d"]]
     write_release(data, "cip2020", "2020", cip_files(rows))
+    write_release(data, "cip2020", "2022", cip_files([["01", "01", "Renamed", "Agri.", "d"]]))
     with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
         empty = run_std(["refdata", "status"], env)
         assert load(env, "cip2020", "2020").returncode == 0
-        later = write_release(data, "cip2020", "2021", cip_files(rows[:1]))
-        assert later.is_dir()
+        write_release(data, "cip2020", "2021", cip_files(rows[:1]))
         assert load(env, "cip2020", "2021").returncode == 0
+        assert load(env, "cip2020", "2022").returncode == 1
         full = run_std(["refdata", "status"], env)
         ids = query(ref_url, "SELECT release_id FROM ref.authority_release ORDER BY release_id")
         stages = stage_tables(ref_url)
     assert empty.stdout == "source\tversion\tstatus\trecords\n"
     assert full.stdout == (
-        "source\tversion\tstatus\trecords\ncip2020\t2020\tactive\t2\ncip2020\t2021\tvalidated\t1\n"
+        "source\tversion\tstatus\trecords\n"
+        "cip2020\t2020\tactive\t2\n"
+        "cip2020\t2021\tvalidated\t1\n"
+        "cip2020\t2022\trejected\t\n"
     )
-    # a validated release keeps its staging tables for Phase 3; an active one has none
+    # a validated release keeps its staging tables for Phase 3; active and rejected ones have none
     assert stages == [f"stage_{ids[1][0]}", f"stage_{ids[1][0]}_xw"]
+
+
+def test_events_carry_the_counts_as_evidence(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    data = tmp_path / "data"
+    write_release(data, "cip2020", "2020", cip_files([["01", "01", "New", "Agri.", "d"]]))
+    write_release(data, "cip2020", "bad", cip_files([["01", "01", "Renamed", "Agri.", "d"]]))
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        assert load(env, "cip2020", "2020").returncode == 0
+        assert load(env, "cip2020", "bad").returncode == 1
+        good, _, good_counts = release_status(ref_url, "cip2020", "2020")
+        bad, _, bad_counts = release_status(ref_url, "cip2020", "bad")
+        evidence = query(
+            work_db.admin_url(),
+            "SELECT subject_id, action, evidence, actor, actor_type FROM work.decision_event "
+            "WHERE subject_kind = 'release' AND action <> 'release.stage' ORDER BY event_id",
+        )
+    assert evidence == [
+        (str(good), "release.validate", good_counts, "std refdata load", "system"),
+        (str(good), "release.activate", {}, "std refdata load", "system"),
+        (str(bad), "release.reject", bad_counts, "std refdata load", "system"),
+    ]
+    assert good_counts["records"] == 1
+    assert bad_counts["errors_count"] == 1
+
+
+def test_a_failing_activation_is_reported_and_leaves_the_release_validated(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    data = tmp_path / "data"
+    write_release(data, "cip2020", "2020", cip_files([["01", "01", "New", "Agri.", "d"]]))
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        with psycopg.connect(ref_url, autocommit=True) as conn:
+            conn.execute("DROP TABLE ref.concept_crosswalk")
+        r = load(env, "cip2020", "2020")
+        _, status, _ = release_status(ref_url, "cip2020", "2020")
+        [(attempts, last_error)] = query(
+            work_db.admin_url(), "SELECT attempts, last_error FROM work.outbox_state"
+        )
+    assert r.returncode == 1
+    assert status == "validated"
+    assert attempts == 1
+    assert "concept_crosswalk" in last_error
+    assert "error: cip2020 2020: event 3 failed: UndefinedTable: " in r.stderr
+    assert r.stderr.rstrip().endswith("Fix the cause, then run `std events apply` again")
 
 
 def test_activation_handler_is_idempotent_and_refuses_an_unvalidated_release(
@@ -458,12 +556,15 @@ def test_activation_handler_is_idempotent_and_refuses_an_unvalidated_release(
         before = query(ref_url, "SELECT count(*) FROM ref.external_concept_version")
         with psycopg.connect(ref_url) as ref:
             stage.activate_release(ref, 1, {"release_id": good})  # already active: nothing to do
-            with pytest.raises(LookupError, match=f"release {bad} is rejected, not validated"):
+            with pytest.raises(LookupError) as rejected:
                 stage.activate_release(ref, 1, {"release_id": bad})
-            with pytest.raises(LookupError, match="release 999 is missing, not validated"):
+            with pytest.raises(LookupError) as missing:
                 stage.activate_release(ref, 1, {"release_id": 999})
         after = query(ref_url, "SELECT count(*) FROM ref.external_concept_version")
     assert before == after == [(1,)]
+    fix = "Fix: run `std refdata load` for it again"
+    assert str(rejected.value) == f"release {bad} is rejected, not validated. {fix}"
+    assert str(missing.value) == f"release 999 is missing, not validated. {fix}"
 
 
 def test_events_apply_registers_the_activation_handler(

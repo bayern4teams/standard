@@ -5,10 +5,11 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from standard.refdata.loaders import LoaderError, column, csv_rows, xlsx_rows
+from standard.refdata.loaders import LoaderError, columns, csv_dicts, xlsx_rows
 from standard.refdata.stage import ConceptRecord, Name, Parsed, Rel
 
 FILE = "CIPCode2020.csv"
+ENCODING = "utf-8-sig"  # drops a byte-order mark
 HEADER = [
     "CIPFamily",
     "CIPCode",
@@ -44,10 +45,10 @@ def parent_of(code: str) -> str | None:
 
 
 def parse(folder: Path) -> Parsed:
-    rows = csv_rows(folder / FILE, "utf-8-sig", HEADER)
+    rows = csv_dicts(folder / FILE, ENCODING, HEADER)
     records: list[ConceptRecord] = []
     for raw in rows:
-        row = dict(zip(HEADER, (unwrap(v) for v in raw), strict=True))
+        row = {key: unwrap(value) for key, value in raw.items()}
         code, action = row["CIPCode"], row["Action"]
         if action not in ACTIONS:
             raise LoaderError(
@@ -68,7 +69,7 @@ def parse(folder: Path) -> Parsed:
                     Name(text=title.removesuffix("."), lang="en", kind="cip_title"),
                     Name(text=code, kind="cip_code"),
                 ],
-                parents=[parent] if parent else [],
+                parents=[] if parent is None else [parent],
             )
         )
     excluded = add_soc(records, folder)
@@ -84,8 +85,7 @@ def add_soc(records: list[ConceptRecord], folder: Path) -> int:
     starts with it (`15-1252` -> `15-1252.00`). Returns the rows excluded for having no CIP
     match."""
     sheet = xlsx_rows(folder / CROSSWALK_FILE, SHEET)
-    cip = column(sheet[0], "CIP2020Code", CROSSWALK_FILE)
-    soc = column(sheet[0], "SOC2018Code", CROSSWALK_FILE)
+    cip, soc = columns(sheet[0], CROSSWALK_FILE, "CIP2020Code", "SOC2018Code")
     by_code = {r.external_id: r for r in records}
     excluded = 0
     for row in sheet[1:]:

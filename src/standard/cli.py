@@ -230,7 +230,9 @@ def refdata_command(settings: Settings, args: argparse.Namespace) -> int:
         return 1
     try:
         if args.command == "load":
-            print(f"std refdata load: {stage.load(settings, args.source, args.version)}")
+            print(
+                f"std refdata load: {stage.load(settings, settings.std_data_dir, args.source, args.version)}"
+            )
         elif args.command == "fetch":
             print(fetch.fetch(args.source, settings.std_data_dir, args.version))
         elif args.command == "register-manual":

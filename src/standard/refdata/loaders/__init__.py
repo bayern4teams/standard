@@ -39,6 +39,11 @@ def csv_rows(path: Path, encoding: str, header: list[str]) -> list[list[str]]:
     return csv_text_rows(read_text(path, encoding), path.name, header)
 
 
+def csv_dicts(path: Path, encoding: str, header: list[str]) -> list[dict[str, str]]:
+    """The data rows of `csv_rows` as {column: value}."""
+    return [dict(zip(header, row, strict=True)) for row in csv_rows(path, encoding, header)]
+
+
 def csv_text_rows(text: str, name: str, header: list[str]) -> list[list[str]]:
     reader = csv.reader(io.StringIO(text, newline=""))
     found = next(reader, [])
@@ -79,23 +84,23 @@ def xlsx_rows(path: Path, sheet: str | None = None) -> list[tuple[Any, ...]]:
         wb.close()
 
 
-def column(header: Sequence[Any], text: str, file: str, exact: bool = True) -> int:
-    """Index of the header cell that equals `text` (starts with it when not `exact`) after
-    whitespace is collapsed and case is ignored. The plan detects columns by header text; a
-    missing or repeated column means the file changed."""
-    want = " ".join(text.split()).casefold()
-
-    def matches(cell: Any) -> bool:
-        have = " ".join(str(cell or "").split()).casefold()
-        return have == want if exact else have.startswith(want)
-
-    hits = [i for i, h in enumerate(header) if matches(h)]
-    if len(hits) != 1:
-        raise LoaderError(
-            f"{file} has {len(hits)} columns headed {text!r}, not 1. Fix: stop and ask the owner; "
-            "the file format changed"
-        )
-    return hits[0]
+def columns(header: Sequence[Any], file: str, *texts: str) -> list[int]:
+    """Indexes of the header cells named by `texts`, found by header text (whitespace collapsed,
+    case kept); a text ending in `*` matches the start of a header. The plan detects columns by
+    header text; a missing or repeated column means the file changed."""
+    squashed = [" ".join(str(cell or "").split()) for cell in header]
+    found = []
+    for text in texts:
+        prefix = text.endswith("*")
+        want = text.removesuffix("*")
+        hits = [i for i, h in enumerate(squashed) if (h.startswith(want) if prefix else h == want)]
+        if len(hits) != 1:
+            raise LoaderError(
+                f"{file} has {len(hits)} columns headed {want!r}, not 1. Fix: stop and ask the "
+                "owner; the file format changed"
+            )
+        found.append(hits[0])
+    return found
 
 
 def code_text(value: Any, width: int = 0) -> str:

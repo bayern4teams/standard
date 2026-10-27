@@ -17,14 +17,15 @@ NS = {
 }
 XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
 STATISTICAL = ("UNK", "OTH", "NSP", "NRP")  # SDMX statistical codes, not fields (#189)
+# The files are checksum-verified downloads; the parser still reads no entity and no network.
+PARSER = etree.XMLParser(resolve_entities=False, no_network=True)
 FIELD = re.compile(r"^F\d{2,4}$")  # F + 2, 3 or 4 digits
 
 
 def read_codelist(path: Path) -> list[tuple[str, list[tuple[str, str | None]]]]:
     """(id, [(name, lang)]) of every `s:Code` element of an SDMX 2.1 codelist."""
     try:
-        parser = etree.XMLParser(resolve_entities=False, no_network=True)
-        root = etree.parse(str(path), parser).getroot()
+        root = etree.parse(str(path), PARSER).getroot()
     except (OSError, etree.XMLSyntaxError) as exc:
         raise LoaderError(
             f"{path.name} cannot be read as XML ({exc}). Fix: run `std refdata fetch` again"
@@ -77,7 +78,7 @@ def parse(folder: Path) -> Parsed:
                 concept_type="iscedf_field",
                 names=[Name(text=t, lang=lang, kind="iscedf_name") for t, lang in names]
                 + [Name(text=code, kind="iscedf_code")],
-                parents=[parent] if parent else [],
+                parents=[] if parent is None else [parent],
             )
         )
     return Parsed(

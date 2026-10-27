@@ -48,10 +48,10 @@ def zip_bytes(members: dict[str, str]) -> bytes:
     return buf.getvalue()
 
 
-def sdmx_bytes(codes: list[tuple[str, list[tuple[str, str]]]]) -> bytes:
-    """An SDMX 2.1 codelist: (id, [(lang, name)]) per code."""
+def sdmx_bytes(codes: list[tuple[str | None, list[tuple[str, str]]]]) -> bytes:
+    """An SDMX 2.1 codelist: (id, [(lang, name)]) per code; an id of None leaves the id out."""
     body = "".join(
-        f'<s:Code id="{cid}">'
+        ("<s:Code>" if cid is None else f'<s:Code id="{cid}">')
         + "".join(f'<c:Name xml:lang="{lang}">{text}</c:Name>' for lang, text in names)
         + "</s:Code>"
         for cid, names in codes
