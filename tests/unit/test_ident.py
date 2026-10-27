@@ -55,3 +55,6 @@ def test_pg_ident_rejects_nul_in_any_part() -> None:
         IdentifierError, match=r"^NUL byte in PostgreSQL identifier: remove it from the name$"
     ):
         pg_ident("\x00")
+    for parts in (("a\x00b", "public"), ("public", "a\x00b", "c"), ("a\x00", "public")):
+        with pytest.raises(IdentifierError, match=r"^NUL byte in PostgreSQL identifier"):
+            pg_ident(*parts)
