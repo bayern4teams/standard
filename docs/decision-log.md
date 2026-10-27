@@ -324,3 +324,11 @@ Questions 27–30 came from the P0-S03 test writer, 31–36 from the P0-S04 red 
 | 196 | 10-27 | Release event subject (Q48) | Release events have `subject_kind = 'release'` and `subject_id = release_id` | another key | Owner, Rec. |
 | 197 | 10-27 | NAICS parents and titles (Q49) | Parent = code minus one digit; a 2-digit result inside a range sector maps to it (`31-33`, `44-45`, `48-49`); titles from `2-6 digit_2022_Codes.xlsx` (Descriptions titles end in a stray `T`) | other rules | Owner, Rec. |
 | 198 | 10-27 | NACE tests (Q50) | Accept: no P0-S07 test uses a NACE file; NACE tests come with the G-NACE files (#131) | add NACE tests now | Owner, Rec. |
+
+## Cloud run, guard argument check (2026-10-27)
+
+The assistant called `check_contract_untouched.sh --cloud` without `<base>` while checking the run branch: `shift 2` with one argument left fails without shifting, so the argument loop never ended (about 50 minutes, no output). The run always passes `<base>`, so no tick was affected. Owner: "Add the guard's missing-base endless loop as a small owner item for the run: it should exit 2 with its own message when --cloud has no base."
+
+| # | Date | Topic | Decision | Rejected alternatives (why) | By |
+|---|---|---|---|---|---|
+| 199 | 10-27 | Guard with a missing base | `check_contract_untouched.sh --cloud` with no `<base>` exits 2 with its own "needs a base commit" message instead of looping; a `TEST P0-S01` commit changes the guard and P0-S01 T12 covers it (03 §4) | leave it (the run always passes `<base>`, but a hung guard looks like a slow one and hides the mistake) | Owner, Rec. |
