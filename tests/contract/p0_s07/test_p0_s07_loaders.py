@@ -50,6 +50,8 @@ ISCO_HEADER = [
 # ISCO-08 code widths per level (ILO ISCO-08 structure: major 1 digit, sub-major 2, minor 3, unit
 # 4; the armed forces groups are 0, 01, 011, 0110).
 ISCO_LEVELS = (("major", 1), ("sub_major", 2), ("minor", 3), ("unit", 4))
+# 10-phase-0.md P0-S07, ISCO-08 rule (#187): 619 codes, the ILO count per level.
+ISCO_LEVEL_COUNTS = {"major": 10, "sub_major": 43, "minor": 130, "unit": 436}
 
 
 def _isco_rows(path: Path) -> list[dict[str, str]]:
@@ -74,16 +76,25 @@ def test_P0_S07_T01_isco08_groups_names_and_parents(
     # The test's own count: distinct ISCO-08 codes at the four levels. The file also holds
     # ISCO-88, -68 and -58 rows (column ISCO_version); authority isco08 takes the ISCO-08 rows.
     # The file lost the leading zero of the armed forces codes (`1` for `01`), restored by the
-    # level width (open question in evidence/P0-S07/progress.md).
+    # level width (#187).
     isco08 = [r for r in rows if r["ISCO_version"] == "ISCO-08"]
     assert isco08, f"{ISCO_FILE} has no ISCO_version = 'ISCO-08' row"
     expected: set[str] = set()
+    per_level: dict[str, set[str]] = {col: set() for col, _ in ISCO_LEVELS}
     parent_of: dict[str, str] = {}
     for r in isco08:
         codes = [r[col].strip().zfill(width) for col, width in ISCO_LEVELS]
         expected.update(codes)
+        for (col, _), code in zip(ISCO_LEVELS, codes, strict=True):
+            per_level[col].add(code)
         for child, parent in zip(codes[1:], codes[:-1], strict=True):
             parent_of[child] = parent
+    # The test's reader against the plan's count (#187: 10 + 43 + 130 + 436 = 619).
+    level_counts = {col: len(codes) for col, codes in per_level.items()}
+    assert level_counts == ISCO_LEVEL_COUNTS, (
+        f"{ISCO_FILE}: ISCO-08 codes per level {level_counts} != {ISCO_LEVEL_COUNTS} (#187)"
+    )
+    assert len(expected) == sum(ISCO_LEVEL_COUNTS.values()) == 619, len(expected)
     unit_2512 = [r for r in isco08 if r["unit"].strip() == "2512"]
     assert len(unit_2512) == 1, f"{ISCO_FILE}: {len(unit_2512)} ISCO-08 rows for unit 2512"
     title_2512 = unit_2512[0]["description"].strip()
@@ -168,8 +179,8 @@ def test_P0_S07_T02_isic5_group_621_and_its_parents(
 # --------------------------------------------------------------------------- T03 CIP 2020
 
 CIP_FILE = "CIPCode2020.csv"
-# The distinct `Action` values of CIPCode2020.csv (listed first, as the plan's CIP rule asks),
-# as retrieved on 2026-10-25. NCES documentation of the values: not checked (A3).
+# The `Action` values the plan's CIP rule names (10-phase-0.md P0-S07, #188); other values mean
+# stop and ask. They match the distinct values of CIPCode2020.csv as retrieved on 2026-10-25.
 CIP_ACTIONS = {"No substantive changes", "New", "Moved from", "Moved to", "Deleted"}
 
 
@@ -220,8 +231,11 @@ SDMX = {
     "c": "http://www.sdmx.org/resources/sdmxml/schemas/v2_1/common",
 }
 XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
-# P0-S07 ISCED-F rule: parents by code length, e.g. F06 -> F061 -> F0613 (2, 3, 4 digits).
+# P0-S07 ISCED-F rule: fields are F + 2, 3 or 4 digits, parents by the digit count, e.g.
+# F06 -> F061 -> F0613.
 ISCEDF_FIELD = re.compile(r"^F\d{2,4}$")
+# P0-S07 ISCED-F rule (#189): statistical codes, excluded and flagged `aggregate_code`.
+ISCEDF_STATISTICAL = ("UNK", "OTH", "NSP", "NRP")
 
 
 def _iscedf_codes(path: Path) -> list[tuple[str, list[str]]]:
@@ -238,9 +252,11 @@ def _iscedf_codes(path: Path) -> list[tuple[str, list[str]]]:
 
 def _aggregate(code: str, english: list[str]) -> bool:
     """The plan's exclusion rule (reference-data-setup §4.5): TOTAL, combined codes (`_`), codes
-    ending in NFD/nfd, or "not further defined" in the English name."""
+    ending in NFD/nfd, "not further defined" in the English name, and the statistical codes UNK,
+    OTH, NSP, NRP (#189)."""
     return (
         code == "TOTAL"
+        or code in ISCEDF_STATISTICAL
         or "_" in code
         or code.endswith(("NFD", "nfd"))
         or any("not further defined" in n.lower() for n in english)
@@ -255,6 +271,9 @@ def test_P0_S07_T04_iscedf_aggregates_flagged_not_loaded(
     folder = release_dir("iscedf2013", version)
     codes = _iscedf_codes(folder / ISCEDF_FILE)
     assert codes, f"no s:Code element in {ISCEDF_FILE}"
+    ids = [c for c, _ in codes]
+    absent = [c for c in ISCEDF_STATISTICAL if c not in ids]
+    assert not absent, f"{ISCEDF_FILE} lacks the statistical codes {absent} that #189 names"
     aggregates = sorted(c for c, en in codes if _aggregate(c, en))
     fields = sorted(c for c, en in codes if not _aggregate(c, en))
 
@@ -266,6 +285,10 @@ def test_P0_S07_T04_iscedf_aggregates_flagged_not_loaded(
     assert row is not None
     bad = sorted(k for k in found if "TOTAL" in k or "_" in k)
     assert not bad, f"aggregate codes loaded as concepts: {bad}"
+    statistical = sorted(c for c in ISCEDF_STATISTICAL if c in found)
+    assert not statistical, (
+        f"statistical codes loaded as concepts, not flagged aggregate codes (#189): {statistical}"
+    )
     counts = row["counts"]
     assert isinstance(counts, dict) and "aggregate_code" in counts, (
         f"authority_release.counts has no 'aggregate_code' count: {counts}"
@@ -301,8 +324,9 @@ def test_P0_S07_T05_naics2022_index_entries(
     version = VERSIONS["naics2022"]
     folder = release_dir("naics2022", version)
     # The test's count: data rows of the index file (rows after the header row that hold any
-    # value) minus rows with an empty description. The description column is found by its header
-    # text (header row of the file retrieved on 2026-10-25: `NAICS22`, `INDEX ITEM DESCRIPTION`).
+    # value) minus rows with an empty description and minus the cross-reference rows with code
+    # `******` (#190). The columns are found by their header text (header row of the file
+    # retrieved on 2026-10-25: `NAICS22`, `INDEX ITEM DESCRIPTION`).
     wb = openpyxl.load_workbook(folder / NAICS_INDEX_FILE, read_only=True, data_only=True)
     sheet_rows = list(wb.worksheets[0].iter_rows(values_only=True))
     wb.close()
@@ -313,10 +337,25 @@ def test_P0_S07_T05_naics2022_index_entries(
         f"{NAICS_INDEX_FILE} header {header} has {len(desc_cols)} description columns, not 1: "
         "stop and ask"
     )
-    col = desc_cols[0]
+    code_cols = [i for i, h in enumerate(header) if "naics" in h.lower()]
+    assert len(code_cols) == 1, (
+        f"{NAICS_INDEX_FILE} header {header} has {len(code_cols)} NAICS code columns, not 1: "
+        "stop and ask"
+    )
+    col, code_col = desc_cols[0], code_cols[0]
     data = [r for r in sheet_rows[1:] if any(v is not None and str(v).strip() for v in r)]
-    empty = [r for r in data if col >= len(r) or r[col] is None or not str(r[col]).strip()]
-    expected = len(data) - len(empty)
+
+    def has_desc(r: tuple[object, ...]) -> bool:
+        return col < len(r) and r[col] is not None and bool(str(r[col]).strip())
+
+    empty = [r for r in data if not has_desc(r)]
+    cross_refs = [r for r in data if has_desc(r) and str(r[code_col]).strip() == "******"]
+    # #190 names 25 such rows; this checks the test's reader against the decision.
+    assert len(cross_refs) == 25, (
+        f"{NAICS_INDEX_FILE} has {len(cross_refs)} `******` rows with a description, not the 25 "
+        "of #190: stop and ask"
+    )
+    expected = len(data) - len(empty) - len(cross_refs)
     assert expected > 0, f"{NAICS_INDEX_FILE} has no index entry with a description"
 
     with fresh_stdref(refdb, work_db, tmp_path / "env", folder.parents[2]) as (env, ref_url):
@@ -331,5 +370,6 @@ def test_P0_S07_T05_naics2022_index_entries(
     assert got is not None
     assert got[0] == expected, (
         f"{got[0]} names of kind naics_index != {expected} ({len(data)} data rows of "
-        f"{NAICS_INDEX_FILE} minus {len(empty)} with an empty description)"
+        f"{NAICS_INDEX_FILE} minus {len(empty)} with an empty description, minus "
+        f"{len(cross_refs)} `******` cross-reference rows, #190)"
     )

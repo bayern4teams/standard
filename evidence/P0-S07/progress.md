@@ -47,7 +47,27 @@ answered, 5 files).
   selection). The run needs `STD_DATA_DIR` in the repository's git-ignored `.env` (an exported
   `STD_DATA_DIR` breaks P0-S01 T02/T03 and two unit tests); TESTS_FAIL.md written; TEST commit.
 
-Next: nothing; waiting for the lead's check of the tests (stage 3) and the answers below.
+Session 3 (2026-10-27; continued from fc72d5b after the owner answers #187-#198, #158). Graphs:
+not used (the change is to the step's own test files, read raw). Releases re-fetched with
+`std refdata fetch` into a scratch `STD_DATA_DIR` outside the repository (git-ignored `.env`, mode
+600; the fetch needs placeholder `STD_*_URL` values in its environment only): all seven, naics2022
+included (#191).
+
+- T01: the test's reader is checked against #187 (10 + 43 + 130 + 436 = 619 ISCO-08 codes).
+- T03: `CIP_ACTIONS` now cites the plan's list (#188); no status assertion (the table has none).
+- T04: `UNK`, `OTH`, `NSP`, `NRP` are aggregate codes in the test's rule (#189); the test checks
+  they are in the XML, are not loaded as concepts, and are part of the flagged count. Oracle on the
+  real file: 230 codes, 53 aggregates, 177 fields, none outside `F` + 2-4 digits.
+- T05: subtracts the `******` cross-reference rows (#190); the test checks there are 25 of them
+  (20,398 data rows, 0 empty descriptions, 25 cross-references: expected 20,373).
+- T09/T10: comments cite #192 (deferred rows), #193 (NAICS code `0`) and #196 (event subject);
+  no assertion changed (their table rows did not change).
+- `pytest tests/contract/p0_s07 --runxfail`: 10 failed, each on `std refdata load: not implemented
+  in this version` after the file oracles passed.
+
+Next: `verify.sh --cloud --step P0-S07`, TESTS_FAIL.md, the `TEST P0-S07` commit.
+
+Earlier open questions 1-12 were answered by #187-#198 (2026-10-27); kept below as history.
 
 Open questions (for the lead; the tests keep the plan's literal reading where one exists):
 

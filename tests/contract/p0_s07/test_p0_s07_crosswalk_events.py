@@ -6,10 +6,13 @@ resolve) and compares `ref.concept_crosswalk` with the pairs the test reads from
 workbook with openpyxl. Its negative half copies both releases into a temporary `STD_DATA_DIR` and
 adds one row with a Rev.4 code that the Rev.4 structure file does not have (generated, 03 §9).
 
+Crosswalk rows whose other authority has no active release are deferred, not unresolved, and load
+when that authority activates (#192): the NACE rows of isic4 stay deferred in T09 and T10 (NACE is
+behind gate G-NACE); unresolved means the other authority is active but lacks the code.
+
 T10 loads every release of this step that the P0-S06 registry downloads (NACE is gated), then
 checks `work.decision_event` and `ref.applied_event` with its own SQL. An event belongs to a
-release when `subject_kind = 'release'` and `subject_id` is the release_id (the subject columns of
-P0-S04; open question in evidence/P0-S07/progress.md).
+release when `subject_kind = 'release'` and `subject_id` is the release_id (#196).
 """
 
 from __future__ import annotations
@@ -157,7 +160,9 @@ def test_P0_S07_T09_isic4_isic5_crosswalk_rows_resolve(
 
 
 # Every source of this step whose files the P0-S06 registry downloads, isic4 before isic5 (T09)
-# and before naics2022 (its NAICS 2017 -> ISIC Rev.4 concordance). NACE is behind gate G-NACE.
+# and before naics2022 (its NAICS 2017 -> ISIC Rev.4 concordance; rows with NAICS code `0` are a
+# documented exclusion, #193). NACE is behind gate G-NACE, so the NACE rows of isic4 are deferred
+# (#192) and isic4 still activates.
 T10_SOURCES = ("isco08", "isic4", "isic5", "naics2022", "cip2020", "iscedf2013", "isced2011")
 
 
