@@ -18,7 +18,10 @@ def test_pg_ident_wraps_parts_in_sql_identifier() -> None:
 def test_pg_ident_limit_is_63_bytes_per_part() -> None:
     assert pg_ident("x" * 63) == sql.Identifier("x" * 63)
     assert pg_ident("é" * 31) == sql.Identifier("é" * 31)  # 62 bytes
-    with pytest.raises(IdentifierError, match=r"over 63 bytes.*shorter name"):
+    with pytest.raises(
+        IdentifierError,
+        match=r"over 63 bytes .*silently): choose a shorter name or ask the owner how to name it$",
+    ):
         pg_ident("ok", "x" * 64)
     with pytest.raises(IdentifierError):
         pg_ident("é" * 32)  # 64 bytes, 32 characters: bytes are counted
