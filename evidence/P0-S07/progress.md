@@ -187,6 +187,28 @@ Decisions that the plan does not make (reported to the lead, not asked as they h
 
 Next: nothing; waiting for the red team and the lead.
 
+Session 2 (2026-10-27, red team round 1 FAILs; #158). Graphs (#164): not used (the files are the
+step's own, read raw). Fixes, each with a unit test in `tests/unit/test_refdata_stage.py` that failed
+before (shown by the first run: 5 failed) and passes now:
+
+- S07-A1b: `stage.verify` refuses an empty SHA256SUMS ("is empty ... Fix: fetch the release again").
+  `fetch.mismatches` is unchanged (P0-S06 tests; `check_existing` has its own empty check).
+- S07-O1/O2: `parse_release` turns any non-`LoaderError` failure of a parser (BadZipFile, ...) into a
+  `LoaderError` with a fix; `run` rejects (`reject()`: `release.reject` event, status `rejected`,
+  staging tables dropped) on `LoaderError` and on `psycopg.DataError` while staging (NUL byte);
+  `reload_deferred` failures of that kind also end as validation errors.
+- S07-O4: `start_release` first drops the staging tables of every release that is `active`,
+  `superseded` or `rejected` (`FINISHED_SQL`), so the next load of anything cleans a crash's leftovers.
+- S07-O3c: `activate_release` returns without inserting when another release of the same authority is
+  already active: the event completes, the loser stays `validated` (the Phase 3 state); `run` reports
+  it with the same "validated: diff/apply arrives in Phase 3" line. No unit test drives the lost race
+  inside `run` (it needs two processes in lockstep); the red team's `O3c` script, run on the fixed
+  code with its isco08 step replaced by `std events apply`, passed: B `validated`, outbox all applied.
+  The handler is tested directly.
+
+Re-ran the red-team scripts A1b, O1, O2, O3 (same and two versions), O4 from
+`evidence/P0-S07/redteam/` on the fixed code: pass. Not touched: S07-A1c, S07-C5, S07-PLAN (owner).
+
 ## Red team
 
 Round 1 (2026-10-27, Sonnet, code at b73a49e). Graphs (#164): not used (new modules, read raw).
