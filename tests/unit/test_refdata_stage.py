@@ -28,7 +28,7 @@ from support.containers import PgServer, WorkDb
 
 from standard import events
 from standard.refdata import stage
-from standard.refdata.loaders import isco
+from standard.refdata.loaders import LoaderError, isco
 from standard.refdata.stage import ConceptRecord, Name, Parsed, XRow
 
 # --------------------------------------------------------------------------- pure rules
@@ -613,3 +613,149 @@ def test_events_apply_registers_the_activation_handler(
     assert applied.returncode == 0, out(applied)
     assert applied.stdout.strip() == "std events apply: 0 applied, 1 already applied"
     assert pending_after == [(0,)]
+
+
+# --------------------------------------------------------------------------- red team round 1
+
+
+def test_verify_refuses_an_empty_sha256sums(tmp_path: Path) -> None:
+    """S07-A1b: an interrupted write leaves SHA256SUMS empty; it proves nothing (P0-S06 S06-04)."""
+    folder = write_release(tmp_path / "a", "isco08", "1", {"f.csv": b"data"})
+    (folder / "SHA256SUMS").write_text("", encoding="utf-8")
+    (folder / "f.csv").write_bytes(b"tampered")
+    with pytest.raises(stage.LoadError) as empty:
+        stage.verify(folder)
+    assert str(empty.value) == (
+        f"{folder / 'SHA256SUMS'} is empty (an interrupted write leaves it so). Fix: fetch the "
+        "release again as a new version; never edit a release"
+    )
+
+
+def rejected_cleanly(
+    r: subprocess.CompletedProcess[str], ref_url: str, work_db: WorkDb, version: str
+) -> dict[str, object]:
+    """The checks every rejection after the release row exists has to pass; returns the counts."""
+    rid, status, counts = release_status(ref_url, "cip2020", version)
+    assert r.returncode == 1
+    assert "Traceback" not in out(r)
+    assert "start docker/refdb" not in out(r)  # not an infrastructure message
+    assert "Fix:" in r.stderr
+    assert status == "rejected"
+    assert [a for a, _ in actions(work_db, rid)] == ["release.stage", "release.reject"]
+    assert stage_tables(ref_url) == []
+    return counts
+
+
+def test_a_nul_byte_in_a_name_rejects_the_release(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    """S07-O1: PostgreSQL text cannot hold NUL; that is a data error of the release."""
+    data = tmp_path / "data"
+    write_release(data, "cip2020", "2020", cip_files([["01", "01", "New", "Bad\x00name.", "d"]]))
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        r = load(env, "cip2020", "2020")
+        counts = rejected_cleanly(r, ref_url, work_db, "2020")
+    assert "cip2020 2020 rejected: " in r.stderr
+    assert counts["errors_count"] == 1
+
+
+def test_a_corrupt_workbook_rejects_the_release(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    """S07-O2: a truncated download with a matching SHA256SUMS passes verify, breaks the parser."""
+    data = tmp_path / "data"
+    files = cip_files([["01", "01", "New", "Agri.", "d"]])
+    files["CIP2020_SOC2018_Crosswalk.xlsx"] = b"PK\x03\x04 truncated download"
+    write_release(data, "cip2020", "2020", files)
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        r = load(env, "cip2020", "2020")
+        counts = rejected_cleanly(r, ref_url, work_db, "2020")
+    assert "BadZipFile" in r.stderr
+    assert "CIP2020_SOC2018_Crosswalk.xlsx" in str(counts["errors"]) or str(data) in str(
+        counts["errors"]
+    )
+
+
+def test_a_crash_after_activation_leaves_no_staging_table_after_the_next_load(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    """S07-O4: the process died between the stdref commit and the drop of the staging tables."""
+    data = tmp_path / "data"
+    write_release(data, "cip2020", "2020", cip_files([["01", "01", "New", "Agri.", "d"]]))
+    write_release(data, "cip2020", "2021", cip_files([["01", "01", "New", "Agri.", "d"]]))
+    command = "import sys; from standard.cli import main; sys.exit(main(sys.argv[1:]))"
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        crashed = subprocess.run(
+            [sys.executable, "-c", command, "refdata", "load", "--source", "cip2020",
+             "--version", "2020"],
+            cwd=env.parent,
+            env=child_env({events.CRASH_VAR: "1"}),
+            capture_output=True,
+            text=True,
+            timeout=300,
+            check=False,
+        )  # fmt: skip
+        rid, status, _ = release_status(ref_url, "cip2020", "2020")
+        leftovers = stage_tables(ref_url)
+        again = load(env, "cip2020", "2020")
+        after_again = stage_tables(ref_url)
+        with psycopg.connect(ref_url, autocommit=True) as conn:  # leftovers of the same kind
+            conn.execute(f"CREATE TABLE ref.stage_{rid} (x int)")
+        other = load(env, "cip2020", "2021")
+        rid_other = release_status(ref_url, "cip2020", "2021")[0]
+        after_other = stage_tables(ref_url)
+    assert crashed.returncode != 0
+    assert status == "active"
+    assert leftovers == [f"stage_{rid}", f"stage_{rid}_xw"]
+    assert again.returncode == 1
+    assert "is already active" in again.stderr
+    assert after_again == []
+    assert other.returncode == 0  # a later release: validated, keeps its own staging tables
+    assert after_other == [f"stage_{rid_other}", f"stage_{rid_other}_xw"]
+
+
+def test_a_release_that_lost_the_race_to_activate_completes_its_event(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    """S07-O3c: two first loads of one authority both saw no active release. The loser's
+    `release.activate` must not fail forever (it would block the whole outbox): it completes and
+    leaves the release `validated`."""
+    data = tmp_path / "data"
+    write_release(data, "cip2020", "2020", cip_files([["01", "01", "New", "Agri.", "d"]]))
+    write_release(data, "cip2020", "2021", cip_files([["01", "01", "New", "Agri.", "d"]]))
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        assert load(env, "cip2020", "2020").returncode == 0
+        assert load(env, "cip2020", "2021").returncode == 0  # validated: a later release
+        loser, status, _ = release_status(ref_url, "cip2020", "2021")
+        assert status == "validated"
+        with psycopg.connect(work_db.admin_url()) as work:
+            events.record(
+                work, stage.ACTOR, "release.activate", "release", str(loser),
+                payload={"release_id": loser},
+            )  # fmt: skip
+            work.commit()
+        applied = run_std(["events", "apply"], env)
+        pending = query(
+            work_db.admin_url(), "SELECT count(*) FROM work.outbox_state WHERE applied_at IS NULL"
+        )
+        _, status_after, _ = release_status(ref_url, "cip2020", "2021")
+        concepts = query(ref_url, "SELECT count(*) FROM ref.external_concept")
+        active = query(ref_url, "SELECT count(*) FROM ref.authority_release WHERE status='active'")
+    assert applied.returncode == 0, out(applied)
+    assert pending == [(0,)]
+    assert status_after == "validated"
+    assert concepts == [(1,)]
+    assert active == [(1,)]
+
+
+def test_parse_release_turns_a_library_failure_into_a_loader_error(tmp_path: Path) -> None:
+    files = cip_files([["01", "01", "New", "Agri.", "d"]])
+    files["CIP2020_SOC2018_Crosswalk.xlsx"] = b"PK\x03\x04 truncated download"
+    folder = write_release(tmp_path, "cip2020", "2020", files)
+    with pytest.raises(LoaderError) as bad:
+        stage.parse_release("cip2020", folder)
+    assert str(bad.value) == (
+        f"cannot read the files of {folder} (BadZipFile: File is not a zip file). Fix: fetch the "
+        "release again as a new version; if it fails again, the publisher's file is damaged: "
+        "ask the owner"
+    )

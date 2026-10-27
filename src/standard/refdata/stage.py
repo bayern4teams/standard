@@ -23,7 +23,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Any, Literal, NoReturn, cast
 
 import psycopg
 from psycopg import sql
@@ -174,7 +174,17 @@ def parse_release(source: str, folder: Path) -> Parsed:
     """Run the loader of `source` on a release folder."""
     module = importlib.import_module(f"standard.refdata.loaders.{LOADER_MODULES[source]}")
     parsers = cast(dict[str, Callable[[Path], Parsed]], module.PARSERS)
-    return parsers[source](folder)
+    try:
+        return parsers[source](folder)
+    except LoaderError:
+        raise
+    except Exception as exc:  # ponytail: a parser meets untrusted files; any failure of the
+        # libraries it uses (BadZipFile, XMLSyntaxError, ...) is a bad file, not a crash
+        raise LoaderError(
+            f"cannot read the files of {folder} ({type(exc).__name__}: {exc}). Fix: fetch the "
+            "release again as a new version; if it fails again, the publisher's file is damaged: "
+            "ask the owner"
+        ) from exc
 
 
 # --------------------------------------------------------------------------- validation
@@ -353,6 +363,17 @@ INSERT_CROSSWALK_SQL = (
     "ON CONFLICT DO NOTHING"
 )
 ACTIVATE_SQL = "UPDATE ref.authority_release SET status = 'active' WHERE release_id = %s"
+# Another release of the same authority is already active (this one lost the race, see below).
+RIVAL_ACTIVE_SQL = (
+    "SELECT 1 FROM ref.authority_release r JOIN ref.authority_release me "
+    "ON me.authority_id = r.authority_id WHERE me.release_id = %s AND r.status = 'active' "
+    "AND r.release_id <> me.release_id"
+)
+# Staging tables of releases that are finished: nothing reads them any more.
+FINISHED_SQL = (
+    "SELECT release_id FROM ref.authority_release "
+    "WHERE status IN ('active', 'superseded', 'rejected')"
+)
 
 
 def stage_names(release_id: int) -> tuple[sql.Composable, sql.Composable]:
@@ -372,6 +393,12 @@ def activate_release(ref: psycopg.Connection[Any], event_id: int, payload: dict[
         )
     if row[0] == "active":
         return
+    if ref.execute(RIVAL_ACTIVE_SQL, [release_id]).fetchone() is not None:
+        # Two first loads of one authority both saw no active release and the other one won. An
+        # error here would repeat forever and the outbox stops at the oldest unapplied event, so
+        # this release stays `validated` (as any later release does, until Phase 3) and the
+        # event completes.
+        return
     stage, xw = stage_names(release_id)
     ref.execute(sql.SQL(INSERT_CONCEPTS_SQL).format(stage=stage))
     ref.execute(sql.SQL(REPLACED_BY_SQL).format(stage=stage))
@@ -386,15 +413,23 @@ def register() -> None:
 
 
 def verify(folder: Path) -> None:
-    """Staging flow step 1: SHA256SUMS must match; a mismatch stops everything."""
-    try:
-        bad = fetch.mismatches(folder) if (folder / "SHA256SUMS").is_file() else None
-    except fetch.RefdataError as exc:
-        raise LoadError(str(exc)) from exc
-    if bad is None:
+    """Staging flow step 1: SHA256SUMS must match; a mismatch stops everything. An empty SHA256SUMS
+    (an interrupted write) lists nothing, so it proves nothing: it is refused (S06-04)."""
+    sums = folder / "SHA256SUMS"
+    if not sums.is_file():
         raise LoadError(
             f"{folder} has no SHA256SUMS. Fix: run `std refdata fetch` or `register-manual` for "
             "this version first"
+        )
+    try:
+        empty = not fetch.read_sums(sums)
+        bad = [] if empty else fetch.mismatches(folder)
+    except fetch.RefdataError as exc:
+        raise LoadError(str(exc)) from exc
+    if empty:
+        raise LoadError(
+            f"{sums} is empty (an interrupted write leaves it so). Fix: fetch the release again "
+            "as a new version; never edit a release"
         )
     if bad:
         raise LoadError(
@@ -463,7 +498,14 @@ def start_release(
     folder: Path,
 ) -> Staged:
     """Make the `staged` release row (reusing a row that was only staged, validated or rejected,
-    so a corrected file can be loaded again under the same version)."""
+    so a corrected file can be loaded again under the same version). Staging tables of finished
+    releases are dropped first: a crash after an activation commit leaves them (S07-O4).
+
+    ponytail: the sweep can drop the tables of a rejected release that another process restages at
+    that very moment; the window is the time between its read and its drop. Upgrade path: an
+    advisory lock per release."""
+    for (finished,) in ref.execute(FINISHED_SQL).fetchall():
+        drop_stage(admin, finished)
     row = ref.execute(AUTHORITY_SQL, [source]).fetchone()
     if row is None:
         raise LoadError(f"authority {source!r} is not in ref.authority. Fix: run `std db migrate`")
@@ -567,6 +609,23 @@ def finish(
     ref.commit()
 
 
+def reject(
+    ref: psycopg.Connection[Any],
+    work: psycopg.Connection[Any],
+    admin: psycopg.Connection[Any],
+    staged: Staged,
+    label: str,
+    message: str,
+    cause: Exception,
+) -> NoReturn:
+    """A release that cannot be loaded: `release.reject` event, status `rejected`, staging tables
+    dropped, and the load ends with `message` (it names the fix)."""
+    counts = {"errors": [message], "errors_count": 1}
+    finish(ref, work, "release.reject", "rejected", staged, counts)
+    drop_stage(admin, staged.release_id)
+    raise LoadError(f"{label} rejected: {message}") from cause
+
+
 def summary(problems: list[str]) -> str:
     more = f" (and {len(problems) - 10} more)" if len(problems) > 10 else ""
     return "; ".join(problems[:10]) + more
@@ -610,12 +669,19 @@ def run(
     label = f"{source} {version}"
     try:
         parsed = parse_release(source, folder)
+        create_stage(admin, release_id, parsed)
     except LoaderError as exc:
-        counts = {"errors": [str(exc)], "errors_count": 1}
-        finish(ref, work, "release.reject", "rejected", staged, counts)
-        raise LoadError(f"{label} rejected: {exc}") from exc
-
-    create_stage(admin, release_id, parsed)
+        reject(ref, work, admin, staged, label, str(exc), exc)
+    except psycopg.DataError as exc:  # e.g. a NUL byte: PostgreSQL text and jsonb cannot hold it
+        diag = exc.diag
+        detail = " ".join(f"{diag.message_primary} {diag.message_detail} {diag.context}".split())
+        reject(
+            ref, work, admin, staged, label,
+            f"the database cannot store a value of the release files ({detail[:300]}). Fix: "
+            "fetch the release again as a new version; if it fails again, the publisher's file "
+            "is damaged: ask the owner",
+            exc,
+        )  # fmt: skip
     errors = check_records(parsed)
     local = ids_by_authority(parsed.records)
     active = active_ids(ref)
@@ -625,7 +691,7 @@ def run(
     if staged.first_load:
         try:
             reloaded, more = reload_deferred(ref, staged.authority_id, local, active)
-        except LoadError as exc:
+        except (LoadError, LoaderError) as exc:
             errors.append(str(exc))
         else:
             unresolved += more
@@ -666,6 +732,8 @@ def run(
     apply_until_done(ref, work, label)
     ((status,),) = ref.execute(STATUS_OF_SQL, [release_id]).fetchall()
     ref.commit()
+    if status == "validated":  # lost the race of two first loads: see activate_release
+        return f"{label} validated: {PHASE3_MESSAGE}"
     drop_stage(admin, release_id)
     return (
         f"{label} {status}: {len(parsed.records)} concepts, {len(found.resolved)} crosswalk rows, "
