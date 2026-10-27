@@ -62,5 +62,11 @@ Done:
 - T04 ClickHouse (#177): the hostile name is always the column. The test computes the escaped length itself (ClickHouse `escapeForFileName`: ASCII letter, digit, `_` = 1 character, every other UTF-8 byte = 3). Over 210 it expects `DatabaseError` matching `table name` and `210` on `CREATE TABLE`, checks no table appeared, and runs the round trip in table `p0_s03_t04_<i>`. Evidence row: names, checked, over limit.
 - Both T04 tests fail on `ModuleNotFoundError: No module named 'standard.db.ident'` (`standard.db` exists since P0-S04).
 - T06 (#178): the plan's `x\y` -> `` `x\\y` `` and `t\` -> `` `t\\` ``; the random case now mixes backticks and backslashes, with the expected value computed by doubling both. Fails on `ModuleNotFoundError: No module named 'standard.db.ident'`.
+- Positive check (seeds 1-3, 7 passed) and negative check (pre-answer modules fail T01, T04 postgres, T06) in a scratch clone; `verify.sh --cloud --step P0-S03` run; `TESTS_FAIL.md` rewritten. Restored the tracked `evidence/P0-S03/logs/` and `verify.json` after the run (the lead records its own run).
 
-Next: positive check in a scratch clone, then TESTS_FAIL.md and the `TEST P0-S03` commit.
+Open questions (for the lead):
+1. `verify.sh` fails outside P0-S03 on `tests/unit/test_refdata_sources.py::test_every_dl_url_of_section4_is_in_the_registry` (`KeyError: ('isco08', '08-2021')`), already at a clean `3102226`. reference-data-setup.md changed in `ed69457`; a P0-S06 follow-up, not a P0-S03 file.
+2. T04 ClickHouse matches the limit error with `(?is)table name.*\b210\b` and the exception `clickhouse_connect.driver.exceptions.DatabaseError`; the plan says only "ClickHouse's error naming that limit".
+3. Questions 1-4 of the first session are answered by #175-#178.
+
+Next: wait for the lead.
