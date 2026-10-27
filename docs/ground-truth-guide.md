@@ -120,7 +120,7 @@ authority_name(authority, authority_version, authority_id, entity_type,
 ```
 
 - `name_kind` is one of: `preferred`, `alternative`, `hidden`, `abbreviation`, `code`.
-- `norm_name` = NFKC + casefold + whitespace collapse.
+- `norm_name` = NFKC + casefold + NFKC + whitespace collapse, the same as the app's `norm_value` (decision-log #175). The second NFKC keeps it stable when applied twice.
 
 Sources per entity type:
 
