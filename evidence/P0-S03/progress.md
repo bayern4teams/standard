@@ -70,3 +70,11 @@ Open questions (for the lead):
 3. Questions 1-4 of the first session are answered by #175-#178.
 
 Next: wait for the lead.
+
+## Implementer
+
+Graphs (#164): not used; the step creates two new files and the plan text names every function, so I wrote them from the plan and the locked tests.
+
+Done: `src/standard/norm.py` (`norm_value`, `is_blank`, `translit_key`, `tokens`), `src/standard/db/ident.py` (`IdentifierError`, `pg_ident`, `ch_ident`, `std_column_names`), `[tool.mutmut]` entries for T01, T02, T03, T05, T06. Step tests plus `tests/unit`: 200 passed (with the P0-S03 line removed from `tests/pending.txt`).
+
+Next: `verify.sh --cloud --step P0-S03` once, then the final `IMPL` commit that removes the pending line.
