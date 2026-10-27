@@ -258,8 +258,8 @@ def test_isic5_notes_and_correspondence_pairs(tmp_path: Path) -> None:
             "Notes": [["Notes:"], ["unrelated"]],
             "ISIC5": [
                 NOTES_HEADER,
-                ["Z99", "Z", "Not in the structure", None, "ignored", None, None],
                 ["A", "", "Agriculture", None, "includes A_x000D_", None, "excludes A"],
+                ["Z99", "Z", "Not in the structure", None, "ignored", None, None],
                 ["A01", "A", "Crop", None, None, "also", None],
                 ["B05", "B", "Coal", None, "includes 05", None, None],
             ],

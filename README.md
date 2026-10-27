@@ -2,7 +2,7 @@
 
 The platform maps free-text values (organizations, locations, job titles, skills, technologies and similar) to entries in authoritative reference data. Only deterministic rules approve automatically; AI tiers only suggest, and people review the rest.
 
-**Status:** design phase. The code starts with the package skeleton and the `std` command line (implementation step P0-S01), the migration runner (P0-S04) and the decision events with the outbox (P0-S05) and the reference-data fetch (P0-S06); most other commands print "not implemented in this version".
+**Status:** design phase. The code starts with the package skeleton and the `std` command line (implementation step P0-S01), the migration runner (P0-S04) and the decision events with the outbox (P0-S05), the reference-data fetch (P0-S06) and the staging of classification releases (P0-S07: ISCO-08, ISIC, NAICS, CIP, ISCED-F, ISCED 2011); most other commands print "not implemented in this version".
 
 ## Quickstart
 
@@ -15,6 +15,8 @@ uv run std db status                        # lists each migration as applied or
 uv run std events apply                     # applies pending decision events to the reference database
 uv run std refdata check                    # compares remote versions with local ones; downloads nothing
 uv run std refdata fetch --source psl       # downloads a release into $STD_DATA_DIR/releases/psl/<date>/
+uv run std refdata load --source isco08 --version 08-2021   # verifies, stages, validates and activates a first release
+uv run std refdata status                   # lists every release with its status and record count
 ```
 
 ## Reading order
