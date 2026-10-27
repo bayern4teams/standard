@@ -1,8 +1,8 @@
 {
   "cloud": true,
   "deferred": [],
-  "end": "2026-10-27T22:09:19Z",
-  "git_sha": "31b87c35d8f3b50f650eb9b3a4c34bc672ea4fbb",
+  "end": "2026-10-27T23:44:24Z",
+  "git_sha": "8e187eca5359d959642569641ab78918ce33ccb4",
   "gpu_models": {},
   "guard_base": "a6d9cdd2a961a46168d312707c8241acfa79402e",
   "guards": {
@@ -94,7 +94,7 @@
       },
       "src/standard/refdata/stage.py": {
         "core": false,
-        "kill_rate": 0.9475920679886686,
+        "kill_rate": 0.9453015427769986,
         "pass": true,
         "problems": [],
         "survivors": [
@@ -118,28 +118,30 @@
           "standard.refdata.stage.x_reload_deferred__mutmut_8",
           "standard.refdata.stage.x_retrieved_at__mutmut_11",
           "standard.refdata.stage.x_retrieved_at__mutmut_13",
-          "standard.refdata.stage.x_run__mutmut_152",
-          "standard.refdata.stage.x_run__mutmut_153",
-          "standard.refdata.stage.x_run__mutmut_200",
-          "standard.refdata.stage.x_run__mutmut_201",
-          "standard.refdata.stage.x_run__mutmut_203",
+          "standard.refdata.stage.x_run__mutmut_159",
+          "standard.refdata.stage.x_run__mutmut_160",
+          "standard.refdata.stage.x_run__mutmut_207",
+          "standard.refdata.stage.x_run__mutmut_208",
+          "standard.refdata.stage.x_run__mutmut_210",
           "standard.refdata.stage.x_run__mutmut_31",
           "standard.refdata.stage.x_run__mutmut_33",
-          "standard.refdata.stage.x_run__mutmut_45",
-          "standard.refdata.stage.x_run__mutmut_52",
-          "standard.refdata.stage.x_run__mutmut_60",
-          "standard.refdata.stage.x_run__mutmut_61",
-          "standard.refdata.stage.x_run__mutmut_62",
-          "standard.refdata.stage.x_run__mutmut_63",
-          "standard.refdata.stage.x_run__mutmut_64",
-          "standard.refdata.stage.x_run__mutmut_92",
+          "standard.refdata.stage.x_run__mutmut_47",
+          "standard.refdata.stage.x_run__mutmut_49",
+          "standard.refdata.stage.x_run__mutmut_51",
+          "standard.refdata.stage.x_run__mutmut_59",
+          "standard.refdata.stage.x_run__mutmut_67",
+          "standard.refdata.stage.x_run__mutmut_68",
+          "standard.refdata.stage.x_run__mutmut_69",
+          "standard.refdata.stage.x_run__mutmut_70",
+          "standard.refdata.stage.x_run__mutmut_71",
+          "standard.refdata.stage.x_run__mutmut_99",
           "standard.refdata.stage.x_start_release__mutmut_53",
           "standard.refdata.stage.x_verify__mutmut_13"
         ],
         "threshold": 0.75,
         "totals": {
-          "killed": 669,
-          "survived": 37
+          "killed": 674,
+          "survived": 39
         }
       }
     },
@@ -148,7 +150,7 @@
     "unreached_tests": []
   },
   "no_gpu": false,
-  "seed": 1711358092,
+  "seed": 767371,
   "stages": {
     "accept": "skipped",
     "contract": "pass",
@@ -160,26 +162,26 @@
     "pytest": "pass",
     "secrets": "pass"
   },
-  "start": "2026-10-27T21:40:20Z",
+  "start": "2026-10-27T23:17:37Z",
   "status": "passed",
   "step": "P0-S07",
   "suites": {
     "pytest": {
       "errors": 0,
       "failed": 0,
-      "passed": 342,
+      "passed": 343,
       "skipped": 0,
-      "tests": 342,
+      "tests": 343,
       "xfailed": 0
     }
   },
   "totals": {
     "errors": 0,
     "failed": 0,
-    "passed": 342,
+    "passed": 343,
     "skipped": 0,
-    "tests": 342,
+    "tests": 343,
     "xfailed": 0
   },
-  "worktree_dirty": false
+  "worktree_dirty": true
 }
