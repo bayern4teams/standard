@@ -51,3 +51,12 @@ Open questions (the tests keep the plan's literal reading):
    - (b) `ch_ident` rejects backslashes.
 
    I recommend (a), as a plan change.
+
+### Owner answers #175-#178 (2026-10-27)
+
+Continues from `fd3bda7`. Graphs (#164): none used. The test files and fixtures were already known from the first session, so I read them as raw files.
+
+Done:
+- T01 (#175): `@example("İ̖")` pinned (the plan's `"İ̖"`, code points checked); docstring names the second NFKC. Fails on `ModuleNotFoundError: No module named 'standard.norm'`, including the explicit example.
+
+Next: T04 (#176, #177), T06 (#178), then TESTS_FAIL.md and the `TEST P0-S03` commit.
