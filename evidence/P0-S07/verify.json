@@ -1,10 +1,10 @@
 {
   "cloud": true,
   "deferred": [],
-  "end": "2026-10-25T23:36:00Z",
-  "git_sha": "1654374664f9d974becd271f19d6754d96d88cac",
+  "end": "2026-10-27T15:17:15Z",
+  "git_sha": "9f92630142d5244f395efee93816faca6dc3f396",
   "gpu_models": {},
-  "guard_base": "61a8bc083fd4bd2a8962a9d354e5c42e3a17956e",
+  "guard_base": "a6d9cdd2a961a46168d312707c8241acfa79402e",
   "guards": {
     "check_contract_untouched": "pass",
     "check_evidence": "pass",
@@ -26,26 +26,26 @@
   "mode": "cloud",
   "mutation": null,
   "no_gpu": false,
-  "seed": 293712226,
+  "seed": 3014586656,
   "stages": {
     "accept": "skipped",
     "contract": "pass",
-    "deferral": "pass",
+    "deferral": "fail",
     "full_verify": "skipped",
     "guards": "pass",
     "lint": "pass",
     "mutation": "fail",
-    "pytest": "pass",
+    "pytest": "failures (exit 1)",
     "secrets": "pass"
   },
-  "start": "2026-10-25T23:34:39Z",
+  "start": "2026-10-27T15:15:03Z",
   "status": "failed",
   "step": "P0-S07",
   "suites": {
     "pytest": {
       "errors": 0,
-      "failed": 0,
-      "passed": 240,
+      "failed": 1,
+      "passed": 239,
       "skipped": 0,
       "tests": 257,
       "xfailed": 17
@@ -53,11 +53,11 @@
   },
   "totals": {
     "errors": 0,
-    "failed": 0,
-    "passed": 240,
+    "failed": 1,
+    "passed": 239,
     "skipped": 0,
     "tests": 257,
     "xfailed": 17
   },
-  "worktree_dirty": true
+  "worktree_dirty": false
 }

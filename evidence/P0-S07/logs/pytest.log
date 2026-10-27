@@ -1,7 +1,7 @@
 warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
 ============================= test session starts ==============================
 platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
-std test seed: STD_TEST_SEED=293712226 (set it to reproduce this run)
+std test seed: STD_TEST_SEED=3014586656 (set it to reproduce this run)
 rootdir: /home/user/standard
 configfile: pyproject.toml
 plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
@@ -11,11 +11,30 @@ timeout func_only: False
 created: 4/4 workers
 4 workers [257 items]
 
-......x..................xx......x.xx..x..xx.........................x.. [ 28%]
-...................................x.................................x.. [ 56%]
-..........................................................x.xx..x.x..... [ 84%]
-.........................................                                [100%]
-------------- generated xml file: /tmp/std-verify.CRCDJ6/junit.xml -------------
-================================== Hypothesis ==================================
-`git apply .hypothesis/patches/2026-10-25--fe146cbb.patch` to add failing test cases to your code.
-================== 240 passed, 17 xfailed in 74.25s (0:01:14) ==================
+....x...........................xx...x.xx..x............................ [ 28%]
+................................x..x..x..x.............................. [ 56%]
+........................................................................ [ 84%]
+...F..................xxxxxx.............                                [100%]
+=================================== FAILURES ===================================
+_______________ test_every_dl_url_of_section4_is_in_the_registry _______________
+[gw2] linux -- Python 3.13.17 /home/user/standard/.venv/bin/python
+
+    def test_every_dl_url_of_section4_is_in_the_registry() -> None:
+        from standard.refdata.sources import SOURCES
+    
+        for folder, version, url in section4_downloads():
+            if folder in DATED_FOLDER_TO_CODE:
+                code = DATED_FOLDER_TO_CODE[folder]
+                assert SOURCES[code].version is None, code
+            elif folder == "geonames":
+                continue  # a `for` loop in §4, checked below
+            else:
+>               code = FOLDER_TO_CODE[(folder, version)]
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               KeyError: ('isco08', '08-2021')
+
+tests/unit/test_refdata_sources.py:100: KeyError
+------------- generated xml file: /tmp/std-verify.bEMcsm/junit.xml -------------
+=========================== short test summary info ============================
+FAILED tests/unit/test_refdata_sources.py::test_every_dl_url_of_section4_is_in_the_registry
+============ 1 failed, 239 passed, 17 xfailed in 121.08s (0:02:01) =============
