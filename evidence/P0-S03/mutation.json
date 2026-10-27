@@ -8,7 +8,7 @@
       "survivors": [],
       "threshold": 0.9,
       "totals": {
-        "killed": 39
+        "killed": 45
       }
     },
     "src/standard/norm.py": {
