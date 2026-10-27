@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-27T22:51:52Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T23:39:12Z
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T23:39:12Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -70,6 +70,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
+waiting for the owner: Owner question 0 (guard vs commit 8fe8633). Then ACCEPT P0-S07 (re-run verify, SQL checks), and the list below.
+
 The owner answered questions 27-50 on 2026-10-27 (#175-#198, merged from main). The run continues in this order:
 
 1. **P0-S07** state at tick 2026-10-27 20:53: TEST update and IMPL are done (see the row); red team round 1 and P0-S03 round 2 were started; then the lead re-runs `verify.sh --cloud` and accepts. Older text: a `TEST P0-S07` commit applies #189 (T04 names `UNK`, `OTH`, `NSP`, `NRP` as aggregate codes) and #190 (T05 subtracts the 25 `******` rows); the lead checks it. Then the P0-S07 implementer (Sonnet) builds `stage.py` and the loaders from the updated 10-phase-0.md P0-S07 (#187-#197, including #192: deferred crosswalk rows load when the other authority activates). Fetch `naics2022` into `STD_DATA_DIR` before verify (#191). The test writer's earlier releases and `.env` (`STD_DATA_DIR`) were in its container's scratch dir only; a new session fetches them again.
@@ -82,6 +84,8 @@ Known guard limits (P0-S04 red team, LIMIT, #150): RT-PRIV-03 a superuser can by
 Usage (for #157): tick 18:10 UTC: lead plus 1 test writer (Opus: P0-S06, about 196k tokens) and 1 implementer (Sonnet: P0-S06). Tick 20:10 UTC: lead plus 1 red team (Sonnet: P0-S06 rounds 1-2, about 216k tokens), 1 implementer (Sonnet: P0-S06 fixes, about 86k tokens), 1 test writer (Opus: P0-S07, lost with the session after T01-T10 WIP). Tick 23:10 UTC: lead plus 1 test writer (Opus: P0-S07 continued from progress.md, about 187k tokens, 18 min). Left for the owner: the test writer pulled an unpinned `postgres:16.15-trixie` image by tag while prototyping (no test uses it); removing it needs a yes (B2). Empty folders `/abs/path`, `/abs` in an earlier cloud container (reclaimed). Graph use (#164): the lead used none this tick (read evidence files and the release files only); the agents record theirs in `evidence/<step>/progress.md`.
 
 ## Owner questions
+
+0. **Guard blocks every `verify.sh --cloud` on the branch head (2026-10-27 tick 22:51).** `check_contract_untouched --cloud` (base ec93b7c) fails on the owner's commit 8fe8633 ("Guard owner item: ...", decision #199, pushed on the branch with no allowed prefix, 60-cloud-run.md §4). Earlier accepts used a reconstructed detached worktree without that commit; this tick did not do that again (B7: a guard blocks, no workaround). P0-S07 is otherwise ready: red team round 3 PASS (5228a1c, 1 PASS 0 FAIL), unit tests pass. Options: (a) the owner says the lead may verify in a detached worktree without 8fe8633 and ACCEPT on the head (the way P0-S03 was accepted); (b) the owner changes the guard or allows an `OWNER:` prefix (locked path, owner only); (c) the owner merges main so the merge base moves past 8fe8633. Recommended: (c) or (b), then `ACCEPT P0-S07` is a single verify run.
 
 1. **P0-S07, S07-C5.** `pyproject.toml` has `[[tool.mypy.overrides]]` for openpyxl and lxml marked `approved=NOT YET` (C5). Options: (a) approve the overrides with a review date; (b) replace them with stub packages (`types-openpyxl`, `lxml-stubs`, new dev dependencies, pinned). Recommended: (a).
 2. **P0-S07, S07-PLAN.** Loaders for NACE (format unconfirmed, G-NACE), `cip2010_cip2020` and `statcan_cip_iscedf` are not built: the registry downloads no file for the last two. Options: (a) defer them to the steps that get the files (owner action 90 §1-2); (b) the owner adds the download URLs to the registry now. Recommended: (a).
@@ -97,6 +101,8 @@ Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Q
 ## Notifications
 
 Append `[PHASE n DONE]`, `[BLOCKED]` and `[PHASES 0-3 COMPLETE]` entries here; the same tags go in the commit subjects. Entries up to `ACCEPT P0-S01` are in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md).
+
+- 2026-10-27 [BLOCKED] waiting for the owner: guard fails on owner commit 8fe8633 (Owner question 0); P0-S07 red team round 3 PASS, ACCEPT waits.
 
 - 2026-10-27 owner decision #199 merged (guard: `--cloud` without a base exits 2); added as step 4 of the Next action.
 - 2026-10-27 owner answers #175-#198 merged; run continues with P0-S07, then P0-S03, then the P0-S04 and P0-S05 follow-ups.
