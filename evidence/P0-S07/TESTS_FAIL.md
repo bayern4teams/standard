@@ -2,9 +2,17 @@
 
 Step P0-S07 is in `tests/pending.txt`, so every test carries a strict xfail (03-test-strategy.md §2). Tests: `tests/contract/p0_s07/test_p0_s07_loaders.py` (T01-T05, real releases), `tests/contract/p0_s07/test_p0_s07_staging.py` (T06-T08, generated cip2020 releases) and `tests/contract/p0_s07/test_p0_s07_crosswalk_events.py` (T09, T10, real releases plus one generated row); shared helpers (a fresh migrated stdref per test, the load call, the test's own SQL, generated CIP releases with `SHA256SUMS` and `MANIFEST.json`) in `tests/contract/p0_s07/p0_s07_refdata.py`.
 
-Releases: the seven of this step that the P0-S06 registry downloads (`isco08`, `isic5`, `isic4`, `naics2022`, `cip2020`, `iscedf2013`, `isced2011`), fetched with `std refdata fetch` on 2026-10-25 into a scratch `STD_DATA_DIR` outside the repository, named by the repository's git-ignored `.env`. The tests request them through the locked `release_dir` (03 §9); a missing one fails with `release <source>/<version> missing`. No test of this step names a NACE file (G-NACE).
+Releases: the seven of this step that the P0-S06 registry downloads (`isco08`, `isic5`, `isic4`, `naics2022`, `cip2020`, `iscedf2013`, `isced2011`), fetched with `std refdata fetch` on 2026-10-25 and again on 2026-10-27 (naics2022 included, #191) into a scratch `STD_DATA_DIR` outside the repository, named by the repository's git-ignored `.env`. The tests request them through the locked `release_dir` (03 §9); a missing one fails with `release <source>/<version> missing`. No test of this step names a NACE file (G-NACE).
+
+Update of 2026-10-27 (owner answers #187-#198): T01 checks its reader against the 619 ISCO-08 codes of #187 (10 + 43 + 130 + 436); T04 counts `UNK`, `OTH`, `NSP`, `NRP` as aggregate codes and asserts they are not loaded (#189); T05 subtracts the 25 `******` cross-reference rows, which it counts in the file (#190); T03, T09 and T10 changed comments only (#188, #192, #193, #196). Oracles on the real files: ISCO-08 619 codes; ISCED-F 230 `s:Code` elements, 53 aggregates, 177 fields, none outside `F` + 2-4 digits; NAICS index 20,398 data rows, 0 empty descriptions, 25 `******` rows, expected 20,373 `naics_index` names.
 
 Commands, with output in logs outside the repository (#159):
+
+- 2026-10-27, `bash scripts/verify.sh --cloud --step P0-S07` at `9f92630`: exit 1. pytest: 257 tests, `239 passed, 1 failed, 17 xfailed` (seed 3014586656). The 17 xfails are the 7 pending P0-S03 tests and the 10 P0-S07 tests below. Guards and the contract-ran check (40) pass. Two failures, neither from a P0-S07 test: (1) the unit test `tests/unit/test_refdata_sources.py::test_every_dl_url_of_section4_is_in_the_registry` fails with `KeyError: ('isco08', '08-2021')` (not deferrable): the owner-answers commit `ed69457` renamed the `dl` folders of reference-data-setup.md §4 to authority codes, and the test's `FOLDER_TO_CODE` map still has the old folder names (`isco`, `isic`, ...); this is a P0-S06 follow-up for the lead, not a P0-S07 test. (2) The mutation gate, as before: `[tool.mutmut]` does not select P0-S07-T06, T07 (the implementer's change).
+- 2026-10-27, `uv run --frozen pytest tests/contract/p0_s07 --runxfail`: `10 failed`, each with the reason in the table below (T01, T04, T05 after their updated file oracles passed).
+
+Earlier run (2026-10-25):
+
 
 - `bash scripts/verify.sh --cloud --step P0-S07` at `1654374`: exit 1. All guards, lint, the deferral check (0 deferred) and the contract-ran check (40 contract tests) pass. pytest: 257 tests, `240 passed, 17 xfailed`, 0 failed, 0 errors, 0 skipped (seed 293712226). The 17 xfails are the 7 pending P0-S03 tests and the 10 P0-S07 tests below. The mutation gate fails, as expected without the implementation: `mutation_gate: FAIL: pyproject.toml [tool.mutmut] pytest_add_cli_args_test_selection does not select the M tests P0-S07-T06, P0-S07-T07 (03 §6)`. The implementer adds them to `pyproject.toml`, which a `TEST` commit may not change.
 - The reasons below come from `uv run --frozen pytest tests/contract/p0_s07 --runxfail`, which gives `10 failed`. Every failure is in the call phase, after the locked fixtures and the test's own fresh stdref (`std db migrate --target stdref`) started without error, and after each test's file oracle passed on the real file (T01-T05, T09).
@@ -28,6 +36,8 @@ A scratch clone got a plan-literal implementation: `refdata/stage.py` (verify wi
 
 - T04 fails only at its last assertion, the plan's "stop and ask" on the code pattern: `ISCED-F codes outside the pattern F + 2-4 digits: ['NRP', 'NSP', 'OTH', 'UNK']` (open question 3 in `progress.md`).
 - T05 fails by exactly the 25 index rows with code `******`, which the scratch loader cannot attach to a concept: `20373 names of kind naics_index != 20398` (open question 4).
+
+After #189 and #190 (2026-10-27): T04's pattern check finds no code outside the pattern once the four statistical codes are aggregates, and T05 expects 20,373, the count the scratch loader produced. The scratch implementation was lost with that session's machine, so the positive run was not repeated (not checked end to end).
 
 With `MUTANT_UNDER_TEST` set (the in-process CLI of #143), the M tests T06 and T07 gave `2 passed`.
 

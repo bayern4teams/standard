@@ -65,7 +65,20 @@ included (#191).
 - `pytest tests/contract/p0_s07 --runxfail`: 10 failed, each on `std refdata load: not implemented
   in this version` after the file oracles passed.
 
-Next: `verify.sh --cloud --step P0-S07`, TESTS_FAIL.md, the `TEST P0-S07` commit.
+- `verify.sh --cloud --step P0-S07` at 9f92630: exit 1; 239 passed, 1 failed, 17 xfailed (10
+  P0-S07, 7 P0-S03). The failure is the P0-S06 unit test
+  `test_every_dl_url_of_section4_is_in_the_registry` (`KeyError: ('isco08', '08-2021')`: the
+  owner-answers commit renamed the §4 `dl` folders, its `FOLDER_TO_CODE` map did not follow), plus
+  the mutation gate as before. Both are for the lead. TESTS_FAIL.md updated; TEST commit.
+  `verify.json`, the logs and three P0-S04/P0-S05 SQL evidence files rewritten by the run are left
+  uncommitted for the lead (as in session 2).
+
+Next: nothing; waiting for the lead's check.
+
+Open question for the lead: T10's table row did not change with #192, so T10 asserts no reload of
+deferred rows (none of this step's releases can show it while NACE is gated). (a) leave T10 as the
+table reads; (b) the owner adds a test of the reload (e.g. load isic5 before isic4 and assert the
+isic4_isic5 rows appear at isic4's activation). Recommended: (a) now, (b) as a plan change.
 
 Earlier open questions 1-12 were answered by #187-#198 (2026-10-27); kept below as history.
 
