@@ -61,7 +61,7 @@ Rules:
 | `check_sql_building.py` | in `src/`, a call to `execute`, `executemany`, `copy`, `query` or `command` whose SQL argument is an f-string, a `%` format, `.format()` or a string concatenation. SQL text is either a literal or a `psycopg.sql.Composed` built through `db/ident.py` (02 §6) |
 | `check_no_secrets.py` | a staged file named `.env`; a line `*_PASSWORD=<non-empty>` or `*_API_KEY=<non-empty>` outside `*.example`; any value from the current `.env` found in the git diff |
 | `check_new_todos.sh` (exists) | C4 |
-| `check_contract_untouched.sh --cloud <base>` | in a cloud run (60-cloud-run.md §4, #132): any commit since `<base>` whose subject has no allowed prefix, or that changes a path its prefix may not change; any commit that changes `docs/implementation/*.md`, `docs/design.md`, `docs/decision-log.md` or `AGENTS.md` |
+| `check_contract_untouched.sh --cloud <base>` | in a cloud run (60-cloud-run.md §4, #132): any commit since `<base>` whose subject has no allowed prefix, or that changes a path its prefix may not change; any commit that changes `docs/implementation/*.md`, `docs/design.md`, `docs/decision-log.md` or `AGENTS.md`; without `<base>` it exits 2 naming the missing base (#199) |
 | `check_cloud_deferred.py` | in `verify.sh --cloud`: a failed test in pytest's JUnit XML that is not in a deferral class of 60-cloud-run.md §5 (#131) |
 | `check_evidence.py --cloud <base>` | in a cloud run: for a step with an `ACCEPT <step>:` commit since `<base>`, `evidence/<step>/TESTS_FAIL.md`, `verify.json` or `REDTEAM.md` missing, or a FAIL verdict in `REDTEAM.md` (#152) |
 | `check_evidence.py` | on `impl/*`: `evidence/<step>/verify.json` missing, its `git_sha` not an ancestor of HEAD, or `REDTEAM.md` missing or with a FAIL verdict (#152) |
