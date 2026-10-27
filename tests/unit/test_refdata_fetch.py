@@ -374,6 +374,8 @@ def test_cli_names_the_missing_option_and_the_missing_data_dir(
     assert run_main(env, "refdata", "fetch", "--source", "psl") == 1
     assert "STD_DATA_DIR is not set" in capsys.readouterr().err
     assert run_main(env, "refdata", "load") == 2
+    assert "std refdata load needs --source --version" in capsys.readouterr().err
+    assert run_main(env, "refdata", "seed") == 2
     assert "not implemented in this version" in capsys.readouterr().out
 
 

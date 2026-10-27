@@ -50,7 +50,7 @@ def test_every_planned_command_parses() -> None:
 @pytest.mark.parametrize(
     "argv",
     [
-        ["refdata", "load", "--source", "esco"],
+        ["refdata", "seed", "--type", "skill"],
         ["run", "--db", "x"],
         ["entity", "merge", "--from", "1", "--into", "2"],
     ],

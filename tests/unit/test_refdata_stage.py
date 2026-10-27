@@ -1,0 +1,501 @@
+"""Unit tests of `standard.refdata.stage` (10-phase-0.md P0-S07): the validation and crosswalk
+rules on hand-made records, and `std refdata load` / `status` / `events apply` against a real
+Postgres on tiny releases (`release_files.py`), including the reload of deferred crosswalk rows
+(#192), which no contract test covers."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import psycopg
+import pytest
+from release_files import (
+    CIP_FILE,
+    cip_files,
+    csv_text,
+    isic4_files,
+    isic5_files,
+    write_release,
+)
+from stage_db import fresh_stdref, load, out, query
+from support.cli import child_env, run_std
+from support.containers import PgServer, WorkDb
+
+from standard import events
+from standard.refdata import stage
+from standard.refdata.loaders import isco
+from standard.refdata.stage import ConceptRecord, Name, Parsed, XRow
+
+# --------------------------------------------------------------------------- pure rules
+
+
+def rec(authority: str, code: str, *parents: str, kind: str = "isic_title", text: str = "t"):  # noqa: ANN201
+    return ConceptRecord(
+        authority=authority,
+        external_id=code,
+        concept_type="x",
+        names=[Name(text=text, lang="en", kind=kind)],
+        parents=list(parents),
+    )
+
+
+def parsed(records: list[ConceptRecord], expected: int | None = None) -> Parsed:
+    n = len(records) if expected is None else expected
+    return Parsed(records=records, crosswalks=[], rows=n, expected=n)
+
+
+def test_valid_records_have_no_error() -> None:
+    assert stage.check_records(parsed([rec("a", "1"), rec("a", "11", "1"), rec("b", "1")])) == []
+
+
+def test_record_count_must_match_the_files_count() -> None:
+    p = parsed([rec("a", "1"), rec("a", "2")], expected=3)
+    p.excluded = 1
+    assert stage.check_records(p) == [
+        "2 records, but the file's 3 data rows (1 excluded by documented rules) give 3"
+    ]
+
+
+def test_duplicate_ids_are_per_authority() -> None:
+    errors = stage.check_records(
+        parsed([rec("a", "1"), rec("a", "1"), rec("a", "1"), rec("b", "1")])
+    )
+    assert errors == ["duplicate external_id '1' of a (3 times)"]
+
+
+def test_parents_must_exist_in_the_same_authority() -> None:
+    p = parsed([rec("a", "1"), rec("a", "11", "1"), rec("a", "12", "9"), rec("b", "21", "1")])
+    assert stage.check_records(p) == [
+        "parent '9' of '12' (a) not found",
+        "parent '1' of '21' (b) not found",
+    ]
+
+
+def test_replaced_by_must_exist() -> None:
+    old = rec("a", "1")
+    old.replaced_by = "2"
+    assert stage.check_records(parsed([old, rec("a", "2")])) == []
+    assert stage.check_records(parsed([old])) == ["replaced_by '2' of '1' not found"]
+
+
+def test_blank_names_and_unknown_kinds_are_errors() -> None:
+    p = parsed(
+        [
+            rec("a", "1", text="  \t"),
+            rec("a", "2", text=""),
+            rec("a", "3", kind="made_up"),
+            rec("a", "4", kind="gleif_translit_AUTO", text="ok"),
+            rec("a", "5", text="x"),
+        ]
+    )
+    assert stage.check_records(p) == [
+        "blank isic_title name of '1' (a)",
+        "blank isic_title name of '2' (a)",
+        "unknown name kind 'made_up': add it to the trust table after the owner's decision",
+    ]
+
+
+def test_known_kinds_are_the_trust_table_of_p0_s13() -> None:
+    for kind in (
+        "isco_title", "isco_code", "isic_title", "isic_code", "cip_title", "cip_code",
+        "naics_title", "naics_code", "naics_index", "iscedf_name", "iscedf_code",
+        "isced_name", "isced_code", "gleif_translit_X",
+    ):  # fmt: skip
+        assert stage.known_kind(kind), kind
+    for kind in ("", "isic", "translit_x", "esco", "gleif_translit"):
+        assert not stage.known_kind(kind), kind
+
+
+def x(source: str, a: str, b: str, left: str = "p", right: str = "q") -> XRow:
+    return XRow(source, left, a, right, b)
+
+
+def test_classify_resolved_deferred_and_unresolved() -> None:
+    local = {"p": {"1", "2"}}
+    active = {"q": {"9"}, "r": {"7"}}
+    rows = [
+        x("s", "1", "9"),  # local + active: resolved
+        x("s", "2", "9"),  # resolved
+        x("s", "1", "8"),  # active authority lacks the code: unresolved
+        x("s", "3", "9"),  # local authority lacks the code: unresolved
+        x("t", "1", "5", right="n"),  # n has no active release: deferred
+        x("t", "1", "5", right="r"),  # r is active, 5 is missing: unresolved
+        x("t", "3", "5", right="n"),  # unresolved wins over deferred
+    ]
+    found = stage.classify(rows, local, active)
+    assert found.resolved == [rows[0], rows[1]]
+    assert found.deferred == 1
+    assert found.unresolved == ["q:8 (s)", "p:3 (s)", "r:5 (t)", "p:3 (t)"]
+
+
+def test_classify_an_empty_local_set_still_counts_as_known() -> None:
+    found = stage.classify([x("s", "1", "9")], {"p": set()}, {"q": {"9"}})
+    assert (found.resolved, found.deferred, found.unresolved) == ([], 0, ["p:1 (s)"])
+
+
+def test_classify_checks_both_sides_of_a_row_in_the_same_authority() -> None:
+    row = XRow("s", "p", "1", "p", "2")
+    assert stage.classify([row], {"p": {"1", "2"}}, {}).resolved == [row]
+    assert stage.classify([row], {"p": {"1"}}, {}).unresolved == ["p:2 (s)"]
+
+
+MINIMAL_JSON = (
+    '{"attributes":{},"authority":"a","concept_type":"t","external_id":"1","flags":[],'
+    '"names":[{"kind":"k","lang":null,"text":"é"}],"parents":[],"relations":[],'
+    '"replaced_by":null,"status":"active"}'
+)
+
+
+def test_canonical_json_and_hash_follow_the_stored_definition() -> None:
+    record = ConceptRecord(
+        authority="a", external_id="1", concept_type="t", names=[Name(text="é", kind="k")]
+    )
+    assert stage.canonical_json(record) == MINIMAL_JSON
+    assert stage.content_hash(record) == hashlib.sha256(MINIMAL_JSON.encode()).hexdigest()
+
+
+def test_listed_keeps_the_first_items_only() -> None:
+    items = [str(i) for i in range(stage.MAX_LISTED + 5)]
+    assert stage.listed(items) == items[: stage.MAX_LISTED]
+    assert stage.listed(["a"]) == ["a"]
+
+
+def test_summary_shows_ten_problems_and_counts_the_rest() -> None:
+    assert stage.summary(["a", "b"]) == "a; b"
+    ten = [str(i) for i in range(10)]
+    assert stage.summary(ten) == "; ".join(ten)
+    assert stage.summary([*ten, "x", "y"]).endswith("; 9 (and 2 more)")
+
+
+def test_build_counts_names_every_key() -> None:
+    p = Parsed(records=[rec("a", "1")], crosswalks=[x("s", "1", "2")], rows=4, expected=1)
+    p.excluded, p.aggregate_code = 3, 2
+    found = stage.Classified(deferred=5)
+    counts = stage.build_counts(p, found, ["e"], 7, ["u1", "u2"])
+    assert counts == {
+        "records": 1, "rows": 4, "excluded": 3, "aggregate_code": 2, "crosswalk_rows": 1,
+        "deferred": 5, "reloaded": 7, "unresolved": ["u1", "u2"], "unresolved_count": 2,
+        "errors": ["e"], "errors_count": 1,
+    }  # fmt: skip
+
+
+def test_ids_by_authority_groups_external_ids() -> None:
+    assert stage.ids_by_authority([rec("a", "1"), rec("b", "1"), rec("a", "2")]) == {
+        "a": {"1", "2"},
+        "b": {"1"},
+    }
+
+
+def test_parse_release_runs_the_loader_of_the_source(tmp_path: Path) -> None:
+    head = ["ISCO-08", "1", "M", "11", "C", "111", "L", "1111", "Leg"]
+    folder = write_release(
+        tmp_path, "isco08", "08", {isco.FILE: csv_text(isco.HEADER, [head]).encode("cp1252")}
+    )
+    assert [r.external_id for r in stage.parse_release("isco08", folder).records] == [
+        "1", "11", "111", "1111",
+    ]  # fmt: skip
+    assert set(stage.LOADER_MODULES) == {
+        "isco08", "isic4", "isic5", "naics2022", "cip2020", "iscedf2013", "isced2011",
+    }  # fmt: skip
+
+
+def test_verify_stops_on_a_missing_or_wrong_checksum(tmp_path: Path) -> None:
+    ok = write_release(tmp_path / "a", "isco08", "1", {"f.csv": b"data", "g.csv": b"more"})
+    stage.verify(ok)
+    (ok / "g.csv").write_bytes(b"changed")
+    with pytest.raises(stage.LoadError, match=r"checksum mismatch in .*: g.csv\. Fix"):
+        stage.verify(ok)
+    (ok / "g.csv").unlink()
+    with pytest.raises(stage.LoadError, match="checksum mismatch in .*: g.csv"):
+        stage.verify(ok)
+    bare = write_release(tmp_path / "b", "isco08", "1", {"f.csv": b"data"}, sums=False)
+    with pytest.raises(stage.LoadError, match="has no SHA256SUMS. Fix: run `std refdata fetch`"):
+        stage.verify(bare)
+    (bare / "SHA256SUMS").write_text("not a sums line\n", encoding="utf-8")
+    with pytest.raises(stage.LoadError, match="not in sha256sum format"):
+        stage.verify(bare)
+
+
+def test_retrieved_at_comes_from_the_manifest(tmp_path: Path) -> None:
+    folder = write_release(tmp_path, "isco08", "1", {"f": b"x"})
+    manifest = json.loads((folder / "MANIFEST.json").read_text(encoding="utf-8"))
+    assert stage.retrieved_at(folder).isoformat(timespec="seconds") == manifest["retrieved_at"]
+    (folder / "MANIFEST.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(stage.LoadError, match="MANIFEST.json is missing or unreadable"):
+        stage.retrieved_at(folder)
+
+
+# --------------------------------------------------------------------------- real database
+
+STRUCTURE = [
+    ("A", "Agriculture"), ("01", "Crop"), ("011", "Growing"), ("0111", "Cereals"), ("0112", "Rice"),
+]  # fmt: skip
+
+
+def release_status(ref_url: str, source: str, version: str) -> tuple[int, str, dict[str, object]]:
+    [(release_id, status, counts)] = query(
+        ref_url,
+        "SELECT r.release_id, r.status::text, r.counts FROM ref.authority_release r "
+        "JOIN ref.authority a USING (authority_id) WHERE a.code = %s AND r.version = %s",
+        [source, version],
+    )
+    return release_id, status, counts
+
+
+def crosswalk(ref_url: str) -> list[tuple[str, str, str, int]]:
+    return [
+        (a, b, c, d)
+        for a, b, c, d in query(
+            ref_url,
+            "SELECT x.source_code, f.external_id, t.external_id, x.source_release_id "
+            "FROM ref.concept_crosswalk x "
+            "JOIN ref.external_concept f ON f.concept_id = x.from_concept "
+            "JOIN ref.external_concept t ON t.concept_id = x.to_concept ORDER BY 2, 3",
+        )
+    ]
+
+
+def actions(work_db: WorkDb, release_id: int) -> list[tuple[str, dict[str, object]]]:
+    return [
+        (a, p)
+        for a, p in query(
+            work_db.admin_url(),
+            "SELECT action, payload FROM work.decision_event "
+            "WHERE subject_kind = 'release' AND subject_id = %s ORDER BY event_id",
+            [str(release_id)],
+        )
+    ]
+
+
+def stage_tables(ref_url: str) -> list[str]:
+    return [
+        t
+        for (t,) in query(
+            ref_url,
+            "SELECT tablename FROM pg_tables WHERE schemaname = 'ref' AND tablename LIKE 'stage%%' "
+            "ORDER BY 1",
+        )
+    ]
+
+
+def test_deferred_crosswalk_rows_load_when_the_other_authority_activates(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    data = tmp_path / "data"
+    write_release(data, "isic5", "5", isic5_files(STRUCTURE, [("0111", "0111"), (112, 112)]))
+    write_release(data, "isic4", "4", isic4_files(STRUCTURE))
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        r5 = load(env, "isic5", "5")
+        id5, status5, counts5 = release_status(ref_url, "isic5", "5")
+        before = crosswalk(ref_url)
+        r4 = load(env, "isic4", "4")
+        id4, status4, counts4 = release_status(ref_url, "isic4", "4")
+        after = crosswalk(ref_url)
+        acts = actions(work_db, id4)
+    assert (r5.returncode, status5, counts5["deferred"], before) == (0, "active", 2, [])
+    assert "2 deferred, 0 deferred rows of other releases loaded" in r5.stdout
+    assert (r4.returncode, status4, counts4["reloaded"]) == (0, "active", 2)
+    assert "2 deferred rows of other releases loaded" in r4.stdout
+    # the reloaded rows belong to the isic5 release that carries them
+    assert after == [("isic4_isic5", "0111", "0111", id5), ("isic4_isic5", "0112", "0112", id5)]
+    assert [a for a, _ in acts] == ["release.stage", "release.validate", "release.activate"]
+    assert acts[2][1] == {"release_id": id4}
+    assert acts[1][1] == {"ok": True}
+
+
+def test_deferred_row_with_an_unknown_code_rejects_the_activating_release(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    data = tmp_path / "data"
+    write_release(data, "isic5", "5", isic5_files(STRUCTURE, [("0111", "0111"), ("0199", "0111")]))
+    write_release(data, "isic4", "4", isic4_files(STRUCTURE))
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        assert load(env, "isic5", "5").returncode == 0
+        r4 = load(env, "isic4", "4")
+        id4, status4, counts4 = release_status(ref_url, "isic4", "4")
+        concepts4 = query(
+            ref_url,
+            "SELECT count(*) FROM ref.external_concept c JOIN ref.authority a USING (authority_id) "
+            "WHERE a.code = 'isic4'",
+        )
+        rows = crosswalk(ref_url)
+        acts = actions(work_db, id4)
+        stages = stage_tables(ref_url)
+    assert r4.returncode == 1
+    assert "isic4:0199 (isic4_isic5)" in out(r4)
+    assert status4 == "rejected"
+    assert counts4["unresolved"] == ["isic4:0199 (isic4_isic5)"]
+    assert counts4["unresolved_count"] == 1
+    assert concepts4 == [(0,)]
+    assert rows == []
+    assert [a for a, _ in acts] == ["release.stage", "release.validate", "release.reject"]
+    assert acts[1][1] == {"ok": False}
+    assert stages == []  # a rejected release leaves no staging table
+
+
+def test_deferred_rows_are_read_from_files_that_still_match_their_checksums(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    data = tmp_path / "data"
+    folder5 = write_release(data, "isic5", "5", isic5_files(STRUCTURE, [("0111", "0111")]))
+    write_release(data, "isic4", "4", isic4_files(STRUCTURE))
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        assert load(env, "isic5", "5").returncode == 0
+        (folder5 / "ISIC_Rev_5_english_structure.csv").write_bytes(b"edited after the load")
+        r4 = load(env, "isic4", "4")
+        _, status4, counts4 = release_status(ref_url, "isic4", "4")
+    assert r4.returncode == 1
+    assert "checksum mismatch" in out(r4)
+    assert status4 == "rejected"
+    assert "checksum mismatch" in str(counts4["errors"])
+
+
+def test_a_rejected_release_can_be_loaded_again_after_the_file_is_fixed(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    data = tmp_path / "data"
+    rows = [["01", "01", "New", "Agri.", "d"], ["01", "01.03", "Renamed", "Plants.", "d"]]
+    write_release(data, "cip2020", "2020", cip_files(rows))
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        bad = load(env, "cip2020", "2020")
+        rid, status, counts = release_status(ref_url, "cip2020", "2020")
+        bad_acts = actions(work_db, rid)
+        bad_stages = stage_tables(ref_url)
+        (data / "releases" / "cip2020" / "2020" / CIP_FILE).write_bytes(
+            cip_files([rows[0]])[CIP_FILE]
+        )
+        write_release_sums(data / "releases" / "cip2020" / "2020")
+        good = load(env, "cip2020", "2020")
+        rid2, status2, counts2 = release_status(ref_url, "cip2020", "2020")
+        good_acts = actions(work_db, rid)
+        again = load(env, "cip2020", "2020")
+        stages = stage_tables(ref_url)
+    assert bad.returncode == 1
+    assert "Action 'Renamed'" in out(bad)
+    assert status == "rejected"
+    assert "Action 'Renamed'" in str(counts["errors"])
+    assert counts["errors_count"] == 1
+    assert [a for a, _ in bad_acts] == ["release.stage", "release.reject"]
+    assert bad_stages == []
+    assert (good.returncode, status2, rid2) == (0, "active", rid)  # the same release row
+    assert counts2["errors"] == []
+    assert counts2["records"] == 1
+    assert [a for a, _ in good_acts] == [
+        "release.stage", "release.reject", "release.stage", "release.validate", "release.activate",
+    ]  # fmt: skip
+    assert again.returncode == 1
+    assert "cip2020 2020 is already active" in out(again)
+    assert stages == []  # an active release leaves no staging table
+
+
+def write_release_sums(folder: Path) -> None:
+    lines = "".join(
+        f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n"
+        for p in sorted(folder.iterdir())
+        if p.name not in ("SHA256SUMS", "MANIFEST.json")
+    )
+    (folder / "SHA256SUMS").write_text(lines, encoding="utf-8")
+
+
+def test_load_says_how_to_fix_a_bad_request(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    data = tmp_path / "data"
+    write_release(data, "cip2020", "2020", cip_files([]), sums=False)
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, _):
+        unknown = load(env, "nope", "1")
+        no_loader = load(env, "esco", "1")
+        no_sums = load(env, "cip2020", "2020")
+        no_dir = load(env, "cip2020", "1999")
+    assert unknown.returncode == 1
+    assert "unknown source 'nope'. Fix: use one of" in unknown.stderr
+    assert no_loader.returncode == 1
+    assert "no loader for esco in this version. Fix: use one of" in no_loader.stderr
+    assert no_sums.returncode == 1
+    assert "has no SHA256SUMS. Fix: run `std refdata fetch`" in no_sums.stderr
+    assert no_dir.returncode == 1
+    assert "has no SHA256SUMS" in no_dir.stderr
+
+
+def test_status_lists_every_release_with_its_record_count(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    data = tmp_path / "data"
+    rows = [["01", "01", "New", "Agri.", "d"], ["01", "01.03", "New", "Plants.", "d"]]
+    write_release(data, "cip2020", "2020", cip_files(rows))
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        empty = run_std(["refdata", "status"], env)
+        assert load(env, "cip2020", "2020").returncode == 0
+        later = write_release(data, "cip2020", "2021", cip_files(rows[:1]))
+        assert later.is_dir()
+        assert load(env, "cip2020", "2021").returncode == 0
+        full = run_std(["refdata", "status"], env)
+        ids = query(ref_url, "SELECT release_id FROM ref.authority_release ORDER BY release_id")
+        stages = stage_tables(ref_url)
+    assert empty.stdout == "source\tversion\tstatus\trecords\n"
+    assert full.stdout == (
+        "source\tversion\tstatus\trecords\ncip2020\t2020\tactive\t2\ncip2020\t2021\tvalidated\t1\n"
+    )
+    # a validated release keeps its staging tables for Phase 3; an active one has none
+    assert stages == [f"stage_{ids[1][0]}", f"stage_{ids[1][0]}_xw"]
+
+
+def test_activation_handler_is_idempotent_and_refuses_an_unvalidated_release(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    data = tmp_path / "data"
+    write_release(data, "cip2020", "2020", cip_files([["01", "01", "New", "Agri.", "d"]]))
+    write_release(data, "cip2020", "bad", cip_files([["01", "01", "Renamed", "Agri.", "d"]]))
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        assert load(env, "cip2020", "2020").returncode == 0
+        assert load(env, "cip2020", "bad").returncode == 1
+        good, _, _ = release_status(ref_url, "cip2020", "2020")
+        bad, _, _ = release_status(ref_url, "cip2020", "bad")
+        before = query(ref_url, "SELECT count(*) FROM ref.external_concept_version")
+        with psycopg.connect(ref_url) as ref:
+            stage.activate_release(ref, 1, {"release_id": good})  # already active: nothing to do
+            with pytest.raises(LookupError, match=f"release {bad} is rejected, not validated"):
+                stage.activate_release(ref, 1, {"release_id": bad})
+            with pytest.raises(LookupError, match="release 999 is missing, not validated"):
+                stage.activate_release(ref, 1, {"release_id": 999})
+        after = query(ref_url, "SELECT count(*) FROM ref.external_concept_version")
+    assert before == after == [(1,)]
+
+
+def test_events_apply_registers_the_activation_handler(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    """A load that dies between the stdref commit and the stdwork update leaves the activation
+    event pending; `std events apply` must know the handler to see it was already applied."""
+    data = tmp_path / "data"
+    write_release(data, "cip2020", "2020", cip_files([["01", "01", "New", "Agri.", "d"]]))
+    command = "import sys; from standard.cli import main; sys.exit(main(sys.argv[1:]))"
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        crashed = subprocess.run(
+            [sys.executable, "-c", command, "refdata", "load", "--source", "cip2020",
+             "--version", "2020"],
+            cwd=env.parent,
+            env=child_env({events.CRASH_VAR: "1"}),
+            capture_output=True,
+            text=True,
+            timeout=300,
+            check=False,
+        )  # fmt: skip
+        _, status, _ = release_status(ref_url, "cip2020", "2020")
+        pending = query(
+            work_db.admin_url(), "SELECT count(*) FROM work.outbox_state WHERE applied_at IS NULL"
+        )
+        applied = run_std(["events", "apply"], env)
+        pending_after = query(
+            work_db.admin_url(), "SELECT count(*) FROM work.outbox_state WHERE applied_at IS NULL"
+        )
+    assert crashed.returncode != 0
+    assert status == "active"
+    assert pending == [(1,)]
+    assert applied.returncode == 0, out(applied)
+    assert applied.stdout.strip() == "std events apply: 0 applied, 1 already applied"
+    assert pending_after == [(0,)]
