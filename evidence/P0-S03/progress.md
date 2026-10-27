@@ -58,5 +58,8 @@ Continues from `fd3bda7`. Graphs (#164): none used. The test files and fixtures 
 
 Done:
 - T01 (#175): `@example("İ̖")` pinned (the plan's `"İ̖"`, code points checked); docstring names the second NFKC. Fails on `ModuleNotFoundError: No module named 'standard.norm'`, including the explicit example.
+- T04 PostgreSQL (#176): a name over 63 UTF-8 bytes expects `IdentifierError` from both `pg_ident(PG_SCHEMA, name)` and `pg_ident(name)`; every other name keeps the round trip. Evidence row: names, checked, rejected.
+- T04 ClickHouse (#177): the hostile name is always the column. The test computes the escaped length itself (ClickHouse `escapeForFileName`: ASCII letter, digit, `_` = 1 character, every other UTF-8 byte = 3). Over 210 it expects `DatabaseError` matching `table name` and `210` on `CREATE TABLE`, checks no table appeared, and runs the round trip in table `p0_s03_t04_<i>`. Evidence row: names, checked, over limit.
+- Both T04 tests fail on `ModuleNotFoundError: No module named 'standard.db.ident'` (`standard.db` exists since P0-S04).
 
-Next: T04 (#176, #177), T06 (#178), then TESTS_FAIL.md and the `TEST P0-S03` commit.
+Next: T06 (#178), positive check in a scratch clone, then TESTS_FAIL.md and the `TEST P0-S03` commit.

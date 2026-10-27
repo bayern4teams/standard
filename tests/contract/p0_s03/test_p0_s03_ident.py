@@ -18,6 +18,7 @@ import string
 import clickhouse_connect
 import psycopg
 import pytest
+from clickhouse_connect.driver.exceptions import DatabaseError as ChDatabaseError
 from psycopg import sql
 from support import gen
 from support.containers import ChServer, PgServer
@@ -25,6 +26,10 @@ from support.evidence import save_sql
 
 N_NAMES = 500  # T04: "for 500 hostile_identifier() values"
 PG_SCHEMA = "public"
+PG_MAX_BYTES = 63  # T04, #176: pg_ident raises IdentifierError for a part over 63 UTF-8 bytes
+# T04, #177: ClickHouse's table-name limit for the fixture database `src`, in characters of the
+# file-name-escaped name.
+CH_TABLE_NAME_LIMIT = 210
 
 
 def _names(r: random.Random) -> list[str]:
@@ -51,13 +56,20 @@ PG_COLUMNS = (
 def test_P0_S03_T04_hostile_identifiers_round_trip_postgres(
     src_pg: PgServer, rng: random.Random
 ) -> None:
-    from standard.db.ident import pg_ident
+    from standard.db.ident import IdentifierError, pg_ident
 
     names = _names(rng)
-    checked = 0
+    checked = rejected = 0
     with psycopg.connect(src_pg.admin_url("src"), autocommit=True) as conn:
         for i, name in enumerate(names):
             where = f"name {i} {name!r} (STD_TEST_SEED={gen.SEED})"
+            if _bytes(name) > PG_MAX_BYTES:
+                # #176: PostgreSQL would cut the name with only a NOTICE, so pg_ident refuses it.
+                for parts in ((PG_SCHEMA, name), (name,)):
+                    with pytest.raises(IdentifierError):
+                        pg_ident(*parts)
+                rejected += 1
+                continue
             table = pg_ident(PG_SCHEMA, name)
             column = pg_ident(name)
             value = gen.rand_name(rng)
@@ -71,8 +83,8 @@ def test_P0_S03_T04_hostile_identifiers_round_trip_postgres(
             left = conn.execute(PG_COLUMNS, [PG_SCHEMA, name]).fetchall()
             assert left == [], f"{where}: table still present after DROP"
             checked += 1
-    assert checked == N_NAMES
-    save_sql("p0_s03_t04_postgres_columns", PG_COLUMNS, [(N_NAMES, checked)])
+    assert checked + rejected == N_NAMES
+    save_sql("p0_s03_t04_postgres_columns", PG_COLUMNS, [(N_NAMES, checked, rejected)])
 
 
 def _ch(*parts: str) -> str:
@@ -87,13 +99,25 @@ CH_COLUMNS = (
 )
 
 
+_CH_WORD = frozenset(string.ascii_letters + string.digits + "_")
+
+
+def _ch_escaped_len(name: str) -> int:
+    """Length of ClickHouse's file-name-escaped form of `name` (escapeForFileName: an ASCII letter,
+    digit or `_` stays one character; every other UTF-8 byte becomes `%XX`, three characters)."""
+    return sum(1 if chr(b) in _CH_WORD else 3 for b in name.encode("utf-8"))
+
+
+CH_LIMIT_ERROR = rf"(?is)table name.*\b{CH_TABLE_NAME_LIMIT}\b"
+
+
 def test_P0_S03_T04_hostile_identifiers_round_trip_clickhouse(
     src_ch: ChServer, rng: random.Random
 ) -> None:
     from standard.db.ident import ch_ident
 
     names = _names(rng)
-    checked = 0
+    checked = over_limit = 0
     client = clickhouse_connect.get_client(
         host=src_ch.host,
         port=src_ch.port,
@@ -104,25 +128,30 @@ def test_P0_S03_T04_hostile_identifiers_round_trip_clickhouse(
     try:
         for i, name in enumerate(names):
             where = f"name {i} {name!r} (STD_TEST_SEED={gen.SEED})"
-            table = ch_ident(src_ch.database) + "." + ch_ident(name)
             column = ch_ident(name)
+            create = "String) ENGINE = MergeTree ORDER BY tuple()"
+            table_name = name
+            if _ch_escaped_len(name) > CH_TABLE_NAME_LIMIT:
+                # #177: the hostile name does not fit as a table name; ClickHouse must refuse it
+                # with an error naming the limit, and the column is checked in a plain table.
+                hostile = ch_ident(src_ch.database) + "." + ch_ident(name)
+                with pytest.raises(ChDatabaseError, match=CH_LIMIT_ERROR):
+                    client.command(_ch("CREATE TABLE", hostile, "(", column, create))
+                params = {"db": src_ch.database, "t": name}
+                left = client.query(CH_COLUMNS, parameters=params).result_rows
+                assert left == [], f"{where}: a table over the name limit was created"
+                table_name = f"p0_s03_t04_{i}"
+                over_limit += 1
+            table = ch_ident(src_ch.database) + "." + ch_ident(table_name)
             value = gen.rand_name(rng)
-            client.command(
-                _ch(
-                    "CREATE TABLE",
-                    table,
-                    "(",
-                    column,
-                    "String) ENGINE = MergeTree ORDER BY tuple()",
-                )
-            )
+            client.command(_ch("CREATE TABLE", table, "(", column, create))
             client.command(
                 _ch("INSERT INTO", table, "(", column, ") SELECT {v:String}"),
                 parameters={"v": value},
             )
             rows = client.query(_ch("SELECT", column, "FROM", table)).result_rows
             assert [tuple(r) for r in rows] == [(value,)], f"{where}: read back {len(rows)} rows"
-            params = {"db": src_ch.database, "t": name}
+            params = {"db": src_ch.database, "t": table_name}
             got = [r[0] for r in client.query(CH_COLUMNS, parameters=params).result_rows]
             assert got == [name], f"{where}: system.columns has {got!r}"
             client.command(_ch("DROP TABLE", table, "SYNC"))
@@ -132,7 +161,7 @@ def test_P0_S03_T04_hostile_identifiers_round_trip_clickhouse(
     finally:
         client.close()
     assert checked == N_NAMES
-    save_sql("p0_s03_t04_clickhouse_columns", CH_COLUMNS, [(N_NAMES, checked)])
+    save_sql("p0_s03_t04_clickhouse_columns", CH_COLUMNS, [(N_NAMES, checked, over_limit)])
 
 
 # --------------------------------------------------------------------------- T05
