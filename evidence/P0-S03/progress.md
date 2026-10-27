@@ -78,3 +78,5 @@ Graphs (#164): not used; the step creates two new files and the plan text names 
 Done: `src/standard/norm.py` (`norm_value`, `is_blank`, `translit_key`, `tokens`), `src/standard/db/ident.py` (`IdentifierError`, `pg_ident`, `ch_ident`, `std_column_names`), `[tool.mutmut]` entries for T01, T02, T03, T05, T06. Step tests plus `tests/unit`: 200 passed (with the P0-S03 line removed from `tests/pending.txt`).
 
 Next: `verify.sh --cloud --step P0-S03` once, then the final `IMPL` commit that removes the pending line.
+
+Done (implementer, final): unit tests `tests/unit/test_norm.py` and `tests/unit/test_ident.py` kill the message and helper mutants. `verify.sh --cloud --step P0-S03` at `2aa60d5`, run in a separate git worktree because the P0-S07 implementer works in the shared tree: 256 passed, 10 xfailed; mutation kill rate norm.py 1.0, db/ident.py 1.0 (no survivors, so no SURVIVORS.md). `scripts/verify.sh` is not executable in this checkout (mode 644); run it as `bash scripts/verify.sh`.

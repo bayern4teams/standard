@@ -1,0 +1,29 @@
+{
+  "modules": {
+    "src/standard/db/ident.py": {
+      "core": true,
+      "kill_rate": 1.0,
+      "pass": true,
+      "problems": [],
+      "survivors": [],
+      "threshold": 0.9,
+      "totals": {
+        "killed": 39
+      }
+    },
+    "src/standard/norm.py": {
+      "core": true,
+      "kill_rate": 1.0,
+      "pass": true,
+      "problems": [],
+      "survivors": [],
+      "threshold": 0.9,
+      "totals": {
+        "killed": 28
+      }
+    }
+  },
+  "pass": true,
+  "step": "P0-S03",
+  "unreached_tests": []
+}
