@@ -674,7 +674,8 @@ def run(
         reject(ref, work, admin, staged, label, str(exc), exc)
     except psycopg.DataError as exc:  # e.g. a NUL byte: PostgreSQL text and jsonb cannot hold it
         diag = exc.diag
-        detail = " ".join(f"{diag.message_primary} {diag.message_detail} {diag.context}".split())
+        fields = (diag.message_primary, diag.message_detail, diag.context)
+        detail = " ".join(" ".join(f for f in fields if f).split()) or " ".join(str(exc).split())
         reject(
             ref, work, admin, staged, label,
             f"the database cannot store a value of the release files ({detail[:300]}). Fix: "

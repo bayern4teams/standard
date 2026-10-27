@@ -659,6 +659,21 @@ def test_a_nul_byte_in_a_name_rejects_the_release(
     assert counts["errors_count"] == 1
 
 
+def test_a_nul_byte_in_an_id_names_the_cause(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    """S07-R2-1: psycopg's client-side error has no diag fields; the message must still say why."""
+    data = tmp_path / "data"
+    rows = [["01", "01", "New", "Agri.", "d"], ["a\x00", "a\x00", "New", "Nul code.", "d"]]
+    write_release(data, "cip2020", "2020", cip_files(rows))
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        r = load(env, "cip2020", "2020")
+        counts = rejected_cleanly(r, ref_url, work_db, "2020")
+    assert "None None" not in r.stderr
+    assert "None None" not in str(counts["errors"])
+    assert "NUL" in r.stderr
+
+
 def test_a_corrupt_workbook_rejects_the_release(
     refdb: PgServer, work_db: WorkDb, tmp_path: Path
 ) -> None:
