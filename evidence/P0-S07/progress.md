@@ -232,3 +232,14 @@ leaves a `release.activate` event that fails forever and blocks the outbox).
 Next: round 2 re-check of these five after the fix.
 Open questions: none beyond the two OWNER items (C5 approval for the mypy override; NACE,
 cip2010_cip2020 and statcan_cip_iscedf loaders).
+
+Round 2 (2026-10-27, code at b63de0d). Re-ran the five round-1 FAILs (S07-A1b, O1, O2, O3c, O4) with
+the round-1 scripts, all PASS now; five own attacks on the new code (NUL in a code and in other
+loaders' titles, empty-sums variants and the reload path, corrupt files for every loader, the
+sweep scope and race, the rival-activation race). `verify.sh --cloud --step P0-S07` in a clean
+worktree: 342 passed, mutation stage.py 0.948, loaders 1.0 (it needed a scratch one-line fix of
+`evidence/P0-S03/REDTEAM.md`, which has a `Summary:` line and no `**Result:**` line at the branch
+head, so `check_evidence` fails for the lead). Result: 12 PASS, 1 FAIL, 1 LIMIT (A1c), 0 OWNER new.
+New FAIL S07-R2-1 (cosmetic): a NUL in a text column is rejected cleanly but the message reads
+"(None None None)" because `exc.diag` is empty for that client-side error.
+Next: round 3 re-check of S07-R2-1 only, if the lead wants it.

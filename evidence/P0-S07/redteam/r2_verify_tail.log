@@ -1,0 +1,30 @@
+........................................................................ [ 21%]
+........................................................................ [ 42%]
+........................................................................ [ 63%]
+........................................................................ [ 84%]
+......................................................                   [100%]
+------------- generated xml file: /tmp/std-verify.ppfXGR/junit.xml -------------
+======================= 342 passed in 129.70s (0:02:09) ========================
+check_cloud_deferred: OK (0 deferred)
+check_contract_ran: OK (57 contract tests passed or deferred)
+🎉 standard.refdata.loaders.naics.x_record__mutmut_26
+🎉 standard.refdata.loaders.naics.x_record__mutmut_27
+🎉 standard.refdata.loaders.naics.x_record__mutmut_28
+🎉 standard.refdata.loaders.naics.x_record__mutmut_29
+🎉 standard.refdata.loaders.naics.x_record__mutmut_3
+🎉 standard.refdata.loaders.naics.x_record__mutmut_4
+🎉 standard.refdata.loaders.naics.x_record__mutmut_5
+🎉 standard.refdata.loaders.naics.x_record__mutmut_6
+🎉 standard.refdata.loaders.naics.x_record__mutmut_7
+🎉 standard.refdata.loaders.naics.x_record__mutmut_8
+🎉 standard.refdata.loaders.naics.x_record__mutmut_9
+
+src/standard/refdata/stage.py: kill_rate=0.948 threshold=0.75 PASS
+src/standard/refdata/loaders/isco.py: kill_rate=1.0 threshold=0.75 PASS
+src/standard/refdata/loaders/isic.py: kill_rate=1.0 threshold=0.75 PASS
+src/standard/refdata/loaders/cip.py: kill_rate=1.0 threshold=0.75 PASS
+src/standard/refdata/loaders/iscedf.py: kill_rate=1.0 threshold=0.75 PASS
+src/standard/refdata/loaders/isced.py: kill_rate=1.0 threshold=0.75 PASS
+src/standard/refdata/loaders/naics.py: kill_rate=1.0 threshold=0.75 PASS
+mutation_gate: OK (evidence/P0-S07/mutation.json)
+verify.sh: passed; wrote evidence/P0-S07/verify.json

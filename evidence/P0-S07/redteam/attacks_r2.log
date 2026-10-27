@@ -1,0 +1,90 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
+std test seed: STD_TEST_SEED=777 (set it to reproduce this run)
+rootdir: <scratch>/wt2
+configfile: pyproject.toml
+plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
+timeout: 1500.0s
+timeout method: signal
+timeout func_only: False
+collected 9 items
+
+tests/redteam_s07/test_rt_r2.py RT[N1-cip-title] rc=1 status=rejected stage=[] concepts=0
+     release files (unsupported Unicode escape sequence \u0000 cannot be converted to text. JSON data, line 1: ...{"kind":"cip_title","lang":"en","text":"Bad\u0000... COPY stage_1, line 3, column record: "{"attributes":{},"authority":"cip2020","concept_type":"cip_code","external_id":"03.8528","flags":[],..."). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT[N1-cip-title-fixed] rc=0 status=active concepts=22 stage=[]
+.RT[N1-cip-code] rc=1 status=rejected stage=[] concepts=0
+    error: cip2020 2020-rt18a1246c rejected: the database cannot store a value of the release files (None None None). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT[N1-cip-code-fixed] rc=0 status=active concepts=24 stage=[]
+.FRT[N2-empty] rc=1 row=None concepts=0 :: or: /tmp/pytest-of-root/pytest-3091/test_N2_empty_sums_variants0/d-empty/releases/cip2020/2020-rtb2f9d403/SHA256SUMS is empty (an interrupted write leaves it so). Fix: fetch the release again as a new version; never edit a release
+RT[N2-newline] rc=1 row=None concepts=0 :: elease. Use `UV_SYSTEM_CERTS` instead.
+    error: /tmp/pytest-of-root/pytest-3091/test_N2_empty_sums_variants0/d-newline/releases/cip2020/2020-rtda0ddd78/SHA256SUMS is not in sha256sum format. Fix: ask the owner; do not edit a release
+RT[N2-crlf] rc=1 row=None concepts=0 :: e release. Use `UV_SYSTEM_CERTS` instead.
+    error: /tmp/pytest-of-root/pytest-3091/test_N2_empty_sums_variants0/d-crlf/releases/cip2020/2020-rt21c98372/SHA256SUMS is not in sha256sum format. Fix: ask the owner; do not edit a release
+RT[N2-spaces] rc=1 row=None concepts=0 :: release. Use `UV_SYSTEM_CERTS` instead.
+    error: /tmp/pytest-of-root/pytest-3091/test_N2_empty_sums_variants0/d-spaces/releases/cip2020/2020-rt1ece1d2d/SHA256SUMS is not in sha256sum format. Fix: ask the owner; do not edit a release
+RT[N2-bom] rc=1 row=None concepts=0 :: re release. Use `UV_SYSTEM_CERTS` instead.
+    error: /tmp/pytest-of-root/pytest-3091/test_N2_empty_sums_variants0/d-bom/releases/cip2020/2020-rt85584a90/SHA256SUMS is not in sha256sum format. Fix: ask the owner; do not edit a release
+.RT[N2b] rc=1 status=rejected concepts_isic4_rows=830
+    riable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+    error: isic4 4 rejected: /tmp/pytest-of-root/pytest-3091/test_N2b_empty_sums_of_stored_0/data/releases/isic5/5/SHA256SUMS is empty (an interrupted write leaves it so). Fix: fetch the release again as a new version; never edit a release. Fix the release files or ask the owner; the full result is in ref.authority_release.counts
+.RT[N3-naics2022-2-6 digit_2022] rc=1 status=rejected stage=[] :: "ry_lo0/d-naics2022-2-6 di/releases/naics2022/2022 (BadZipFile: File is not a zip file). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner"
+RT[N3-naics2022-2022_NAICS_Ind] rc=1 status=rejected stage=[] :: "ry_lo0/d-naics2022-2022_N/releases/naics2022/2022 (BadZipFile: File is not a zip file). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner"
+RT[N3-isic5-ISIC_Rev4_to_I] rc=1 status=rejected stage=[] :: "t_files_every_lo0/d-isic5-ISIC_R/releases/isic5/5 (BadZipFile: File is not a zip file). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner"
+RT[N3-isic4-ISIC4_NACE2.zi] rc=1 status=rejected stage=[] :: 'ted and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.\nerror: isic4 4 rejected: ISIC4_NACE2.zip is missing or has no ISIC4_NACE2.txt (KeyError). Fix: run `std refdata fetch` again'
+RT[N3-iscedf2013-ISCEDF13.xml] rc=1 status=rejected stage=[] :: ' instead.\nerror: iscedf2013 2013-v2.3 rejected: ISCEDF13.xml cannot be read as XML (Premature end of data in tag b line 1, line 1, column 28 (ISCEDF13.xml, line 1)). Fix: run `std refdata fetch` again'
+RT[N3-isced2011-ISCED11.xml] rc=1 status=rejected stage=[] :: "SYSTEM_CERTS` instead.\nerror: isced2011 2011 rejected: ISCED11.xml cannot be read as XML (Start tag expected, '<' not found, line 1, column 1 (ISCED11.xml, line 1)). Fix: run `std refdata fetch` again"
+RT[N3-isco08-ISCO-08 EN.csv] rc=1 status=rejected stage=[] :: " ['ÿþÿ'], not the verified ['ISCO_version', 'major', 'major_label', 'sub_major', 'sub_major_label', 'minor', 'minor_label', 'unit', 'description']. Fix: stop and ask the owner; the file format changed"
+.RT[N4] v2: V_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+    stage after validated=['stage_2', 'stage_2_xw']; after rejected(v3)=['stage_2', 'stage_2_xw']; statuses=[('2020-rtc3305cdd', 'active'), ('2020-rtd8680a1a', 'validated'), ('2020-rt023f7992', 'rejected')]
+.RT[N5] rcs=[0, 0, 0, 1] releases=[('2020-rt742620a3', 'validated'), ('2020-rt0ba5a883', 'validated'), ('2020-rt3ebe1f92', 'active'), ('2020-rt34022090', 'validated')]
+    outbox=[(10, 0, True), (11, 1, True), (13, 0, True), (15, 0, True)] stage=['stage_1', 'stage_1_xw', 'stage_2', 'stage_2_xw', 'stage_4', 'stage_4_xw']
+    
+    
+    
+    M_CERTS` instead.
+    error: cip2020 2020-rt0ba5a883: event 11 failed: UniqueViolation: duplicate key value violates unique constraint "authority_release_one_active"
+    DETAIL:  Key (authority_id)=(4) already exists.. Fix the cause, then run `std events apply` again
+    
+.RT[N6-state] B result: cip2020 2020-rtdd625ab0 validated: diff/apply arrives in Phase 3; only first loads are supported now
+    releases=[('2020-rtdd625ab0', 'validated'), ('2020-rta26a0786', 'active')]
+    outbox=[(4, 0, True), (6, 0, True)]
+    concept versions per release=[(2, 29)] (A has 29, B 31)
+    stage=['stage_1', 'stage_1_xw']
+RT[N6-isco08] rc=0 status=active :: swalk rows, 0 deferred, 0 deferred rows of other releases loaded
+    events apply rc=0 nment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+    status:
+    source	version	status	records
+    cip2020	2020-rtdd625ab0	validated	31
+    cip2020	2020-rta26a0786	active	29
+    isco08	08-2021	active	619
+    
+.
+
+=================================== FAILURES ===================================
+________________________ test_N1b_nul_in_other_loaders _________________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=34061)
+work_db = WorkDb(name='stdwork_33fb773df02a', server=PgServer(role='refdb', host='127.0.0.1', port=34061))
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-3091/test_N1b_nul_in_other_loaders0')
+
+    def test_N1b_nul_in_other_loaders(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+        assert REAL
+        data = tmp_path / "data"
+        f4 = copy_release(REAL / "releases/isic4/4", data, "isic4", "4")
+        f0 = copy_release(REAL / "releases/isco08/08-2021", data, "isco08", "08-2021")
+        p4 = f4 / "ISIC_Rev_4_english_structure.Txt"
+        raw = p4.read_bytes().replace(b"Growing of cereals", b"Growing of\x00cereals", 1)
+        assert raw != p4.read_bytes()
+        p4.write_bytes(raw)
+        write_sums_and_manifest(f4, "isic4", "4")
+        p0 = f0 / "ISCO-08 EN.csv"
+        raw0 = p0.read_bytes().replace(b"Chief executives", b"Chief\x00executives", 1)
+>       assert raw0 != p0.read_bytes()
+E       AssertionError: assert b'ISCO_version,major,major_label,sub_major,sub_major_label,minor,minor_label,unit,description\r\nISCO-08,1,Managers,11...,Forces Members of the Armed Forces ,,,Y,Forces Members of the Armed Forces ,Y,Forces Members of the Armed Forces \r\n' != b'ISCO_version,major,major_label,sub_major,sub_major_label,minor,minor_label,unit,description\r\nISCO-08,1,Managers,11...,Forces Members of the Armed Forces ,,,Y,Forces Members of the Armed Forces ,Y,Forces Members of the Armed Forces \r\n'
+E        +  where b'ISCO_version,major,major_label,sub_major,sub_major_label,minor,minor_label,unit,description\r\nISCO-08,1,Managers,11...,Forces Members of the Armed Forces ,,,Y,Forces Members of the Armed Forces ,Y,Forces Members of the Armed Forces \r\n' = read_bytes()
+E        +    where read_bytes = PosixPath('/tmp/pytest-of-root/pytest-3091/test_N1b_nul_in_other_loaders0/data/releases/isco08/08-2021/ISCO-08 EN.csv').read_bytes
+
+tests/redteam_s07/test_rt_r2.py:104: AssertionError
+=========================== short test summary info ============================
+FAILED tests/redteam_s07/test_rt_r2.py::test_N1b_nul_in_other_loaders - Asser...
+========================= 1 failed, 8 passed in 44.52s =========================

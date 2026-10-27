@@ -1,0 +1,85 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
+std test seed: STD_TEST_SEED=778 (set it to reproduce this run)
+rootdir: <scratch>/wt2
+configfile: pyproject.toml
+plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
+timeout: 1500.0s
+timeout method: signal
+timeout func_only: False
+collected 30 items / 20 deselected / 10 selected
+
+tests/redteam_s07/test_rt_r2.py RT[N1b-isic4] rc=1 status=rejected stage=[]
+    pe sequence \u0000 cannot be converted to text. JSON data, line 1: ..."isic_title","lang":"en","text":"Growing of\u0000... COPY stage_1, line 4, column record: "{"attributes":{},"authority":"isic4","concept_type":"isic4_code","external_id":"0111","flags":[],"na..."). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT[N1b-isco08] rc=1 status=rejected stage=[]
+    pe sequence \u0000 cannot be converted to text. JSON data, line 1: ..."kind":"isco_title","lang":"en","text":"Man\u0000... COPY stage_2, line 1, column record: "{"attributes":{},"authority":"isco08","concept_type":"isco_group","external_id":"1","flags":[],"name..."). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+.RT[N7] crash rc=1 stage before=['stage_1', 'stage_1_xw']; load isco08 rc=0; stage after=[]
+.
+tests/redteam_s07/test_rt_s07.py RT[A1b] rc=1
+    error: /tmp/pytest-of-root/pytest-3092/test_A1b_empty_sha256sums0/data/releases/cip2020/2020-rt7eba9949/SHA256SUMS is empty (an interrupted write leaves it so). Fix: fetch the release again as a new version; never edit a release
+    
+    release_row=None concepts=0
+.RT[A1c] rc=1
+    error: cip2020 2020-rt80799b40 rejected: cannot read the files of /tmp/pytest-of-root/pytest-3092/test_A1c_partial_sha256sums0/data/releases/cip2020/2020-rt80799b40 (BadZipFile: File is not a zip file). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+    
+    release_row=rejected
+FRT[O1] rc=1 status=rejected stage=[]
+    error: cip2020 2020-rt0945ae04 rejected: the database cannot store a value of the release files (unsupported Unicode escape sequence \u0000 cannot be converted to text. JSON data, line 1: ...{"kind":"cip_title","lang":"en","text":"Bad\u0000... COPY stage_1, line 3, column record: "{"attributes":{},"authority":"cip2020","concept_type":"cip_code","external_id":"31.1641","flags":[],..."). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+    
+.RT[O2] rc=1 status=rejected stage=[] events=[(1,), (2,)]
+    error: cip2020 2020-rtedc86a14 rejected: cannot read the files of /tmp/pytest-of-root/pytest-3092/test_O2_corrupt_workbook_with_0/data/releases/cip2020/2020-rtedc86a14 (BadZipFile: File is not a zip file). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+    
+.RT[O3-same] rcs=[0, 1, 0] status=active concepts/distinct=(37, 37) expected=37 stage=[]
+    
+    IVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+    error: std refdata load failed. Fix: start docker/refdb, run `std db migrate`, and check STD_REF_URL, STD_WORK_URL and STD_ADMIN_URL in .env. Detail: relation "stage_1" already exists
+    
+    
+.RT[O3-two] rcs=[0, 0] releases=[('2020-rt182f547e', 'active'), ('2020-rt822845a5', 'validated')] stage=['stage_2', 'stage_2_xw']
+    
+    
+.RT[O4-crash] rc=1 status=active concepts=18 outbox=[(3, False)] stage=['stage_1', 'stage_1_xw']
+RT[O4-recover] events apply rc=0 V_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.; load again rc=1  variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+    error: cip2020 2020-rt0e081ea5 is already active. Fix: load a new version, or check `std refdata status`
+    outbox=[(3, True)] stage tables left=[] concepts=18
+.RT[O3c-state] B result: cip2020 2020-rtafd526e0 validated: diff/apply arrives in Phase 3; only first loads are supported now
+    releases=[('2020-rtafd526e0', 'validated'), ('2020-rtcadc9b6c', 'active')]
+RT[O3c-isco08] rc=0 status=active outbox=[(4, 0, True), (6, 0, True), (9, 0, True)]
+    std refdata load: isco08 08-2021 active: 619 concepts, 0 crosswalk rows, 0 deferred, 0 deferred rows of other releases loaded
+RT[O3c-retry] reload B rc=0 refdata load: cip2020 2020-rtafd526e0 validated: diff/apply arrives in Phase 3; only first loads are supported now
+    events apply rc=0 std events apply: 0 applied, 0 already applied
+    outbox=[(4, 0, True), (6, 0, True), (9, 0, True)]
+.
+
+=================================== FAILURES ===================================
+_________________________ test_A1c_partial_sha256sums __________________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=34063)
+work_db = WorkDb(name='stdwork_d13a27ad8256', server=PgServer(role='refdb', host='127.0.0.1', port=34063))
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-3092/test_A1c_partial_sha256sums0')
+rng = <random.Random object at 0x651d9d0>
+
+    def test_A1c_partial_sha256sums(
+        refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+    ) -> None:
+        data = tmp_path / "data"
+        v = ver(rng)
+        folder = write_cip_release(data, v, cip_rows(rng))
+        sums = (folder / "SHA256SUMS").read_text().splitlines()
+        keep = [ln for ln in sums if CIP_FILE in ln]  # drop the xlsx line, then replace the xlsx
+        (folder / "SHA256SUMS").write_text("\n".join(keep) + "\n")
+        (folder / "CIP2020_SOC2018_Crosswalk.xlsx").write_bytes(b"not a workbook")
+        with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+            r = load(env, "cip2020", v)
+            row = release_row(ref_url, "cip2020", v)
+            rt("A1c", f"rc={r.returncode}\n{out(r)[-700:]}\nrelease_row={row and row['status']}")
+>           assert r.returncode != 0 and "checksum" in out(r).lower(), "an unlisted file was read unverified"
+E           AssertionError: an unlisted file was read unverified
+E           assert (1 != 0 and 'checksum' in "warning: the `uv_native_tls` environment variable is deprecated and will be removed in a future release. use `uv_syst...e). fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner\n")
+E            +  where 1 = CompletedProcess(args=['uv', 'run', '--frozen', '--project', '/tmp/claude-0/-home-user-standard/19b17cad-4b0f-5e52-98c...). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner\n").returncode
+E            +  and   "warning: the `uv_native_tls` environment variable is deprecated and will be removed in a future release. use `uv_syst...e). fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner\n" = <built-in method lower of str object at 0x7f908bfb2120>()
+
+tests/redteam_s07/test_rt_s07.py:111: AssertionError
+=========================== short test summary info ============================
+FAILED tests/redteam_s07/test_rt_s07.py::test_A1c_partial_sha256sums - Assert...
+================= 1 failed, 9 passed, 20 deselected in 34.99s ==================

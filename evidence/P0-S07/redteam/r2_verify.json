@@ -1,0 +1,185 @@
+{
+  "cloud": true,
+  "deferred": [],
+  "end": "2026-10-27T22:44:45Z",
+  "git_sha": "50cb645ee5500404d22ff58353a80234494c04d3",
+  "gpu_models": {},
+  "guard_base": "a6d9cdd2a961a46168d312707c8241acfa79402e",
+  "guards": {
+    "check_contract_untouched": "pass",
+    "check_evidence": "pass",
+    "check_new_todos": "pass",
+    "check_no_mocks": "pass",
+    "check_no_secrets": "pass",
+    "check_skips": "pass",
+    "check_sql_building": "pass",
+    "check_test_quality": "pass"
+  },
+  "host": "vm",
+  "images": {
+    "refdb": "pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84",
+    "ryuk": "testcontainers/ryuk:0.8.1@sha256:bf3f74a47dee0acda89aba4b2fc9c7fdcf994a084db02a2d06566f07baae022e",
+    "src_ch": "clickhouse/clickhouse-server:26.8.2.7@sha256:fa394da808cc53f76d0344429421d6c422a6ee85fe7450135c0e3cff4df9bcbb",
+    "src_pg": "postgres:16.15-trixie@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d",
+    "tmpfs": "postgres:16.15-trixie@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d"
+  },
+  "mode": "cloud",
+  "mutation": {
+    "modules": {
+      "src/standard/refdata/loaders/cip.py": {
+        "core": false,
+        "kill_rate": 1.0,
+        "pass": true,
+        "problems": [],
+        "survivors": [],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 191
+        }
+      },
+      "src/standard/refdata/loaders/isced.py": {
+        "core": false,
+        "kill_rate": 1.0,
+        "pass": true,
+        "problems": [],
+        "survivors": [],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 51
+        }
+      },
+      "src/standard/refdata/loaders/iscedf.py": {
+        "core": false,
+        "kill_rate": 1.0,
+        "pass": true,
+        "problems": [],
+        "survivors": [],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 123
+        }
+      },
+      "src/standard/refdata/loaders/isco.py": {
+        "core": false,
+        "kill_rate": 1.0,
+        "pass": true,
+        "problems": [],
+        "survivors": [],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 71
+        }
+      },
+      "src/standard/refdata/loaders/isic.py": {
+        "core": false,
+        "kill_rate": 1.0,
+        "pass": true,
+        "problems": [],
+        "survivors": [],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 247
+        }
+      },
+      "src/standard/refdata/loaders/naics.py": {
+        "core": false,
+        "kill_rate": 1.0,
+        "pass": true,
+        "problems": [],
+        "survivors": [],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 303
+        }
+      },
+      "src/standard/refdata/stage.py": {
+        "core": false,
+        "kill_rate": 0.9475920679886686,
+        "pass": true,
+        "problems": [],
+        "survivors": [
+          "standard.refdata.stage.x_apply_until_done__mutmut_11",
+          "standard.refdata.stage.x_apply_until_done__mutmut_12",
+          "standard.refdata.stage.x_canonical_json__mutmut_10",
+          "standard.refdata.stage.x_canonical_json__mutmut_11",
+          "standard.refdata.stage.x_canonical_json__mutmut_4",
+          "standard.refdata.stage.x_canonical_json__mutmut_9",
+          "standard.refdata.stage.x_classify__mutmut_11",
+          "standard.refdata.stage.x_create_stage__mutmut_16",
+          "standard.refdata.stage.x_create_stage__mutmut_17",
+          "standard.refdata.stage.x_drop_stage__mutmut_10",
+          "standard.refdata.stage.x_parse_release__mutmut_4",
+          "standard.refdata.stage.x_register__mutmut_1",
+          "standard.refdata.stage.x_register__mutmut_5",
+          "standard.refdata.stage.x_register__mutmut_6",
+          "standard.refdata.stage.x_reload_deferred__mutmut_19",
+          "standard.refdata.stage.x_reload_deferred__mutmut_27",
+          "standard.refdata.stage.x_reload_deferred__mutmut_29",
+          "standard.refdata.stage.x_reload_deferred__mutmut_8",
+          "standard.refdata.stage.x_retrieved_at__mutmut_11",
+          "standard.refdata.stage.x_retrieved_at__mutmut_13",
+          "standard.refdata.stage.x_run__mutmut_152",
+          "standard.refdata.stage.x_run__mutmut_153",
+          "standard.refdata.stage.x_run__mutmut_200",
+          "standard.refdata.stage.x_run__mutmut_201",
+          "standard.refdata.stage.x_run__mutmut_203",
+          "standard.refdata.stage.x_run__mutmut_31",
+          "standard.refdata.stage.x_run__mutmut_33",
+          "standard.refdata.stage.x_run__mutmut_45",
+          "standard.refdata.stage.x_run__mutmut_52",
+          "standard.refdata.stage.x_run__mutmut_60",
+          "standard.refdata.stage.x_run__mutmut_61",
+          "standard.refdata.stage.x_run__mutmut_62",
+          "standard.refdata.stage.x_run__mutmut_63",
+          "standard.refdata.stage.x_run__mutmut_64",
+          "standard.refdata.stage.x_run__mutmut_92",
+          "standard.refdata.stage.x_start_release__mutmut_53",
+          "standard.refdata.stage.x_verify__mutmut_13"
+        ],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 669,
+          "survived": 37
+        }
+      }
+    },
+    "pass": true,
+    "step": "P0-S07",
+    "unreached_tests": []
+  },
+  "no_gpu": false,
+  "seed": 2478078576,
+  "stages": {
+    "accept": "skipped",
+    "contract": "pass",
+    "deferral": "pass",
+    "full_verify": "skipped",
+    "guards": "pass",
+    "lint": "pass",
+    "mutation": "pass",
+    "pytest": "pass",
+    "secrets": "pass"
+  },
+  "start": "2026-10-27T22:16:38Z",
+  "status": "passed",
+  "step": "P0-S07",
+  "suites": {
+    "pytest": {
+      "errors": 0,
+      "failed": 0,
+      "passed": 342,
+      "skipped": 0,
+      "tests": 342,
+      "xfailed": 0
+    }
+  },
+  "totals": {
+    "errors": 0,
+    "failed": 0,
+    "passed": 342,
+    "skipped": 0,
+    "tests": 342,
+    "xfailed": 0
+  },
+  "worktree_dirty": false
+}
