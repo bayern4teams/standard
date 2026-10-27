@@ -147,6 +147,8 @@ export STD_DATA_DIR=/path/with/enough/disk/std-data
 dl() { mkdir -p "$STD_DATA_DIR/releases/$1/$2" && curl -fL --retry 5 -o "$STD_DATA_DIR/releases/$1/$2/$(basename "$3")" "$3"; }
 ```
 
+The first argument of `dl` is the source code of the app's registry, which is the authority code (`isco08`, `isic5`, `iscedf2013`, `gleif_elf`, `iso639_3` …), so `std refdata` finds these folders. A folder downloaded earlier under an older name (`isco`, `isic`, `iscedf`, `gleif-elf`, `iso639-3`) must be renamed, or re-registered with `std refdata register-manual` (decision-log #186).
+
 ### 4.1 ESCO v1.2.1: manual (cannot be scripted)
 
 The download page (https://esco.ec.europa.eu/en/use-esco/download) works through a 4-step form:
@@ -178,7 +180,7 @@ dl onet 31.0 https://www.onetcenter.org/taxonomy/2019/soc/2019_to_SOC_Crosswalk.
 ### 4.3 ISCO-08 (ILO)
 
 ```bash
-dl isco 08-2021 "https://webapps.ilo.org/ilostat-files/ISCO/newdocs-08-2021/ISCO-08/ISCO-08%20EN.csv"   # ~1,300 rows with descriptions
+dl isco08 08-2021 "https://webapps.ilo.org/ilostat-files/ISCO/newdocs-08-2021/ISCO-08/ISCO-08%20EN.csv"   # ~1,300 rows with descriptions
 ```
 
 - Licence: **UNVERIFIED**.
@@ -188,18 +190,18 @@ dl isco 08-2021 "https://webapps.ilo.org/ilostat-files/ISCO/newdocs-08-2021/ISCO
 
 ```bash
 B=https://unstats.un.org/unsd/classifications/Econ
-dl isic 5 "$B/Download/In%20Text/ISIC_Rev_5_english_structure.csv"
-dl isic 5 "$B/Download/ISIC5_Exp_Notes_19_Aug_2026.xlsx"                       # includes / excludes notes
-dl isic 5 "$B/tables/ISIC/ISIC_Rev4_to_ISIC_Rev5_Correspondence_Table-17Jan2025.xlsx"
-dl isic 4 "$B/Download/In%20Text/ISIC_Rev_4_english_structure.Txt"
-dl isic 4 "$B/tables/ISIC/ISIC4_NACE2.zip"
-dl isic 4 "$B/tables/ISIC/NACE2_ISIC4.zip"
+dl isic5 5 "$B/Download/In%20Text/ISIC_Rev_5_english_structure.csv"
+dl isic5 5 "$B/Download/ISIC5_Exp_Notes_19_Aug_2026.xlsx"                       # includes / excludes notes
+dl isic5 5 "$B/tables/ISIC/ISIC_Rev4_to_ISIC_Rev5_Correspondence_Table-17Jan2025.xlsx"
+dl isic4 4 "$B/Download/In%20Text/ISIC_Rev_4_english_structure.Txt"
+dl isic4 4 "$B/tables/ISIC/ISIC4_NACE2.zip"
+dl isic4 4 "$B/tables/ISIC/NACE2_ISIC4.zip"
 C=https://www.census.gov/naics
-dl naics 2022 "$C/2022NAICS/2-6%20digit_2022_Codes.xlsx"
-dl naics 2022 "$C/2022NAICS/2022_NAICS_Index_File.xlsx"
-dl naics 2022 "$C/2022NAICS/2022_NAICS_Descriptions.xlsx"
-dl naics 2022 "$C/concordances/2022_to_2017_NAICS.xlsx"
-dl naics 2022 "$C/concordances/2017_NAICS_to_ISIC_4.xlsx"      # no direct NAICS 2022→ISIC table: chain 2022→2017→ISIC 4
+dl naics2022 2022 "$C/2022NAICS/2-6%20digit_2022_Codes.xlsx"
+dl naics2022 2022 "$C/2022NAICS/2022_NAICS_Index_File.xlsx"
+dl naics2022 2022 "$C/2022NAICS/2022_NAICS_Descriptions.xlsx"
+dl naics2022 2022 "$C/concordances/2022_to_2017_NAICS.xlsx"
+dl naics2022 2022 "$C/concordances/2017_NAICS_to_ISIC_4.xlsx"      # no direct NAICS 2022→ISIC table: chain 2022→2017→ISIC 4
 ```
 
 - **NACE Rev.2 / 2.1:** published on the EU vocabulary portal ShowVoc ([NACE 2.1 dataset](https://showvoc.op.europa.eu/#/datasets/ESTAT_Statistical_Classification_of_Economic_Activities_in_the_European_Community_Rev._2.1._%28NACE_2.1%29/downloads)). The direct file URLs are **UNVERIFIED**; download them manually from that page. Eurostat's correspondence page lists only NACE 2→2.1.
@@ -208,16 +210,16 @@ dl naics 2022 "$C/concordances/2017_NAICS_to_ISIC_4.xlsx"      # no direct NAICS
 ### 4.5 Majors
 
 ```bash
-dl cip 2020 https://nces.ed.gov/ipeds/cipcode/Files/CIPCode2020.csv            # codes written as ="01" — strip it when loading
-dl cip 2020 https://nces.ed.gov/ipeds/cipcode/Files/CIP2020_SOC2018_Crosswalk.xlsx
+dl cip2020 2020 https://nces.ed.gov/ipeds/cipcode/Files/CIPCode2020.csv            # codes written as ="01" — strip it when loading
+dl cip2020 2020 https://nces.ed.gov/ipeds/cipcode/Files/CIP2020_SOC2018_Crosswalk.xlsx
 ```
 
 ISCED-F 2013 and ISCED 2011 come from Eurostat's SDMX codelists (checked 2026-10-19: HTTP 200; ISCEDF13 v2.3 has 230 codes with en/de/fr labels; ISCED11 has 111 codes):
 
 ```bash
 E=https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/codelist/ESTAT
-dl iscedf 2013-v2.3 "$E/ISCEDF13" && mv "$STD_DATA_DIR/releases/iscedf/2013-v2.3/ISCEDF13" "$STD_DATA_DIR/releases/iscedf/2013-v2.3/ISCEDF13.xml"
-dl isced 2011 "$E/ISCED11" && mv "$STD_DATA_DIR/releases/isced/2011/ISCED11" "$STD_DATA_DIR/releases/isced/2011/ISCED11.xml"
+dl iscedf2013 2013-v2.3 "$E/ISCEDF13" && mv "$STD_DATA_DIR/releases/iscedf2013/2013-v2.3/ISCEDF13" "$STD_DATA_DIR/releases/iscedf2013/2013-v2.3/ISCEDF13.xml"
+dl isced2011 2011 "$E/ISCED11" && mv "$STD_DATA_DIR/releases/isced2011/2011/ISCED11" "$STD_DATA_DIR/releases/isced2011/2011/ISCED11.xml"
 ```
 
 The codelists include Eurostat aggregate codes that are **not** ISCED-F fields: `TOTAL`, combined codes such as `F0113_0114`, and "not further defined" groupings. The loader must flag them, not load them as entities. The licence follows Eurostat's reuse policy (free reuse with attribution); this is **UNVERIFIED** for codelists.
@@ -231,7 +233,7 @@ curl -s https://goldencopy.gleif.org/api/v2/golden-copies/publishes/latest > /tm
 #   rr.full_file.csv.url     (parent relationships, ~24 MB, ~491k)
 #   repex.full_file.csv.url  (reporting exceptions, ~62 MB) — optional
 python3 -c "import json;d=json.load(open('/tmp/gleif-latest.json'))['data'];print(d['publish_date']);[print(d[k]['full_file']['csv']['url']) for k in ('lei2','rr')]"
-dl gleif-elf 1.6 https://www.gleif.org/lei-data/code-lists/iso-20275-entity-legal-forms-code-list/2026-02-19-elf-code-list-v1.6.csv
+dl gleif_elf 1.6 https://www.gleif.org/lei-data/code-lists/iso-20275-entity-legal-forms-code-list/2026-02-19-elf-code-list-v1.6.csv
 ```
 
 - Use `publish_date` as the version. The response's ETag never changes, so it can't be used to detect new versions.
@@ -265,7 +267,7 @@ The CPE API (`https://services.nvd.nist.gov/rest/json/cpes/2.0`) is for incremen
 ### 4.10 Languages and domains
 
 ```bash
-dl iso639-3 2026-07-22 https://iso639-3.sil.org/sites/iso639-3/files/downloads/iso-639-3.tab   # path UNVERIFIED — take the link from https://iso639-3.sil.org/code_tables/download_tables
+dl iso639_3 2026-07-22 https://iso639-3.sil.org/sites/iso639-3/files/downloads/iso-639-3.tab   # path UNVERIFIED — take the link from https://iso639-3.sil.org/code_tables/download_tables
 dl psl $(date +%F) https://publicsuffix.org/list/public_suffix_list.dat           # MPL-2.0; fetch only from this URL
 ```
 
