@@ -43,3 +43,15 @@ def test_ch_ident_limit_is_255_bytes() -> None:
 def test_std_column_names_returns_the_two_names() -> None:
     assert std_column_names("title") == ("title_std_id", "title_std_status")
     assert std_column_names("c" * 52)[1] == "c" * 52 + "_std_status"  # exactly 63 bytes
+
+
+def test_pg_ident_rejects_nul_in_any_part() -> None:
+    # PostgreSQL cuts a C string at the NUL, so "a\x00b" would silently name table "a".
+    with pytest.raises(
+        IdentifierError, match=r"^NUL byte in PostgreSQL identifier: remove it from the name$"
+    ):
+        pg_ident("public", "a\x00b")
+    with pytest.raises(
+        IdentifierError, match=r"^NUL byte in PostgreSQL identifier: remove it from the name$"
+    ):
+        pg_ident("\x00")
