@@ -84,3 +84,5 @@ Done (implementer, final): unit tests `tests/unit/test_norm.py` and `tests/unit/
 ## Red team
 
 Round 1. Graphs (#164): not used; two small new files, read as raw files. Done: all rows of `REDTEAM.md` (12 pass, 1 fail, 1 owner). Ran in detached worktrees at 2aa60d5 and d3c46bc under the scratchpad, because P0-S07 edits the shared tree; committed from a third worktree on `origin/impl/phases-0-3`. Next: round 2 re-checks Own-3 (FAIL); Own-2 waits for the owner. Open questions: none.
+
+Round 2. Graphs (#164): not used; the fix is one `if`, read as a raw file. Done: Own-3 re-check (PASS), 5 own attacks (1 FAIL: the NUL unit test does not cover a NUL in a non-last part), `verify.sh` on `2aa60d5` + `6bf16b9` (257 passed, kill rates 1.0); head `cf53c3a` stops at guard `check_contract_untouched` (lead commit `8fe8633`, not P0-S03). Result: 6 pass, 1 fail, 0 limit, 1 owner (Own-2 carried), 0 deferred. Next: implementer extends the unit test; round 3 re-runs only Own-R2-3. Open questions: none.

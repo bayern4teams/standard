@@ -1,0 +1,28 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+R2NUL rejected ('public', 'a\x00b') | NUL byte in PostgreSQL identifier: remove it from the name
+R2NUL rejected ('public', 'a\x00"; DROP TABLE victim; --') | NUL byte in PostgreSQL identifier: remove it from the name
+R2NUL rejected ('\x00',) | NUL byte in PostgreSQL identifier: remove it from the name
+R2NUL rejected ('\x00', 'public') | NUL byte in PostgreSQL identifier: remove it from the name
+R2NUL rejected ('public', '\x00') | NUL byte in PostgreSQL identifier: remove it from the name
+R2NUL rejected ('public', 'x', 'a\x00') | NUL byte in PostgreSQL identifier: remove it from the name
+R2NUL rejected ('a\x00b', 'public') | NUL byte in PostgreSQL identifier: remove it from the name
+R2NUL rejected ('ref', 'stage_7\x00') | NUL byte in PostgreSQL identifier: remove it from the name
+R2NUL rejected ('\x00\x00\x00',) | NUL byte in PostgreSQL identifier: remove it from the name
+R2NUL rejected ('public', 'é\x00xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx') | NUL byte in PostgreSQL identifier: remove it from the name
+R2NUL rejected ('public', 'a\x00b') | NUL byte in PostgreSQL identifier: remove it from the name
+R2NUL std_column_names returns ('a\x00b_std_id', 'a\x00b_std_status')
+R2NUL std name rejected downstream 'a\x00b_std_id'
+R2NUL std name rejected downstream 'a\x00b_std_status'
+R2NUL catalog unchanged 1
+.R2EMPTY loud ('',) SyntaxError zero-length delimited identifier at or near """"
+LINE 1: CREATE TABLE 
+R2EMPTY loud ('public', '') SyntaxError zero-length delimited identifier at or near """"
+LINE 1: CREATE TABLE 
+R2EMPTY loud ('', 't') SyntaxError zero-length delimited identifier at or near """"
+LINE 1: CREATE TABLE 
+R2EMPTY created (' ',) stored [(' ',)]
+R2EMPTY created ('\ufeff',) stored [('\ufeff',)]
+R2EMPTY created ('\u200b',) stored [('\u200b',)]
+.R2CP PG checked 1112063 of 1112063 bad 0 []
+.
+3 passed, 1 deselected in 38.86s

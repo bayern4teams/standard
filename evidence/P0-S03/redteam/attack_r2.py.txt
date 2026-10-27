@@ -1,0 +1,92 @@
+from __future__ import annotations
+import random
+import clickhouse_connect, psycopg
+from psycopg import sql
+import pytest
+
+
+def pg_snapshot(conn):
+    return sorted(conn.execute(
+        "select n.nspname, c.relname, c.relkind from pg_class c join pg_namespace n on n.oid=c.relnamespace "
+        "where n.nspname not in ('pg_catalog','information_schema','pg_toast')").fetchall())
+
+
+def test_r2_nul_recheck(src_pg):
+    from standard.db.ident import IdentifierError, pg_ident, std_column_names
+    with psycopg.connect(src_pg.admin_url("src"), autocommit=True) as conn:
+        conn.execute("CREATE TABLE victim (a int)"); conn.execute("INSERT INTO victim VALUES (1)")
+        before = pg_snapshot(conn)
+        cases = [("public", "a\x00b"), ("public", "a\x00\"; DROP TABLE victim; --"), ("\x00",), ("\x00", "public"),
+                 ("public", "\x00"), ("public", "x", "a\x00"), ("a\x00b", "public"), ("ref", "stage_" + "7\x00"),
+                 ("\x00" * 3,), ("public", "é\x00" + "x" * 70), ("public", "a\u0000b".encode().decode())]
+        for c in cases:
+            try:
+                ident = pg_ident(*c)
+                conn.execute(sql.SQL("CREATE TABLE {} (x int)").format(ident))
+                print("R2NUL CREATED", repr(c))
+            except IdentifierError as e:
+                print("R2NUL rejected", repr(c), "|", e)
+            except Exception as e:
+                print("R2NUL OTHER", repr(c), type(e).__name__, e)
+        # column-name route
+        for col in ("a\x00b",):
+            ids = std_column_names(col)
+            print("R2NUL std_column_names returns", ids)
+            for n in ids:
+                try:
+                    pg_ident(n); print("R2NUL std name CREATED-able", repr(n))
+                except IdentifierError as e:
+                    print("R2NUL std name rejected downstream", repr(n))
+        assert pg_snapshot(conn) == before
+        assert conn.execute("select a from victim").fetchall() == [(1,)]
+        print("R2NUL catalog unchanged", len(before))
+
+
+def test_r2_empty_and_odd_parts(src_pg):
+    from standard.db.ident import IdentifierError, pg_ident, ch_ident
+    with psycopg.connect(src_pg.admin_url("src"), autocommit=True) as conn:
+        for c in [("",), ("public", ""), ("",  "t"), (" ",), ("\ufeff",), ("\u200b",)]:
+            try:
+                conn.execute(sql.SQL("CREATE TABLE {} (x int)").format(pg_ident(*c)))
+                got = conn.execute("select relname from pg_class where relnamespace='public'::regnamespace and relname=%s", [c[-1]]).fetchall()
+                print("R2EMPTY created", repr(c), "stored", got)
+                conn.execute(sql.SQL("DROP TABLE {}").format(pg_ident(*c)))
+            except IdentifierError as e: print("R2EMPTY rejected", repr(c), e)
+            except Exception as e: print("R2EMPTY loud", repr(c), type(e).__name__, str(e)[:70])
+
+
+def test_r2_all_codepoints_pg(src_pg):
+    from standard.db.ident import pg_ident
+    cps = [c for c in range(1, 0x110000) if not 0xD800 <= c <= 0xDFFF]
+    bad = []; total = 0
+    with psycopg.connect(src_pg.admin_url("src"), autocommit=True) as conn:
+        for i in range(0, len(cps), 1000):
+            chunk = [chr(c) for c in cps[i:i+1000]]
+            cols = sql.SQL(", ").format  # noqa
+            ddl = sql.SQL("CREATE TABLE t_cp ({})").format(sql.SQL(", ").join(sql.SQL("{} int").format(pg_ident(ch)) for ch in chunk))
+            try:
+                conn.execute(ddl)
+            except Exception as e:
+                bad.append(("ddl", i, type(e).__name__, str(e)[:100])); continue
+            got = [r[0] for r in conn.execute("select column_name from information_schema.columns where table_name='t_cp' order by ordinal_position").fetchall()]
+            total += len(got)
+            if got != chunk: bad.append(("mismatch", i, [(a, b) for a, b in zip(chunk, got) if a != b][:3], len(got)))
+            conn.execute("DROP TABLE t_cp")
+    print("R2CP PG checked", total, "of", len(cps), "bad", len(bad), bad[:5])
+    assert not bad
+
+
+def test_r2_all_codepoints_ch(src_ch):
+    from standard.db.ident import ch_ident
+    cps = [c for c in range(1, 0x110000, 3) if not 0xD800 <= c <= 0xDFFF] + [ord(x) for x in "\\`'\"\n\t\r%{}$"]
+    c = clickhouse_connect.get_client(host=src_ch.host, port=src_ch.port, username=src_ch.user, password=src_ch.password, database=src_ch.database)
+    bad = []; total = 0
+    for i in range(0, len(cps), 500):
+        chunk = [chr(x) for x in cps[i:i+500]]
+        c.command("CREATE TABLE t_cp (" + ", ".join(f"{ch_ident(ch)} Int8" for ch in chunk) + ") ENGINE=MergeTree ORDER BY tuple()")
+        got = [r[0] for r in c.query("select name from system.columns where database=currentDatabase() and table='t_cp' order by position").result_rows]
+        total += len(got)
+        if got != chunk: bad.append((i, [(a, b) for a, b in zip(chunk, got) if a != b][:3], len(got)))
+        c.command("DROP TABLE t_cp SYNC")
+    print("R2CP CH checked", total, "bad", len(bad), bad[:5])
+    assert not bad

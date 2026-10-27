@@ -1,0 +1,12 @@
+check_sql_building: OK
+== guard summary
+  check_no_mocks: pass
+  check_contract_untouched: fail
+  check_evidence: pass
+  check_no_secrets: pass
+  check_new_todos: pass
+  check_test_quality: pass
+  check_skips: pass
+  check_sql_building: pass
+verify.sh: failed; wrote evidence/P0-S03/verify.json
+done 1
