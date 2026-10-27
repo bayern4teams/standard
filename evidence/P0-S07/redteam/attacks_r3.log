@@ -1,0 +1,23 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+============================= test session starts ==============================
+platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
+std test seed: STD_TEST_SEED=777 (set it to reproduce this run)
+rootdir: <scratch>/wt3
+configfile: pyproject.toml
+plugins: hypothesis-6.170.5, xdist-3.8.0, platformdirs-4.13.5, timeout-2.4.0, anyio-4.15.1
+collected 10 items / 7 deselected / 3 selected
+
+tests/redteam_s07/test_rt_r2.py RT[N1-cip-title] rc=1 status=rejected stage=[] concepts=0
+     release files (unsupported Unicode escape sequence \u0000 cannot be converted to text. JSON data, line 1: ...{"kind":"cip_title","lang":"en","text":"Bad\u0000... COPY stage_1, line 3, column record: "{"attributes":{},"authority":"cip2020","concept_type":"cip_code","external_id":"03.8528","flags":[],..."). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT[N1-cip-title-fixed] rc=0 status=active concepts=22 stage=[]
+.RT[N1-cip-code] rc=1 status=rejected stage=[] concepts=0
+    warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+    error: cip2020 2020-rt18a1246c rejected: the database cannot store a value of the release files (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT[N1-cip-code-fixed] rc=0 status=active concepts=24 stage=[]
+.RT[N1b-isic4] rc=1 status=rejected stage=[]
+    pe sequence \u0000 cannot be converted to text. JSON data, line 1: ..."isic_title","lang":"en","text":"Growing of\u0000... COPY stage_1, line 4, column record: "{"attributes":{},"authority":"isic4","concept_type":"isic4_code","external_id":"0111","flags":[],"na..."). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT[N1b-isco08] rc=1 status=rejected stage=[]
+    pe sequence \u0000 cannot be converted to text. JSON data, line 1: ..."kind":"isco_title","lang":"en","text":"Man\u0000... COPY stage_2, line 1, column record: "{"attributes":{},"authority":"isco08","concept_type":"isco_group","external_id":"1","flags":[],"name..."). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+.
+
+======================= 3 passed, 7 deselected in 31.85s =======================

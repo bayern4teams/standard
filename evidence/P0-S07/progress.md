@@ -243,3 +243,8 @@ head, so `check_evidence` fails for the lead). Result: 12 PASS, 1 FAIL, 1 LIMIT 
 New FAIL S07-R2-1 (cosmetic): a NUL in a text column is rejected cleanly but the message reads
 "(None None None)" because `exc.diag` is empty for that client-side error.
 Next: round 3 re-check of S07-R2-1 only, if the lead wants it.
+
+Round 3 (2026-10-27, code at d509a2e, `src/` as of a55e814). Graphs (#164): not used. Re-ran only
+S07-R2-1 (NUL in an id, in a code, in ISIC 4 and ISCO-08 titles): the message now names the cause
+("PostgreSQL text fields cannot contain NUL (0x00) bytes"), no "None None None". Result: 1 PASS.
+Next: nothing; waiting for the lead.
