@@ -186,30 +186,30 @@ Red team: RT-NET-01 (exposed ports), RT-SEC-01 (credentials in compose or logs).
 
 ```python
 def norm_value(s: str) -> str:
-    """NFKC → casefold → replace every Unicode whitespace run (regex \s+, Unicode) with one space → strip."""
+    """NFKC → casefold → NFKC → replace every Unicode whitespace run (regex \s+, Unicode) with one space → strip."""
 def is_blank(s: str | None) -> bool:        # None, '' or only whitespace / zero-width chars (U+200B..U+200D, U+FEFF)
 def translit_key(s: str) -> str:            # anyascii(norm_value(s)), then norm_value again
 def tokens(s: str) -> list[str]:            # regex r"\w+" (Unicode) over norm_value(s)
 ```
 
-This is the same definition as [ground-truth-guide.md](../ground-truth-guide.md) §3.5 (`norm_name` = NFKC + casefold + whitespace collapse). The ground truth and the app must agree.
+This is the same definition as [ground-truth-guide.md](../ground-truth-guide.md) §3.5 (`norm_name` = NFKC + casefold + NFKC + whitespace collapse). The ground truth and the app must agree. The second NFKC (as in Unicode's NFKC_Casefold) makes `norm_value` idempotent: without it, casefold can leave combining marks out of canonical order, e.g. `"İ̖"` (#175).
 
 **File `src/standard/db/ident.py`**, a core module:
 
-- `pg_ident(*parts) -> psycopg.sql.Composable` (`sql.Identifier`)
-- `ch_ident(name) -> str` returns the name in backticks, with every backtick doubled. It raises `IdentifierError` on an empty string, a NUL byte, or more than 255 UTF-8 bytes.
+- `pg_ident(*parts) -> psycopg.sql.Composable` (`sql.Identifier`). It raises `IdentifierError` when a part is over 63 UTF-8 bytes, because PostgreSQL would cut it with only a NOTICE (#176).
+- `ch_ident(name) -> str` returns the name in backticks, with every backslash and every backtick doubled (ClickHouse reads backslash escapes inside backticks, #178). It raises `IdentifierError` on an empty string, a NUL byte, or more than 255 UTF-8 bytes.
 - `std_column_names(col) -> (id_col, status_col)` returns `f"{col}_std_id"` and `f"{col}_std_status"` (#37). If the PostgreSQL name would exceed 63 bytes, it raises `IdentifierError` with the message: "column name too long for PostgreSQL (63-byte limit): ask the owner how to name it". No truncation happens silently; the naming rule is fixed by #37.
 
 ### Contract tests
 
 | ID | M | Given / When / Then |
 |---|---|---|
-| T01 | M | Property: `norm_value(norm_value(x)) == norm_value(x)` for any text. |
+| T01 | M | Property: `norm_value(norm_value(x)) == norm_value(x)` for any text, with `@example("İ̖")` pinned (#175). |
 | T02 | M | Examples: `norm_value("  Software ENGINEER\t") == "software engineer"`; `norm_value("Straße") == "strasse"` (casefold); `norm_value("ﬁle") == "file"` (NFKC). |
 | T03 | M | `is_blank` is true for `None`, `""`, `"  ​ "` and `"﻿"`, and false for `"0"`. |
-| T04 | — | Property against real PostgreSQL 16 and ClickHouse 26.8: for 500 `hostile_identifier()` values, create a table and a column with that name through `ident.py`, insert a row, read it back, and drop the table. Each must succeed and the name read from `information_schema.columns` / `system.columns` must equal the input. |
+| T04 | — | Property against real PostgreSQL 16 and ClickHouse 26.8: for 500 `hostile_identifier()` values, create a table and a column with that name through `ident.py`, insert a row, read it back, and drop the table. Each must succeed and the name read from `information_schema.columns` / `system.columns` must equal the input. Exceptions: in PostgreSQL a name over 63 bytes raises `IdentifierError` from `pg_ident` (#176). In ClickHouse the hostile name is always used for the column. It is used for the table only where its file-name-escaped form fits ClickHouse's 210-character table-name limit; otherwise the test expects ClickHouse's error naming that limit (#177). |
 | T05 | M | `std_column_names` on a 60-byte column name raises `IdentifierError` mentioning 63. |
-| T06 | M | `ch_ident("a`b")` returns `` `a``b` ``. Empty input, `"a\x00"` and a 256-byte name raise errors. |
+| T06 | M | `ch_ident("a`b")` returns `` `a``b` ``; `ch_ident` of the text `x\y` returns `` `x\\y` `` and of `t\` returns `` `t\\` `` (#178). Empty input, `"a\x00"` and a 256-byte name raise errors. |
 
 Red team: RT-SQLI-01 (identifier injection).
 
@@ -385,6 +385,7 @@ GRANT USAGE ON SCHEMA ref TO std_app;
 GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA ref TO std_app;
 GRANT USAGE ON SEQUENCE ref.entity_id_seq TO std_app;
 REVOKE DELETE, TRUNCATE ON ALL TABLES IN SCHEMA ref FROM std_app;
+REVOKE INSERT, UPDATE ON ref.entity_type, ref.authority FROM std_app;   -- rows come only from migrations (#179)
 ```
 
 `entity_attribute` is an addition to the provisional data model (design.md §3 marks it provisional). It holds the context facts that D11 and the tier-0 org and location rules need: a country, a domain or an identifier. It is not a new decision.
@@ -475,6 +476,7 @@ GRANT USAGE ON SCHEMA work TO std_app;
 GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA work TO std_app;
 REVOKE UPDATE, DELETE, TRUNCATE ON work.decision_event FROM std_app;
 REVOKE DELETE, TRUNCATE ON ALL TABLES IN SCHEMA work FROM std_app;
+REVOKE INSERT, UPDATE ON work.action_type FROM std_app;               -- rows come only from migrations (#179)
 ```
 
 Later phases add tables in later migrations, each listed in its step. Migration numbers are assigned in step order. Each step names its file, e.g. `stdwork/0003_bindings.sql`.
@@ -486,9 +488,9 @@ Later phases add tables in later migrations, each listed in its step. Migration 
 | T01 | — | Fresh refdb. `std db migrate` exits 0. `std db status` lists `stdref 0001` and `stdwork 0001` as applied with SHA-256 checksums. A second `migrate` applies nothing and exits 0. |
 | T02 | M | **Given** an applied migration file whose content the test then changes in a temporary migrations folder (`STD_MIGRATIONS_DIR` override, used only by tests). **When** `migrate` runs. **Then** it exits non-zero and the message contains "edited after it was applied". |
 | T03 | — | Two `std db migrate` processes started at the same moment both exit 0, and `schema_migrations` has exactly one row per version (advisory lock). |
-| T04 | — | As `std_app`: `UPDATE work.decision_event …`, `DELETE …` and `TRUNCATE …` all fail. As `std_admin` (superuser), `UPDATE` and `DELETE` also fail because of the trigger, with the message containing "append-only". |
-| T05 | — | As `std_app`: `DELETE FROM ref.entity` fails with "permission denied". |
-| T06 | — | Inserting a second `active` release for the same authority fails (unique index). |
+| T04 | — | As `std_app`: `UPDATE work.decision_event …`, `DELETE …` and `TRUNCATE …` all fail. As `std_admin` (superuser), `UPDATE`, `DELETE` and `TRUNCATE` also fail because of the triggers, with the message containing "append-only" (#181). |
+| T05 | — | As `std_app`: `DELETE FROM ref.entity` fails with "permission denied". `INSERT` and `UPDATE` on `ref.entity_type`, `ref.authority` and `work.action_type` also fail with "permission denied" (#179). |
+| T06 | — | Inserting a second `active` release for the same authority fails (unique index). A `staged` and a `superseded` release of the same authority can exist beside the active one (#182). |
 | T07 | — | The `ref.entity_type` rows equal exactly the 12 listed, and `uses_vectors` is true exactly for skill, occupation, job_title, field_of_study, industry and technology (D32, #89). |
 | T08 | — | `work.action_type` contains every action named in design.md D35 (the test holds its own list, copied from D35's text). |
 
@@ -519,7 +521,7 @@ def apply_pending(ref_conn, work_conn, limit=1000) -> ApplyReport
 
 Handlers are registered per action in the module of the step that introduces the action. For example, `entity.seed` is registered in `refdata/seed.py`. A handler is idempotent and uses only the IDs in the payload.
 
-CLI: `std events apply` runs `apply_pending` until nothing is pending. Every command that writes events with `applies_to_ref` calls it at its end.
+CLI: `std events apply` takes a stdwork advisory lock before its loop, so only one applier runs at a time and "processing stops at the first failing event" holds across processes (#185); a second process waits for the lock. It then runs `apply_pending` until nothing is pending. Every command that writes events with `applies_to_ref` calls it at its end.
 
 ### Contract tests
 
@@ -530,7 +532,7 @@ CLI: `std events apply` runs `apply_pending` until nothing is pending. Every com
 | T03 | — | Crash simulation with real processes: run `std events apply` in a subprocess with the env var `STD_TEST_CRASH_AFTER_REF_COMMIT=1`. This hook is in `events.py`, compiled only when the env var is set, documented, and covered by the guard list as allowed. The process exits after the stdref commit and before the stdwork update. A second run completes. `ref.entity` has exactly one row for the ID, and `outbox_state.applied_at` is set. |
 | T04 | M | A failing handler leaves `applied_at` NULL, sets `attempts = 1` and `last_error`, and does **not** apply later events. |
 | T05 | M | Property: for a random interleaving of `record` calls on 3 connections, event IDs are unique and the `at` values are non-decreasing per connection. |
-| T06 | — | Two concurrent `std events apply` processes apply each event exactly once (`count(*)` in `applied_event` = the number of events). Implementation: `SELECT … FOR UPDATE SKIP LOCKED` on `outbox_state` in stdwork. |
+| T06 | — | Two concurrent `std events apply` processes apply each event exactly once (`count(*)` in `applied_event` = the number of events). Implementation: a stdwork advisory lock around the apply loop (#185); `SELECT … FOR UPDATE SKIP LOCKED` on `outbox_state` stays as a second guard. |
 
 The env-var crash hook in T03 is the one test-only seam allowed in `src/`. It must be named `STD_TEST_CRASH_*`, and `check_no_mocks.py` lists it as allowed. RT-SEC-02 checks that it is inert unless the variable is set.
 
@@ -618,13 +620,15 @@ class ConceptRecord(BaseModel):
    - no duplicate `external_id`
    - every parent exists
    - every name is non-blank after `norm_value`
-   - every `kind` exists in the trust table (P0-S13)
+   - every `kind` exists in the trust table (P0-S13). Until P0-S13 builds that table, P0-S07 checks against the plan's trust table as a constant, which P0-S13 then turns into the table (#195)
+   - crosswalk rows: a row whose other authority has no active release is **deferred** and counted in `counts.deferred`; a row is **unresolved** only when that authority is active but lacks the code, and unresolved > 0 fails validation (#192)
 
-   The results go to `authority_release.counts`. The event `release.validate` is recorded.
+   The results go to `authority_release.counts`. The event `release.validate` is recorded. Release events have `subject_kind = 'release'` and `subject_id` = the `release_id` (#196).
 4. **First load of an authority** (no active release): `release.activate` is applied through the outbox:
    - `external_concept` rows are inserted
    - `external_concept_version` rows are inserted
    - crosswalk rows are inserted
+   - deferred crosswalk rows of other active releases that point to this authority are read again from those releases' stored files (checksums verified, D24), validated by the same rule, and inserted in this `release.activate` event (#192). Without this, rows deferred at an earlier load (e.g. the NACE rows in `isic4`) would never load, because step 6 drops the staging table and a second load stops at `validated`
    - the status becomes `active`
 5. **A later version** (an active release exists): stop after validate with the status `validated`. Phase 3 (P3-S02…S04) does the diff, impact and apply. Until Phase 3 exists, the command says "diff/apply arrives in Phase 3; only first loads are supported now".
 6. Drop the staging table after activation.
@@ -633,21 +637,21 @@ Concept types and parsing rules (all files are real releases, #116):
 
 | Source | Files | concept_type | Rules |
 |---|---|---|---|
-| ISCO-08 (`isco08`) | `ISCO-08 EN.csv`. Header verified: `ISCO_version,major,major_label,sub_major,sub_major_label,minor,minor_label,unit,description` | `isco_group` | One record per distinct code at each level: major, sub-major, minor, unit. The name is the matching label (`description` is the unit label). Kind `isco_title`. The code is also a name of kind `isco_code`. The parent is the next level up. |
+| ISCO-08 (`isco08`) | `ISCO-08 EN.csv`. Header verified: `ISCO_version,major,major_label,sub_major,sub_major_label,minor,minor_label,unit,description` | `isco_group` | Only rows with `ISCO_version` = `ISCO-08` (the file also holds ISCO-88/-68/-58). The file drops the leading zero of the armed-forces codes (`1` for sub-major `01`); the loader restores it by level width: 1, 2, 3, 4 digits (619 codes: 10 + 43 + 130 + 436, #187). One record per distinct code at each level: major, sub-major, minor, unit. The name is the matching label (`description` is the unit label). Kind `isco_title`. The code is also a name of kind `isco_code`. The parent is the next level up. |
 | ISIC Rev.5 (`isic5`) | `ISIC_Rev_5_english_structure.csv`. Header verified: `"ISIC Rev 5 Code","ISIC Rev 5 Title"` | `isic5_code` | Section letters and codes. The parent is derived from the code structure: section ← 2-digit division (section membership taken from row order: a 2-digit code belongs to the last section letter above it) ← 3-digit group ← 4-digit class. Kinds `isic_title` and `isic_code`. The explanatory-notes xlsx is stored in the record `attributes.notes_includes` / `notes_excludes` (text, for embeddings later), not as names. |
 | ISIC Rev.4 (`isic4`) | `ISIC_Rev_4_english_structure.Txt`. Header verified: `"Code","Description"` | `isic4_code` | Same as Rev.5. |
 | Crosswalk `isic4_isic5` | `ISIC_Rev4_to_ISIC_Rev5_Correspondence_Table-17Jan2025.xlsx` | — | Rows (Rev4 code, Rev5 code). Columns are detected by header text; the test asserts the header row. The match type is NULL unless the file has a partial/complete flag column, in which case the flag is stored in `attributes` of the row. |
 | Crosswalks `nace2_isic4`, `isic4_nace2` | `ISIC4_NACE2.zip`, `NACE2_ISIC4.zip` | — | Same treatment. |
 | NACE Rev.2 / 2.1 (`nace2`, `nace21`) | **G-NACE**: manual download from ShowVoc (handoff 02 confirms the URLs) | `nace2_code`, `nace21_code` | Format to be confirmed by the first test. If it differs from CSV/XLSX code+title, stop and ask. |
-| NAICS 2022 (`naics2022`) | `2-6 digit_2022_Codes.xlsx`, `2022_NAICS_Descriptions.xlsx`, `2022_NAICS_Index_File.xlsx` | `naics2022_code` | Titles get kind `naics_title`, codes `naics_code`, and index entries `naics_index` (**untrusted**, #115). |
+| NAICS 2022 (`naics2022`) | `2-6 digit_2022_Codes.xlsx`, `2022_NAICS_Descriptions.xlsx`, `2022_NAICS_Index_File.xlsx` | `naics2022_code` | Titles get kind `naics_title`, codes `naics_code`, and index entries `naics_index` (**untrusted**, #115). Titles come from `2-6 digit_2022_Codes.xlsx` (the Descriptions file's titles end in a stray `T`). The parent is the code minus its last digit; a 2-digit result inside a range sector maps to that sector (`31-33`, `44-45`, `48-49`), so `311`'s parent is `31-33` (#197). Index rows with code `******` are cross-references ("… -- see …") with no concept: a documented exclusion counted in `counts.excluded` (#190). |
 | NAICS 2017 (`naics2017`) | codes from `2022_to_2017_NAICS.xlsx` (2017 side) | `naics2017_code` | Concepts exist only to carry the chain (#124). Their names come from the 2017 title column, kind `naics_title`. |
-| Crosswalks `naics2022_naics2017`, `naics2017_isic4` | the two concordance files | — | Pairs. |
-| CIP 2020 (`cip2020`) | `CIPCode2020.csv`. Header verified: `"CIPFamily","CIPCode","Action","TextChange","CIPTitle","CIPDefinition","CrossReferences","Examples"`. Values are written `="01.0000"` | `cip_code` | Strip `="…"`. Remove one trailing `.` from `CIPTitle` (CIP titles end in a period). The parent is derived from the code (2 → 4 → 6 digits). Kinds `cip_title` and `cip_code`. `Action` values containing "Deleted" or "Moved" → status `deprecated` (the test lists the distinct `Action` values first; values other than the documented ones mean stop and ask). |
+| Crosswalks `naics2022_naics2017`, `naics2017_isic4` | the two concordance files | — | Pairs. `naics2017_isic4` rows with NAICS code `0` ("Multiple NAICS industries") are a documented exclusion counted in `counts.excluded` (#193). |
+| CIP 2020 (`cip2020`) | `CIPCode2020.csv`. Header verified: `"CIPFamily","CIPCode","Action","TextChange","CIPTitle","CIPDefinition","CrossReferences","Examples"`. Values are written `="01.0000"` | `cip_code` | Strip `="…"`. Remove one trailing `.` from `CIPTitle` (CIP titles end in a period). The parent is derived from the code (2 → 4 → 6 digits). Kinds `cip_title` and `cip_code`. `Action` values are `No substantive changes`, `New`, `Moved from`, `Moved to`, `Deleted`; other values mean stop and ask. `Deleted` and `Moved from` → status `deprecated`; `Moved to` rows are the live new codes and stay `active`. A `Moved from` row gets `replaced_by` = the target code from its definition ("Moved from X to Y") (#188). |
 | Crosswalk `cip2020_soc2018` | `CIP2020_SOC2018_Crosswalk.xlsx` | — | Pairs (CIP code, SOC code). The SOC side resolves to O*NET-SOC occupations by the 6-digit SOC prefix (`15-1252` → `15-1252.00`, `15-1252.xx`). It is stored as `Rel(type='major_occupation')`, never as an attach (different entity types). |
-| ISCED-F 2013 (`iscedf2013`) | `ISCEDF13.xml` (SDMX 2.1, codelist version 2.3) | `iscedf_field` | Parse `s:Code` elements with `c:Name xml:lang`. Exclude and flag (`aggregate_code`) `TOTAL`, codes containing `_` (combined) and codes ending in `NFD`/`nfd` or with "not further defined" in the English name (reference-data-setup §4.5). The parent is derived from the code length (2 → 3 → 4 characters, e.g. `F06` → `F061` → `F0613`). The exact code pattern is asserted by the first test; any other pattern means stop and ask. Kinds `iscedf_name` and `iscedf_code`. |
+| ISCED-F 2013 (`iscedf2013`) | `ISCEDF13.xml` (SDMX 2.1, codelist version 2.3) | `iscedf_field` | Parse `s:Code` elements with `c:Name xml:lang`. Exclude and flag (`aggregate_code`) `TOTAL`, codes containing `_` (combined) and codes ending in `NFD`/`nfd` or with "not further defined" in the English name (reference-data-setup §4.5), and the statistical codes `UNK`, `OTH`, `NSP`, `NRP` (#189). Fields are `F` + 2, 3 or 4 digits; the parent is derived from the digit count (e.g. `F06` → `F061` → `F0613`). The exact code pattern is asserted by the first test; any other pattern means stop and ask. Kinds `iscedf_name` and `iscedf_code`. |
 | Crosswalk `cip2010_cip2020` | NCES CIP 2010→2020 crosswalk (xlsx, from the NCES CIP resources page; URL recorded by handoff 02) | — | Pairs (CIP 2010 code, CIP 2020 code). The CIP 2010 side becomes concepts `cip2010_code`, which carry the chain only and never become entities. |
 | StatCan `statcan_cip_iscedf` (#129) | `https://www.statcan.gc.ca/sites/default/files/documents/isced-f-2013-cip2016-eng.csv` (checked 2026-10-20: 159,323 bytes; columns `ISCED-F 2013 Code, ISCED-F 2013 Title, CIP Canada 2016 Code, CIP Canada 2016 Title, Explanatory Notes`). Licence: handoff 02 (gate) | — | Rows (CIP Canada 2016 code with `*` stripped and `partial = true` kept, ISCED-F code). The CIP Canada code is matched to a `cip2010_code` by **string equality** of the code. This is an assumption, so these rows only ever produce **review proposals** (P0-S14), never attaches or links. Unmatched codes are counted in `counts.unmatched`. |
-| ISCED 2011 (`isced2011`) | `ISCED11.xml` | `isced_level` | Same parser. These are levels, used as attributes for degrees later. Entity type: none in v1 (not in D3). They are loaded as concepts only. |
+| ISCED 2011 (`isced2011`) | `ISCED11.xml` | `isced_level` | Same parser. Levels are flat (no parents: codes such as `ED3SW` or `ED34_44` have no length-derived parent); aggregate codes are flagged by the ISCED-F rule. Kinds `isced_name` and `isced_code` (#194). These are levels, used as attributes for degrees later. Entity type: none in v1 (not in D3). They are loaded as concepts only. |
 
 ### Contract tests
 
@@ -656,8 +660,8 @@ Concept types and parsing rules (all files are real releases, #116):
 | T01 | — | `refdata` marker. Load `isco08`. The count of `isco_group` concepts equals the number of distinct codes at all four levels, computed by the test from the CSV with `csv`. Concept `2512` has a name "Software developers" (kind `isco_title`) and parent `251`. |
 | T02 | — | Load `isic5`. The concept `621` exists with a name containing "Computer programming" (ground-truth-guide §6.3). Its parent is `62`, and `62`'s parent is the section letter that precedes it in the file. |
 | T03 | — | Load `cip2020`. `11.0701` exists with the title "Computer Science" (trailing period removed) and parents `11.07` → `11`. No name contains `="`. |
-| T04 | — | Load `iscedf2013`. No concept has `TOTAL` or `_` in its ID. The number of flagged aggregate codes plus loaded concepts equals the number of `s:Code` elements in the XML (counted by the test with `xml.etree`). |
-| T05 | — | Load `naics2022`. Index entries exist with kind `naics_index`, and their count equals the index file's data rows minus rows with an empty description. |
+| T04 | — | Load `iscedf2013`. No concept has `TOTAL` or `_` in its ID, and `UNK`, `OTH`, `NSP`, `NRP` are flagged aggregate codes (#189). The number of flagged aggregate codes plus loaded concepts equals the number of `s:Code` elements in the XML (counted by the test with `xml.etree`). |
+| T05 | — | Load `naics2022`. Index entries exist with kind `naics_index`, and their count equals the index file's data rows minus rows with an empty description and minus the `******` cross-reference rows (#190). |
 | T06 | M | Generated broken release (test writes a CIP CSV with a duplicate code): `load` ends with status `rejected`, `counts.errors` names the duplicate, and nothing is inserted into `external_concept`. |
 | T07 | M | Generated release with a wrong `SHA256SUMS` line: `load` exits non-zero before parsing ("checksum mismatch"). |
 | T08 | — | Second `load` of the same source with a new version folder (generated by the test as a copy with one changed title) ends at `validated` with the Phase-3 message. The active release is unchanged. |
@@ -934,8 +938,8 @@ Every source `kind` maps to a `name_type` and `trusted`. **A kind not in this ta
 | esco_alt | alias | yes |
 | esco_hidden | alias | **no** |
 | isco_title | common | yes |
-| isco_code, isic_code, cip_code, naics_code, iscedf_code, iso639_code | code | yes |
-| isic_title, cip_title, naics_title, iscedf_name, onet_title | common | yes |
+| isco_code, isic_code, cip_code, naics_code, iscedf_code, isced_code, iso639_code | code | yes |
+| isic_title, cip_title, naics_title, iscedf_name, isced_name, onet_title | common | yes |
 | onet_alt_title | alias | yes |
 | onet_short_title | short | yes |
 | onet_reported_title | alias | **no** |
