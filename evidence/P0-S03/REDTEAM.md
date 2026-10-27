@@ -6,6 +6,8 @@ Graphs (#164): not used; a 3-line test change, read as a raw file.
 
 Environment: detached worktree at `2aa60d5` with local cherry-picks of `6bf16b9` and `569bda6` (the P0-S03 content of the head without the interleaved P0-S07 work and without the owner commit `8fe8633` that trips `check_contract_untouched`, which is not a P0-S03 file).
 
+**Result: 2 PASS, 0 FAIL, 0 LIMIT, 1 OWNER, 0 DEFERRED**
+
 Summary: 2 pass, 0 fail, 0 limit, 1 owner, 0 deferred.
 
 | ID | Attack | Verdict | Raw output |
