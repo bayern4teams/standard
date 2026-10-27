@@ -45,19 +45,21 @@ AUTHORITIES = [
     "std_vocab",
 ]
 
-# §4 `dl <folder> <version> <url>`: the folder name of §4 and its source code.
+# §4 `dl <folder> <version> <url>`: the folder name of §4 and its source code. Since decision-log
+# #186 the folder is the registry's source code, which is the authority code (§4 intro), so each
+# key's folder equals its code; the map still lists every (folder, version) pair §4 may contain.
 FOLDER_TO_CODE = {
     ("onet", "31.0"): "onet",
-    ("isco", "08-2021"): "isco08",
-    ("isic", "5"): "isic5",
-    ("isic", "4"): "isic4",
-    ("naics", "2022"): "naics2022",
-    ("cip", "2020"): "cip2020",
-    ("iscedf", "2013-v2.3"): "iscedf2013",
-    ("isced", "2011"): "isced2011",
-    ("gleif-elf", "1.6"): "gleif_elf",
+    ("isco08", "08-2021"): "isco08",
+    ("isic5", "5"): "isic5",
+    ("isic4", "4"): "isic4",
+    ("naics2022", "2022"): "naics2022",
+    ("cip2020", "2020"): "cip2020",
+    ("iscedf2013", "2013-v2.3"): "iscedf2013",
+    ("isced2011", "2011"): "isced2011",
+    ("gleif_elf", "1.6"): "gleif_elf",
     ("ror", "2.14"): "ror",
-    ("iso639-3", "2026-07-22"): "iso639_3",
+    ("iso639_3", "2026-07-22"): "iso639_3",
 }
 DATED_FOLDER_TO_CODE = {"cpe": "cpe", "linguist": "linguist", "psl": "psl"}  # `$(date +%F)`
 
@@ -99,6 +101,7 @@ def test_every_dl_url_of_section4_is_in_the_registry() -> None:
         else:
             code = FOLDER_TO_CODE[(folder, version)]
             assert SOURCES[code].version == version, (folder, version)
+        assert folder == code == SOURCES[code].authority_code, (folder, code)  # §4 intro, #186
         assert url in SOURCES[code].files, f"{url} (§4 `dl {folder} {version}`) is not in {code}"
 
 

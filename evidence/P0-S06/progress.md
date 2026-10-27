@@ -159,3 +159,18 @@ Open questions: none. The `_SAFE_VERSION` rule is a denylist (separators, contro
 Done: S06-01, S06-03, S06-04 re-checked against fix commits 9906417 and 4228ff2 (all PASS), plus the round-1 PASS items the fixes could touch (different-content refusal, T05, 2x disk check, GLEIF-style version, failed download and resume, own `verify.sh --cloud`: 240 passed, 7 xfailed, fetch.py 0.846). Result: 9 PASS, 0 FAIL, 3 LIMIT, 1 OWNER, 1 DEFERRED (last five carried over). Round 1 moved to `redteam/rounds.md`.
 Residue (low, not a FAIL): `std refdata check` over a corrupt `MANIFEST.json` still prints a `KeyError` with a "check the network" fix text.
 Next: nothing; round 3 only if the lead finds a new FAIL.
+
+## Test writer (stale unit test after owner answers, 2026-10-27)
+
+Graphs: not needed (one known test file; raw files read: the test, docs/reference-data-setup.md §4,
+src/standard/refdata/sources.py).
+
+Done: `tests/unit/test_refdata_sources.py::test_every_dl_url_of_section4_is_in_the_registry` failed
+with `KeyError: ('isco08', '08-2021')` because ed69457 renamed the §4 `dl` folders to authority
+codes (decision-log #186; §4 intro). `FOLDER_TO_CODE` now uses the new folder names; the test still
+compares every §4 URL with the registry and adds `folder == code == authority_code` (the §4 intro
+rule). Before: 1 failed, 9 passed; after: 10 passed. Mutation check (scratch copy, `src/` untouched):
+removing `2017_NAICS_to_ISIC_4.xlsx` from the `naics2022` files fails the test with
+`... (§4 \`dl naics2022 2022\`) is not in naics2022`.
+
+Next: nothing.
