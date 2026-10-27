@@ -224,6 +224,11 @@ def test_verify_stops_on_a_missing_or_wrong_checksum(tmp_path: Path) -> None:
         f"checksum mismatch in {ok}: g.csv. Fix: fetch the release again as a new version; "
         "never edit a release"
     )
+    (ok / "f.csv").write_bytes(b"changed")
+    with pytest.raises(stage.LoadError) as both:
+        stage.verify(ok)
+    assert str(both.value).startswith(f"checksum mismatch in {ok}: f.csv, g.csv. Fix")
+    (ok / "f.csv").write_bytes(b"data")
     with pytest.raises(stage.LoadError) as changed:
         stage.verify(ok)
     assert str(changed.value) == mismatch
@@ -330,6 +335,7 @@ def test_deferred_crosswalk_rows_load_when_the_other_authority_activates(
     assert after == [("isic4_isic5", "0111", "0111", id5), ("isic4_isic5", "0112", "0112", id5)]
     assert [a for a, _ in acts] == ["release.stage", "release.validate", "release.activate"]
     assert acts[2][1] == {"release_id": id4}
+    assert acts[0][1] == {"version": "4"}
     assert acts[1][1] == {"ok": True}
 
 
@@ -399,6 +405,9 @@ def test_a_rejected_release_can_be_loaded_again_after_the_file_is_fixed(
         rid2, status2, counts2 = release_status(ref_url, "cip2020", "2020")
         good_acts = actions(work_db, rid)
         again = load(env, "cip2020", "2020")
+        with psycopg.connect(ref_url, autocommit=True) as conn:
+            conn.execute("UPDATE ref.authority_release SET status = 'superseded'")
+        old = load(env, "cip2020", "2020")
         stages = stage_tables(ref_url)
     assert bad.returncode == 1
     assert "Action 'Renamed'" in out(bad)
@@ -416,6 +425,10 @@ def test_a_rejected_release_can_be_loaded_again_after_the_file_is_fixed(
     assert again.returncode == 1
     assert again.stderr.endswith(
         "error: cip2020 2020 is already active. Fix: load a new version, or check "
+        "`std refdata status`\n"
+    )
+    assert old.stderr.endswith(
+        "error: cip2020 2020 is already superseded. Fix: load a new version, or check "
         "`std refdata status`\n"
     )
     assert good.stdout == (

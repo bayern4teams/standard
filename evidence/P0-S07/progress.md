@@ -148,14 +148,37 @@ Open questions (for the lead; the tests keep the plan's literal reading where on
 
 ## Implementer
 
-Graphs (#164): not used; the step adds new modules and the code to touch (`cli.py`, `events.py`,
+Graphs (#164): not used; the step adds new modules, and the code it touches (`cli.py`, `events.py`,
 `fetch.py`, the migrations) was read raw. Session 1 (2026-10-27).
 
 Done:
 
 - `refdata/stage.py` (ConceptRecord, validation, crosswalk classification, staging tables, the
-  `release.activate` handler, deferred-row reload #192), `refdata/loaders/{isco,isic,cip,iscedf,isced,naics}.py`
-  and the shared readers in `loaders/__init__.py`; `std refdata load` and `std refdata status` in `cli.py`.
-- `pytest tests/contract/p0_s07 --runxfail`: 10 passed.
+  `release.activate` handler, deferred-row reload #192), `refdata/loaders/{isco,isic,cip,iscedf,
+  isced,naics}.py` and the shared readers in `loaders/__init__.py`; `std refdata load` and
+  `std refdata status` in `cli.py`.
+- `pytest tests/contract/p0_s07`: 10 passed on the real releases (all seven, naics2022 included).
+- Unit tests: `tests/unit/test_refdata_loaders.py` (every loader on tiny files, exact messages),
+  `tests/unit/test_refdata_stage.py` (rules, and `load`/`status`/`events apply` on a real
+  Postgres, including the reload of deferred crosswalk rows), helpers `release_files.py` and
+  `stage_db.py`.
+- Mutation (mutmut, per module, before the gate): loaders 1 survivor in 1,000+ mutants; stage.py
+  608 of 639 killed.
+- The tests of P0-S06 that named `refdata load` as an unbuilt command now name `refdata seed`.
 
-Next: unit tests (tests/unit) for the loaders, stage and #192; `[tool.mutmut]`; verify.sh.
+Decisions that the plan does not make (reported to the lead, not asked as they have no test):
+
+1. Staging table: an extra column `authority` and no primary key (a duplicate external_id is a
+   validation result; a release can carry a second authority's concepts, naics2017, #124).
+   Crosswalk rows go to a second staging table `ref.stage_<id>_xw`.
+2. NAICS 2017 -> ISIC Rev.4: the workbook stores ISIC codes as numbers. A row whose Notes say
+   "ISIC group level link" is a 3-digit group, every other row a 4-digit class (checked on all
+   1,655 rows: every code exists in isic4).
+3. The partial/complete flags of the ISIC 4 / NACE 2 tables and of the NAICS -> ISIC file are not
+   stored: `ref.concept_crosswalk` has no column for them.
+4. `cip2010_cip2020` and `statcan_cip_iscedf` are not loaded: no registry entry downloads their
+   files (the cip2020 release has none), so their format is not known (A1).
+5. `[[tool.mypy.overrides]]` for openpyxl and lxml (no stubs; a stub package is a new dependency):
+   a C5 exception in pyproject.toml, approval not yet given.
+
+Next: nothing; waiting for the red team and the lead.
