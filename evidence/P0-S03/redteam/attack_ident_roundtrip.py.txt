@@ -1,0 +1,127 @@
+from __future__ import annotations
+import random, string
+import clickhouse_connect, psycopg, pytest
+from psycopg import sql
+from support import gen
+
+EXTRA = [
+    "%s", "%(v)s", "%", "%%", "{v:String}", "{db:String}", "a\\", "\\", "\\\\", "x\\`y", "a\\`; DROP TABLE victim; --",
+    "line1\nline2", "tab\there", "cr\rx", "\x01ctl", "\x7f", "\\x41", "\\u0041", "\\n", "\\0", "t\\tb",
+    "ünï​zero", "‮ rtl", "a.b", "a b.c d", "--", "/*x*/", "$1", "$$", "'", '"', '""', "``", "`",
+    'x"; DROP TABLE victim; --', "x`; DROP TABLE victim; --", "x'; DROP TABLE victim; --",
+    "é" * 31, "é" * 32, "中" * 21, "中" * 22, "a" * 63, "a" * 64, "😀" * 15, "😀" * 16,
+]
+
+def pg_snapshot(conn):
+    return sorted(conn.execute(
+        "select n.nspname, c.relname, c.relkind from pg_class c join pg_namespace n on n.oid=c.relnamespace "
+        "where n.nspname not in ('pg_catalog','information_schema','pg_toast')").fetchall())
+
+def test_rt_pg(src_pg):
+    from standard.db.ident import IdentifierError, pg_ident
+    out = []
+    with psycopg.connect(src_pg.admin_url("src"), autocommit=True) as conn:
+        conn.execute("CREATE TABLE victim (a int)"); conn.execute("INSERT INTO victim VALUES (1)")
+        before = pg_snapshot(conn)
+        for name in EXTRA + [gen.hostile_identifier(random.Random(i)) for i in range(300)]:
+            nbytes = len(name.encode())
+            try:
+                t = pg_ident("public", name); c = pg_ident(name)
+            except IdentifierError:
+                assert nbytes > 63, name; out.append(("rejected", name)); continue
+            assert nbytes <= 63
+            try:
+                conn.execute(sql.SQL("CREATE TABLE {} ({} text)").format(t, c))
+                conn.execute(sql.SQL("INSERT INTO {} ({}) VALUES (%s)").format(t, c), ["v;%s"])
+                rows = conn.execute(sql.SQL("SELECT {} FROM {} WHERE {} = %s").format(c, t, c), ["v;%s"]).fetchall()
+                got = [r[0] for r in conn.execute("select column_name from information_schema.columns where table_schema='public' and table_name=%s", [name]).fetchall()]
+                ok = rows == [("v;%s",)] and got == [name]
+                conn.execute(sql.SQL("DROP TABLE {}").format(t))
+                out.append(("ok" if ok else "MISMATCH", name, got))
+            except Exception as e:
+                out.append(("ERR", name, type(e).__name__, str(e)[:100]))
+        after = pg_snapshot(conn)
+        assert before == after, (before, after)
+        assert conn.execute("select a from victim").fetchall() == [(1,)]
+    for o in out:
+        if o[0] not in ("ok", "rejected"): print("PGRESULT", o)
+    print("PGSUMMARY", {k: sum(1 for o in out if o[0] == k) for k in ("ok", "rejected", "MISMATCH", "ERR")}, "catalog before==after", len(before))
+
+def test_rt_pg_nul(src_pg):
+    from standard.db.ident import pg_ident
+    with psycopg.connect(src_pg.admin_url("src"), autocommit=True) as conn:
+        before = pg_snapshot(conn)
+        for name in ["a\x00b", "a\x00\"; DROP TABLE victim; --"]:
+            try:
+                conn.execute(sql.SQL("CREATE TABLE {} (x int)").format(pg_ident("public", name)))
+                print("PGNUL created", repr(name), [r for r in pg_snapshot(conn) if r not in before])
+            except Exception as e:
+                print("PGNUL", repr(name), type(e).__name__, str(e)[:90])
+        assert pg_snapshot(conn) == before
+        for bad in ["", ]:
+            try:
+                conn.execute(sql.SQL("CREATE TABLE {} (x int)").format(pg_ident("public", bad)))
+            except Exception as e: print("PGEMPTY", type(e).__name__, str(e)[:90])
+
+def ch_snapshot(client, db):
+    return sorted(map(tuple, client.query("select name, engine from system.tables where database={d:String}", parameters={"d": db}).result_rows))
+
+def test_rt_ch(src_ch):
+    from standard.db.ident import IdentifierError, ch_ident
+    client = clickhouse_connect.get_client(host=src_ch.host, port=src_ch.port, username=src_ch.user, password=src_ch.password, database=src_ch.database)
+    db = src_ch.database
+    client.command("CREATE TABLE victim (a Int32) ENGINE=MergeTree ORDER BY tuple()")
+    client.command("INSERT INTO victim VALUES (1)")
+    before = ch_snapshot(client, db)
+    res = []
+    for name in EXTRA + [gen.hostile_identifier(random.Random(i)) for i in range(300)]:
+        try:
+            col = ch_ident(name)
+        except IdentifierError:
+            assert len(name.encode()) > 255 or not name or "\x00" in name; res.append(("rejected", name)); continue
+        tname = "rt_t"
+        tbl = ch_ident(db) + "." + ch_ident(tname)
+        try:
+            client.command(f"CREATE TABLE {tbl} ({col} String) ENGINE = MergeTree ORDER BY tuple()")
+            client.command(f"INSERT INTO {tbl} ({col}) SELECT {{v:String}}", parameters={"v": "v;%s"})
+            rows = client.query(f"SELECT {col} FROM {tbl} WHERE {col} = {{v:String}}", parameters={"v": "v;%s"}).result_rows
+            got = [r[0] for r in client.query("select name from system.columns where database={d:String} and table={t:String}", parameters={"d": db, "t": tname}).result_rows]
+            ok = [tuple(r) for r in rows] == [("v;%s",)] and got == [name]
+            client.command(f"DROP TABLE {tbl} SYNC")
+            res.append(("ok" if ok else "MISMATCH", name, got))
+        except Exception as e:
+            res.append(("ERR", name, type(e).__name__, str(e)[:160]))
+            try: client.command(f"DROP TABLE IF EXISTS {tbl} SYNC")
+            except Exception: pass
+    after = ch_snapshot(client, db)
+    for o in res:
+        if o[0] not in ("ok", "rejected"): print("CHRESULT", o)
+    print("CHSUMMARY", {k: sum(1 for o in res if o[0] == k) for k in ("ok", "rejected", "MISMATCH", "ERR")})
+    assert before == after, (before, after)
+    assert client.query("select a from victim").result_rows == [[1]]
+
+def test_rt_ch_clientside_binding(src_ch):
+    """client-side %(x)s substitution of clickhouse_connect over a query that holds a ch_ident name"""
+    from standard.db.ident import ch_ident
+    client = clickhouse_connect.get_client(host=src_ch.host, port=src_ch.port, username=src_ch.user, password=src_ch.password, database=src_ch.database)
+    for name in ["%(v)s", "a%b", "x%(zz)sy"]:
+        col = ch_ident(name)
+        client.command(f"CREATE TABLE IF NOT EXISTS rt_cs ({col} Int32) ENGINE=MergeTree ORDER BY tuple()")
+        try:
+            r = client.query(f"SELECT {col} FROM rt_cs WHERE {col} = %(v)s", parameters={"v": 1}).result_rows
+            print("CS ok", repr(name), r)
+        except Exception as e:
+            print("CS ERR", repr(name), type(e).__name__, str(e)[:200])
+        client.command("DROP TABLE IF EXISTS rt_cs SYNC")
+
+def test_rt_misc():
+    from standard.db.ident import IdentifierError, pg_ident, ch_ident, std_column_names
+    for fn in (lambda: pg_ident("\ud800"), lambda: ch_ident("\ud800"), lambda: std_column_names("\ud800"), lambda: pg_ident(), lambda: pg_ident("a", "b" * 64)):
+        try: print("MISC", fn())
+        except Exception as e: print("MISC", type(e).__name__, str(e)[:80])
+    # type confusion
+    for fn in (lambda: pg_ident(None), lambda: ch_ident(None), lambda: std_column_names(None), lambda: ch_ident(b"x")):
+        try: print("MISC", fn())
+        except Exception as e: print("MISC", type(e).__name__, str(e)[:80])
+    # std_column_names with empty / boundary
+    print("MISC", std_column_names(""), std_column_names("a" * 52))

@@ -1,0 +1,87 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+PGRESULT ('ERR', '%s', 'ProgrammingError', 'the query has 3 placeholders but 1 parameters were passed')
+PGRESULT ('ERR', '%(v)s', 'ProgrammingError', 'positional and named placeholders cannot be mixed')
+PGRESULT ('ERR', '%', 'ProgrammingError', 'only \'%s\', \'%b\', \'%t\' are allowed as placeholders, got \'%"\'')
+PGRESULT ('ERR', '%%', 'UndefinedTable', 'relation "public.%" does not exist\nLINE 1: INSERT INTO "public"."%" ("%") VALUES ($1)\n              ')
+PGSUMMARY {'ok': 303, 'rejected': 38, 'MISMATCH': 0, 'ERR': 4} catalog before==after 1
+.PGNUL created 'a\x00b' [('public', 'a', 'r')]
+PGNUL 'a\x00"; DROP TABLE victim; --' DuplicateTable relation "a" already exists
+FCHSUMMARY {'ok': 345, 'rejected': 0, 'MISMATCH': 0, 'ERR': 0}
+FCS ERR '%(v)s' DatabaseError Received ClickHouse exception, code: 47, server response: Code: 47. DB::Exception: Unknown expression identifier `1` in scope SELECT `1` FROM rt_cs WHERE `1` = 1. (UNKNOWN_IDENTIFIER) (for url http://
+CS ERR 'a%b' ValueError unsupported format character 'b' (0x62) at index 10
+CS ERR 'x%(zz)sy' KeyError 'zz'
+.MISC UnicodeEncodeError 'utf-8' codec can't encode character '\ud800' in position 0: surrogates not allo
+MISC UnicodeEncodeError 'utf-8' codec can't encode character '\ud800' in position 0: surrogates not allo
+MISC UnicodeEncodeError 'utf-8' codec can't encode character '\ud800' in position 0: surrogates not allo
+MISC TypeError Identifier cannot be empty
+MISC IdentifierError PostgreSQL identifier over 63 bytes (PostgreSQL cuts it silently): choose a shor
+MISC AttributeError 'NoneType' object has no attribute 'encode'
+MISC IdentifierError empty ClickHouse identifier: give the column or table a name
+MISC ('None_std_id', 'None_std_status')
+MISC TypeError a bytes-like object is required, not 'str'
+MISC ('_std_id', '_std_status') ('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_std_id', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_std_status')
+.
+=================================== FAILURES ===================================
+________________________________ test_rt_pg_nul ________________________________
+src_pg = PgServer(role='src_pg', host='127.0.0.1', port=33167)
+    def test_rt_pg_nul(src_pg):
+        from standard.db.ident import pg_ident
+        with psycopg.connect(src_pg.admin_url("src"), autocommit=True) as conn:
+            before = pg_snapshot(conn)
+            for name in ["a\x00b", "a\x00\"; DROP TABLE victim; --"]:
+                try:
+                    conn.execute(sql.SQL("CREATE TABLE {} (x int)").format(pg_ident("public", name)))
+                    print("PGNUL created", repr(name), [r for r in pg_snapshot(conn) if r not in before])
+                except Exception as e:
+                    print("PGNUL", repr(name), type(e).__name__, str(e)[:90])
+>           assert pg_snapshot(conn) == before
+E           AssertionError: assert [('public', '...victim', 'r')] == [('public', 'victim', 'r')]
+E             
+E             At index 0 diff: ('public', 'a', 'r') != ('public', 'victim', 'r')
+E             Left contains one more item: ('public', 'victim', 'r')
+E             Use -v to get more diff
+tests/contract/p0_s03/test_zz_redteam.py:62: AssertionError
+__________________________________ test_rt_ch __________________________________
+src_ch = ChServer(host='127.0.0.1', port=33168, user='src_admin', database='src')
+    def test_rt_ch(src_ch):
+        from standard.db.ident import IdentifierError, ch_ident
+        client = clickhouse_connect.get_client(host=src_ch.host, port=src_ch.port, username=src_ch.user, password=src_ch.password, database=src_ch.database)
+        db = src_ch.database
+        client.command("CREATE TABLE victim (a Int32) ENGINE=MergeTree ORDER BY tuple()")
+        client.command("INSERT INTO victim VALUES (1)")
+        before = ch_snapshot(client, db)
+        res = []
+        for name in EXTRA + [gen.hostile_identifier(random.Random(i)) for i in range(300)]:
+            try:
+                col = ch_ident(name)
+            except IdentifierError:
+                assert len(name.encode()) > 255 or not name or "\x00" in name; res.append(("rejected", name)); continue
+            tname = "rt_t"
+            tbl = ch_ident(db) + "." + ch_ident(tname)
+            try:
+                client.command(f"CREATE TABLE {tbl} ({col} String) ENGINE = MergeTree ORDER BY tuple()")
+                client.command(f"INSERT INTO {tbl} ({col}) SELECT {{v:String}}", parameters={"v": "v;%s"})
+                rows = client.query(f"SELECT {col} FROM {tbl} WHERE {col} = {{v:String}}", parameters={"v": "v;%s"}).result_rows
+                got = [r[0] for r in client.query("select name from system.columns where database={d:String} and table={t:String}", parameters={"d": db, "t": tname}).result_rows]
+                ok = [tuple(r) for r in rows] == [("v;%s",)] and got == [name]
+                client.command(f"DROP TABLE {tbl} SYNC")
+                res.append(("ok" if ok else "MISMATCH", name, got))
+            except Exception as e:
+                res.append(("ERR", name, type(e).__name__, str(e)[:160]))
+                try: client.command(f"DROP TABLE IF EXISTS {tbl} SYNC")
+                except Exception: pass
+        after = ch_snapshot(client, db)
+        for o in res:
+            if o[0] not in ("ok", "rejected"): print("CHRESULT", o)
+        print("CHSUMMARY", {k: sum(1 for o in res if o[0] == k) for k in ("ok", "rejected", "MISMATCH", "ERR")})
+        assert before == after, (before, after)
+>       assert client.query("select a from victim").result_rows == [[1]]
+E       assert [(1,)] == [[1]]
+E         
+E         At index 0 diff: (1,) != [1]
+E         Use -v to get more diff
+tests/contract/p0_s03/test_zz_redteam.py:103: AssertionError
+=========================== short test summary info ============================
+FAILED tests/contract/p0_s03/test_zz_redteam.py::test_rt_pg_nul - AssertionEr...
+FAILED tests/contract/p0_s03/test_zz_redteam.py::test_rt_ch - assert [(1,)] =...
+2 failed, 3 passed in 21.47s

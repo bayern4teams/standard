@@ -80,3 +80,7 @@ Done: `src/standard/norm.py` (`norm_value`, `is_blank`, `translit_key`, `tokens`
 Next: `verify.sh --cloud --step P0-S03` once, then the final `IMPL` commit that removes the pending line.
 
 Done (implementer, final): unit tests `tests/unit/test_norm.py` and `tests/unit/test_ident.py` kill the message and helper mutants. `verify.sh --cloud --step P0-S03` at `2aa60d5`, run in a separate git worktree because the P0-S07 implementer works in the shared tree: 256 passed, 10 xfailed; mutation kill rate norm.py 1.0, db/ident.py 1.0 (no survivors, so no SURVIVORS.md). `scripts/verify.sh` is not executable in this checkout (mode 644); run it as `bash scripts/verify.sh`.
+
+## Red team
+
+Round 1. Graphs (#164): not used; two small new files, read as raw files. Done: all rows of `REDTEAM.md` (12 pass, 1 fail, 1 owner). Ran in detached worktrees at 2aa60d5 and d3c46bc under the scratchpad, because P0-S07 edits the shared tree; committed from a third worktree on `origin/impl/phases-0-3`. Next: round 2 re-checks Own-3 (FAIL); Own-2 waits for the owner. Open questions: none.

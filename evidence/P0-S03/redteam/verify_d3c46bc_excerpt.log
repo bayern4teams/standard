@@ -1,0 +1,18 @@
+1:verify.sh: mode=cloud step=P0-S03 seed=3709195131 run_dir=/tmp/std-verify.xufC4a
+90:FAILED tests/contract/p0_s07/test_p0_s07_staging.py::test_P0_S07_T06_duplicate_code_rejects_release
+91:FAILED tests/contract/p0_s07/test_p0_s07_staging.py::test_P0_S07_T07_checksum_mismatch_stops_before_parsing
+92:FAILED tests/contract/p0_s07/test_p0_s07_staging.py::test_P0_S07_T08_second_version_stops_at_validated
+93:FAILED tests/unit/test_refdata_fetch.py::test_cli_names_the_missing_option_and_the_missing_data_dir
+94:FAILED tests/unit/test_cli.py::test_unbuilt_commands_exit_2[argv0] - assert 1...
+95:============= 5 failed, 254 passed, 7 xfailed in 94.37s (0:01:34) ==============
+96:NOT DEFERRABLE P0-S07-T06: [XPASS(strict)] pending step
+97:NOT DEFERRABLE P0-S07-T07: [XPASS(strict)] pending step
+98:NOT DEFERRABLE P0-S07-T08: [XPASS(strict)] pending step
+99:NOT DEFERRABLE tests.unit.test_refdata_fetch::test_cli_names_the_missing_option_and_the_missing_data_dir: AssertionError: assert 'not implemented in this version' in ''
+100:NOT DEFERRABLE tests.unit.test_cli::test_unbuilt_commands_exit_2[argv0]: assert 1 == 2
+102:check_contract_ran: OK (47 contract tests passed or deferred)
+117:FAILED tests/unit/test_cli.py::test_unbuilt_commands_exit_2[argv0] - assert 1...
+119:1 failed, 18 passed in 13.31s
+120:failed to collect stats. runner returned 1
+122:mutation_gate: FAIL: mutmut run for src/standard/norm.py exited 1
+123:verify.sh: failed; wrote evidence/P0-S03/verify.json

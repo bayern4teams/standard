@@ -1,0 +1,8 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+SQL1 PG 64-byte name stored as (chars, bytes): [(63, 63)]
+SQL2 CH raw single-backslash quoting stores: ['x\\y', 't\tb']
+SQL2 CH ch_ident quoting stores: ['x\\y', 't\\tb']
+SQL3 CH 142-byte name: Received ClickHouse exception, code: 69, server response: Code: 69. DB::Exception: The max length of table name for database src is 210, current length is 426. (ARGUMENT_OUT_OF_BOUND) (for url http://
+SQL3 CH column with same name ok: True
+.
+1 passed in 9.08s

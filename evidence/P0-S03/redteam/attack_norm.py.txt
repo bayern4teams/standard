@@ -1,0 +1,44 @@
+import sys, random, unicodedata, itertools
+sys.path.insert(0, "wt/src")
+from standard.norm import norm_value, is_blank, translit_key, tokens
+import standard.norm as m
+print("module", m.__file__)
+bad = []
+# 1. every single code point (incl. surrogates), and pairs (changing char) x (combining marks)
+for cp in range(0x110000):
+    x = chr(cp)
+    o = norm_value(x)
+    if norm_value(o) != o: bad.append(("single", x))
+print("single code points bad:", len(bad))
+changing = [chr(c) for c in range(0x110000) if norm_value(chr(c)) != chr(c)]
+marks = [chr(c) for c in range(0x110000) if unicodedata.combining(chr(c))]
+print("changing", len(changing), "marks", len(marks))
+n = 0
+for a in changing:
+    for mk in marks[::7]:
+        for x in (a + mk, mk + a):
+            o = norm_value(x); n += 1
+            if norm_value(o) != o: bad.append(("pair", x))
+print("pairs checked", n, "bad", len(bad))
+r = random.Random(20261027)
+pool = changing + marks + [chr(c) for c in range(0x20, 0x250)] + ["　","​","﻿"," ","\x85","\x1c"]
+for _ in range(1_500_000):
+    x = "".join(r.choice(pool) for _ in range(r.randint(1, 6)))
+    o = norm_value(x)
+    if norm_value(o) != o or o != o.strip() or "  " in o: bad.append(("rand", x))
+print("random bad", len(bad), [repr(b) for b in bad[:5]])
+# 2. translit_key / tokens crash & idempotence
+cr = []
+for x in changing[:20000] + marks:
+    try:
+        k = translit_key(x); tokens(x)
+        if translit_key(k) != k: cr.append(("translit-nonidem", x))
+    except Exception as e: cr.append((repr(e), x))
+print("translit issues", len(cr), [repr(c) for c in cr[:5]])
+# 3. is_blank edge cases
+for s in ["⁠", "᠎", "‎", "\x00", " ", "　", "\x85", "​‌‍﻿", "a​"]:
+    print(repr(s), "is_blank", is_blank(s), "norm", repr(norm_value(s)), "tokens", tokens(s))
+# lone surrogate
+for s in ["\ud800", "a\udfffb"]:
+    try: print(repr(s), repr(norm_value(s)), is_blank(s), translit_key(s))
+    except Exception as e: print("surrogate", repr(s), repr(e))

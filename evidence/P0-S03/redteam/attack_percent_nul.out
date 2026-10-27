@@ -1,0 +1,11 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+PG1 tables: [('%',), ('%%',)]
+PG1 rows in '%' [('row-for-percent-percent',)]
+PG1 rows in '%%' []
+PG2 growth (%) -> ProgrammingError only '%s', '%b', '%t' are allowed as placeholders, got '%)'
+PG3 NUL created tables: [('a',)]
+PG3 second NUL name collides -> DuplicateTable relation "a" already exists
+.CH1 'growth (%)' ValueError unsupported format character ')' (0x29) at index 17
+CH1 'c%(v)s' DatabaseError Received ClickHouse exception, code: 47, server response: Code: 47. DB::Exception: Unknown expression identifier `c'x\`) FROM rt_p; -- '` in scope SELECT `c'x\`) FROM rt_p; -- '` FROM rt_p WHERE k = 'x`) FROM rt_p; -- '. (UNKNOWN_IDENTIFIER) (for url http://12
+.
+2 passed in 9.07s

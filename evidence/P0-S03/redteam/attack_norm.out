@@ -1,0 +1,17 @@
+module /tmp/claude-0/-home-user-standard/c9ef33a1-e7c9-5bc4-a5ad-1201d6bf0447/scratchpad/wt/src/standard/norm.py
+single code points bad: 0
+changing 6333 marks 922
+pairs checked 1671912 bad 0
+random bad 0 []
+translit issues 0 []
+'\u2060' is_blank False norm '\u2060' tokens []
+'\u180e' is_blank False norm '\u180e' tokens []
+'\u200e' is_blank False norm '\u200e' tokens []
+'\x00' is_blank False norm '\x00' tokens []
+'\xa0' is_blank True norm '' tokens []
+'\u3000' is_blank True norm '' tokens []
+'\x85' is_blank True norm '' tokens []
+'\u200b\u200c\u200d\ufeff' is_blank True norm '\u200b\u200c\u200d\ufeff' tokens []
+'a\u200b' is_blank False norm 'a\u200b' tokens ['a']
+'\ud800' '\ud800' False 
+'a\udfffb' 'a\udfffb' False ab

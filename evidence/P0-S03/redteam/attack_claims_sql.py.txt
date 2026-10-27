@@ -1,0 +1,18 @@
+from __future__ import annotations
+import clickhouse_connect, psycopg
+
+def test_claims(src_pg, src_ch):
+    with psycopg.connect(src_pg.admin_url("src"), autocommit=True) as conn:
+        conn.execute('CREATE TABLE "%s" (x int)' % ("b" * 64))
+        r = conn.execute("select length(relname), octet_length(relname) from pg_class where relname like 'bbbb%' ").fetchall()
+        print("SQL1 PG 64-byte name stored as (chars, bytes):", r)
+    c = clickhouse_connect.get_client(host=src_ch.host, port=src_ch.port, username=src_ch.user, password=src_ch.password, database=src_ch.database)
+    from standard.db.ident import ch_ident
+    c.command("CREATE TABLE rt_b (`x\\y` Int8, `t\\tb` Int8) ENGINE=MergeTree ORDER BY tuple()")
+    print("SQL2 CH raw single-backslash quoting stores:", [r[0] for r in c.query("select name from system.columns where table='rt_b' and database='src'").result_rows])
+    c.command("CREATE TABLE rt_c (" + ch_ident("x\\y") + " Int8, " + ch_ident("t\\tb") + " Int8) ENGINE=MergeTree ORDER BY tuple()")
+    print("SQL2 CH ch_ident quoting stores:", [r[0] for r in c.query("select name from system.columns where table='rt_c' and database='src'").result_rows])
+    try:
+        c.command("CREATE TABLE " + ch_ident("é" * 71) + " (a Int8) ENGINE=MergeTree ORDER BY tuple()")
+    except Exception as e: print("SQL3 CH 142-byte name:", str(e)[:200].replace("\n", " "))
+    print("SQL3 CH column with same name ok:", c.command("CREATE TABLE rt_d (" + ch_ident("é" * 71) + " Int8) ENGINE=MergeTree ORDER BY tuple()") is not None)

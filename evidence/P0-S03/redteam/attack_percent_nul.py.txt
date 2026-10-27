@@ -1,0 +1,37 @@
+from __future__ import annotations
+import clickhouse_connect, psycopg
+from psycopg import sql
+
+def test_pg_percent_wrong_object(src_pg):
+    from standard.db.ident import pg_ident
+    with psycopg.connect(src_pg.admin_url("src"), autocommit=True) as conn:
+        for n in ("%", "%%"):
+            conn.execute(sql.SQL("CREATE TABLE {} (v text)").format(pg_ident("public", n)))
+        print("PG1 tables:", conn.execute("select relname from pg_class where relnamespace='public'::regnamespace and relkind='r' order by 1").fetchall())
+        # DML with a bound value into the table named %%
+        conn.execute(sql.SQL("INSERT INTO {} (v) VALUES (%s)").format(pg_ident("public", "%%")), ["row-for-percent-percent"])
+        for n in ("%", "%%"):
+            print("PG1 rows in", repr(n), conn.execute(sql.SQL("SELECT v FROM {}").format(pg_ident("public", n))).fetchall())
+        # realistic name
+        conn.execute(sql.SQL("CREATE TABLE {} (v text)").format(pg_ident("public", "growth (%)")))
+        try:
+            conn.execute(sql.SQL("INSERT INTO {} (v) VALUES (%s)").format(pg_ident("public", "growth (%)")), ["x"])
+        except Exception as e: print("PG2 growth (%) ->", type(e).__name__, str(e)[:100])
+        # NUL
+        before = conn.execute("select count(*) from pg_class where relnamespace='public'::regnamespace").fetchone()
+        conn.execute(sql.SQL("CREATE TABLE {} (v text)").format(pg_ident("public", "a\x00b")))
+        print("PG3 NUL created tables:", conn.execute("select relname from pg_class where relnamespace='public'::regnamespace and relname like 'a%' ").fetchall())
+        try:
+            conn.execute(sql.SQL("CREATE TABLE {} (v text)").format(pg_ident("public", "a\x00zzz")))
+        except Exception as e: print("PG3 second NUL name collides ->", type(e).__name__, str(e)[:80])
+
+def test_ch_percent(src_ch):
+    from standard.db.ident import ch_ident
+    c = clickhouse_connect.get_client(host=src_ch.host, port=src_ch.port, username=src_ch.user, password=src_ch.password, database=src_ch.database)
+    for name in ("growth (%)", "c%(v)s"):
+        col = ch_ident(name)
+        c.command(f"CREATE TABLE rt_p ({col} Int32, k Int32) ENGINE=MergeTree ORDER BY tuple()")
+        try:
+            c.query(f"SELECT {col} FROM rt_p WHERE k = %(v)s", parameters={"v": "x`) FROM rt_p; -- "})
+        except Exception as e: print("CH1", repr(name), type(e).__name__, str(e)[:260].replace("\n"," "))
+        c.command("DROP TABLE rt_p SYNC")
