@@ -1,4 +1,4 @@
 SELECT name FROM system.columns WHERE database = {db:String} AND table = {t:String} ORDER BY position
 
 -- rows (counts, IDs and statuses only; B6)
-[500, 500, 4]
+[500, 500, 3]
