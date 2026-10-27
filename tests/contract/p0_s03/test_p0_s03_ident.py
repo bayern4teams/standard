@@ -197,10 +197,16 @@ def test_P0_S03_T06_ch_ident_quotes_and_rejects(rng: random.Random) -> None:
     from standard.db.ident import IdentifierError, ch_ident
 
     assert ch_ident("a`b") == "`a``b`"
+    # #178: backslashes are doubled too. The text x\y gives `x\\y`; t\ gives `t\\`.
+    assert ch_ident("x\\y") == "`x\\\\y`"
+    assert ch_ident("t\\") == "`t\\\\`"
 
-    # Every backtick doubled, the whole name in backticks (the test's own expected value).
-    name = "`".join(_ascii(rng, rng.randint(1, 5)) for _ in range(rng.randint(2, 5)))
-    assert ch_ident(name) == "`" + name.replace("`", "``") + "`"
+    # Every backslash and every backtick doubled, the whole name in backticks (the test's own
+    # expected value).
+    parts = [_ascii(rng, rng.randint(1, 5)) for _ in range(rng.randint(2, 5))]
+    name = "".join(p + rng.choice(("`", "\\")) for p in parts)
+    expected = "`" + "".join("``" if c == "`" else "\\\\" if c == "\\" else c for c in name) + "`"
+    assert ch_ident(name) == expected
 
     # 255 UTF-8 bytes is the limit, so 255 bytes is accepted.
     for ok in (_ascii(rng, 255), "\u4e2d" * 85):

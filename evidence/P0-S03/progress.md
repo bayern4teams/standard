@@ -61,5 +61,6 @@ Done:
 - T04 PostgreSQL (#176): a name over 63 UTF-8 bytes expects `IdentifierError` from both `pg_ident(PG_SCHEMA, name)` and `pg_ident(name)`; every other name keeps the round trip. Evidence row: names, checked, rejected.
 - T04 ClickHouse (#177): the hostile name is always the column. The test computes the escaped length itself (ClickHouse `escapeForFileName`: ASCII letter, digit, `_` = 1 character, every other UTF-8 byte = 3). Over 210 it expects `DatabaseError` matching `table name` and `210` on `CREATE TABLE`, checks no table appeared, and runs the round trip in table `p0_s03_t04_<i>`. Evidence row: names, checked, over limit.
 - Both T04 tests fail on `ModuleNotFoundError: No module named 'standard.db.ident'` (`standard.db` exists since P0-S04).
+- T06 (#178): the plan's `x\y` -> `` `x\\y` `` and `t\` -> `` `t\\` ``; the random case now mixes backticks and backslashes, with the expected value computed by doubling both. Fails on `ModuleNotFoundError: No module named 'standard.db.ident'`.
 
-Next: T06 (#178), positive check in a scratch clone, then TESTS_FAIL.md and the `TEST P0-S03` commit.
+Next: positive check in a scratch clone, then TESTS_FAIL.md and the `TEST P0-S03` commit.
