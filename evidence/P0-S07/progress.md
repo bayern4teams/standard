@@ -206,6 +206,9 @@ before (shown by the first run: 5 failed) and passes now:
   code with its isco08 step replaced by `std events apply`, passed: B `validated`, outbox all applied.
   The handler is tested directly.
 
+`bash scripts/verify.sh --cloud --step P0-S07` after the fixes: passed, 342 passed, 0 deferred, mutation
+stage.py 0.948, every loader 1.0 (log /tmp/claude-0/s07verify.log, outside the repository).
+
 Re-ran the red-team scripts A1b, O1, O2, O3 (same and two versions), O4 from
 `evidence/P0-S07/redteam/` on the fixed code: pass. Not touched: S07-A1c, S07-C5, S07-PLAN (owner).
 

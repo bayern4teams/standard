@@ -1,8 +1,8 @@
 {
   "cloud": true,
   "deferred": [],
-  "end": "2026-10-27T16:44:34Z",
-  "git_sha": "b73a49eb5ed52c7c930c69145aa51a87f5cc27a5",
+  "end": "2026-10-27T22:09:19Z",
+  "git_sha": "31b87c35d8f3b50f650eb9b3a4c34bc672ea4fbb",
   "gpu_models": {},
   "guard_base": "a6d9cdd2a961a46168d312707c8241acfa79402e",
   "guards": {
@@ -94,7 +94,7 @@
       },
       "src/standard/refdata/stage.py": {
         "core": false,
-        "kill_rate": 0.9624413145539906,
+        "kill_rate": 0.9475920679886686,
         "pass": true,
         "problems": [],
         "survivors": [
@@ -118,15 +118,28 @@
           "standard.refdata.stage.x_reload_deferred__mutmut_8",
           "standard.refdata.stage.x_retrieved_at__mutmut_11",
           "standard.refdata.stage.x_retrieved_at__mutmut_13",
-          "standard.refdata.stage.x_run__mutmut_138",
-          "standard.refdata.stage.x_run__mutmut_139",
-          "standard.refdata.stage.x_run__mutmut_78",
-          "standard.refdata.stage.x_start_release__mutmut_48"
+          "standard.refdata.stage.x_run__mutmut_152",
+          "standard.refdata.stage.x_run__mutmut_153",
+          "standard.refdata.stage.x_run__mutmut_200",
+          "standard.refdata.stage.x_run__mutmut_201",
+          "standard.refdata.stage.x_run__mutmut_203",
+          "standard.refdata.stage.x_run__mutmut_31",
+          "standard.refdata.stage.x_run__mutmut_33",
+          "standard.refdata.stage.x_run__mutmut_45",
+          "standard.refdata.stage.x_run__mutmut_52",
+          "standard.refdata.stage.x_run__mutmut_60",
+          "standard.refdata.stage.x_run__mutmut_61",
+          "standard.refdata.stage.x_run__mutmut_62",
+          "standard.refdata.stage.x_run__mutmut_63",
+          "standard.refdata.stage.x_run__mutmut_64",
+          "standard.refdata.stage.x_run__mutmut_92",
+          "standard.refdata.stage.x_start_release__mutmut_53",
+          "standard.refdata.stage.x_verify__mutmut_13"
         ],
         "threshold": 0.75,
         "totals": {
-          "killed": 615,
-          "survived": 24
+          "killed": 669,
+          "survived": 37
         }
       }
     },
@@ -135,7 +148,7 @@
     "unreached_tests": []
   },
   "no_gpu": false,
-  "seed": 2974724675,
+  "seed": 1711358092,
   "stages": {
     "accept": "skipped",
     "contract": "pass",
@@ -147,25 +160,25 @@
     "pytest": "pass",
     "secrets": "pass"
   },
-  "start": "2026-10-27T16:24:00Z",
+  "start": "2026-10-27T21:40:20Z",
   "status": "passed",
   "step": "P0-S07",
   "suites": {
     "pytest": {
       "errors": 0,
       "failed": 0,
-      "passed": 336,
+      "passed": 342,
       "skipped": 0,
-      "tests": 336,
+      "tests": 342,
       "xfailed": 0
     }
   },
   "totals": {
     "errors": 0,
     "failed": 0,
-    "passed": 336,
+    "passed": 342,
     "skipped": 0,
-    "tests": 336,
+    "tests": 342,
     "xfailed": 0
   },
   "worktree_dirty": false

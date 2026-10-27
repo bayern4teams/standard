@@ -68,7 +68,7 @@
     },
     "src/standard/refdata/stage.py": {
       "core": false,
-      "kill_rate": 0.9624413145539906,
+      "kill_rate": 0.9475920679886686,
       "pass": true,
       "problems": [],
       "survivors": [
@@ -92,15 +92,28 @@
         "standard.refdata.stage.x_reload_deferred__mutmut_8",
         "standard.refdata.stage.x_retrieved_at__mutmut_11",
         "standard.refdata.stage.x_retrieved_at__mutmut_13",
-        "standard.refdata.stage.x_run__mutmut_138",
-        "standard.refdata.stage.x_run__mutmut_139",
-        "standard.refdata.stage.x_run__mutmut_78",
-        "standard.refdata.stage.x_start_release__mutmut_48"
+        "standard.refdata.stage.x_run__mutmut_152",
+        "standard.refdata.stage.x_run__mutmut_153",
+        "standard.refdata.stage.x_run__mutmut_200",
+        "standard.refdata.stage.x_run__mutmut_201",
+        "standard.refdata.stage.x_run__mutmut_203",
+        "standard.refdata.stage.x_run__mutmut_31",
+        "standard.refdata.stage.x_run__mutmut_33",
+        "standard.refdata.stage.x_run__mutmut_45",
+        "standard.refdata.stage.x_run__mutmut_52",
+        "standard.refdata.stage.x_run__mutmut_60",
+        "standard.refdata.stage.x_run__mutmut_61",
+        "standard.refdata.stage.x_run__mutmut_62",
+        "standard.refdata.stage.x_run__mutmut_63",
+        "standard.refdata.stage.x_run__mutmut_64",
+        "standard.refdata.stage.x_run__mutmut_92",
+        "standard.refdata.stage.x_start_release__mutmut_53",
+        "standard.refdata.stage.x_verify__mutmut_13"
       ],
       "threshold": 0.75,
       "totals": {
-        "killed": 615,
-        "survived": 24
+        "killed": 669,
+        "survived": 37
       }
     }
   },

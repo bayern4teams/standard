@@ -1,7 +1,7 @@
 warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
 ============================= test session starts ==============================
 platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
-std test seed: STD_TEST_SEED=2974724675 (set it to reproduce this run)
+std test seed: STD_TEST_SEED=1711358092 (set it to reproduce this run)
 rootdir: /home/user/standard
 configfile: pyproject.toml
 plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
@@ -9,29 +9,12 @@ timeout: 3600.0s
 timeout method: signal
 timeout func_only: False
 created: 4/4 workers
-4 workers [336 items]
+4 workers [342 items]
 
 ........................................................................ [ 21%]
 ........................................................................ [ 42%]
-........................................................................ [ 64%]
-........................................................................ [ 85%]
-................................................                         [100%]Exception ignored in atexit callback <function _stop_ryuk at 0x7f0e65125760>:
-Traceback (most recent call last):
-  File "/home/user/standard/tests/support/containers.py", line 243, in _stop_ryuk
-    c.stop()  # Ryuk waits RYUK_RECONNECTION_TIMEOUT after the close, so it is still there
-  File "/home/user/standard/.venv/lib/python3.13/site-packages/testcontainers/core/container.py", line 294, in stop
-    self._container.remove(force=force, v=delete_volume)
-  File "/home/user/standard/.venv/lib/python3.13/site-packages/docker/models/containers.py", line 368, in remove
-    return self.client.api.remove_container(self.id, **kwargs)
-  File "/home/user/standard/.venv/lib/python3.13/site-packages/docker/utils/decorators.py", line 19, in wrapped
-    return f(self, resource_id, *args, **kwargs)
-  File "/home/user/standard/.venv/lib/python3.13/site-packages/docker/api/container.py", line 1037, in remove_container
-    self._raise_for_status(res)
-  File "/home/user/standard/.venv/lib/python3.13/site-packages/docker/api/client.py", line 277, in _raise_for_status
-    raise create_api_error_from_http_exception(e) from e
-  File "/home/user/standard/.venv/lib/python3.13/site-packages/docker/errors.py", line 39, in create_api_error_from_http_exception
-    raise cls(e, response=response, explanation=explanation) from e
-docker.errors.NotFound: 404 Client Error for http+docker://localhost/v1.56/containers/7c5c11bc57ba8253f4eb6145483689bfcd0f9e28cae1e218a5080e3335c80e72?v=True&link=False&force=True: Not Found ("No such container: 7c5c11bc57ba8253f4eb6145483689bfcd0f9e28cae1e218a5080e3335c80e72")
-
-------------- generated xml file: /tmp/std-verify.CrYd00/junit.xml -------------
-======================= 336 passed in 105.17s (0:01:45) ========================
+........................................................................ [ 63%]
+........................................................................ [ 84%]
+......................................................                   [100%]
+------------- generated xml file: /tmp/std-verify.xNj18o/junit.xml -------------
+======================= 342 passed in 143.71s (0:02:23) ========================
