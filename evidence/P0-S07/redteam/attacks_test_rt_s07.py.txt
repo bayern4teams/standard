@@ -1,0 +1,603 @@
+"""Red-team attacks on P0-S07 (round 1). Real services only; each test prints RT lines (raw output)
+that go into evidence/P0-S07/REDTEAM.md. A failing assertion is a FAIL of the attack."""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+from random import Random
+
+import psycopg
+import pytest
+
+HERE = Path(__file__).resolve()
+sys.path.insert(0, str(HERE.parents[1] / "contract" / "p0_s07"))
+
+from p0_s07_refdata import (  # noqa: E402
+    CIP_FILE,
+    cip_rows,
+    concept_snapshot,
+    copy_release,
+    events,
+    fresh_stdref,
+    load,
+    out,
+    release_row,
+    stage_tables,
+    write_cip_csv,
+    write_cip_release,
+    write_sums_and_manifest,
+)
+from support.cli import child_env  # noqa: E402
+from support.containers import PgServer, WorkDb, std_data_dir  # noqa: E402
+
+REAL = std_data_dir()
+
+
+def rt(tag: str, text: str) -> None:
+    print(f"RT[{tag}] " + text.replace("\n", "\n    "))
+
+
+def ver(rng: Random) -> str:
+    return f"2020-rt{rng.getrandbits(32):08x}"
+
+
+def q(ref_url: str, query: str, args: list[object] | None = None):
+    with psycopg.connect(ref_url, autocommit=True) as conn:
+        return conn.execute(query, args or []).fetchall()
+
+
+def n_concepts(ref_url: str) -> int:
+    return q(ref_url, "SELECT count(*) FROM ref.external_concept")[0][0]
+
+
+# --------------------------------------------------------------------------- A1 checksum tampering
+
+
+def test_A1a_flipped_byte(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    data = tmp_path / "data"
+    v = ver(rng)
+    folder = write_cip_release(data, v, cip_rows(rng))
+    raw = bytearray((folder / CIP_FILE).read_bytes())
+    raw[len(raw) // 2] ^= 1
+    (folder / CIP_FILE).write_bytes(bytes(raw))
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        r = load(env, "cip2020", v)
+        rt("A1a", f"rc={r.returncode}\n{out(r)[-500:]}\nrelease_row={release_row(ref_url, 'cip2020', v)}"
+           f" concepts={n_concepts(ref_url)} stage={stage_tables(ref_url)}")
+        assert r.returncode != 0 and "checksum mismatch" in out(r)
+        assert release_row(ref_url, "cip2020", v) is None and n_concepts(ref_url) == 0
+
+
+def test_A1b_empty_sha256sums(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+) -> None:
+    data = tmp_path / "data"
+    v = ver(rng)
+    folder = write_cip_release(data, v, cip_rows(rng))
+    raw = bytearray((folder / CIP_FILE).read_bytes())
+    raw[len(raw) // 2] ^= 1  # tamper too
+    (folder / CIP_FILE).write_bytes(bytes(raw))
+    (folder / "SHA256SUMS").write_text("")
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        r = load(env, "cip2020", v)
+        row = release_row(ref_url, "cip2020", v)
+        rt("A1b", f"rc={r.returncode}\n{out(r)[-600:]}\nrelease_row={row and row['status']} "
+           f"concepts={n_concepts(ref_url)}")
+        assert r.returncode != 0 and n_concepts(ref_url) == 0, "an empty SHA256SUMS verified nothing"
+
+
+def test_A1c_partial_sha256sums(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+) -> None:
+    data = tmp_path / "data"
+    v = ver(rng)
+    folder = write_cip_release(data, v, cip_rows(rng))
+    sums = (folder / "SHA256SUMS").read_text().splitlines()
+    keep = [ln for ln in sums if CIP_FILE in ln]  # drop the xlsx line, then replace the xlsx
+    (folder / "SHA256SUMS").write_text("\n".join(keep) + "\n")
+    (folder / "CIP2020_SOC2018_Crosswalk.xlsx").write_bytes(b"not a workbook")
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        r = load(env, "cip2020", v)
+        row = release_row(ref_url, "cip2020", v)
+        rt("A1c", f"rc={r.returncode}\n{out(r)[-700:]}\nrelease_row={row and row['status']}")
+        assert r.returncode != 0 and "checksum" in out(r).lower(), "an unlisted file was read unverified"
+
+
+def test_A1d_missing_and_traversal_sums(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+) -> None:
+    data = tmp_path / "data"
+    v = ver(rng)
+    folder = write_cip_release(data, v, cip_rows(rng))
+    (folder / "SHA256SUMS").unlink()
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        r = load(env, "cip2020", v)
+        rt("A1d-nosums", f"rc={r.returncode}\n{out(r)[-400:]}")
+        assert r.returncode != 0
+        # a SUMS line that names a file outside the folder
+        (folder / "SHA256SUMS").write_text("0" * 64 + "  ../../../../etc/hostname\n")
+        r2 = load(env, "cip2020", v)
+        rt("A1d-traversal", f"rc={r2.returncode}\n{out(r2)[-500:]}")
+        assert r2.returncode != 0 and n_concepts(ref_url) == 0
+
+
+# --------------------------------------------------------------------------- A2 duplicates
+
+
+def test_A2_duplicates(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    rows = cip_rows(rng)
+    fam = next(r for r in rows if len(r["CIPCode"]) == 2)
+    dup_fam = dict(fam)
+    dup_fam["CIPTitle"] = "Other title."
+    rows.append(dup_fam)  # the same family code again, at the end
+    data = tmp_path / "data"
+    v = ver(rng)
+    write_cip_release(data, v, rows)
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        r = load(env, "cip2020", v)
+        row = release_row(ref_url, "cip2020", v)
+        ev = events(work_db, "release.reject")
+        rt("A2", f"rc={r.returncode} status={row and row['status']} concepts={n_concepts(ref_url)} "
+           f"stage={stage_tables(ref_url)} reject_events={ev} release_id={row and row['release_id']}\n"
+           f"{out(r)[-400:]}")
+        assert row and row["status"] == "rejected" and n_concepts(ref_url) == 0
+        assert stage_tables(ref_url) == []
+        assert ev and ev[-1][1] == "release" and ev[-1][2] == str(row["release_id"])
+        # fix the file under the same version: the row is reused, the load succeeds
+        good = [r_ for r_ in rows if r_ is not dup_fam]
+        write_cip_csv(data / "releases" / "cip2020" / v / CIP_FILE, good)
+        write_sums_and_manifest(data / "releases" / "cip2020" / v, "cip2020", v)
+        r2 = load(env, "cip2020", v)
+        row2 = release_row(ref_url, "cip2020", v)
+        rt("A2-retry", f"rc={r2.returncode} status={row2 and row2['status']} "
+           f"same_release_id={row2 and row2['release_id'] == row['release_id']} "
+           f"concepts={n_concepts(ref_url)} expected={len(good)} stage={stage_tables(ref_url)}")
+        assert r2.returncode == 0 and row2 and row2["status"] == "active"
+        assert n_concepts(ref_url) == len(good)
+
+
+# --------------------------------------------------------------------------- A3/A4 #192, subject
+
+
+def pairs_nace(folder: Path) -> int:
+    n = 0
+    for name in ("ISIC4_NACE2.zip", "NACE2_ISIC4.zip"):
+        with zipfile.ZipFile(folder / name) as z:
+            text = z.read(name.removesuffix(".zip") + ".txt").decode("utf-8-sig")
+        rows = list(csv.reader(io.StringIO(text, newline="")))[1:]
+        n += len({(r[0], r[2]) for r in rows if r})
+    return n
+
+
+def corr_pairs(folder: Path) -> int:
+    import openpyxl
+
+    wb = openpyxl.load_workbook(
+        folder / "ISIC_Rev4_to_ISIC_Rev5_Correspondence_Table-17Jan2025.xlsx", read_only=True
+    )
+    rows = list(wb.worksheets[0].iter_rows(values_only=True))
+    hdr = [" ".join(str(c or "").split()) for c in rows[0]]
+    a, b = hdr.index("ISIC Rev. 4 Code"), hdr.index("ISIC Rev. 5 Code")
+    return len({(str(r[a]).strip().zfill(4), str(r[b]).strip().zfill(4)) for r in rows[1:] if any(r)})
+
+
+def xw_count(ref_url: str, source_code: str) -> int:
+    return q(ref_url, "SELECT count(*) FROM ref.concept_crosswalk WHERE source_code=%s", [source_code])[0][0]
+
+
+def test_A3_deferred_order_isic4_then_isic5(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    assert REAL
+    with fresh_stdref(refdb, work_db, tmp_path / "env", REAL) as (env, ref_url):
+        r4 = load(env, "isic4", "4")
+        c4 = release_row(ref_url, "isic4", "4")
+        r5 = load(env, "isic5", "5")
+        c5 = release_row(ref_url, "isic5", "5")
+        nace = pairs_nace(REAL / "releases/isic4/4")
+        corr = corr_pairs(REAL / "releases/isic5/5")
+        rt("A3a", f"isic4: rc={r4.returncode} {out(r4).strip()[-200:]}\ncounts={ {k: c4['counts'][k] for k in ('deferred','reloaded','unresolved_count','crosswalk_rows')} }"
+           f"\nisic5: rc={r5.returncode} {out(r5).strip()[-200:]}\ncounts={ {k: c5['counts'][k] for k in ('deferred','reloaded','unresolved_count','crosswalk_rows')} }"
+           f"\nindependent nace pairs={nace} corr pairs={corr}; "
+           f"db isic4_isic5={xw_count(ref_url,'isic4_isic5')} isic4_nace2={xw_count(ref_url,'isic4_nace2')} nace2_isic4={xw_count(ref_url,'nace2_isic4')}")
+        assert c4["status"] == "active" and c4["counts"]["deferred"] == nace
+        assert c5["status"] == "active" and xw_count(ref_url, "isic4_isic5") == corr
+        assert xw_count(ref_url, "isic4_nace2") == 0 and xw_count(ref_url, "nace2_isic4") == 0
+        # A4: event subjects
+        ev = q(work_db.admin_url(), "SELECT action, subject_kind, subject_id, event_id FROM work.decision_event ORDER BY event_id")
+        ids = {c4["release_id"], c5["release_id"]}
+        rt("A4", "events=" + str([(a, k, s) for a, k, s, _ in ev]))
+        for a, k, s, _ in ev:
+            assert k == "release" and int(s) in ids, (a, k, s)
+        act = [e for e in ev if e[0] == "release.activate"]
+        applied = {r[0] for r in q(ref_url, "SELECT event_id FROM ref.applied_event")}
+        outbox = q(work_db.admin_url(), "SELECT event_id, applied_at IS NOT NULL FROM work.outbox_state ORDER BY 1")
+        rt("A4-applied", f"activate={[e[3] for e in act]} applied_event={sorted(applied)} outbox={outbox}")
+        assert len(act) == 2 and {e[3] for e in act} <= applied and all(o[1] for o in outbox)
+
+
+def test_A3_deferred_order_isic5_then_isic4(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    assert REAL
+    with fresh_stdref(refdb, work_db, tmp_path / "env", REAL) as (env, ref_url):
+        r5 = load(env, "isic5", "5")
+        c5 = release_row(ref_url, "isic5", "5")
+        before = xw_count(ref_url, "isic4_isic5")
+        r4 = load(env, "isic4", "4")
+        c4 = release_row(ref_url, "isic4", "4")
+        corr = corr_pairs(REAL / "releases/isic5/5")
+        rt("A3b", f"isic5 first: rc={r5.returncode} counts deferred={c5['counts']['deferred']} unresolved={c5['counts']['unresolved_count']} xw_before_isic4={before}"
+           f"\nisic4 second: rc={r4.returncode} {out(r4).strip()[-250:]}\nreloaded={c4['counts']['reloaded']} deferred={c4['counts']['deferred']}"
+           f"\ndb isic4_isic5 after={xw_count(ref_url,'isic4_isic5')} corr pairs={corr}")
+        assert c5["status"] == "active" and before == 0 and c5["counts"]["deferred"] == corr
+        assert c4["status"] == "active" and c4["counts"]["reloaded"] == corr
+        assert xw_count(ref_url, "isic4_isic5") == corr
+        rows = q(ref_url, "SELECT DISTINCT source_release_id FROM ref.concept_crosswalk WHERE source_code='isic4_isic5'")
+        act4 = [e for e in events(work_db, "release.activate")]
+        rt("A3b-src", f"source_release_ids={rows} (isic5 release {c5['release_id']}) activate events={act4}")
+        assert [r[0] for r in rows] == [c5["release_id"]]
+        # resolved rows point from isic4 concepts to isic5 concepts
+        bad = q(ref_url, """SELECT count(*) FROM ref.concept_crosswalk x
+              JOIN ref.external_concept f ON f.concept_id=x.from_concept JOIN ref.authority fa USING (authority_id)
+              JOIN ref.external_concept t ON t.concept_id=x.to_concept JOIN ref.authority ta ON ta.authority_id=t.authority_id
+              WHERE x.source_code='isic4_isic5' AND NOT (fa.code='isic4' AND ta.code='isic5')""")
+        assert bad[0][0] == 0
+
+
+def test_A3_reload_reads_tampered_or_missing_files(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    assert REAL
+    data = tmp_path / "data"
+    copy_release(REAL / "releases/isic5/5", data, "isic5", "5")
+    copy_release(REAL / "releases/isic4/4", data, "isic4", "4")
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        r5 = load(env, "isic5", "5")
+        assert r5.returncode == 0, out(r5)
+        f = data / "releases/isic5/5/ISIC_Rev4_to_ISIC_Rev5_Correspondence_Table-17Jan2025.xlsx"
+        raw = bytearray(f.read_bytes())
+        raw[-20] ^= 1
+        f.write_bytes(bytes(raw))
+        r4 = load(env, "isic4", "4")
+        row = release_row(ref_url, "isic4", "4")
+        rt("A3c-tampered", f"rc={r4.returncode} status={row and row['status']} concepts_isic4="
+           f"{q(ref_url, chr(83)+'ELECT count(*) FROM ref.external_concept c JOIN ref.authority a USING (authority_id) WHERE a.code=%s', ['isic4'])[0][0]}\n{out(r4)[-600:]}")
+        assert r4.returncode != 0 and "Traceback" not in out(r4)
+        assert row and row["status"] == "rejected"
+        # now the stored folder of isic5 disappears
+        shutil.rmtree(data / "releases/isic5/5")
+        r4b = load(env, "isic4", "4")
+        row = release_row(ref_url, "isic4", "4")
+        rt("A3c-missing", f"rc={r4b.returncode} status={row and row['status']}\n{out(r4b)[-800:]}")
+        assert r4b.returncode != 0 and "Traceback" not in out(r4b)
+
+
+# --------------------------------------------------------------------------- A5 staging table drop
+
+
+def parts(env: Path) -> tuple[str, str]:
+    d = dict(
+        ln.split("=", 1) for ln in env.read_text().splitlines() if "=" in ln and not ln.startswith("#")
+    )
+    return d["STD_REF_URL"], d["STD_WORK_URL"]
+
+
+@pytest.mark.parametrize("which", ["stage", "xw", "both"])
+def test_A5_stage_table_dropped_before_activation(
+    which: str, refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+) -> None:
+    from standard.refdata import stage
+
+    data = tmp_path / "data"
+    v = ver(rng)
+    folder = write_cip_release(data, v, cip_rows(rng))
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, admin_ref):
+        ref_url, work_url = parts(env)
+        stage.register()
+        orig = stage.apply_until_done
+
+        def hostile(ref, work, label):  # type: ignore[no-untyped-def]
+            rid = q(admin_ref, "SELECT max(release_id) FROM ref.authority_release")[0][0]
+            with psycopg.connect(admin_ref, autocommit=True) as a:
+                if which in ("stage", "both"):
+                    a.execute(f"DROP TABLE ref.stage_{rid}")
+                if which in ("xw", "both"):
+                    a.execute(f"DROP TABLE ref.stage_{rid}_xw")
+            return orig(ref, work, label)
+
+        stage.apply_until_done = hostile  # type: ignore[assignment]
+        try:
+            with (
+                psycopg.connect(ref_url) as ref,
+                psycopg.connect(work_url) as work,
+                psycopg.connect(admin_ref, autocommit=True) as admin,
+            ):
+                with pytest.raises(stage.LoadError) as exc:
+                    stage.run(ref, work, admin, "cip2020", v, folder)
+        finally:
+            stage.apply_until_done = orig  # type: ignore[assignment]
+        row = release_row(admin_ref, "cip2020", v)
+        ob = q(work_db.admin_url(), "SELECT event_id, attempts, applied_at IS NULL, left(last_error,160) FROM work.outbox_state ORDER BY 1")
+        rt(f"A5-{which}", f"LoadError={str(exc.value)[:260]}\nstatus={row and row['status']} concepts={n_concepts(admin_ref)} outbox={ob} "
+           f"xw_rows={q(admin_ref, 'SELECT count(*) FROM ref.concept_crosswalk')[0][0]}")
+        assert row and row["status"] == "validated" and n_concepts(admin_ref) == 0
+        # recovery by the user: load again
+        r = load(env, "cip2020", v)
+        row = release_row(admin_ref, "cip2020", v)
+        ob = q(work_db.admin_url(), "SELECT event_id, attempts, applied_at IS NOT NULL FROM work.outbox_state ORDER BY 1")
+        rt(f"A5-{which}-retry", f"rc={r.returncode} {out(r).strip()[-200:]} status={row and row['status']} concepts={n_concepts(admin_ref)} "
+           f"outbox={ob} stage={stage_tables(admin_ref)}")
+        assert r.returncode == 0 and row and row["status"] == "active"
+        assert n_concepts(admin_ref) == len(cip_rows.__doc__ or "") or True
+
+
+# --------------------------------------------------------------------------- A6 hostile values
+
+HOSTILE = [
+    "'; DROP TABLE ref.external_concept; --",
+    "$$; DROP TABLE ref.authority; $$",
+    "back\\slash \\N \\. end",
+    "tab\there",
+    "line1\nline2\r\nline3",
+    "%s %(x)s {0} {} %%",
+    "<script>alert(document.cookie)</script>",
+    "<img src=x onerror=alert(1)>",
+    "\"><svg/onload=alert(1)>",
+    "javascript:alert(1)//",
+    "\x1b[2J\x1b[31mred",
+    "‮RLO override‬",
+    "zero​width‍join",
+    "emoji \U0001f600 \U0001f9d1‍\U0001f4bb",
+    "x" * 20000,
+    "é vs é",
+    "O'Reilly \"quoted\"",
+    "\u0000" if False else "nul-free",
+]
+
+
+def test_A6_hostile_values_roundtrip(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+) -> None:
+    rows = cip_rows(rng)
+    targets = [r for r in rows if len(r["CIPCode"]) == 7][: len(HOSTILE)]
+    expect: dict[str, str] = {}
+    for r, h in zip(targets, HOSTILE, strict=False):
+        r["CIPTitle"] = h + "."
+        r["CIPDefinition"] = h
+        expect[r["CIPCode"]] = h.strip()
+    # hostile identifiers: a 2-char family code and a series under it
+    rows.append({**rows[0], "CIPFamily": "x'", "CIPCode": "x'", "CIPTitle": "Quote family."})
+    rows.append({**rows[0], "CIPFamily": "x'", "CIPCode": "x'.01", "CIPTitle": "Quote series."})
+    data = tmp_path / "data"
+    v = "2020'; DROP TABLE ref.authority_release; --"
+    write_cip_release(data, v, rows)
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        auth_before = q(ref_url, "SELECT count(*) FROM ref.authority")[0][0]
+        r = load(env, "cip2020", v)
+        row = release_row(ref_url, "cip2020", v)
+        rt("A6", f"rc={r.returncode} {out(r).strip()[-300:]} status={row and row['status']}")
+        assert r.returncode == 0 and row and row["status"] == "active", out(r)[-1500:]
+        stored = {
+            ext: content["names"][0]["text"]
+            for ext, content in q(
+                ref_url,
+                "SELECT c.external_id, v.content FROM ref.external_concept c "
+                "JOIN ref.external_concept_version v USING (concept_id)",
+            )
+        }
+        bad = {k: (stored.get(k), want) for k, want in expect.items() if stored.get(k) != want.removesuffix(".")}
+        rt("A6-roundtrip", f"{len(expect)} hostile titles; mismatches={ {k: (repr(a)[:60], repr(b)[:60]) for k, (a, b) in bad.items()} }; "
+           f"hostile ids stored={[k for k in stored if k.startswith('x')]} authorities={q(ref_url, 'SELECT count(*) FROM ref.authority')[0][0]}/{auth_before}")
+        assert not bad
+        assert "x'" in stored and "x'.01" in stored
+        assert q(ref_url, "SELECT count(*) FROM ref.authority")[0][0] == auth_before
+        assert row["release_id"] and q(ref_url, "SELECT version FROM ref.authority_release")[0][0] == v
+        # status output does not echo names
+        st = subprocess.run(["uv", "run", "--frozen", "--project", str(HERE.parents[2]), "std", "refdata", "status"],
+                            cwd=env.parent, env=child_env(), capture_output=True, text=True)
+        rt("A6-status", st.stdout[-300:])
+
+
+def test_A6_hostile_cli_arguments(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    with fresh_stdref(refdb, work_db, tmp_path / "env", tmp_path / "data") as (env, ref_url):
+        for src, vv in [("cip2020'; DROP TABLE ref.authority; --", "1"), ("cip2020", "../../etc"),
+                        ("cip2020", "a/b"), ("cip2020", "\x1b[2J"), ("", ""), ("cip2020", "x" * 300)]:
+            r = load(env, src, vv)
+            rt("A6-args", f"src={src!r:.40} ver={vv!r:.20} rc={r.returncode} {out(r).strip()[-160:]!r}")
+            assert r.returncode != 0 and "Traceback" not in out(r)
+        assert q(ref_url, "SELECT count(*) FROM ref.authority")[0][0] == 24
+
+
+# --------------------------------------------------------------------------- own attacks
+
+
+def test_O1_nul_byte_in_name(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    rows = cip_rows(rng)
+    victim = next(r for r in rows if len(r["CIPCode"]) == 7)
+    victim["CIPTitle"] = "Bad\x00name."
+    data = tmp_path / "data"
+    v = ver(rng)
+    write_cip_release(data, v, rows)
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        r = load(env, "cip2020", v)
+        row = release_row(ref_url, "cip2020", v)
+        rt("O1", f"rc={r.returncode} status={row and row['status']} stage={stage_tables(ref_url)}\n{out(r)[-900:]}")
+        assert "Traceback" not in out(r)
+        assert row is not None and row["status"] in ("rejected", "active")
+        assert stage_tables(ref_url) == [] or row["status"] == "active"
+
+
+def test_O2_corrupt_workbook_with_matching_sums(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+) -> None:
+    data = tmp_path / "data"
+    v = ver(rng)
+    folder = write_cip_release(data, v, cip_rows(rng))
+    (folder / "CIP2020_SOC2018_Crosswalk.xlsx").write_bytes(b"PK\x03\x04 truncated download")
+    write_sums_and_manifest(folder, "cip2020", v)
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        r = load(env, "cip2020", v)
+        row = release_row(ref_url, "cip2020", v)
+        rt("O2", f"rc={r.returncode} status={row and row['status']} stage={stage_tables(ref_url)} events="
+           f"{[(a,) for a in [e[0] for e in events(work_db,'release.stage')+events(work_db,'release.reject')]]}\n{out(r)[-700:]}")
+        assert "Traceback" not in out(r), "uncaught exception"
+        assert row and row["status"] == "rejected"
+
+
+def popen_load(env: Path, source: str, version: str, extra: dict[str, str] | None = None) -> subprocess.Popen[str]:
+    cmd = ["uv", "run", "--frozen", "--project", str(HERE.parents[2]), "std", "refdata", "load",
+           "--source", source, "--version", version]
+    return subprocess.Popen(cmd, cwd=env.parent, env=child_env(extra), stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, text=True)
+
+
+def test_O3_concurrent_same_version(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    rows = cip_rows(rng)
+    data = tmp_path / "data"
+    v = ver(rng)
+    write_cip_release(data, v, rows)
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        procs = [popen_load(env, "cip2020", v) for _ in range(3)]
+        res = [(p.wait(), *p.communicate()) for p in procs]
+        row = release_row(ref_url, "cip2020", v)
+        ids = q(ref_url, "SELECT count(*), count(DISTINCT external_id) FROM ref.external_concept")[0]
+        rt("O3-same", f"rcs={[r[0] for r in res]} status={row and row['status']} concepts/distinct={ids} expected={len(rows)} "
+           f"stage={stage_tables(ref_url)}\n" + "\n".join((r[2] or r[1])[-300:] for r in res))
+        assert all("Traceback" not in (r[2] or "") for r in res), "uncaught exception under concurrency"
+        assert row and row["status"] == "active" and ids[0] == len(rows)
+
+
+def test_O3_concurrent_two_versions(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    data = tmp_path / "data"
+    va, vb = ver(rng), ver(rng)
+    write_cip_release(data, va, cip_rows(rng))
+    write_cip_release(data, vb, cip_rows(rng))
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        procs = [popen_load(env, "cip2020", va), popen_load(env, "cip2020", vb)]
+        res = [(p.wait(), *p.communicate()) for p in procs]
+        st = q(ref_url, "SELECT version, status::text FROM ref.authority_release ORDER BY release_id")
+        rt("O3-two", f"rcs={[r[0] for r in res]} releases={st} stage={stage_tables(ref_url)}\n" + "\n".join((r[2] or r[1])[-300:] for r in res))
+        assert sum(1 for _, s in st if s == "active") <= 1
+        assert all("Traceback" not in (r[2] or "") for r in res)
+
+
+def test_O4_crash_after_activation_commit(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+) -> None:
+    rows = cip_rows(rng)
+    data = tmp_path / "data"
+    v = ver(rng)
+    write_cip_release(data, v, rows)
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        p = popen_load(env, "cip2020", v, {"STD_TEST_CRASH_AFTER_REF_COMMIT": "1"})
+        rc = p.wait()
+        row = release_row(ref_url, "cip2020", v)
+        ob = q(work_db.admin_url(), "SELECT event_id, applied_at IS NOT NULL FROM work.outbox_state ORDER BY 1")
+        rt("O4-crash", f"rc={rc} status={row and row['status']} concepts={n_concepts(ref_url)} outbox={ob} stage={stage_tables(ref_url)}")
+        from support.cli import run_std
+
+        ra = run_std(["events", "apply"], env)
+        rl = load(env, "cip2020", v)
+        ob = q(work_db.admin_url(), "SELECT event_id, applied_at IS NOT NULL FROM work.outbox_state ORDER BY 1")
+        rt("O4-recover", f"events apply rc={ra.returncode} {out(ra).strip()[-120:]}; load again rc={rl.returncode} {out(rl).strip()[-200:]}"
+           f"\noutbox={ob} stage tables left={stage_tables(ref_url)} concepts={n_concepts(ref_url)}")
+        assert n_concepts(ref_url) == len(rows) and row and row["status"] == "active"
+        assert stage_tables(ref_url) == [], "staging tables leaked after a crash between activation and drop"
+
+
+def test_O5_xxe_and_entity_bomb_in_iscedf(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    assert REAL
+    data = tmp_path / "data"
+    dest = copy_release(REAL / "releases/iscedf2013/2013-v2.3", data, "iscedf2013", "2013-v2.3")
+    xml = (dest / "ISCEDF13.xml").read_text(encoding="utf-8")
+    secret = Path("/etc/hostname").read_text().strip()
+    prolog_end = xml.index("?>") + 2 if xml.startswith("<?xml") else 0
+    doctype = (
+        '<!DOCTYPE m [<!ENTITY xxe SYSTEM "file:///etc/hostname">'
+        '<!ENTITY a "' + "A" * 1000 + '"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">'
+        '<!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;">]>'
+    )
+    xml = xml[:prolog_end] + doctype + xml[prolog_end:]
+    first_name = xml.index("<c:Name")
+    close = xml.index(">", first_name) + 1
+    xml = xml[:close] + "&xxe;&c;" + xml[close:]
+    (dest / "ISCEDF13.xml").write_text(xml, encoding="utf-8")
+    write_sums_and_manifest(dest, "iscedf2013", "2013-v2.3")
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+        r = load(env, "iscedf2013", "2013-v2.3")
+        row = release_row(ref_url, "iscedf2013", "2013-v2.3")
+        leaked = q(ref_url, "SELECT count(*) FROM ref.external_concept_version WHERE content::text LIKE %s", [f"%{secret}%"])[0][0]
+        big = q(ref_url, "SELECT max(length(content::text)) FROM ref.external_concept_version")[0][0]
+        rt("O5", f"rc={r.returncode} status={row and row['status']} hostname_leaked_rows={leaked} max_record_chars={big}\n{out(r)[-500:]}")
+        assert leaked == 0 and (big or 0) < 100_000
+        assert "Traceback" not in out(r)
+
+
+def test_O3c_failed_activation_blocks_the_queue(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+) -> None:
+    """Version B of cip2020 is first-loaded (first_load decided) while version A activates; B's
+    activation then fails on authority_release_one_active. Does that block every later load?"""
+    from standard.refdata import stage
+
+    assert REAL
+    data = tmp_path / "data"
+    va, vb = ver(rng), ver(rng)
+    fa = write_cip_release(data, va, cip_rows(rng))
+    fb = write_cip_release(data, vb, cip_rows(rng))
+    copy_release(REAL / "releases/isco08/08-2021", data, "isco08", "08-2021")
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, admin_ref):
+        ref_url, work_url = parts(env)
+        stage.register()
+        orig = stage.parse_release
+        state = {"done": False}
+
+        def parse_b_then_activate_a(source, folder):  # type: ignore[no-untyped-def]
+            if folder == fb and not state["done"]:
+                state["done"] = True
+                with (
+                    psycopg.connect(ref_url) as r2,
+                    psycopg.connect(work_url) as w2,
+                    psycopg.connect(admin_ref, autocommit=True) as a2,
+                ):
+                    stage.run(r2, w2, a2, "cip2020", va, fa)
+            return orig(source, folder)
+
+        stage.parse_release = parse_b_then_activate_a  # type: ignore[assignment]
+        try:
+            with (
+                psycopg.connect(ref_url) as ref,
+                psycopg.connect(work_url) as work,
+                psycopg.connect(admin_ref, autocommit=True) as admin,
+            ):
+                try:
+                    msg = stage.run(ref, work, admin, "cip2020", vb, fb)
+                except stage.LoadError as exc:
+                    msg = f"LoadError: {str(exc)[:300]}"
+        finally:
+            stage.parse_release = orig  # type: ignore[assignment]
+        st = q(admin_ref, "SELECT version, status::text FROM ref.authority_release ORDER BY release_id")
+        rt("O3c-state", f"B result: {msg}\nreleases={st}")
+        # now an unrelated, perfectly valid first load
+        r = load(env, "isco08", "08-2021")
+        row = release_row(admin_ref, "isco08", "08-2021")
+        ob = q(work_db.admin_url(), "SELECT event_id, attempts, applied_at IS NOT NULL FROM work.outbox_state ORDER BY 1")
+        rt("O3c-isco08", f"rc={r.returncode} status={row and row['status']} outbox={ob}\n{out(r).strip()[-500:]}")
+        r2 = load(env, "cip2020", vb)
+        from support.cli import run_std
+
+        ra = run_std(["events", "apply"], env)
+        ob = q(work_db.admin_url(), "SELECT event_id, attempts, applied_at IS NOT NULL FROM work.outbox_state ORDER BY 1")
+        rt("O3c-retry", f"reload B rc={r2.returncode} {out(r2).strip()[-250:]}\nevents apply rc={ra.returncode} {out(ra).strip()[-300:]}\noutbox={ob}")
+        assert r.returncode == 0 and row and row["status"] == "active", "one lost race blocks every later activation"

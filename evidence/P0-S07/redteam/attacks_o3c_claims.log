@@ -1,0 +1,104 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
+std test seed: STD_TEST_SEED=424242 (set it to reproduce this run)
+rootdir: <scratch>/wt
+configfile: pyproject.toml
+plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
+timeout: 1200.0s
+timeout method: signal
+timeout func_only: False
+collected 21 items / 19 deselected / 2 selected
+
+RT[claims] load naics2022: rc=0   warn(msg)
+RT[claims] load cip2020: rc=0   warn(msg)
+RT[claims] isco08 concepts=(619,) by id length=[(1, 10), (2, 43), (3, 130), (4, 436)]
+RT[claims] naics_index names in DB=(20373,); naics counts excluded=27 rows=22523
+RT[claims] cip2020 deprecated=(161,); parents missing=None
+RT[claims] workbook: data rows=20398 empty desc=0 cross-ref=25 (both=0) expected index names=20373
+.
+tests/redteam_s07/test_rt_s07.py RT[O3c-state] B result: LoadError: cip2020 2020-rtdcc7ccda: event 6 failed: UniqueViolation: duplicate key value violates unique constraint "authority_release_one_active"
+    DETAIL:  Key (authority_id)=(4) already exists.. Fix the cause, then run `std events apply` again
+    releases=[('2020-rtdcc7ccda', 'validated'), ('2020-rt861b634e', 'active')]
+RT[O3c-isco08] rc=1 status=validated outbox=[(4, 0, True), (6, 2, False), (9, 0, False)]
+    error: isco08 08-2021: event 6 failed: UniqueViolation: duplicate key value violates unique constraint "authority_release_one_active"
+    DETAIL:  Key (authority_id)=(4) already exists.. Fix the cause, then run `std events apply` again
+RT[O3c-retry] reload B rc=0 refdata load: cip2020 2020-rtdcc7ccda validated: diff/apply arrives in Phase 3; only first loads are supported now
+    events apply rc=1 moved in a future release. Use `UV_SYSTEM_CERTS` instead.
+    error: event 6 failed: UniqueViolation: duplicate key value violates unique constraint "authority_release_one_active"
+    DETAIL:  Key (authority_id)=(4) already exists.. Fix the cause, then run `std events apply` again; later events wait for it.
+    outbox=[(4, 0, True), (6, 3, False), (9, 0, False)]
+F
+
+=================================== FAILURES ===================================
+_________________ test_O3c_failed_activation_blocks_the_queue __________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=32834)
+work_db = WorkDb(name='stdwork_a7204c512deb', server=PgServer(role='refdb', host='127.0.0.1', port=32834))
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-11/test_O3c_failed_activation_blo0')
+rng = <random.Random object at 0x1fba8800>
+
+    def test_O3c_failed_activation_blocks_the_queue(
+        refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+    ) -> None:
+        """Version B of cip2020 is first-loaded (first_load decided) while version A activates; B's
+        activation then fails on authority_release_one_active. Does that block every later load?"""
+        from standard.refdata import stage
+    
+        assert REAL
+        data = tmp_path / "data"
+        va, vb = ver(rng), ver(rng)
+        fa = write_cip_release(data, va, cip_rows(rng))
+        fb = write_cip_release(data, vb, cip_rows(rng))
+        copy_release(REAL / "releases/isco08/08-2021", data, "isco08", "08-2021")
+        with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, admin_ref):
+            ref_url, work_url = parts(env)
+            stage.register()
+            orig = stage.parse_release
+            state = {"done": False}
+    
+            def parse_b_then_activate_a(source, folder):  # type: ignore[no-untyped-def]
+                if folder == fb and not state["done"]:
+                    state["done"] = True
+                    with (
+                        psycopg.connect(ref_url) as r2,
+                        psycopg.connect(work_url) as w2,
+                        psycopg.connect(admin_ref, autocommit=True) as a2,
+                    ):
+                        stage.run(r2, w2, a2, "cip2020", va, fa)
+                return orig(source, folder)
+    
+            stage.parse_release = parse_b_then_activate_a  # type: ignore[assignment]
+            try:
+                with (
+                    psycopg.connect(ref_url) as ref,
+                    psycopg.connect(work_url) as work,
+                    psycopg.connect(admin_ref, autocommit=True) as admin,
+                ):
+                    try:
+                        msg = stage.run(ref, work, admin, "cip2020", vb, fb)
+                    except stage.LoadError as exc:
+                        msg = f"LoadError: {str(exc)[:300]}"
+            finally:
+                stage.parse_release = orig  # type: ignore[assignment]
+            st = q(admin_ref, "SELECT version, status::text FROM ref.authority_release ORDER BY release_id")
+            rt("O3c-state", f"B result: {msg}\nreleases={st}")
+            # now an unrelated, perfectly valid first load
+            r = load(env, "isco08", "08-2021")
+            row = release_row(admin_ref, "isco08", "08-2021")
+            ob = q(work_db.admin_url(), "SELECT event_id, attempts, applied_at IS NOT NULL FROM work.outbox_state ORDER BY 1")
+            rt("O3c-isco08", f"rc={r.returncode} status={row and row['status']} outbox={ob}\n{out(r).strip()[-500:]}")
+            r2 = load(env, "cip2020", vb)
+            from support.cli import run_std
+    
+            ra = run_std(["events", "apply"], env)
+            ob = q(work_db.admin_url(), "SELECT event_id, attempts, applied_at IS NOT NULL FROM work.outbox_state ORDER BY 1")
+            rt("O3c-retry", f"reload B rc={r2.returncode} {out(r2).strip()[-250:]}\nevents apply rc={ra.returncode} {out(ra).strip()[-300:]}\noutbox={ob}")
+>           assert r.returncode == 0 and row and row["status"] == "active", "one lost race blocks every later activation"
+E           AssertionError: one lost race blocks every later activation
+E           assert (1 == 0)
+E            +  where 1 = CompletedProcess(args=['uv', 'run', '--frozen', '--project', '/tmp/claude-0/-home-user-standard/19b17cad-4b0f-5e52-98c...ease_one_active"\nDETAIL:  Key (authority_id)=(4) already exists.. Fix the cause, then run `std events apply` again\n').returncode
+
+tests/redteam_s07/test_rt_s07.py:603: AssertionError
+=========================== short test summary info ============================
+FAILED tests/redteam_s07/test_rt_s07.py::test_O3c_failed_activation_blocks_the_queue
+================= 1 failed, 1 passed, 19 deselected in 24.12s ==================

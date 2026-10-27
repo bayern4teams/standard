@@ -1,0 +1,284 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
+std test seed: STD_TEST_SEED=424242 (set it to reproduce this run)
+rootdir: <scratch>/wt
+configfile: pyproject.toml
+plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
+timeout: 1500.0s
+timeout method: signal
+timeout func_only: False
+collected 19 items
+
+tests/redteam_s07/test_rt_s07.py RT[A1a] rc=1
+    error: checksum mismatch in /tmp/pytest-of-root/pytest-7/test_A1a_flipped_byte0/data/releases/cip2020/2020-rta65b1bf9: CIPCode2020.csv. Fix: fetch the release again as a new version; never edit a release
+    
+    release_row=None concepts=0 stage=[]
+.RT[A1b] rc=0
+    std refdata load: cip2020 2020-rt8e2eb0f4 active: 21 concepts, 0 crosswalk rows, 0 deferred, 0 deferred rows of other releases loaded
+    
+    release_row=active concepts=21
+FRT[A1c] rc=1
+    /s07/wt/.venv/lib/python3.13/site-packages/openpyxl/reader/excel.py", line 123, in __init__
+        self.archive = _validate_archive(fn)
+                       ~~~~~~~~~~~~~~~~~^^^^
+      File "<scratch>/wt/.venv/lib/python3.13/site-packages/openpyxl/reader/excel.py", line 95, in _validate_archive
+        archive = ZipFile(filename, 'r')
+      File "/usr/lib/python3.13/zipfile/__init__.py", line 1432, in __init__
+        self._RealGetContents()
+        ~~~~~~~~~~~~~~~~~~~~~^^
+      File "/usr/lib/python3.13/zipfile/__init__.py", line 1499, in _RealGetContents
+        raise BadZipFile("File is not a zip file")
+    zipfile.BadZipFile: File is not a zip file
+    
+    release_row=staged
+FRT[A1d-nosums] rc=1
+    error: /tmp/pytest-of-root/pytest-7/test_A1d_missing_and_traversal0/data/releases/cip2020/2020-rt17c05522 has no SHA256SUMS. Fix: run `std refdata fetch` or `register-manual` for this version first
+    
+RT[A1d-traversal] rc=1
+    error: checksum mismatch in /tmp/pytest-of-root/pytest-7/test_A1d_missing_and_traversal0/data/releases/cip2020/2020-rt17c05522: ../../../../etc/hostname. Fix: fetch the release again as a new version; never edit a release
+    
+.RT[A2] rc=1 status=rejected concepts=0 stage=[] reject_events=[(3, 'release', '1')] release_id=1
+    error: cip2020 2020-rt3bd1bcbb rejected: duplicate external_id '10' of cip2020 (2 times). Fix the release files or ask the owner; the full result is in ref.authority_release.counts
+    
+RT[A2-retry] rc=0 status=active same_release_id=True concepts=22 expected=22 stage=[]
+.RT[A3a] isic4: rc=0 lk rows, 1992 deferred, 0 deferred rows of other releases loaded
+    counts={'deferred': 1992, 'reloaded': 0, 'unresolved_count': 0, 'crosswalk_rows': 1992}
+    isic5: rc=0 swalk rows, 0 deferred, 0 deferred rows of other releases loaded
+    counts={'deferred': 0, 'reloaded': 0, 'unresolved_count': 0, 'crosswalk_rows': 605}
+    independent nace pairs=1992 corr pairs=605; db isic4_isic5=605 isic4_nace2=0 nace2_isic4=0
+RT[A4] events=[('release.stage', 'release', '1'), ('release.validate', 'release', '1'), ('release.activate', 'release', '1'), ('release.stage', 'release', '2'), ('release.validate', 'release', '2'), ('release.activate', 'release', '2')]
+RT[A4-applied] activate=[3, 6] applied_event=[3, 6] outbox=[(3, True), (6, True)]
+.RT[A3b] isic5 first: rc=0 counts deferred=605 unresolved=0 xw_before_isic4=0
+    isic4 second: rc=0 ta load: isic4 4 active: 766 concepts, 0 crosswalk rows, 1992 deferred, 605 deferred rows of other releases loaded
+    reloaded=605 deferred=1992
+    db isic4_isic5 after=605 corr pairs=605
+RT[A3b-src] source_release_ids=[(1,)] (isic5 release 1) activate events=[(3, 'release', '1'), (6, 'release', '2')]
+.RT[A3c-tampered] rc=1 status=rejected concepts_isic4=0
+    error: isic4 4 rejected: checksum mismatch in /tmp/pytest-of-root/pytest-7/test_A3_reload_reads_tampered_0/data/releases/isic5/5: ISIC_Rev4_to_ISIC_Rev5_Correspondence_Table-17Jan2025.xlsx. Fix: fetch the release again as a new version; never edit a release. Fix the release files or ask the owner; the full result is in ref.authority_release.counts
+    
+RT[A3c-missing] rc=1 status=rejected
+    error: isic4 4 rejected: /tmp/pytest-of-root/pytest-7/test_A3_reload_reads_tampered_0/data/releases/isic5/5 has no SHA256SUMS. Fix: run `std refdata fetch` or `register-manual` for this version first. Fix the release files or ask the owner; the full result is in ref.authority_release.counts
+    
+.RT[A5-stage] LoadError=cip2020 2020-rt5cadbfa7: event 3 failed: UndefinedTable: relation "ref.stage_1" does not exist
+    LINE 1: ...record->>'concept_type', s.record->>'status' FROM "ref"."sta...
+                                                                 ^. Fix the cause, then run `s
+    status=validated concepts=0 outbox=[(3, 1, True, 'UndefinedTable: relation "ref.stage_1" does not exist\nLINE 1: ...record->>\'concept_type\', s.record->>\'status\' FROM "ref"."sta...\n                               ')] xw_rows=0
+RT[A5-stage-retry] rc=0 swalk rows, 0 deferred, 0 deferred rows of other releases loaded
+.RT[A5-xw] LoadError=cip2020 2020-rt9b14a6c1: event 3 failed: UndefinedTable: relation "ref.stage_1_xw" does not exist
+    LINE 1: ...oncept_id, t.concept_id, x.source_release_id FROM "ref"."sta...
+                                                                 ^. Fix the cause, then run
+    status=validated concepts=0 outbox=[(3, 1, True, 'UndefinedTable: relation "ref.stage_1_xw" does not exist\nLINE 1: ...oncept_id, t.concept_id, x.source_release_id FROM "ref"."sta...\n                            ')] xw_rows=0
+RT[A5-xw-retry] rc=0 swalk rows, 0 deferred, 0 deferred rows of other releases loaded
+.RT[A5-both] LoadError=cip2020 2020-rt99680cd9: event 3 failed: UndefinedTable: relation "ref.stage_1" does not exist
+    LINE 1: ...record->>'concept_type', s.record->>'status' FROM "ref"."sta...
+                                                                 ^. Fix the cause, then run `s
+    status=validated concepts=0 outbox=[(3, 1, True, 'UndefinedTable: relation "ref.stage_1" does not exist\nLINE 1: ...record->>\'concept_type\', s.record->>\'status\' FROM "ref"."sta...\n                               ')] xw_rows=0
+RT[A5-both-retry] rc=0 swalk rows, 0 deferred, 0 deferred rows of other releases loaded
+.RT[A6] rc=0 std refdata load: cip2020 2020'; DROP TABLE ref.authority_release; -- active: 22 concepts, 0 crosswalk rows, 0 deferred, 0 deferred rows of other releases loaded
+RT[A6-roundtrip] 12 hostile titles; mismatches={}; hostile ids stored=["x'", "x'.01"] authorities=24/24
+RT[A6-status] source	version	status	records
+    cip2020	2020'; DROP TABLE ref.authority_release; --	active	22
+    
+.RT[A6-args] src="cip2020'; DROP TABLE ref.authority; --" ver='1' rc=1 ' esco, geonames, gleif, gleif_elf, isced2011, iscedf2013, isco08, isic4, isic5, iso639_3, linguist, nace2, nace21, naics2022, onet, psl, ror, soc_isco, wikidata'
+RT[A6-args] src='cip2020' ver='../../etc' rc=1 "tead.\nerror: version '../../etc' cannot be a folder name. Fix: use one name without '/', '\\' or control characters, and not '.' or '..' (for example 2026-10-25)"
+RT[A6-args] src='cip2020' ver='a/b' rc=1 "S` instead.\nerror: version 'a/b' cannot be a folder name. Fix: use one name without '/', '\\' or control characters, and not '.' or '..' (for example 2026-10-25)"
+RT[A6-args] src='cip2020' ver='\x1b[2J' rc=1 "nstead.\nerror: version '\\x1b[2J' cannot be a folder name. Fix: use one name without '/', '\\' or control characters, and not '.' or '..' (for example 2026-10-25)"
+RT[A6-args] src='' ver='' rc=1 ' esco, geonames, gleif, gleif_elf, isced2011, iscedf2013, isco08, isic4, isic5, iso639_3, linguist, nace2, nace21, naics2022, onet, psl, ror, soc_isco, wikidata'
+RT[A6-args] src='cip2020' ver='xxxxxxxxxxxxxxxxxxx rc=1 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx has no SHA256SUMS. Fix: run `std refdata fetch` or `register-manual` for this version first'
+.RT[O1] rc=1 status=staged stage=['stage_1', 'stage_1_xw']
+    error: std refdata load failed. Fix: start docker/refdb, run `std db migrate`, and check STD_REF_URL, STD_WORK_URL and STD_ADMIN_URL in .env. Detail: unsupported Unicode escape sequence
+    DETAIL:  \u0000 cannot be converted to text.
+    CONTEXT:  JSON data, line 1: ...{"kind":"cip_title","lang":"en","text":"Bad\u0000...
+    COPY stage_1, line 3, column record: "{"attributes":{},"authority":"cip2020","concept_type":"cip_code","external_id":"04.3830","flags":[],..."
+    
+FRT[O2] rc=1 status=staged stage=[] events=[(1,)]
+    /s07/wt/.venv/lib/python3.13/site-packages/openpyxl/reader/excel.py", line 123, in __init__
+        self.archive = _validate_archive(fn)
+                       ~~~~~~~~~~~~~~~~~^^^^
+      File "<scratch>/wt/.venv/lib/python3.13/site-packages/openpyxl/reader/excel.py", line 95, in _validate_archive
+        archive = ZipFile(filename, 'r')
+      File "/usr/lib/python3.13/zipfile/__init__.py", line 1432, in __init__
+        self._RealGetContents()
+        ~~~~~~~~~~~~~~~~~~~~~^^
+      File "/usr/lib/python3.13/zipfile/__init__.py", line 1499, in _RealGetContents
+        raise BadZipFile("File is not a zip file")
+    zipfile.BadZipFile: File is not a zip file
+    
+FRT[O3-same] rcs=[0, 0, 1] status=active concepts/distinct=(20, 20) expected=20 stage=[]
+    
+    
+    ` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+    error: std refdata load failed. Fix: start docker/refdb, run `std db migrate`, and check STD_REF_URL, STD_WORK_URL and STD_ADMIN_URL in .env. Detail: relation "ref.stage_1_xw" does not exist
+    
+.RT[O3-two] rcs=[0, 1] releases=[('2020-rtad03a8e3', 'active'), ('2020-rtd3652930', 'validated')] stage=['stage_2', 'stage_2_xw']
+    
+    emoved in a future release. Use `UV_SYSTEM_CERTS` instead.
+    error: cip2020 2020-rtd3652930: event 6 failed: UniqueViolation: duplicate key value violates unique constraint "authority_release_one_active"
+    DETAIL:  Key (authority_id)=(4) already exists.. Fix the cause, then run `std events apply` again
+    
+.RT[O4-crash] rc=1 status=active concepts=25 outbox=[(3, False)] stage=['stage_1', 'stage_1_xw']
+RT[O4-recover] events apply rc=0 V_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.; load again rc=1  variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+    error: cip2020 2020-rt6acfe68f is already active. Fix: load a new version, or check `std refdata status`
+    outbox=[(3, True)] stage tables left=['stage_1', 'stage_1_xw'] concepts=25
+FRT[O5] rc=0 status=active hostname_leaked_rows=0 max_record_chars=771
+    std refdata load: iscedf2013 2013-v2.3 active: 177 concepts, 0 crosswalk rows, 0 deferred, 0 deferred rows of other releases loaded
+    
+.
+
+=================================== FAILURES ===================================
+__________________________ test_A1b_empty_sha256sums ___________________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=32815)
+work_db = WorkDb(name='stdwork_82946863fb04', server=PgServer(role='refdb', host='127.0.0.1', port=32815))
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-7/test_A1b_empty_sha256sums0')
+rng = <random.Random object at 0x36e3cd50>
+
+    def test_A1b_empty_sha256sums(
+        refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+    ) -> None:
+        data = tmp_path / "data"
+        v = ver(rng)
+        folder = write_cip_release(data, v, cip_rows(rng))
+        raw = bytearray((folder / CIP_FILE).read_bytes())
+        raw[len(raw) // 2] ^= 1  # tamper too
+        (folder / CIP_FILE).write_bytes(bytes(raw))
+        (folder / "SHA256SUMS").write_text("")
+        with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+            r = load(env, "cip2020", v)
+            row = release_row(ref_url, "cip2020", v)
+            rt("A1b", f"rc={r.returncode}\n{out(r)[-600:]}\nrelease_row={row and row['status']} "
+               f"concepts={n_concepts(ref_url)}")
+>           assert r.returncode != 0 and n_concepts(ref_url) == 0, "an empty SHA256SUMS verified nothing"
+E           AssertionError: an empty SHA256SUMS verified nothing
+E           assert (0 != 0)
+E            +  where 0 = CompletedProcess(args=['uv', 'run', '--frozen', '--project', '/tmp/claude-0/-home-user-standard/19b17cad-4b0f-5e52-98c...IVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.\n').returncode
+
+tests/redteam_s07/test_rt_s07.py:94: AssertionError
+_________________________ test_A1c_partial_sha256sums __________________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=32815)
+work_db = WorkDb(name='stdwork_e1b72338e962', server=PgServer(role='refdb', host='127.0.0.1', port=32815))
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-7/test_A1c_partial_sha256sums0')
+rng = <random.Random object at 0x37271ff0>
+
+    def test_A1c_partial_sha256sums(
+        refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+    ) -> None:
+        data = tmp_path / "data"
+        v = ver(rng)
+        folder = write_cip_release(data, v, cip_rows(rng))
+        sums = (folder / "SHA256SUMS").read_text().splitlines()
+        keep = [ln for ln in sums if CIP_FILE in ln]  # drop the xlsx line, then replace the xlsx
+        (folder / "SHA256SUMS").write_text("\n".join(keep) + "\n")
+        (folder / "CIP2020_SOC2018_Crosswalk.xlsx").write_bytes(b"not a workbook")
+        with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+            r = load(env, "cip2020", v)
+            row = release_row(ref_url, "cip2020", v)
+            rt("A1c", f"rc={r.returncode}\n{out(r)[-700:]}\nrelease_row={row and row['status']}")
+>           assert r.returncode != 0 and "checksum" in out(r).lower(), "an unlisted file was read unverified"
+E           AssertionError: an unlisted file was read unverified
+E           assert (1 != 0 and 'checksum' in 'warning: the `uv_native_tls` environment variable is deprecated and will be removed in a future release. use `uv_syst...499, in _realgetcontents\n    raise badzipfile("file is not a zip file")\nzipfile.badzipfile: file is not a zip file\n')
+E            +  where 1 = CompletedProcess(args=['uv', 'run', '--frozen', '--project', '/tmp/claude-0/-home-user-standard/19b17cad-4b0f-5e52-98c...99, in _RealGetContents\n    raise BadZipFile("File is not a zip file")\nzipfile.BadZipFile: File is not a zip file\n').returncode
+E            +  and   'warning: the `uv_native_tls` environment variable is deprecated and will be removed in a future release. use `uv_syst...499, in _realgetcontents\n    raise badzipfile("file is not a zip file")\nzipfile.badzipfile: file is not a zip file\n' = <built-in method lower of str object at 0x3725b8e0>()
+
+tests/redteam_s07/test_rt_s07.py:111: AssertionError
+___________________________ test_O1_nul_byte_in_name ___________________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=32815)
+work_db = WorkDb(name='stdwork_425315ef52e2', server=PgServer(role='refdb', host='127.0.0.1', port=32815))
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-7/test_O1_nul_byte_in_name0')
+rng = <random.Random object at 0x375a8fb0>
+
+    def test_O1_nul_byte_in_name(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+        rows = cip_rows(rng)
+        victim = next(r for r in rows if len(r["CIPCode"]) == 7)
+        victim["CIPTitle"] = "Bad\x00name."
+        data = tmp_path / "data"
+        v = ver(rng)
+        write_cip_release(data, v, rows)
+        with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+            r = load(env, "cip2020", v)
+            row = release_row(ref_url, "cip2020", v)
+            rt("O1", f"rc={r.returncode} status={row and row['status']} stage={stage_tables(ref_url)}\n{out(r)[-900:]}")
+            assert "Traceback" not in out(r)
+>           assert row is not None and row["status"] in ("rejected", "active")
+E           AssertionError: assert ({'release_id': 1, 'status': 'staged', 'counts': {}} is not None and 'staged' in ('rejected', 'active'))
+
+tests/redteam_s07/test_rt_s07.py:435: AssertionError
+_________________ test_O2_corrupt_workbook_with_matching_sums __________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=32815)
+work_db = WorkDb(name='stdwork_866b53b75135', server=PgServer(role='refdb', host='127.0.0.1', port=32815))
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-7/test_O2_corrupt_workbook_with_0')
+rng = <random.Random object at 0x3758a900>
+
+    def test_O2_corrupt_workbook_with_matching_sums(
+        refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+    ) -> None:
+        data = tmp_path / "data"
+        v = ver(rng)
+        folder = write_cip_release(data, v, cip_rows(rng))
+        (folder / "CIP2020_SOC2018_Crosswalk.xlsx").write_bytes(b"PK\x03\x04 truncated download")
+        write_sums_and_manifest(folder, "cip2020", v)
+        with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+            r = load(env, "cip2020", v)
+            row = release_row(ref_url, "cip2020", v)
+            rt("O2", f"rc={r.returncode} status={row and row['status']} stage={stage_tables(ref_url)} events="
+               f"{[(a,) for a in [e[0] for e in events(work_db,'release.stage')+events(work_db,'release.reject')]]}\n{out(r)[-700:]}")
+>           assert "Traceback" not in out(r), "uncaught exception"
+E           AssertionError: uncaught exception
+E           assert 'Traceback' not in 'warning: Th...a zip file\n'
+E             
+E             'Traceback' is contained here:
+E                instead.
+E               Traceback (most recent call last):
+E             ? +++++++++
+E                 File "<scratch>/wt/.venv/bin/std", line 10, in <module>
+E                   sys.exit(main())...
+E             
+E             ...Full output truncated (32 lines hidden), use '-vv' to show
+
+tests/redteam_s07/test_rt_s07.py:452: AssertionError
+____________________ test_O4_crash_after_activation_commit _____________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=32815)
+work_db = WorkDb(name='stdwork_7764eda84169', server=PgServer(role='refdb', host='127.0.0.1', port=32815))
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-7/test_O4_crash_after_activation0')
+rng = <random.Random object at 0x375605e0>
+
+    def test_O4_crash_after_activation_commit(
+        refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+    ) -> None:
+        rows = cip_rows(rng)
+        data = tmp_path / "data"
+        v = ver(rng)
+        write_cip_release(data, v, rows)
+        with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
+            p = popen_load(env, "cip2020", v, {"STD_TEST_CRASH_AFTER_REF_COMMIT": "1"})
+            rc = p.wait()
+            row = release_row(ref_url, "cip2020", v)
+            ob = q(work_db.admin_url(), "SELECT event_id, applied_at IS NOT NULL FROM work.outbox_state ORDER BY 1")
+            rt("O4-crash", f"rc={rc} status={row and row['status']} concepts={n_concepts(ref_url)} outbox={ob} stage={stage_tables(ref_url)}")
+            from support.cli import run_std
+    
+            ra = run_std(["events", "apply"], env)
+            rl = load(env, "cip2020", v)
+            ob = q(work_db.admin_url(), "SELECT event_id, applied_at IS NOT NULL FROM work.outbox_state ORDER BY 1")
+            rt("O4-recover", f"events apply rc={ra.returncode} {out(ra).strip()[-120:]}; load again rc={rl.returncode} {out(rl).strip()[-200:]}"
+               f"\noutbox={ob} stage tables left={stage_tables(ref_url)} concepts={n_concepts(ref_url)}")
+            assert n_concepts(ref_url) == len(rows) and row and row["status"] == "active"
+>           assert stage_tables(ref_url) == [], "staging tables leaked after a crash between activation and drop"
+E           AssertionError: staging tables leaked after a crash between activation and drop
+E           assert ['stage_1', 'stage_1_xw'] == []
+E             
+E             Left contains 2 more items, first extra item: 'stage_1'
+E             Use -v to get more diff
+
+tests/redteam_s07/test_rt_s07.py:514: AssertionError
+=========================== short test summary info ============================
+FAILED tests/redteam_s07/test_rt_s07.py::test_A1b_empty_sha256sums - Assertio...
+FAILED tests/redteam_s07/test_rt_s07.py::test_A1c_partial_sha256sums - Assert...
+FAILED tests/redteam_s07/test_rt_s07.py::test_O1_nul_byte_in_name - Assertion...
+FAILED tests/redteam_s07/test_rt_s07.py::test_O2_corrupt_workbook_with_matching_sums
+FAILED tests/redteam_s07/test_rt_s07.py::test_O4_crash_after_activation_commit
+=================== 5 failed, 14 passed in 82.58s (0:01:22) ====================

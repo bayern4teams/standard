@@ -186,3 +186,24 @@ Decisions that the plan does not make (reported to the lead, not asked as they h
   stage.py 0.962, every loader 1.0.
 
 Next: nothing; waiting for the red team and the lead.
+
+## Red team
+
+Round 1 (2026-10-27, Sonnet, code at b73a49e). Graphs (#164): not used (new modules, read raw).
+
+Done: `scripts/verify.sh --cloud --step P0-S07` in a clean detached worktree (336 passed, 0 deferred,
+8 guards pass, mutation stage.py 0.962 and loaders 1.0; the first attempt failed only at container
+start, Docker Hub 429 on image pulls, images pulled by digest and re-run); the step attacks
+(checksum tampering, duplicates, deferred crosswalk rows both orders and tampered/missing stored
+files, event subjects, staging table drop, hostile values and arguments, XSS-like names); 5 own
+attacks (NUL in a name, corrupt workbook, concurrent loads, crash after activation, XXE); the
+claims checked with own SQL. Result in `evidence/P0-S07/REDTEAM.md`: 19 PASS, 5 FAIL, 1 LIMIT,
+2 OWNER, 0 DEFERRED. Raw output and the attack scripts in `evidence/P0-S07/redteam/`.
+
+FAIL: S07-A1b (empty SHA256SUMS verifies nothing), S07-O1/O2/O4 (failures after the release row
+leave `staged` rows, tracebacks, orphan `ref.stage_*` tables), S07-O3c (a lost first-load race
+leaves a `release.activate` event that fails forever and blocks the outbox).
+
+Next: round 2 re-check of these five after the fix.
+Open questions: none beyond the two OWNER items (C5 approval for the mypy override; NACE,
+cip2010_cip2020 and statcan_cip_iscedf loaders).

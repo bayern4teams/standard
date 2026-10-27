@@ -1,0 +1,110 @@
+{
+  "modules": {
+    "src/standard/refdata/loaders/cip.py": {
+      "core": false,
+      "kill_rate": 1.0,
+      "pass": true,
+      "problems": [],
+      "survivors": [],
+      "threshold": 0.75,
+      "totals": {
+        "killed": 191
+      }
+    },
+    "src/standard/refdata/loaders/isced.py": {
+      "core": false,
+      "kill_rate": 1.0,
+      "pass": true,
+      "problems": [],
+      "survivors": [],
+      "threshold": 0.75,
+      "totals": {
+        "killed": 51
+      }
+    },
+    "src/standard/refdata/loaders/iscedf.py": {
+      "core": false,
+      "kill_rate": 1.0,
+      "pass": true,
+      "problems": [],
+      "survivors": [],
+      "threshold": 0.75,
+      "totals": {
+        "killed": 123
+      }
+    },
+    "src/standard/refdata/loaders/isco.py": {
+      "core": false,
+      "kill_rate": 1.0,
+      "pass": true,
+      "problems": [],
+      "survivors": [],
+      "threshold": 0.75,
+      "totals": {
+        "killed": 71
+      }
+    },
+    "src/standard/refdata/loaders/isic.py": {
+      "core": false,
+      "kill_rate": 1.0,
+      "pass": true,
+      "problems": [],
+      "survivors": [],
+      "threshold": 0.75,
+      "totals": {
+        "killed": 247
+      }
+    },
+    "src/standard/refdata/loaders/naics.py": {
+      "core": false,
+      "kill_rate": 1.0,
+      "pass": true,
+      "problems": [],
+      "survivors": [],
+      "threshold": 0.75,
+      "totals": {
+        "killed": 303
+      }
+    },
+    "src/standard/refdata/stage.py": {
+      "core": false,
+      "kill_rate": 0.9624413145539906,
+      "pass": true,
+      "problems": [],
+      "survivors": [
+        "standard.refdata.stage.x_apply_until_done__mutmut_11",
+        "standard.refdata.stage.x_apply_until_done__mutmut_12",
+        "standard.refdata.stage.x_canonical_json__mutmut_10",
+        "standard.refdata.stage.x_canonical_json__mutmut_11",
+        "standard.refdata.stage.x_canonical_json__mutmut_4",
+        "standard.refdata.stage.x_canonical_json__mutmut_9",
+        "standard.refdata.stage.x_classify__mutmut_11",
+        "standard.refdata.stage.x_create_stage__mutmut_16",
+        "standard.refdata.stage.x_create_stage__mutmut_17",
+        "standard.refdata.stage.x_drop_stage__mutmut_10",
+        "standard.refdata.stage.x_parse_release__mutmut_4",
+        "standard.refdata.stage.x_register__mutmut_1",
+        "standard.refdata.stage.x_register__mutmut_5",
+        "standard.refdata.stage.x_register__mutmut_6",
+        "standard.refdata.stage.x_reload_deferred__mutmut_19",
+        "standard.refdata.stage.x_reload_deferred__mutmut_27",
+        "standard.refdata.stage.x_reload_deferred__mutmut_29",
+        "standard.refdata.stage.x_reload_deferred__mutmut_8",
+        "standard.refdata.stage.x_retrieved_at__mutmut_11",
+        "standard.refdata.stage.x_retrieved_at__mutmut_13",
+        "standard.refdata.stage.x_run__mutmut_138",
+        "standard.refdata.stage.x_run__mutmut_139",
+        "standard.refdata.stage.x_run__mutmut_78",
+        "standard.refdata.stage.x_start_release__mutmut_48"
+      ],
+      "threshold": 0.75,
+      "totals": {
+        "killed": 615,
+        "survived": 24
+      }
+    }
+  },
+  "pass": true,
+  "step": "P0-S07",
+  "unreached_tests": []
+}

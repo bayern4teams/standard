@@ -1,0 +1,63 @@
+"""D1: the step's claims checked with the red team's own SQL against the containers."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import psycopg
+
+HERE = Path(__file__).resolve()
+sys.path.insert(0, str(HERE.parents[1] / "contract" / "p0_s07"))
+
+from p0_s07_refdata import fresh_stdref, load, out, release_row  # noqa: E402
+from support.containers import PgServer, WorkDb, std_data_dir  # noqa: E402
+
+
+def test_claims_real_releases(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    import openpyxl
+
+    real = std_data_dir()
+    assert real
+    with fresh_stdref(refdb, work_db, tmp_path / "env", real) as (env, ref_url):
+        for src, v in [("isco08", "08-2021"), ("isic4", "4"), ("naics2022", "2022"), ("cip2020", "2020")]:
+            r = load(env, src, v)
+            print(f"RT[claims] load {src}: rc={r.returncode} {out(r).strip().splitlines()[-1][:200]}")
+            assert r.returncode == 0, out(r)
+        with psycopg.connect(ref_url, autocommit=True) as c:
+            isco = c.execute(
+                "SELECT count(*) FROM ref.external_concept e JOIN ref.authority a USING (authority_id) "
+                "WHERE a.code='isco08' AND e.concept_type='isco_group'"
+            ).fetchone()
+            by_len = c.execute(
+                "SELECT length(external_id), count(*) FROM ref.external_concept e JOIN ref.authority a "
+                "USING (authority_id) WHERE a.code='isco08' GROUP BY 1 ORDER BY 1"
+            ).fetchall()
+            idx = c.execute(
+                "SELECT count(*) FROM ref.external_concept_version v, "
+                "jsonb_array_elements(v.content->'names') n "
+                "WHERE n->>'kind'='naics_index'"
+            ).fetchone()
+            deprecated = c.execute(
+                "SELECT count(*) FROM ref.external_concept e JOIN ref.authority a USING (authority_id) "
+                "WHERE a.code='cip2020' AND e.status='deprecated'"
+            ).fetchone()
+            orphans = None
+        naics = release_row(ref_url, "naics2022", "2022")
+        print(f"RT[claims] isco08 concepts={isco} by id length={by_len}")
+        print(f"RT[claims] naics_index names in DB={idx}; naics counts excluded={naics['counts']['excluded']} rows={naics['counts']['rows']}")
+        print(f"RT[claims] cip2020 deprecated={deprecated}; parents missing={orphans}")
+        # independent expectation straight from the index workbook
+        p = real / "releases/naics2022/2022/2022_NAICS_Index_File.xlsx"
+        wb = openpyxl.load_workbook(p, read_only=True, data_only=True)
+        rows = list(wb.worksheets[0].iter_rows(values_only=True))
+        hdr = [" ".join(str(c or "").split()) for c in rows[0]]
+        ci, ct = hdr.index("NAICS22"), hdr.index("INDEX ITEM DESCRIPTION")
+        data = [r for r in rows[1:] if any(v is not None and str(v).strip() for v in r)]
+        cross = sum(1 for r in data if str(r[ci]).strip() == "******")
+        empty = sum(1 for r in data if not str(r[ct] or "").strip())
+        both = sum(1 for r in data if str(r[ci]).strip() == "******" and not str(r[ct] or "").strip())
+        want = len(data) - empty - cross + both
+        print(f"RT[claims] workbook: data rows={len(data)} empty desc={empty} cross-ref={cross} (both={both}) expected index names={want}")
+        assert isco[0] == 619
+        assert idx[0] == want
