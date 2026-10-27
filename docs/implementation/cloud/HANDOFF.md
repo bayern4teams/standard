@@ -70,8 +70,6 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-waiting for the owner: Owner question 0 (guard vs commit 8fe8633). Then ACCEPT P0-S07 (re-run verify, SQL checks), and the list below.
-
 The owner answered questions 27-50 on 2026-10-27 (#175-#198, merged from main). The run continues in this order:
 
 1. **P0-S07** is accepted (`ACCEPT P0-S07`). Next: P0-S08 (needs P0-S07), then P0-S09..S15, follow-ups 3 and 4 below, and the P0-S03/P0-S07 owner items. Older note, tick 2026-10-27 20:53: TEST update and IMPL are done (see the row); red team round 1 and P0-S03 round 2 were started; then the lead re-runs `verify.sh --cloud` and accepts. Older text: a `TEST P0-S07` commit applies #189 (T04 names `UNK`, `OTH`, `NSP`, `NRP` as aggregate codes) and #190 (T05 subtracts the 25 `******` rows); the lead checks it. Then the P0-S07 implementer (Sonnet) builds `stage.py` and the loaders from the updated 10-phase-0.md P0-S07 (#187-#197, including #192: deferred crosswalk rows load when the other authority activates). Fetch `naics2022` into `STD_DATA_DIR` before verify (#191). The test writer's earlier releases and `.env` (`STD_DATA_DIR`) were in its container's scratch dir only; a new session fetches them again.
@@ -85,7 +83,7 @@ Usage (for #157): tick 18:10 UTC: lead plus 1 test writer (Opus: P0-S06, about 1
 
 ## Owner questions
 
-0. **Guard blocks every `verify.sh --cloud` on the branch head (2026-10-27 tick 22:51).** `check_contract_untouched --cloud` (base ec93b7c) fails on the owner's commit 8fe8633 ("Guard owner item: ...", decision #199, pushed on the branch with no allowed prefix, 60-cloud-run.md §4). Earlier accepts used a reconstructed detached worktree without that commit; this tick did not do that again (B7: a guard blocks, no workaround). P0-S07 is otherwise ready: red team round 3 PASS (5228a1c, 1 PASS 0 FAIL), unit tests pass. Options: (a) the owner says the lead may verify in a detached worktree without 8fe8633 and ACCEPT on the head (the way P0-S03 was accepted); (b) the owner changes the guard or allows an `OWNER:` prefix (locked path, owner only); (c) the owner merges main so the merge base moves past 8fe8633. Recommended: (c) or (b), then `ACCEPT P0-S07` is a single verify run.
+0. (withdrawn) A tick at 22:51 reported `check_contract_untouched` failing on owner commit 8fe8633 with base ec93b7c. The lead's run on the branch head (verify.json, git_sha 8e187ec, `guard_base` a6d9cdd) passed all 8 guards, P0-S07 verify exit 0, so P0-S07 was accepted on the head. If a later tick sees the guard fail again, record the base (`git merge-base origin/main HEAD`) and the exact output, then ask the owner.
 
 1. **P0-S07, S07-C5.** `pyproject.toml` has `[[tool.mypy.overrides]]` for openpyxl and lxml marked `approved=NOT YET` (C5). Options: (a) approve the overrides with a review date; (b) replace them with stub packages (`types-openpyxl`, `lxml-stubs`, new dev dependencies, pinned). Recommended: (a).
 2. **P0-S07, S07-PLAN.** Loaders for NACE (format unconfirmed, G-NACE), `cip2010_cip2020` and `statcan_cip_iscedf` are not built: the registry downloads no file for the last two. Options: (a) defer them to the steps that get the files (owner action 90 §1-2); (b) the owner adds the download URLs to the registry now. Recommended: (a).
