@@ -45,17 +45,21 @@ PLANNED: dict[str, tuple[str, ...]] = {
 }
 
 
-# `std refdata` commands built so far (P0-S06) and the options each needs; the other commands of
-# the group still print "not implemented".
+# `std refdata` commands built so far (P0-S06, P0-S07) and the options each needs; the other
+# commands of the group still print "not implemented".
 REFDATA_BUILT = {
     "check": (),
     "fetch": ("source",),
     "register-manual": ("source", "version", "path"),
+    "load": ("source", "version"),
+    "status": (),
 }
 
 
 def add_refdata_arguments(leaf: argparse.ArgumentParser, command: str) -> None:
-    """The options of `std refdata check|fetch|register-manual` (02 §4)."""
+    """The options of `std refdata check|fetch|register-manual|load|status` (02 §4)."""
+    if command == "status":
+        return
     # ponytail: the needed options are checked in refdata_command, not required here, so that
     # `std refdata fetch` alone still parses (tests/unit/test_cli.py) and then says how to fix.
     leaf.add_argument("--source", help="source code, e.g. psl (see refdata/sources.py)")
@@ -173,6 +177,9 @@ def db_command(settings: Settings, args: argparse.Namespace) -> int:
 
 def events_command(settings: Settings) -> int:
     """`std events apply`: apply pending outbox events to stdref until nothing is pending."""
+    from standard.refdata import stage  # lazy: it loads httpx through the registry
+
+    stage.register()  # the handlers of the actions that steps have built
     applied = skipped = 0
     try:
         with (
@@ -204,9 +211,12 @@ def events_command(settings: Settings) -> int:
 
 
 def refdata_command(settings: Settings, args: argparse.Namespace) -> int:
-    """`std refdata check|fetch|register-manual` (P0-S06)."""
-    from standard.refdata import fetch  # lazy: only these commands need httpx and the registry
+    """`std refdata check|fetch|register-manual` (P0-S06), `load` and `status` (P0-S07)."""
+    # lazy: only these commands need httpx and the registry
+    from standard.refdata import fetch, stage
 
+    if args.command == "status":
+        return status_command(settings)
     missing = [f"--{n}" for n in REFDATA_BUILT[args.command] if getattr(args, n) is None]
     if missing:
         print(f"error: std refdata {args.command} needs {' '.join(missing)}", file=sys.stderr)
@@ -219,7 +229,9 @@ def refdata_command(settings: Settings, args: argparse.Namespace) -> int:
         )
         return 1
     try:
-        if args.command == "fetch":
+        if args.command == "load":
+            print(f"std refdata load: {stage.load(settings, args.source, args.version)}")
+        elif args.command == "fetch":
             print(fetch.fetch(args.source, settings.std_data_dir, args.version))
         elif args.command == "register-manual":
             print(
@@ -236,8 +248,32 @@ def refdata_command(settings: Settings, args: argparse.Namespace) -> int:
             for failure in failures:
                 print(f"error: {failure}", file=sys.stderr)
             return 1 if failures else 0
-    except fetch.RefdataError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+    except (fetch.RefdataError, stage.LoadError) as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return 1
+    except psycopg.Error as exc:
+        print(
+            f"error: std refdata {args.command} failed. Fix: start docker/refdb, run `std db "
+            "migrate`, and check STD_REF_URL, STD_WORK_URL and STD_ADMIN_URL in .env. Detail: "
+            f"{redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
+def status_command(settings: Settings) -> int:
+    """`std refdata status`: the releases of every source with their status."""
+    from standard.refdata import stage
+
+    try:
+        print("\n".join(stage.status_lines(settings)))
+    except psycopg.Error as exc:
+        print(
+            "error: std refdata status failed. Fix: start docker/refdb, run `std db migrate`, and "
+            f"check STD_REF_URL in .env. Detail: {redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
         return 1
     return 0
 

@@ -145,3 +145,17 @@ Open questions (for the lead; the tests keep the plan's literal reading where on
     digit, 2-digit parents mapped to their range sector; titles from `2-6 digit_2022_Codes.xlsx`.
 12. **G-NACE.** No contract test of this step names a NACE file, so no test fails as release
     gated; `loaders/nace.py` is not in `MUTATE.txt`. Recommended: accept.
+
+## Implementer
+
+Graphs (#164): not used; the step adds new modules and the code to touch (`cli.py`, `events.py`,
+`fetch.py`, the migrations) was read raw. Session 1 (2026-10-27).
+
+Done:
+
+- `refdata/stage.py` (ConceptRecord, validation, crosswalk classification, staging tables, the
+  `release.activate` handler, deferred-row reload #192), `refdata/loaders/{isco,isic,cip,iscedf,isced,naics}.py`
+  and the shared readers in `loaders/__init__.py`; `std refdata load` and `std refdata status` in `cli.py`.
+- `pytest tests/contract/p0_s07 --runxfail`: 10 passed.
+
+Next: unit tests (tests/unit) for the loaders, stage and #192; `[tool.mutmut]`; verify.sh.

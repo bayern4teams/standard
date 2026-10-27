@@ -1,0 +1,705 @@
+"""Staging framework: `std refdata load` (10-phase-0.md P0-S07, "Staging flow").
+
+A loader (`refdata/loaders/`) turns the files of a release folder into ConceptRecords and crosswalk
+rows. This module verifies the release, stages the records in an UNLOGGED table, validates them and
+either activates the release (the first release of an authority), stops at `validated` (a later
+one), or rejects it. Activation is the outbox event `release.activate`: its handler reads the
+staging table and inserts the rows, so the stdref change is idempotent and applied once (D20a).
+
+Staging tables are created, filled and dropped with the admin role (std_app may not create tables
+in `ref`); the handler reads them as std_app. `ref.stage_<release_id>` has one extra column,
+`authority`, because a release can carry concepts of a second authority (the NAICS 2017 codes that
+only carry the chain, #124), and no primary key: a duplicate `external_id` is a validation result
+(`counts.errors`), so the table must be able to hold it.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import importlib
+import json
+from collections import Counter
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Literal, cast
+
+import psycopg
+from psycopg import sql
+from psycopg.types.json import Jsonb
+from pydantic import BaseModel
+
+from standard import events
+from standard.config import Settings
+from standard.db import migrate as migrations
+from standard.db.ident import pg_ident
+from standard.norm import norm_value
+from standard.refdata import fetch
+from standard.refdata.loaders import LoaderError
+
+PHASE3_MESSAGE = "diff/apply arrives in Phase 3; only first loads are supported now"
+ACTOR = events.Actor(name="std refdata load", type="system")
+MAX_LISTED = 200  # errors and unresolved codes kept in `counts`; the totals are kept as numbers
+
+
+class LoadError(Exception):
+    """A load that ends in failure. The message names the fix (J11)."""
+
+
+class Name(BaseModel):
+    text: str
+    lang: str | None = None
+    kind: str  # source-specific kind, e.g. 'esco_preferred'
+
+
+class Rel(BaseModel):
+    type: Literal["parent", "crosswalk", "skill_technology", "major_occupation"]
+    target_authority: str
+    target_external_id: str
+
+
+class ConceptRecord(BaseModel):
+    """What every loader returns (the stored `external_concept_version.content`)."""
+
+    authority: str
+    external_id: str
+    concept_type: str
+    status: Literal["active", "deprecated", "removed"] = "active"
+    replaced_by: str | None = None
+    names: list[Name]
+    parents: list[str] = []  # external_ids in the same authority
+    relations: list[Rel] = []
+    attributes: dict[str, str | list[str]] = {}
+    flags: list[str] = []  # e.g. 'aggregate_code' (ISCED), 'not_loaded_reason:<x>'
+
+
+@dataclass(frozen=True)
+class XRow:
+    """One crosswalk row: from one concept to another, by authority and external_id."""
+
+    source_code: str  # e.g. isic4_isic5
+    from_authority: str
+    from_id: str
+    to_authority: str
+    to_id: str
+
+
+@dataclass
+class Parsed:
+    """The result of a loader. `rows` is the file's own count of data rows (or elements) and
+    `expected` the number of records that count implies, minus the documented exclusions
+    (`excluded`); validation compares `expected` with the records the loader built."""
+
+    records: list[ConceptRecord]
+    crosswalks: list[XRow]
+    rows: int
+    expected: int
+    excluded: int = 0
+    aggregate_code: int = 0
+
+
+# The loader modules of refdata/loaders/ by source code; each has `PARSERS[source](folder)`.
+LOADER_MODULES = {
+    "isco08": "isco",
+    "isic4": "isic",
+    "isic5": "isic",
+    "naics2022": "naics",
+    "cip2020": "cip",
+    "iscedf2013": "iscedf",
+    "isced2011": "isced",
+}
+
+# The kinds of the trust table in 10-phase-0.md P0-S13 (#195). P0-S13 turns this constant into the
+# table. A kind outside it fails validation: add it there after the owner's decision.
+KNOWN_KINDS = frozenset(
+    (
+        "esco_preferred",
+        "esco_alt",
+        "esco_hidden",
+        "isco_title",
+        "isco_code",
+        "isic_code",
+        "cip_code",
+        "naics_code",
+        "iscedf_code",
+        "isced_code",
+        "iso639_code",
+        "isic_title",
+        "cip_title",
+        "naics_title",
+        "iscedf_name",
+        "isced_name",
+        "onet_title",
+        "onet_alt_title",
+        "onet_short_title",
+        "onet_reported_title",
+        "naics_index",
+        "onet_software_name",
+        "gleif_legal",
+        "gleif_ALTERNATIVE_LANGUAGE_LEGAL_NAME",
+        "gleif_PREVIOUS_LEGAL_NAME",
+        "gleif_TRADING_OR_OPERATING_NAME",
+        "ror_display",
+        "ror_label",
+        "ror_alias",
+        "ror_acronym",
+        "geonames_name",
+        "geonames_ascii",
+        "geonames_alt",
+        "geonames_alt_preferred",
+        "geonames_alt_short",
+        "geonames_code_iata",
+        "geonames_code_icao",
+        "geonames_code_unlc",
+        "geonames_code_abbr",
+        "iso3166_code",
+        "geonames_colloquial",
+        "geonames_historic",
+        "cpe_derived_title",
+        "cpe_derived_key",
+        "linguist_name",
+        "linguist_alias",
+        "iso639_ref_name",
+        "wikidata_label",
+        "wikidata_alias",
+        "vocab_label",
+        "vocab_alias",
+    )
+)
+KIND_PREFIXES = ("gleif_translit_",)  # "any gleif_translit_* of a legal name"
+
+
+def parse_release(source: str, folder: Path) -> Parsed:
+    """Run the loader of `source` on a release folder."""
+    module = importlib.import_module(f"standard.refdata.loaders.{LOADER_MODULES[source]}")
+    parsers = cast(dict[str, Callable[[Path], Parsed]], module.PARSERS)
+    return parsers[source](folder)
+
+
+# --------------------------------------------------------------------------- validation
+
+
+def known_kind(kind: str) -> bool:
+    return kind in KNOWN_KINDS or kind.startswith(KIND_PREFIXES)
+
+
+def check_records(parsed: Parsed) -> list[str]:
+    """The record checks of Staging flow step 3: the row count, duplicate external_ids, parents,
+    blank names and kinds. Returns the error messages, empty when the records are valid."""
+    errors: list[str] = []
+    if len(parsed.records) != parsed.expected:
+        errors.append(
+            f"{len(parsed.records)} records, but the file's {parsed.rows} data rows "
+            f"({parsed.excluded} excluded by documented rules) give {parsed.expected}"
+        )
+    keys = Counter((r.authority, r.external_id) for r in parsed.records)
+    for (authority, external_id), n in keys.items():
+        if n > 1:
+            errors.append(f"duplicate external_id {external_id!r} of {authority} ({n} times)")
+    for r in parsed.records:
+        for parent in r.parents:
+            if (r.authority, parent) not in keys:
+                errors.append(f"parent {parent!r} of {r.external_id!r} ({r.authority}) not found")
+        if r.replaced_by is not None and (r.authority, r.replaced_by) not in keys:
+            errors.append(f"replaced_by {r.replaced_by!r} of {r.external_id!r} not found")
+        for name in r.names:
+            if not norm_value(name.text):
+                errors.append(f"blank {name.kind} name of {r.external_id!r} ({r.authority})")
+            if not known_kind(name.kind):
+                errors.append(
+                    f"unknown name kind {name.kind!r}: add it to the trust table after the "
+                    "owner's decision"
+                )
+    return errors
+
+
+@dataclass
+class Classified:
+    resolved: list[XRow] = field(default_factory=list)
+    deferred: int = 0
+    unresolved: list[str] = field(default_factory=list)
+
+
+def classify(
+    rows: Iterable[XRow], local: dict[str, set[str]], active: dict[str, set[str]]
+) -> Classified:
+    """Sort crosswalk rows (Staging flow step 3, #192). A side is *found* in `local` (the staged
+    release) or in `active` (authorities with an active release). A row with a side whose
+    authority is in neither is **deferred**: it loads when that authority activates. A row with a
+    side whose authority is known but lacks the code is **unresolved**, whatever the other side."""
+    out = Classified()
+    for row in rows:
+        known = True
+        missing: list[str] = []
+        for authority, external_id in (
+            (row.from_authority, row.from_id),
+            (row.to_authority, row.to_id),
+        ):
+            ids = local[authority] if authority in local else active.get(authority)
+            if ids is None:
+                known = False
+            elif external_id not in ids:
+                missing.append(f"{authority}:{external_id} ({row.source_code})")
+        if missing:
+            out.unresolved += missing
+        elif known:
+            out.resolved.append(row)
+        else:
+            out.deferred += 1
+    return out
+
+
+def content_hash(record: ConceptRecord) -> str:
+    """sha256 of the canonical JSON of a record (sorted keys, no spaces; 0001_core.sql)."""
+    return hashlib.sha256(canonical_json(record).encode()).hexdigest()
+
+
+def canonical_json(record: ConceptRecord) -> str:
+    return json.dumps(
+        record.model_dump(mode="json"), sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    )
+
+
+def listed(items: list[str]) -> list[str]:
+    return items[:MAX_LISTED]
+
+
+# --------------------------------------------------------------------------- database
+
+RELEASE_ROW_SQL = (
+    "SELECT r.release_id, r.status::text FROM ref.authority_release r "
+    "WHERE r.authority_id = %s AND r.version = %s"
+)
+AUTHORITY_SQL = "SELECT authority_id FROM ref.authority WHERE code = %s"
+ACTIVE_OF_AUTHORITY_SQL = (
+    "SELECT release_id FROM ref.authority_release WHERE authority_id = %s AND status = 'active'"
+)
+INSERT_RELEASE_SQL = (
+    "INSERT INTO ref.authority_release "
+    "(authority_id, version, retrieved_at, local_path, sha256, status) "
+    "VALUES (%s, %s, %s, %s, %s, 'staged') RETURNING release_id"
+)
+RESTAGE_SQL = (
+    "UPDATE ref.authority_release SET status = 'staged', counts = '{}'::jsonb, "
+    "retrieved_at = %s, local_path = %s, sha256 = %s WHERE release_id = %s"
+)
+SET_STATUS_SQL = (
+    "UPDATE ref.authority_release SET status = %s::ref.release_status, counts = %s "
+    "WHERE release_id = %s"
+)
+STATUS_OF_SQL = "SELECT status::text FROM ref.authority_release WHERE release_id = %s"
+# The concept ids of every authority with an active release, to resolve crosswalk rows against.
+ACTIVE_IDS_SQL = (
+    "SELECT a.code, c.external_id FROM ref.external_concept c "
+    "JOIN ref.authority a ON a.authority_id = c.authority_id "
+    "WHERE c.authority_id IN (SELECT authority_id FROM ref.authority_release "
+    "WHERE status = 'active')"
+)
+OTHER_ACTIVE_SQL = (
+    "SELECT r.release_id, a.code, r.local_path FROM ref.authority_release r "
+    "JOIN ref.authority a ON a.authority_id = r.authority_id "
+    "WHERE r.status = 'active' AND r.authority_id <> %s ORDER BY r.release_id"
+)
+STATUS_LIST_SQL = (
+    "SELECT a.code, r.version, r.status::text, r.counts->>'records' FROM ref.authority_release r "
+    "JOIN ref.authority a ON a.authority_id = r.authority_id ORDER BY a.code, r.release_id"
+)
+
+STAGE_DDL = (
+    "CREATE UNLOGGED TABLE {} (authority text NOT NULL, external_id text NOT NULL, "
+    "record jsonb NOT NULL, content_hash text NOT NULL)"
+)
+XW_DDL = (
+    "CREATE UNLOGGED TABLE {} (source_code text NOT NULL, from_authority text NOT NULL, "
+    "from_id text NOT NULL, to_authority text NOT NULL, to_id text NOT NULL, "
+    "source_release_id int NOT NULL)"
+)
+STAGE_COPY = "COPY {} (authority, external_id, record, content_hash) FROM STDIN"
+XW_COPY = (
+    "COPY {} (source_code, from_authority, from_id, to_authority, to_id, source_release_id) "
+    "FROM STDIN"
+)
+
+# Handler SQL. A concept is found by (authority code, external_id); every INSERT is idempotent.
+INSERT_CONCEPTS_SQL = (
+    "INSERT INTO ref.external_concept (authority_id, external_id, concept_type, status) "
+    "SELECT a.authority_id, s.external_id, s.record->>'concept_type', s.record->>'status' "
+    "FROM {stage} s JOIN ref.authority a ON a.code = s.authority "
+    "ON CONFLICT (authority_id, external_id) DO NOTHING"
+)
+REPLACED_BY_SQL = (
+    "UPDATE ref.external_concept c SET replaced_by = r.concept_id "
+    "FROM {stage} s JOIN ref.authority a ON a.code = s.authority "
+    "JOIN ref.external_concept r ON r.authority_id = a.authority_id "
+    "AND r.external_id = s.record->>'replaced_by' "
+    "WHERE c.authority_id = a.authority_id AND c.external_id = s.external_id"
+)
+INSERT_VERSIONS_SQL = (
+    "INSERT INTO ref.external_concept_version (concept_id, release_id, content, content_hash) "
+    "SELECT c.concept_id, %s, s.record, s.content_hash FROM {stage} s "
+    "JOIN ref.authority a ON a.code = s.authority "
+    "JOIN ref.external_concept c ON c.authority_id = a.authority_id "
+    "AND c.external_id = s.external_id ON CONFLICT DO NOTHING"
+)
+# match_type stays NULL: the sources of this step state no match type (P0-S07 crosswalk rules).
+INSERT_CROSSWALK_SQL = (
+    "INSERT INTO ref.concept_crosswalk (source_code, from_concept, to_concept, source_release_id) "
+    "SELECT x.source_code, f.concept_id, t.concept_id, x.source_release_id FROM {xw} x "
+    "JOIN ref.authority fa ON fa.code = x.from_authority "
+    "JOIN ref.external_concept f ON f.authority_id = fa.authority_id AND f.external_id = x.from_id "
+    "JOIN ref.authority ta ON ta.code = x.to_authority "
+    "JOIN ref.external_concept t ON t.authority_id = ta.authority_id AND t.external_id = x.to_id "
+    "ON CONFLICT DO NOTHING"
+)
+ACTIVATE_SQL = "UPDATE ref.authority_release SET status = 'active' WHERE release_id = %s"
+
+
+def stage_names(release_id: int) -> tuple[sql.Composable, sql.Composable]:
+    """The staging table of the records and the one of the crosswalk rows."""
+    return pg_ident("ref", f"stage_{release_id}"), pg_ident("ref", f"stage_{release_id}_xw")
+
+
+def activate_release(ref: psycopg.Connection[Any], event_id: int, payload: dict[str, Any]) -> None:
+    """Handler of `release.activate`: insert the staged rows and make the release active. Runs in
+    the transaction of the outbox applier, which commits."""
+    release_id = int(payload["release_id"])
+    row = ref.execute(STATUS_OF_SQL, [release_id]).fetchone()
+    if row is None or row[0] not in ("validated", "active"):
+        raise LookupError(
+            f"release {release_id} is {row[0] if row else 'missing'}, not validated. "
+            "Fix: run `std refdata load` for it again"
+        )
+    if row[0] == "active":
+        return
+    stage, xw = stage_names(release_id)
+    ref.execute(sql.SQL(INSERT_CONCEPTS_SQL).format(stage=stage))
+    ref.execute(sql.SQL(REPLACED_BY_SQL).format(stage=stage))
+    ref.execute(sql.SQL(INSERT_VERSIONS_SQL).format(stage=stage), [release_id])
+    ref.execute(sql.SQL(INSERT_CROSSWALK_SQL).format(xw=xw))
+    ref.execute(ACTIVATE_SQL, [release_id])
+
+
+def register() -> None:
+    """Register the `release.activate` handler (`std refdata load`, `std events apply`)."""
+    events.register_handler("release.activate", activate_release)
+
+
+def verify(folder: Path) -> None:
+    """Staging flow step 1: SHA256SUMS must match; a mismatch stops everything."""
+    try:
+        bad = fetch.mismatches(folder) if (folder / "SHA256SUMS").is_file() else None
+    except fetch.RefdataError as exc:
+        raise LoadError(str(exc)) from exc
+    if bad is None:
+        raise LoadError(
+            f"{folder} has no SHA256SUMS. Fix: run `std refdata fetch` or `register-manual` for "
+            "this version first"
+        )
+    if bad:
+        raise LoadError(
+            f"checksum mismatch in {folder}: {', '.join(bad)}. Fix: fetch the release again as a "
+            "new version; never edit a release"
+        )
+
+
+def retrieved_at(folder: Path) -> datetime:
+    manifest = folder / "MANIFEST.json"
+    if not fetch.manifest_readable(manifest):
+        raise LoadError(f"{manifest} is missing or unreadable. Fix: fetch the release again")
+    return datetime.fromisoformat(json.loads(manifest.read_text(encoding="utf-8"))["retrieved_at"])
+
+
+def ids_by_authority(records: list[ConceptRecord]) -> dict[str, set[str]]:
+    out: dict[str, set[str]] = {}
+    for r in records:
+        out.setdefault(r.authority, set()).add(r.external_id)
+    return out
+
+
+def reload_deferred(
+    ref: psycopg.Connection[Any],
+    authority_id: int,
+    local: dict[str, set[str]],
+    active: dict[str, set[str]],
+) -> tuple[list[tuple[XRow, int]], list[str]]:
+    """#192: crosswalk rows of other active releases that point to the authority being activated
+    were deferred at their load. Read them again from those releases' stored files (checksums
+    verified, D24), classify them by the same rule, and return the resolved ones with the release
+    that carries them, and the unresolved ones."""
+    resolved: list[tuple[XRow, int]] = []
+    unresolved: list[str] = []
+    for release_id, code, path in ref.execute(OTHER_ACTIVE_SQL, [authority_id]).fetchall():
+        if code not in LOADER_MODULES:
+            continue
+        folder = Path(path)
+        verify(folder)
+        rows = [
+            r
+            for r in parse_release(code, folder).crosswalks
+            if r.from_authority in local or r.to_authority in local
+        ]
+        found = classify(rows, local, active)
+        resolved += [(r, release_id) for r in found.resolved]
+        unresolved += found.unresolved
+    return resolved, unresolved
+
+
+@dataclass
+class Staged:
+    """The state of one load between steps."""
+
+    release_id: int
+    authority_id: int
+    first_load: bool
+
+
+def start_release(
+    ref: psycopg.Connection[Any],
+    work: psycopg.Connection[Any],
+    admin: psycopg.Connection[Any],
+    source: str,
+    version: str,
+    folder: Path,
+) -> Staged:
+    """Make the `staged` release row (reusing a row that was only staged, validated or rejected,
+    so a corrected file can be loaded again under the same version)."""
+    row = ref.execute(AUTHORITY_SQL, [source]).fetchone()
+    if row is None:
+        raise LoadError(f"authority {source!r} is not in ref.authority. Fix: run `std db migrate`")
+    authority_id = int(row[0])
+    first_load = ref.execute(ACTIVE_OF_AUTHORITY_SQL, [authority_id]).fetchone() is None
+    args = [retrieved_at(folder), str(folder), fetch.sha256_file(folder / "SHA256SUMS")]
+    old = ref.execute(RELEASE_ROW_SQL, [authority_id, version]).fetchone()
+    if old is None:
+        ((release_id,),) = ref.execute(
+            INSERT_RELEASE_SQL, [authority_id, version, *args]
+        ).fetchall()
+    elif old[1] in ("active", "superseded"):
+        raise LoadError(
+            f"{source} {version} is already {old[1]}. Fix: load a new version, or check "
+            "`std refdata status`"
+        )
+    else:
+        release_id = old[0]
+        drop_stage(admin, release_id)
+        ref.execute(RESTAGE_SQL, [*args, release_id])
+    events.record(
+        work, ACTOR, "release.stage", "release", str(release_id), payload={"version": version}
+    )
+    work.commit()
+    ref.commit()
+    return Staged(int(release_id), authority_id, first_load)
+
+
+def drop_stage(admin: psycopg.Connection[Any], release_id: int) -> None:
+    stage, xw = stage_names(release_id)
+    admin.execute(sql.SQL("DROP TABLE IF EXISTS {}, {}").format(stage, xw))
+
+
+def create_stage(admin: psycopg.Connection[Any], release_id: int, parsed: Parsed) -> None:
+    """Staging flow step 2: UNLOGGED tables, filled with COPY. std_app reads them at activation."""
+    stage, xw = stage_names(release_id)
+    admin.execute(sql.SQL(STAGE_DDL).format(stage))
+    admin.execute(sql.SQL(XW_DDL).format(xw))
+    admin.execute(sql.SQL("GRANT SELECT ON {}, {} TO std_app").format(stage, xw))
+    with admin.cursor() as cur, cur.copy(sql.SQL(STAGE_COPY).format(stage)) as copy:
+        for r in parsed.records:
+            copy.write_row((r.authority, r.external_id, canonical_json(r), content_hash(r)))
+
+
+def stage_crosswalks(
+    admin: psycopg.Connection[Any], release_id: int, rows: Iterable[tuple[XRow, int]]
+) -> None:
+    _, xw = stage_names(release_id)
+    with admin.cursor() as cur, cur.copy(sql.SQL(XW_COPY).format(xw)) as copy:
+        for r, source_release in rows:
+            copy.write_row(
+                (
+                    r.source_code,
+                    r.from_authority,
+                    r.from_id,
+                    r.to_authority,
+                    r.to_id,
+                    source_release,
+                )
+            )
+
+
+def active_ids(ref: psycopg.Connection[Any]) -> dict[str, set[str]]:
+    out: dict[str, set[str]] = {}
+    for code, external_id in ref.execute(ACTIVE_IDS_SQL).fetchall():
+        out.setdefault(code, set()).add(external_id)
+    return out
+
+
+def build_counts(
+    parsed: Parsed, found: Classified, errors: list[str], reloaded: int, unresolved: list[str]
+) -> dict[str, Any]:
+    """`authority_release.counts` (Staging flow step 3)."""
+    return {
+        "records": len(parsed.records),
+        "rows": parsed.rows,
+        "excluded": parsed.excluded,
+        "aggregate_code": parsed.aggregate_code,
+        "crosswalk_rows": len(parsed.crosswalks),
+        "deferred": found.deferred,
+        "reloaded": reloaded,
+        "unresolved": listed(unresolved),
+        "unresolved_count": len(unresolved),
+        "errors": listed(errors),
+        "errors_count": len(errors),
+    }
+
+
+def finish(
+    ref: psycopg.Connection[Any],
+    work: psycopg.Connection[Any],
+    action: str,
+    status: str,
+    staged: Staged,
+    counts: dict[str, Any],
+) -> None:
+    """Record the event first (02 §6 rule 4), then set the status and the counts."""
+    events.record(work, ACTOR, action, "release", str(staged.release_id), evidence=counts)
+    work.commit()
+    ref.execute(SET_STATUS_SQL, [status, Jsonb(counts), staged.release_id])
+    ref.commit()
+
+
+def summary(problems: list[str]) -> str:
+    more = f" (and {len(problems) - 10} more)" if len(problems) > 10 else ""
+    return "; ".join(problems[:10]) + more
+
+
+def load(settings: Settings, source: str, version: str) -> str:
+    """`std refdata load --source S --version V`. Returns the one-line summary; raises LoadError
+    (exit 1) when the release is not loaded."""
+    if settings.std_data_dir is None:
+        raise LoadError("STD_DATA_DIR is not set. Fix: set it in .env to the folder with releases/")
+    try:
+        src = fetch.get_source(source)
+        folder = fetch.release_dir(settings.std_data_dir, src, version)
+    except fetch.RefdataError as exc:
+        raise LoadError(str(exc)) from exc
+    if src.code not in LOADER_MODULES:
+        raise LoadError(
+            f"no loader for {source} in this version. Fix: use one of "
+            f"{', '.join(sorted(LOADER_MODULES))}"
+        )
+    verify(folder)
+    register()
+    ref_url = settings.std_ref_url.get_secret_value()
+    admin_url = migrations.database_url(settings.std_admin_url.get_secret_value(), ref_url)
+    with (
+        psycopg.connect(ref_url) as ref,
+        psycopg.connect(settings.std_work_url.get_secret_value()) as work,
+        psycopg.connect(admin_url, autocommit=True) as admin,
+    ):
+        return run(ref, work, admin, src.authority_code, version, folder)
+
+
+def run(
+    ref: psycopg.Connection[Any],
+    work: psycopg.Connection[Any],
+    admin: psycopg.Connection[Any],
+    source: str,
+    version: str,
+    folder: Path,
+) -> str:
+    staged = start_release(ref, work, admin, source, version, folder)
+    release_id = staged.release_id
+    label = f"{source} {version}"
+    try:
+        parsed = parse_release(source, folder)
+    except LoaderError as exc:
+        counts = {"errors": [str(exc)], "errors_count": 1}
+        finish(ref, work, "release.reject", "rejected", staged, counts)
+        raise LoadError(f"{label} rejected: {exc}") from exc
+
+    create_stage(admin, release_id, parsed)
+    errors = check_records(parsed)
+    local = ids_by_authority(parsed.records)
+    active = active_ids(ref)
+    found = classify(parsed.crosswalks, local, active)
+    unresolved = list(found.unresolved)
+    reloaded: list[tuple[XRow, int]] = []
+    if staged.first_load:
+        try:
+            reloaded, more = reload_deferred(ref, staged.authority_id, local, active)
+        except LoadError as exc:
+            errors.append(str(exc))
+        else:
+            unresolved += more
+    counts = build_counts(parsed, found, errors, len(reloaded), unresolved)
+    # The validation result is an event either way (D35); a failure is then a second one.
+    events.record(
+        work,
+        ACTOR,
+        "release.validate",
+        "release",
+        str(release_id),
+        evidence=counts,
+        payload={"ok": not (errors or unresolved)},
+    )
+    work.commit()
+    if errors or unresolved:
+        finish(ref, work, "release.reject", "rejected", staged, counts)
+        drop_stage(admin, release_id)
+        raise LoadError(
+            f"{label} rejected: {summary(errors + unresolved)}. Fix the release files or ask the "
+            "owner; the full result is in ref.authority_release.counts"
+        )
+    ref.execute(SET_STATUS_SQL, ["validated", Jsonb(counts), release_id])
+    ref.commit()
+    if not staged.first_load:
+        return f"{label} validated: {PHASE3_MESSAGE}"
+
+    stage_crosswalks(admin, release_id, [(r, release_id) for r in found.resolved] + reloaded)
+    events.record(
+        work,
+        ACTOR,
+        "release.activate",
+        "release",
+        str(release_id),
+        payload={"release_id": release_id},
+    )
+    work.commit()
+    apply_until_done(ref, work, label)
+    ((status,),) = ref.execute(STATUS_OF_SQL, [release_id]).fetchall()
+    ref.commit()
+    if status != "active":
+        raise LoadError(
+            f"{label} is {status}, not active. Fix: run `std events apply`, then "
+            "`std refdata status`"
+        )
+    drop_stage(admin, release_id)
+    return (
+        f"{label} active: {len(parsed.records)} concepts, {len(found.resolved)} crosswalk rows, "
+        f"{found.deferred} deferred, {len(reloaded)} deferred rows of other releases loaded"
+    )
+
+
+def apply_until_done(
+    ref: psycopg.Connection[Any], work: psycopg.Connection[Any], label: str
+) -> None:
+    """Apply pending outbox events (this release's activation among them) until none are left."""
+    while True:
+        report = events.apply_pending(ref, work)
+        if report.failed_event is not None:
+            raise LoadError(
+                f"{label}: event {report.failed_event} failed: {report.error}. Fix the cause, then "
+                "run `std events apply` again"
+            )
+        if not report.applied + report.skipped:
+            return
+
+
+def status_lines(settings: Settings) -> list[str]:
+    """`std refdata status`: every release per source with its status and record count."""
+    with psycopg.connect(settings.std_ref_url.get_secret_value()) as ref:
+        rows = ref.execute(STATUS_LIST_SQL).fetchall()
+    return [
+        "source\tversion\tstatus\trecords",
+        *(f"{c}\t{v}\t{s}\t{n or ''}" for c, v, s, n in rows),
+    ]

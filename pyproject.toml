@@ -71,6 +71,13 @@ select = ["E", "F", "I", "B", "UP", "S", "SIM"]
 [tool.mypy]
 strict = true
 
+# C5: reason=openpyxl and lxml ship no type stubs and the plan names them as the xlsx and SDMX
+# readers (02 §1.1); a stub package would be a new dependency (F7); approved=NOT YET (asked in
+# .handoff/P0-S07.impl.md); review=2027-04-27
+[[tool.mypy.overrides]]
+module = ["openpyxl", "lxml", "lxml.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 # AGENTS.md L7: tests/conftest.py stops the session unless pytest runs strict.
 strict = true
