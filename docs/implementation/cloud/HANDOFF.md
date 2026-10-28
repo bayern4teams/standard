@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-28T00:51:46Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T00:26:05Z
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T01:13:17Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -58,7 +58,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S06 | Source registry, fetch, manifest, manual registration | cloud-accepted (question 38 answered, #186: no code change) | acc06e7 | TEST ea765fc; IMPL 869f47d..4228ff2. Lead re-ran `verify.sh --cloud --step P0-S06` on acc06e7: exit 0, 240 passed, 7 xfailed (P0-S03 pending), 0 deferred, kill rate fetch.py 0.846, sources.py 1.0 (non-core, 0.75). Lead SQL on the refdb fixture after migrate: `ref.authority` holds exactly the 24 plan codes, ids 1-24, readable as `std_app`. Lead ran a real `std refdata fetch --source psl`: `sha256sum -c --strict` OK, MANIFEST `bytes` = file size; a second fetch "already present" exit 0; one corrupted byte → "different content" exit 1. Lead read `refdata/fetch.py`. Red team (Sonnet): round 1 3 FAIL (S06-01 version path traversal, S06-03 reserved names, S06-04 empty SHA256SUMS counted as present; lead reproduced S06-01 and S06-04), fixed; round 2 9 PASS, 0 FAIL, 3 LIMIT, 1 OWNER (question 38), 1 DEFERRED (ror, `LOCAL_VERIFY.md`). Round 1 in `evidence/P0-S06/redteam/rounds.md`; lead notes in `cloud/HANDOFF_ARCHIVE.md` |
 | P0-S07 | Staging framework and classification loaders | cloud-accepted, owner-review (C5 mypy overrides, PLAN missing loaders; round 1 5 FAIL fixed, round 2 1 cosmetic FAIL fixed a55e814, round 3 1 PASS) | a55e814 | Lead re-ran `verify.sh --cloud --step P0-S07` on a55e814 with the 7 real releases fetched: exit 0, 57 contract tests passed, 0 deferred, kill rate stage.py 0.945, loaders 1.0. Lead SQL not run this tick (contract T01/T05 compute counts from the files; red team SQL: ISCO 619, NAICS index 20,373). | TEST 337a946..8b61426: T01-T10, all 10 xfail on `std refdata load: not implemented in this version` (exit 2), after each test's own file oracle passed on the real file. `verify.sh --cloud --step P0-S07` (test writer, at 1654374): 240 passed, 17 xfailed, 0 failed, 0 deferred; exit 1 only from the mutation gate (`[tool.mutmut]` does not yet select T06/T07, the implementer's change). Lead read TESTS_FAIL.md and progress.md and accepts the failure reasons. Test writer's scratch plan-literal implementation: 8 of 10 pass; T04 fails on the plan's own "stop and ask" (ISCED-F codes `UNK`, `OTH`, `NSP`, `NRP`; lead re-checked with `xml.etree`: 230 codes, exactly these 4 outside the pattern) and T05 by the 25 `******` index rows. Lead re-checked the CIP `Action` counts (`Moved from` 149, `Moved to` 149, `Deleted` 12). Implementation waits for the answers |
 | P0-S08 | ESCO and O*NET loaders | blocked-owner (questions 4-5) | 735338c | TEST 735338c (WIP c537736): T01-T07, all 7 xfail. Lead read TESTS_FAIL.md: T01-T04, T06 fail on `release esco/1.2.1 missing` (release gated, deferred class), T05 and T07 on `no loader`; reasons accepted. `verify.sh --cloud --step P0-S08` (test writer): 343 passed, 7 xfailed, exit 1 only from the mutation gate (implementer adds T07 to `[tool.mutmut]`). Implementation waits for the answers. |
-| P0-S09 | Organizations: GLEIF, ELF, ROR | todo | | |
+| P0-S09 | Organizations: GLEIF, ELF, ROR | blocked-owner (questions 6-8) | 790e7f0 | TEST 790e7f0 (WIP 808e65c): T01-T05. `verify.sh --cloud --step P0-S09` (test writer, 808e65c): exit 0, 343 passed, 12 xfailed, 0 deferred. Lead read TESTS_FAIL.md: T01 `release ror/2.14 missing` (deferred class; ROR download gets HTTP 403 in the cloud), T02, T03, T05 `no loader` (accepted). **T04 rejected as it stands**: it fails on missing `/usr/bin/time`, not on the missing behaviour (L3); the fix touches locked `scripts/cloud_setup.sh` or the plan, so it is owner question 6. Implementation waits for the answers. |
 | P0-S10 | GeoNames | todo | | |
 | P0-S11 | CPE, linguist, ISO 639-3, PSL | todo | | |
 | P0-S12 | Wikidata extract and vocabulary loader | todo | | |
@@ -69,6 +69,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+Tick 2026-10-28T01:13: P0-S09 tests done, step `blocked-owner` on questions 6-8. Next: P0-S10 (GeoNames, depends on P0-S07): `TEST P0-S10` by the test writer (Opus); then P0-S11..S12, follow-ups 2-4 below. Graph use this tick: none (lead).
 
 Tick 2026-10-28: P0-S08 tests done, step `blocked-owner` on questions 4-5. Next: P0-S09 (depends on P0-S07 only): `TEST P0-S09` by the test writer (Opus). The test writer left `evidence/P0-S08/verify.json`, `evidence/P0-S08/logs/` and rewritten P0-S03/P0-S05 SQL files uncommitted in the working tree; the next tick may commit the P0-S08 ones in a `LEAD` commit and must not discard the others without a yes (B2). Fresh clones need `git fetch origin main` before the guards (stale `origin/main` fails `check_contract_untouched`). Graph use this tick: none (lead).
 
@@ -84,6 +86,10 @@ Known guard limits (P0-S04 red team, LIMIT, #150): RT-PRIV-03 a superuser can by
 Usage (for #157): tick 18:10 UTC: lead plus 1 test writer (Opus: P0-S06, about 196k tokens) and 1 implementer (Sonnet: P0-S06). Tick 20:10 UTC: lead plus 1 red team (Sonnet: P0-S06 rounds 1-2, about 216k tokens), 1 implementer (Sonnet: P0-S06 fixes, about 86k tokens), 1 test writer (Opus: P0-S07, lost with the session after T01-T10 WIP). Tick 23:10 UTC: lead plus 1 test writer (Opus: P0-S07 continued from progress.md, about 187k tokens, 18 min). Left for the owner: the test writer pulled an unpinned `postgres:16.15-trixie` image by tag while prototyping (no test uses it); removing it needs a yes (B2). Empty folders `/abs/path`, `/abs` in an earlier cloud container (reclaimed). Graph use (#164): the lead used none this tick (read evidence files and the release files only); the agents record theirs in `evidence/<step>/progress.md`.
 
 ## Owner questions
+
+6. **P0-S09, T04 (and P0-S17-style RSS tests, e.g. P1 T05).** The plan measures peak RSS with `/usr/bin/time -v`; the cloud has no GNU time, so T04 fails for an environment reason. Options: (a) add the `time` package to `scripts/cloud_setup.sh` (owner-locked file); (b) the plan allows `resource.getrusage(RUSAGE_CHILDREN).ru_maxrss`; (c) a deferral row in 60 §5. Recommended: (a).
+7. **P0-S09, no M test.** The plan marks none, so `MUTATE.txt` lists no module and the three loaders are not mutation-tested. Options: (a) the plan adds a generated-release M test; (b) accept. Recommended: (a).
+8. **P0-S09, T01 and smaller points.** T01 reads only files, so it passes once ROR is present and strict xfail then fails it (as question 5): (a) T01 also loads; (b) exempt. Recommended: (a). Smaller (recommended: accept the tests' reading): "2 GB" = 2,000,000,000 bytes; newest GLEIF folder with a MANIFEST; rr column names asserted as found; ROR zip reader takes the single `.json` member without `schema_v1`; T05 asserts no release status. Also: a failed ROR fetch left an empty `ror/2.14` folder that the release fixture accepts (P0-S06 fetch issue, owner to decide).
 
 4. **P0-S08, T06 (progress.md questions 1, 3-8).** `ESCO_to_ONET-SOC.xlsx` has 8,627 rows with a code (plan: 8,626) and 1 closing note; 913 rows hold 4-digit ISCO codes that cannot resolve through `esco_code`. Options: (a) ISCO-code rows become an `isco08_onet` crosswalk, plan numbers become 7,714 ESCO + 913 ISCO; (b) they are a documented exclusion in `counts.excluded`; (c) other. Recommended: (a). Smaller points to confirm (recommended: accept the tests' reading): relation file name may carry `_<lang>`, no `ISCOGroups` header in the plan, names are stripped and blanks dropped, `unresolved_empty_code` as count or list, direction `esco` to `onet`, `onet_software` attributes with several element IDs, ISCO URI form.
 5. **P0-S08, T01.** It reads only files, so it passes without a loader and strict xfail fails it. Options: (a) T01 also loads and checks the rule-derived outcome; (b) the owner exempts it. Recommended: (a).
@@ -103,6 +109,7 @@ Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Q
 
 ## Notifications
 
+- 2026-10-28 P0-S09 tests committed (790e7f0); `blocked-owner` on questions 6-8 (T04 needs GNU time; none blocks other steps); next P0-S10.
 - 2026-10-28 P0-S08 tests committed (735338c); `blocked-owner` on questions 4-5 (none blocks other steps); next P0-S09.
 
 - 2026-10-27 P0-S03 and P0-S07 accepted (`cloud-accepted, owner-review`): owner questions 1-3 opened under Owner questions (none blocks).

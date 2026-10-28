@@ -1,0 +1,32 @@
+{
+  "elf": {
+    "data_rows": 4002,
+    "header_as_plan": true
+  },
+  "gleif": {
+    "data_rows": 3474941,
+    "other_name_columns": 5,
+    "other_name_types": {
+      "ALTERNATIVE_LANGUAGE_LEGAL_NAME": 56533,
+      "PREVIOUS_LEGAL_NAME": 283711,
+      "TRADING_OR_OPERATING_NAME": 158195
+    },
+    "translit_name_columns": 5,
+    "translit_name_types": {
+      "AUTO_ASCII_TRANSLITERATED_LEGAL_NAME": 69015,
+      "PREFERRED_ASCII_TRANSLITERATED_LEGAL_NAME": 95984
+    },
+    "version": "2026-10-27 16:00:00"
+  },
+  "gleif_rr": {
+    "relationship_types": {
+      "IS_DIRECTLY_CONSOLIDATED_BY": 127338,
+      "IS_FEEDER_TO": 1398,
+      "IS_FUND-MANAGED_BY": 152774,
+      "IS_INTERNATIONAL_BRANCH_OF": 1988,
+      "IS_SUBFUND_OF": 74861,
+      "IS_ULTIMATELY_CONSOLIDATED_BY": 133561
+    },
+    "rows": 491920
+  }
+}
