@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-28T13:37:59Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T08:59:27Z
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T13:54:20Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -70,6 +70,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
+Tick 2026-10-28 (afternoon): item 1 TEST done (e65de5e, T14 redaction in verify.sh, test writer; failed first, then passed). Lead re-run `verify.sh --cloud --step P0-S01` on e65de5e: exit 1, lint/guards/mutation pass (config.py kill rate 1.0), but Docker Hub pulls failed again (pgvector worked once by hand, then clickhouse 500/404), so container tests error and the secrets stage fails; evidence NOT committed (#201 rule), restored. Still to do: re-run P0-S01 verify when pulls work, record in its row, then items 2-5 below. Not checked: whether the T14 F5 choice (inline Python, not cli.py::redact) is acceptable; escaped `&<>` secrets not redacted (none produced by gen.secret()).
+
 Owner decisions #200-#201 (2026-10-28, merged from main): the test passwords committed in `evidence/P0-S04/logs/` and `evidence/full/logs/` (14b2627, ea0b507) are redacted (d4c3544, history kept). Do next, in this order:
 
 1. **P0-S01 follow-up #201** (small): a `TEST P0-S01` commit makes `verify.sh` replace every value in `secrets.txt` with `***` while it copies logs into `evidence/<step>/logs/` (03 §11 step 7) and adds P0-S01 T14 (10-phase-0.md). P0-S01 stays `cloud-accepted, deferred`; the lead re-runs `verify.sh --cloud --step P0-S01` and records it in the P0-S01 row.
@@ -121,6 +123,7 @@ Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Q
 
 ## Notifications
 
+- 2026-10-28 [BLOCKED] Docker Hub pulls fail intermittently (clickhouse 500); P0-S01 verify re-run after TEST e65de5e cannot finish; retry next tick.
 - 2026-10-28 owner answers #202-#242 merged (41 questions); P0-S08 to P0-S12 and P0-S16 back to in-progress; order in the Next action.
 - 2026-10-28 owner decisions #200-#201 merged: committed test passwords redacted (d4c3544); `verify.sh` redaction (P0-S01 T14) and the lead's evidence rule added to the Next action.
 - 2026-10-28 [BLOCKED] Docker Hub image pull fails (pgvector/pgvector digest, 500); S04/S05 verify cannot run; all other steps blocked-owner.
