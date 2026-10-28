@@ -46,7 +46,7 @@
     },
     "src/standard/refdata/loaders/onet.py": {
       "core": false,
-      "kill_rate": 0.8596491228070176,
+      "kill_rate": 0.8491379310344828,
       "pass": true,
       "problems": [],
       "survivors": [
@@ -81,12 +81,15 @@
         "standard.refdata.loaders.onet.x_read_zip__mutmut_9",
         "standard.refdata.loaders.onet.x_software__mutmut_25",
         "standard.refdata.loaders.onet.x_software__mutmut_26",
+        "standard.refdata.loaders.onet.x_software__mutmut_28",
+        "standard.refdata.loaders.onet.x_software__mutmut_30",
+        "standard.refdata.loaders.onet.x_software__mutmut_32",
         "standard.refdata.loaders.onet.x_software__mutmut_5"
       ],
       "threshold": 0.75,
       "totals": {
-        "killed": 196,
-        "survived": 32
+        "killed": 197,
+        "survived": 35
       }
     }
   },

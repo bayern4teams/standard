@@ -37,8 +37,8 @@
       "test": "P0-S08-T06"
     }
   ],
-  "end": "2026-10-28T19:19:38Z",
-  "git_sha": "466ca106df98f2cfba182c251ba74b7ebdc34dd0",
+  "end": "2026-10-28T20:08:56Z",
+  "git_sha": "241f60d936de615ed1f94fe85503feefc4a4b1b8",
   "gpu_models": {},
   "guard_base": "f8b7287735851dadda33b9535d8cc1fee423b419",
   "guards": {
@@ -108,7 +108,7 @@
       },
       "src/standard/refdata/loaders/onet.py": {
         "core": false,
-        "kill_rate": 0.8596491228070176,
+        "kill_rate": 0.8491379310344828,
         "pass": true,
         "problems": [],
         "survivors": [
@@ -143,12 +143,15 @@
           "standard.refdata.loaders.onet.x_read_zip__mutmut_9",
           "standard.refdata.loaders.onet.x_software__mutmut_25",
           "standard.refdata.loaders.onet.x_software__mutmut_26",
+          "standard.refdata.loaders.onet.x_software__mutmut_28",
+          "standard.refdata.loaders.onet.x_software__mutmut_30",
+          "standard.refdata.loaders.onet.x_software__mutmut_32",
           "standard.refdata.loaders.onet.x_software__mutmut_5"
         ],
         "threshold": 0.75,
         "totals": {
-          "killed": 196,
-          "survived": 32
+          "killed": 197,
+          "survived": 35
         }
       }
     },
@@ -157,38 +160,38 @@
     "unreached_tests": []
   },
   "no_gpu": false,
-  "seed": 1966986993,
+  "seed": 602150569,
   "stages": {
     "accept": "skipped",
     "contract": "pass",
     "deferral": "pass",
     "full_verify": "skipped",
     "guards": "pass",
-    "lint": "pass",
+    "lint": "fail",
     "mutation": "pass",
     "pytest": "failures (exit 1)",
     "secrets": "pass"
   },
-  "start": "2026-10-28T19:16:16Z",
-  "status": "passed",
+  "start": "2026-10-28T20:05:29Z",
+  "status": "failed",
   "step": "P0-S08",
   "suites": {
     "pytest": {
       "errors": 0,
       "failed": 5,
-      "passed": 358,
+      "passed": 359,
       "skipped": 0,
-      "tests": 397,
+      "tests": 398,
       "xfailed": 34
     }
   },
   "totals": {
     "errors": 0,
     "failed": 5,
-    "passed": 358,
+    "passed": 359,
     "skipped": 0,
-    "tests": 397,
+    "tests": 398,
     "xfailed": 34
   },
-  "worktree_dirty": false
+  "worktree_dirty": true
 }

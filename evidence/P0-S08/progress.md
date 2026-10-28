@@ -142,3 +142,18 @@ ESCO `code` resolved silently), 2 OWNER (8 three-digit ISCO codes in the O*NET c
 Next: round 2 re-checks F1-F3 only after the implementer's fix. Open for the owner: the two OWNER
 rows. I left the P0-S08 logs/verify.json as the implementer committed them (my run's verify.json is
 `redteam/verify_round1_redteam_run.json`); P0-S03/S05/S16 evidence stays dirty and uncommitted.
+
+### Implementer, round 1 fixes (2026-10-28)
+
+Graphs (#164): not used (three small hunks, read in full). Done: F1 `hashlib.sha1(...,
+usedforsecurity=False)` in `onet.py` and its unit test, `cast` to a typed `NO_DB` in the
+`aliases_of` test (its `{"p"}` argument was also the wrong type, hidden by the `type: ignore`);
+F2 `esco.ISCO_GROUP` uses `[0-9]`, unit case `'２５１２'`; F3 `stage.unique_aliases` (used by
+`aliases_of`) raises `LoadError` naming both concepts, the attribute and value; `run` adds it to
+`errors`, so the release is rejected. Unit cases failed first (DID NOT RAISE), then passed.
+Re-ran the red team's A03 and A07 on the generated ESCO release: A03 `２５１２` stops; A07 rejects
+onet with the new message. Contract p0_s08 with the generated ESCO folder: 7 passed; unit: 292
+passed. `verify.sh --cloud --step P0-S08`: contract pass, deferral pass (5), guards pass,
+secrets pass, mutation pass (esco 0.863, onet 0.849); status `failed` only because `lint` fails
+on `evidence/P0-S08/redteam/attacks.py` (82 findings, the red team's file; `ruff check`,
+`ruff format --check` and `mypy --strict src/` pass without it). Left for the lead.
