@@ -134,7 +134,7 @@ Open questions for the lead / owner (nothing chosen silently):
 
 Graphs (#164): not used; the diff is two loaders and one `stage.py` hunk, read in full. Done
 (2026-10-28): own `verify.sh --cloud --step P0-S08` (358 passed, 5 deferred, mutation 0.863 and
-0.86), clean clone run, RT-GUARD-05 on a worktree (removed), `redteam/attacks.py` (generated ESCO
+0.86), clean clone run, RT-GUARD-05 on a worktree (removed), `redteam/attacks.py.txt` (generated ESCO
 release from the real crosswalk codes, real `onet/31.0` and `isco08`), own SQL (A13, A09). Result in
 `REDTEAM.md`: 18 PASS, 3 FAIL (F1 C5 suppressions, F2 full-width digits in `iscoGroup`, F3 duplicate
 ESCO `code` resolved silently), 2 OWNER (8 three-digit ISCO codes in the O*NET crosswalk, dangling
