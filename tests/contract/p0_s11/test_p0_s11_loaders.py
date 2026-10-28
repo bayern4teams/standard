@@ -83,6 +83,7 @@ def test_P0_S11_T01_cpe_keys_and_one_concept_per_vendor_product(
                 f"{member}: products[{i}].cpe.cpeName is not a CPE 2.3 formatted string "
                 f"({len(fields)} fields)"
             )
+            # Pairs after NISTIR 7695 unescaping; `-` (NA) counts as a vendor or product (#213).
             pairs.add((unquote_cpe(fields[CPE_VENDOR]), unquote_cpe(fields[CPE_PRODUCT])))
             products += 1
     assert members and products, f"{CPE_FILE}: {members} JSON members, {products} products"

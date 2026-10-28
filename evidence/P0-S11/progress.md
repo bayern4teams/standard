@@ -99,3 +99,61 @@ Open questions (owner or lead; A1, nothing chosen silently):
    Likewise T03 finds the deu concept by its `iso639_code` `deu`, not by `external_id`.
 8. **No M test for the loaders** (as P0-S09 question 7 and P0-S10 question 8): `MUTATE.txt` lists
    only `norm.py` with T04, so the four loaders are not mutation-tested.
+
+### Follow-up: owner answers #205, #211-#213 (2026-10-28)
+
+Graphs (#164): graphify queried ("ConceptRecord stage loader counts release status attributes"):
+plan nodes only (the ConceptRecord and P0-S07 nodes), no code symbols; raw files read:
+`refdata/stage.py` (`build_counts`, `load`, `run`), `config.py` (`Settings`), `sources.py`, the
+P0-S07 helpers and P0-S10 T06 as the pattern. graft and codebase-memory-mcp not needed.
+
+Releases re-fetched in this container (`std refdata fetch`, scratch `STD_DATA_DIR` named by the
+git-ignored `.env`): `cpe/2026-10-28`, `linguist/2026-10-28`, `iso639_3/2026-07-22`,
+`psl/2026-10-28`, all HTTP 200.
+
+Done:
+
+- T01: only a comment citing #213 (the test already counted pairs after unescaping, `-` counted).
+  T02, T03 unchanged (#213: sets, concepts found by name).
+- T04 (#211): the `.env` is now the repository's `.env.example` with STD_DATA_DIR set (a `.env`
+  with only STD_DATA_DIR fails the app's `Settings`, which require the three database URLs; the
+  test must not force the implementer to bypass `Settings`). The PSL folder is the newest with a
+  `MANIFEST.json` (unchanged rule, now cited). Container part unchanged.
+- T05 (new): generated PSL releases; a child process of the test's interpreter with the settings
+  keys removed (`child_env`) calls `registered_domain` from the `.env` folder. Case 1: one release
+  without `co.uk` -> `co.uk`. Case 2: older release without `co.uk`, newest with `MANIFEST.json`
+  with `co.uk`, newer folder without `MANIFEST.json` without `co.uk` -> `example.co.uk` (#211).
+- T06 (new, M): generated `cpe`, `linguist`, `psl` releases (`p0_s11_refdata.write_*`), loaded into
+  a fresh stdref: CPE pairs (by the `vendor`/`product` attributes), derived names and kinds,
+  status; linguist `type`; PSL without the ICANN marker -> non-zero exit and `rejected`, the valid
+  one -> active, 0 concepts, non-empty `counts`.
+- `MUTATE.txt`: modules `norm.py`, `refdata/loaders/{cpe,linguist,psl}.py`; tests T04, T06.
+  `iso639_3.py` not listed (no M test runs it, #212).
+- Generators checked in scratch on 30 seeds (pairs read back with the test's own CPE reader;
+  YAML types; a PSL file with/without `co.uk` gives the expected answer through tldextract with a
+  `file://` list) — a check of the test data only, not an expected value.
+
+Next: run `--runxfail`, TESTS_FAIL.md, `verify.sh --cloud --step P0-S11`, TEST commit.
+
+Open questions (owner; nothing chosen silently, A1):
+
+9. **T06 PSL counts.** "records the counts" names no keys. The test asserts only that
+   `authority_release.counts` is a non-empty object (true for every load today). Options: (a)
+   `counts.icann_rules` and `counts.private_rules` = rule lines per section (recommended; the test
+   already computes them, `psl_text`); (b) one `counts.rules`; (c) leave as is.
+10. **T06 CPE derived titles.** Asserted as a set of distinct (text, kind) per concept: equal titles
+    of several CPE names give one name. Whether duplicates are kept (as GeoNames, #208) is not
+    stated. The generated titles put the version as the last whitespace-separated token, so
+    "token removed" and "substring removed, then trimmed" agree; titles like
+    `... (v.5 client)` in the real feed are not tested. Confirm sets and the token reading.
+11. **T06 CPE quoting.** Generated vendors and products are plain ASCII words. For a quoted
+    formatted-string value (`micro\$oft`) the plan does not say whether `vendor`, `product` and
+    `cpe_derived_key` hold the unescaped value (as T01's pair identity, #213). Recommended:
+    unescaped; then T06 adds a quoted case.
+12. **T06 CPE titles of deprecated names and `ja` titles.** The test derives titles from every
+    title of every CPE name (deprecated names and Japanese titles included), the literal reading
+    of "from titles". Confirm.
+13. **T05 and caching.** The function must follow the `.env` of the process that calls it; T05
+    runs each case in its own process, so a per-process cache is allowed. T04 runs in the test
+    process (M test), so a cache keyed by nothing would only matter there if another test in the
+    same worker used another data folder (none does today).
