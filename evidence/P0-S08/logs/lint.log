@@ -1,6 +1,10 @@
 warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+   Building standard @ file:///home/user/standard
+      Built standard @ file:///home/user/standard
+Uninstalled 1 package in 2ms
+Installed 1 package in 1ms
 All checks passed!
 warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
-73 files already formatted
+89 files already formatted
 warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
-Success: no issues found in 19 source files
+Success: no issues found in 21 source files

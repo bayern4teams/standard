@@ -1,1 +1,6 @@
-check_cloud_deferred: OK (0 deferred)
+DEFERRED P0-S08-T01 Release gated
+DEFERRED P0-S08-T02 Release gated
+DEFERRED P0-S08-T03 Release gated
+DEFERRED P0-S08-T04 Release gated
+DEFERRED P0-S08-T06 Release gated
+check_cloud_deferred: OK (5 deferred)

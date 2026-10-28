@@ -1,2 +1,490 @@
 warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
-mutation_gate: FAIL: pyproject.toml [tool.mutmut] pytest_add_cli_args_test_selection does not select the M tests P0-S08-T07 (03 §6)
+⠋ Generating mutants⠙ Generating mutants⠹ Generating mutants⠸ Generating mutants⠼ Generating mutants⠴ Generating mutants⠦ Generating mutants⠧ Generating mutants⠇ Generating mutants⠏ Generating mutants⠋ Generating mutants⠙ Generating mutants⠹ Generating mutants⠸ Generating mutants⠼ Generating mutants⠴ Generating mutants⠦ Generating mutants⠧ Generating mutants⠇ Generating mutants⠏ Generating mutants⠋ Generating mutants⠙ Generating mutants⠹ Generating mutants⠸ Generating mutants⠼ Generating mutants⠴ Generating mutants⠦ Generating mutants⠧ Generating mutants⠇ Generating mutants⠏ Generating mutants⠋ Generating mutants⠙ Generating mutants⠹ Generating mutants⠸ Generating mutants⠼ Generating mutants⠸ Generating mutants⠼ Generating mutants⠸ Generating mutants⠼ Generating mutants⠸ Generating mutants⠼ Generating mutants⠴ Generating mutants⠦ Generating mutants⠴ Generating mutants⠦ Generating mutants⠧ Generating mutants⠇ Generating mutants⠴ Generating mutants⠦ Generating mutants⠏ Generating mutants⠋ Generating mutants⠙ Generating mutants⠹ Generating mutants⠸ Generating mutants⠼ Generating mutants⠧ Generating mutants⠇ Generating mutants⠧ Generating mutants⠇ Generating mutants⠏ Generating mutants⠋ Generating mutants⠴ Generating mutants⠦ Generating mutants⠧ Generating mutants⠇ Generating mutants⠙ Generating mutants⠹ Generating mutants⠏ Generating mutants⠋ Generating mutants⠙ Generating mutants⠹ Generating mutants⠴ Generating mutants⠦ Generating mutants⠸ Generating mutants⠼ Generating mutants
+    done in 2875ms (21 files mutated, 0 ignored, 0 unmodified)
+⠸ Running stats     ⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats
+    done
+⠸ Running clean tests⠼ Running clean tests⠴ Running clean tests⠦ Running clean tests⠧ Running clean tests⠇ Running clean tests⠏ Running clean tests⠋ Running clean tests⠙ Running clean tests⠹ Running clean tests⠸ Running clean tests
+    done
+⠼ Running forced fail test⠴ Running forced fail test⠦ Running forced fail test⠧ Running forced fail test⠇ Running forced fail test⠏ Running forced fail test⠋ Running forced fail test⠙ Running forced fail test⠹ Running forced fail test⠸ Running forced fail test⠼ Running forced fail test⠴ Running forced fail test⠦ Running forced fail test⠧ Running forced fail test⠇ Running forced fail test⠏ Running forced fail test
+    done
+Running mutation testing
+⠋ 0/3982  🎉 0 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠙ 0/3982  🎉 0 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠹ 0/3982  🎉 0 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠸ 0/3982  🎉 0 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠼ 0/3982  🎉 0 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠴ 1/3982  🎉 1 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠦ 2/3982  🎉 2 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠧ 3/3982  🎉 3 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠇ 4/3982  🎉 4 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠏ 5/3982  🎉 5 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠋ 6/3982  🎉 6 🫥 0  ⏰ 0  🤔 0  🙁 0  🔇 0  🧙 0⠙ 7/3982  🎉 6 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0⠹ 8/3982  🎉 7 🫥 0  ⏰ 0  🤔 0  🙁 1  🔇 0  🧙 0⠸ 9/3982  🎉 7 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0⠼ 10/3982  🎉 8 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0⠴ 11/3982  🎉 9 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0⠦ 12/3982  🎉 10 🫥 0  ⏰ 0  🤔 0  🙁 2  🔇 0  🧙 0⠧ 13/3982  🎉 10 🫥 0  ⏰ 0  🤔 0  🙁 3  🔇 0  🧙 0⠇ 14/3982  🎉 11 🫥 0  ⏰ 0  🤔 0  🙁 3  🔇 0  🧙 0⠏ 15/3982  🎉 11 🫥 0  ⏰ 0  🤔 0  🙁 4  🔇 0  🧙 0⠋ 16/3982  🎉 12 🫥 0  ⏰ 0  🤔 0  🙁 4  🔇 0  🧙 0⠙ 17/3982  🎉 13 🫥 0  ⏰ 0  🤔 0  🙁 4  🔇 0  🧙 0⠹ 18/3982  🎉 14 🫥 0  ⏰ 0  🤔 0  🙁 4  🔇 0  🧙 0⠸ 19/3982  🎉 14 🫥 0  ⏰ 0  🤔 0  🙁 5  🔇 0  🧙 0⠼ 20/3982  🎉 15 🫥 0  ⏰ 0  🤔 0  🙁 5  🔇 0  🧙 0⠴ 21/3982  🎉 16 🫥 0  ⏰ 0  🤔 0  🙁 5  🔇 0  🧙 0⠦ 22/3982  🎉 17 🫥 0  ⏰ 0  🤔 0  🙁 5  🔇 0  🧙 0⠧ 23/3982  🎉 18 🫥 0  ⏰ 0  🤔 0  🙁 5  🔇 0  🧙 0⠇ 24/3982  🎉 19 🫥 0  ⏰ 0  🤔 0  🙁 5  🔇 0  🧙 0⠏ 25/3982  🎉 20 🫥 0  ⏰ 0  🤔 0  🙁 5  🔇 0  🧙 0⠋ 26/3982  🎉 21 🫥 0  ⏰ 0  🤔 0  🙁 5  🔇 0  🧙 0⠙ 27/3982  🎉 22 🫥 0  ⏰ 0  🤔 0  🙁 5  🔇 0  🧙 0⠹ 28/3982  🎉 23 🫥 0  ⏰ 0  🤔 0  🙁 5  🔇 0  🧙 0⠸ 29/3982  🎉 24 🫥 0  ⏰ 0  🤔 0  🙁 5  🔇 0  🧙 0⠼ 30/3982  🎉 25 🫥 0  ⏰ 0  🤔 0  🙁 5  🔇 0  🧙 0⠴ 31/3982  🎉 26 🫥 0  ⏰ 0  🤔 0  🙁 5  🔇 0  🧙 0⠦ 32/3982  🎉 27 🫥 0  ⏰ 0  🤔 0  🙁 5  🔇 0  🧙 0⠧ 33/3982  🎉 27 🫥 0  ⏰ 0  🤔 0  🙁 6  🔇 0  🧙 0⠇ 34/3982  🎉 28 🫥 0  ⏰ 0  🤔 0  🙁 6  🔇 0  🧙 0⠏ 35/3982  🎉 29 🫥 0  ⏰ 0  🤔 0  🙁 6  🔇 0  🧙 0⠋ 36/3982  🎉 30 🫥 0  ⏰ 0  🤔 0  🙁 6  🔇 0  🧙 0⠙ 37/3982  🎉 31 🫥 0  ⏰ 0  🤔 0  🙁 6  🔇 0  🧙 0⠹ 38/3982  🎉 32 🫥 0  ⏰ 0  🤔 0  🙁 6  🔇 0  🧙 0⠸ 39/3982  🎉 33 🫥 0  ⏰ 0  🤔 0  🙁 6  🔇 0  🧙 0⠼ 40/3982  🎉 34 🫥 0  ⏰ 0  🤔 0  🙁 6  🔇 0  🧙 0⠴ 41/3982  🎉 34 🫥 0  ⏰ 0  🤔 0  🙁 7  🔇 0  🧙 0⠦ 42/3982  🎉 35 🫥 0  ⏰ 0  🤔 0  🙁 7  🔇 0  🧙 0⠧ 43/3982  🎉 36 🫥 0  ⏰ 0  🤔 0  🙁 7  🔇 0  🧙 0⠇ 44/3982  🎉 37 🫥 0  ⏰ 0  🤔 0  🙁 7  🔇 0  🧙 0⠏ 45/3982  🎉 37 🫥 0  ⏰ 0  🤔 0  🙁 8  🔇 0  🧙 0⠋ 46/3982  🎉 37 🫥 0  ⏰ 0  🤔 0  🙁 9  🔇 0  🧙 0⠙ 47/3982  🎉 37 🫥 0  ⏰ 0  🤔 0  🙁 10  🔇 0  🧙 0⠹ 48/3982  🎉 38 🫥 0  ⏰ 0  🤔 0  🙁 10  🔇 0  🧙 0⠸ 49/3982  🎉 39 🫥 0  ⏰ 0  🤔 0  🙁 10  🔇 0  🧙 0⠼ 50/3982  🎉 40 🫥 0  ⏰ 0  🤔 0  🙁 10  🔇 0  🧙 0⠴ 51/3982  🎉 41 🫥 0  ⏰ 0  🤔 0  🙁 10  🔇 0  🧙 0⠦ 52/3982  🎉 41 🫥 0  ⏰ 0  🤔 0  🙁 11  🔇 0  🧙 0⠧ 53/3982  🎉 42 🫥 0  ⏰ 0  🤔 0  🙁 11  🔇 0  🧙 0⠇ 54/3982  🎉 43 🫥 0  ⏰ 0  🤔 0  🙁 11  🔇 0  🧙 0⠏ 55/3982  🎉 43 🫥 0  ⏰ 0  🤔 0  🙁 12  🔇 0  🧙 0⠋ 56/3982  🎉 43 🫥 0  ⏰ 0  🤔 0  🙁 13  🔇 0  🧙 0⠙ 57/3982  🎉 43 🫥 0  ⏰ 0  🤔 0  🙁 14  🔇 0  🧙 0⠹ 58/3982  🎉 43 🫥 0  ⏰ 0  🤔 0  🙁 15  🔇 0  🧙 0⠸ 59/3982  🎉 44 🫥 0  ⏰ 0  🤔 0  🙁 15  🔇 0  🧙 0⠼ 60/3982  🎉 45 🫥 0  ⏰ 0  🤔 0  🙁 15  🔇 0  🧙 0⠴ 61/3982  🎉 46 🫥 0  ⏰ 0  🤔 0  🙁 15  🔇 0  🧙 0⠦ 62/3982  🎉 47 🫥 0  ⏰ 0  🤔 0  🙁 15  🔇 0  🧙 0⠧ 63/3982  🎉 48 🫥 0  ⏰ 0  🤔 0  🙁 15  🔇 0  🧙 0⠇ 64/3982  🎉 49 🫥 0  ⏰ 0  🤔 0  🙁 15  🔇 0  🧙 0⠏ 65/3982  🎉 50 🫥 0  ⏰ 0  🤔 0  🙁 15  🔇 0  🧙 0⠋ 66/3982  🎉 51 🫥 0  ⏰ 0  🤔 0  🙁 15  🔇 0  🧙 0⠙ 67/3982  🎉 51 🫥 0  ⏰ 0  🤔 0  🙁 16  🔇 0  🧙 0⠹ 68/3982  🎉 51 🫥 0  ⏰ 0  🤔 0  🙁 17  🔇 0  🧙 0⠸ 69/3982  🎉 51 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠼ 70/3982  🎉 52 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠴ 71/3982  🎉 53 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠦ 72/3982  🎉 54 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠧ 73/3982  🎉 55 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠇ 74/3982  🎉 56 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠏ 75/3982  🎉 57 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠋ 76/3982  🎉 58 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠙ 77/3982  🎉 59 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠹ 78/3982  🎉 60 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠸ 79/3982  🎉 61 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠼ 80/3982  🎉 62 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠴ 81/3982  🎉 63 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠦ 82/3982  🎉 64 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠧ 83/3982  🎉 65 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠇ 84/3982  🎉 66 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠏ 85/3982  🎉 67 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠋ 86/3982  🎉 68 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠙ 87/3982  🎉 69 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠹ 88/3982  🎉 70 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠸ 89/3982  🎉 71 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠼ 90/3982  🎉 72 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠴ 91/3982  🎉 73 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠦ 92/3982  🎉 74 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠧ 93/3982  🎉 75 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠇ 94/3982  🎉 76 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠏ 95/3982  🎉 77 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠋ 96/3982  🎉 78 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠙ 97/3982  🎉 79 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠹ 98/3982  🎉 80 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠸ 99/3982  🎉 81 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠼ 100/3982  🎉 82 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠴ 101/3982  🎉 83 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠦ 102/3982  🎉 84 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠧ 103/3982  🎉 85 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠇ 104/3982  🎉 86 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠏ 105/3982  🎉 87 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠋ 106/3982  🎉 88 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠙ 107/3982  🎉 89 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠹ 108/3982  🎉 90 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠸ 109/3982  🎉 91 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠼ 110/3982  🎉 92 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠴ 111/3982  🎉 93 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠦ 112/3982  🎉 94 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠧ 113/3982  🎉 95 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠇ 114/3982  🎉 96 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠏ 115/3982  🎉 97 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠋ 116/3982  🎉 98 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠙ 117/3982  🎉 99 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠹ 118/3982  🎉 100 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠸ 119/3982  🎉 101 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠼ 120/3982  🎉 102 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠴ 121/3982  🎉 103 🫥 0  ⏰ 0  🤔 0  🙁 18  🔇 0  🧙 0⠦ 122/3982  🎉 103 🫥 0  ⏰ 0  🤔 0  🙁 19  🔇 0  🧙 0⠧ 123/3982  🎉 103 🫥 0  ⏰ 0  🤔 0  🙁 20  🔇 0  🧙 0⠇ 124/3982  🎉 104 🫥 0  ⏰ 0  🤔 0  🙁 20  🔇 0  🧙 0⠏ 125/3982  🎉 105 🫥 0  ⏰ 0  🤔 0  🙁 20  🔇 0  🧙 0⠋ 126/3982  🎉 106 🫥 0  ⏰ 0  🤔 0  🙁 20  🔇 0  🧙 0⠙ 127/3982  🎉 106 🫥 0  ⏰ 0  🤔 0  🙁 21  🔇 0  🧙 0⠹ 128/3982  🎉 107 🫥 0  ⏰ 0  🤔 0  🙁 21  🔇 0  🧙 0⠸ 129/3982  🎉 108 🫥 0  ⏰ 0  🤔 0  🙁 21  🔇 0  🧙 0⠼ 130/3982  🎉 109 🫥 0  ⏰ 0  🤔 0  🙁 21  🔇 0  🧙 0⠴ 131/3982  🎉 110 🫥 0  ⏰ 0  🤔 0  🙁 21  🔇 0  🧙 0⠦ 132/3982  🎉 111 🫥 0  ⏰ 0  🤔 0  🙁 21  🔇 0  🧙 0⠧ 133/3982  🎉 112 🫥 0  ⏰ 0  🤔 0  🙁 21  🔇 0  🧙 0⠇ 134/3982  🎉 113 🫥 0  ⏰ 0  🤔 0  🙁 21  🔇 0  🧙 0⠏ 135/3982  🎉 113 🫥 0  ⏰ 0  🤔 0  🙁 22  🔇 0  🧙 0⠋ 136/3982  🎉 114 🫥 0  ⏰ 0  🤔 0  🙁 22  🔇 0  🧙 0⠙ 137/3982  🎉 115 🫥 0  ⏰ 0  🤔 0  🙁 22  🔇 0  🧙 0⠹ 138/3982  🎉 116 🫥 0  ⏰ 0  🤔 0  🙁 22  🔇 0  🧙 0⠸ 139/3982  🎉 116 🫥 0  ⏰ 0  🤔 0  🙁 23  🔇 0  🧙 0⠼ 140/3982  🎉 117 🫥 0  ⏰ 0  🤔 0  🙁 23  🔇 0  🧙 0⠴ 141/3982  🎉 118 🫥 0  ⏰ 0  🤔 0  🙁 23  🔇 0  🧙 0⠦ 142/3982  🎉 119 🫥 0  ⏰ 0  🤔 0  🙁 23  🔇 0  🧙 0⠧ 143/3982  🎉 120 🫥 0  ⏰ 0  🤔 0  🙁 23  🔇 0  🧙 0⠇ 144/3982  🎉 120 🫥 0  ⏰ 0  🤔 0  🙁 24  🔇 0  🧙 0⠏ 145/3982  🎉 121 🫥 0  ⏰ 0  🤔 0  🙁 24  🔇 0  🧙 0⠋ 146/3982  🎉 122 🫥 0  ⏰ 0  🤔 0  🙁 24  🔇 0  🧙 0⠙ 147/3982  🎉 123 🫥 0  ⏰ 0  🤔 0  🙁 24  🔇 0  🧙 0⠹ 148/3982  🎉 124 🫥 0  ⏰ 0  🤔 0  🙁 24  🔇 0  🧙 0⠸ 149/3982  🎉 125 🫥 0  ⏰ 0  🤔 0  🙁 24  🔇 0  🧙 0⠼ 150/3982  🎉 126 🫥 0  ⏰ 0  🤔 0  🙁 24  🔇 0  🧙 0⠴ 151/3982  🎉 127 🫥 0  ⏰ 0  🤔 0  🙁 24  🔇 0  🧙 0⠦ 152/3982  🎉 128 🫥 0  ⏰ 0  🤔 0  🙁 24  🔇 0  🧙 0⠧ 153/3982  🎉 129 🫥 0  ⏰ 0  🤔 0  🙁 24  🔇 0  🧙 0⠇ 154/3982  🎉 129 🫥 0  ⏰ 0  🤔 0  🙁 25  🔇 0  🧙 0⠏ 155/3982  🎉 130 🫥 0  ⏰ 0  🤔 0  🙁 25  🔇 0  🧙 0⠋ 156/3982  🎉 131 🫥 0  ⏰ 0  🤔 0  🙁 25  🔇 0  🧙 0⠙ 157/3982  🎉 132 🫥 0  ⏰ 0  🤔 0  🙁 25  🔇 0  🧙 0⠹ 158/3982  🎉 133 🫥 0  ⏰ 0  🤔 0  🙁 25  🔇 0  🧙 0⠸ 159/3982  🎉 134 🫥 0  ⏰ 0  🤔 0  🙁 25  🔇 0  🧙 0⠼ 160/3982  🎉 135 🫥 0  ⏰ 0  🤔 0  🙁 25  🔇 0  🧙 0⠴ 161/3982  🎉 136 🫥 0  ⏰ 0  🤔 0  🙁 25  🔇 0  🧙 0⠦ 162/3982  🎉 137 🫥 0  ⏰ 0  🤔 0  🙁 25  🔇 0  🧙 0⠧ 163/3982  🎉 137 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠇ 164/3982  🎉 138 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠏ 165/3982  🎉 139 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠋ 166/3982  🎉 140 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠙ 167/3982  🎉 141 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠹ 168/3982  🎉 142 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠸ 169/3982  🎉 143 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠼ 170/3982  🎉 144 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠴ 171/3982  🎉 145 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠦ 172/3982  🎉 146 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠧ 173/3982  🎉 147 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠇ 174/3982  🎉 148 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠏ 175/3982  🎉 149 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠋ 176/3982  🎉 150 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠙ 177/3982  🎉 151 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠹ 178/3982  🎉 152 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠸ 179/3982  🎉 153 🫥 0  ⏰ 0  🤔 0  🙁 26  🔇 0  🧙 0⠼ 180/3982  🎉 153 🫥 0  ⏰ 0  🤔 0  🙁 27  🔇 0  🧙 0⠴ 181/3982  🎉 154 🫥 0  ⏰ 0  🤔 0  🙁 27  🔇 0  🧙 0⠦ 182/3982  🎉 155 🫥 0  ⏰ 0  🤔 0  🙁 27  🔇 0  🧙 0⠧ 183/3982  🎉 156 🫥 0  ⏰ 0  🤔 0  🙁 27  🔇 0  🧙 0⠇ 184/3982  🎉 156 🫥 0  ⏰ 0  🤔 0  🙁 28  🔇 0  🧙 0⠏ 185/3982  🎉 157 🫥 0  ⏰ 0  🤔 0  🙁 28  🔇 0  🧙 0⠋ 186/3982  🎉 158 🫥 0  ⏰ 0  🤔 0  🙁 28  🔇 0  🧙 0⠙ 187/3982  🎉 159 🫥 0  ⏰ 0  🤔 0  🙁 28  🔇 0  🧙 0⠹ 188/3982  🎉 160 🫥 0  ⏰ 0  🤔 0  🙁 28  🔇 0  🧙 0⠸ 189/3982  🎉 161 🫥 0  ⏰ 0  🤔 0  🙁 28  🔇 0  🧙 0⠼ 190/3982  🎉 162 🫥 0  ⏰ 0  🤔 0  🙁 28  🔇 0  🧙 0⠴ 191/3982  🎉 163 🫥 0  ⏰ 0  🤔 0  🙁 28  🔇 0  🧙 0⠦ 192/3982  🎉 164 🫥 0  ⏰ 0  🤔 0  🙁 28  🔇 0  🧙 0⠧ 193/3982  🎉 165 🫥 0  ⏰ 0  🤔 0  🙁 28  🔇 0  🧙 0⠇ 194/3982  🎉 165 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠏ 195/3982  🎉 166 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠋ 196/3982  🎉 167 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠙ 197/3982  🎉 168 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠹ 198/3982  🎉 169 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠸ 199/3982  🎉 170 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠼ 200/3982  🎉 171 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠴ 201/3982  🎉 172 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠦ 202/3982  🎉 173 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠧ 203/3982  🎉 174 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠇ 204/3982  🎉 175 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠏ 205/3982  🎉 176 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠋ 206/3982  🎉 177 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠙ 207/3982  🎉 178 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠹ 208/3982  🎉 179 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠸ 209/3982  🎉 180 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠼ 210/3982  🎉 181 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠴ 211/3982  🎉 182 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠦ 212/3982  🎉 183 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠧ 213/3982  🎉 184 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠇ 214/3982  🎉 185 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠏ 215/3982  🎉 186 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠋ 216/3982  🎉 187 🫥 0  ⏰ 0  🤔 0  🙁 29  🔇 0  🧙 0⠙ 217/3982  🎉 187 🫥 0  ⏰ 0  🤔 0  🙁 30  🔇 0  🧙 0⠹ 218/3982  🎉 188 🫥 0  ⏰ 0  🤔 0  🙁 30  🔇 0  🧙 0⠸ 219/3982  🎉 189 🫥 0  ⏰ 0  🤔 0  🙁 30  🔇 0  🧙 0⠼ 220/3982  🎉 190 🫥 0  ⏰ 0  🤔 0  🙁 30  🔇 0  🧙 0⠴ 221/3982  🎉 191 🫥 0  ⏰ 0  🤔 0  🙁 30  🔇 0  🧙 0⠦ 226/3982  🎉 195 🫥 0  ⏰ 0  🤔 0  🙁 31  🔇 0  🧙 0
+11.82 mutations/second
+
+Mutant results
+--------------
+🎉 standard.refdata.loaders.esco.x_isco_code__mutmut_1
+🎉 standard.refdata.loaders.esco.x_isco_code__mutmut_10
+🎉 standard.refdata.loaders.esco.x_isco_code__mutmut_11
+🎉 standard.refdata.loaders.esco.x_isco_code__mutmut_2
+🎉 standard.refdata.loaders.esco.x_isco_code__mutmut_3
+🎉 standard.refdata.loaders.esco.x_isco_code__mutmut_4
+🙁 standard.refdata.loaders.esco.x_isco_code__mutmut_5
+🙁 standard.refdata.loaders.esco.x_isco_code__mutmut_6
+🙁 standard.refdata.loaders.esco.x_isco_code__mutmut_7
+🙁 standard.refdata.loaders.esco.x_isco_code__mutmut_8
+🙁 standard.refdata.loaders.esco.x_isco_code__mutmut_9
+🎉 standard.refdata.loaders.esco.x_language_files__mutmut_1
+🎉 standard.refdata.loaders.esco.x_language_files__mutmut_10
+🎉 standard.refdata.loaders.esco.x_language_files__mutmut_11
+🎉 standard.refdata.loaders.esco.x_language_files__mutmut_12
+🎉 standard.refdata.loaders.esco.x_language_files__mutmut_13
+🎉 standard.refdata.loaders.esco.x_language_files__mutmut_14
+🎉 standard.refdata.loaders.esco.x_language_files__mutmut_2
+🎉 standard.refdata.loaders.esco.x_language_files__mutmut_3
+🎉 standard.refdata.loaders.esco.x_language_files__mutmut_4
+🎉 standard.refdata.loaders.esco.x_language_files__mutmut_5
+🎉 standard.refdata.loaders.esco.x_language_files__mutmut_6
+🎉 standard.refdata.loaders.esco.x_language_files__mutmut_7
+🎉 standard.refdata.loaders.esco.x_language_files__mutmut_8
+🎉 standard.refdata.loaders.esco.x_language_files__mutmut_9
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_1
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_10
+🙁 standard.refdata.loaders.esco.x_parse__mutmut_100
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_101
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_102
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_103
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_104
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_105
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_106
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_107
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_108
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_109
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_11
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_110
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_111
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_112
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_113
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_114
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_115
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_116
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_117
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_118
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_119
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_12
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_120
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_121
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_122
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_123
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_124
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_125
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_126
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_127
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_128
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_129
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_13
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_130
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_131
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_132
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_133
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_134
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_135
+🙁 standard.refdata.loaders.esco.x_parse__mutmut_136
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_137
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_138
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_139
+🙁 standard.refdata.loaders.esco.x_parse__mutmut_14
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_140
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_141
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_142
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_143
+🙁 standard.refdata.loaders.esco.x_parse__mutmut_15
+🙁 standard.refdata.loaders.esco.x_parse__mutmut_16
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_17
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_18
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_19
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_2
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_20
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_21
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_22
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_23
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_24
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_25
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_26
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_27
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_28
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_29
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_3
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_30
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_31
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_32
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_33
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_34
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_35
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_36
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_37
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_38
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_39
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_4
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_40
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_41
+🙁 standard.refdata.loaders.esco.x_parse__mutmut_42
+🙁 standard.refdata.loaders.esco.x_parse__mutmut_43
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_44
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_45
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_46
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_47
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_48
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_49
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_5
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_50
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_51
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_52
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_53
+🙁 standard.refdata.loaders.esco.x_parse__mutmut_54
+🙁 standard.refdata.loaders.esco.x_parse__mutmut_55
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_56
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_57
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_58
+🙁 standard.refdata.loaders.esco.x_parse__mutmut_59
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_6
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_60
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_61
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_62
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_63
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_64
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_65
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_66
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_67
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_68
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_69
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_7
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_70
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_71
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_72
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_73
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_74
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_75
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_76
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_77
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_78
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_79
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_8
+🙁 standard.refdata.loaders.esco.x_parse__mutmut_80
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_81
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_82
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_83
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_84
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_85
+🙁 standard.refdata.loaders.esco.x_parse__mutmut_86
+🙁 standard.refdata.loaders.esco.x_parse__mutmut_87
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_88
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_89
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_9
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_90
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_91
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_92
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_93
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_94
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_95
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_96
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_97
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_98
+🎉 standard.refdata.loaders.esco.x_parse__mutmut_99
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_1
+🙁 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_10
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_11
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_12
+🙁 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_13
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_14
+🙁 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_15
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_16
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_17
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_18
+🙁 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_19
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_2
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_20
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_21
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_22
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_23
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_24
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_25
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_26
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_27
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_28
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_29
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_3
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_30
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_31
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_32
+🙁 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_33
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_34
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_35
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_36
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_37
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_4
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_5
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_6
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_7
+🙁 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_8
+🎉 standard.refdata.loaders.esco.x_pillar_pairs__mutmut_9
+🎉 standard.refdata.loaders.esco.x_same__mutmut_1
+🎉 standard.refdata.loaders.esco.x_same__mutmut_2
+🎉 standard.refdata.loaders.esco.x_same__mutmut_3
+🎉 standard.refdata.loaders.esco.x_same__mutmut_4
+🎉 standard.refdata.loaders.esco.x_same__mutmut_5
+🎉 standard.refdata.loaders.esco.x_same__mutmut_6
+🙁 standard.refdata.loaders.esco.x_same__mutmut_7
+🙁 standard.refdata.loaders.esco.x_same__mutmut_8
+🙁 standard.refdata.loaders.esco.x_same__mutmut_9
+🎉 standard.refdata.loaders.esco.x_skill_parents__mutmut_1
+🙁 standard.refdata.loaders.esco.x_skill_parents__mutmut_10
+🎉 standard.refdata.loaders.esco.x_skill_parents__mutmut_11
+🎉 standard.refdata.loaders.esco.x_skill_parents__mutmut_12
+🎉 standard.refdata.loaders.esco.x_skill_parents__mutmut_2
+🎉 standard.refdata.loaders.esco.x_skill_parents__mutmut_3
+🎉 standard.refdata.loaders.esco.x_skill_parents__mutmut_4
+🙁 standard.refdata.loaders.esco.x_skill_parents__mutmut_5
+🎉 standard.refdata.loaders.esco.x_skill_parents__mutmut_6
+🎉 standard.refdata.loaders.esco.x_skill_parents__mutmut_7
+🙁 standard.refdata.loaders.esco.x_skill_parents__mutmut_8
+🙁 standard.refdata.loaders.esco.x_skill_parents__mutmut_9
+
+⠋ Generating mutants⠙ Generating mutants⠹ Generating mutants⠸ Generating mutants⠼ Generating mutants⠴ Generating mutants⠦ Generating mutants⠧ Generating mutants⠇ Generating mutants⠏ Generating mutants⠋ Generating mutants⠙ Generating mutants⠹ Generating mutants⠸ Generating mutants⠼ Generating mutants⠴ Generating mutants⠦ Generating mutants⠧ Generating mutants⠇ Generating mutants⠏ Generating mutants⠋ Generating mutants⠙ Generating mutants⠹ Generating mutants⠸ Generating mutants⠼ Generating mutants⠴ Generating mutants⠦ Generating mutants⠧ Generating mutants⠇ Generating mutants⠏ Generating mutants⠋ Generating mutants⠙ Generating mutants⠹ Generating mutants⠸ Generating mutants⠸ Generating mutants⠼ Generating mutants⠼ Generating mutants⠸ Generating mutants⠼ Generating mutants⠴ Generating mutants⠦ Generating mutants⠧ Generating mutants⠇ Generating mutants⠏ Generating mutants⠴ Generating mutants⠦ Generating mutants⠋ Generating mutants⠸ Generating mutants⠙ Generating mutants⠹ Generating mutants⠼ Generating mutants⠸ Generating mutants⠼ Generating mutants⠧ Generating mutants⠇ Generating mutants⠴ Generating mutants⠦ Generating mutants⠴ Generating mutants⠦ Generating mutants⠏ Generating mutants⠋ Generating mutants⠧ Generating mutants⠇ Generating mutants⠙ Generating mutants⠹ Generating mutants⠏ Generating mutants⠋ Generating mutants⠙ Generating mutants⠸ Generating mutants⠼ Generating mutants⠹ Generating mutants⠸ Generating mutants⠼ Generating mutants⠴ Generating mutants⠦ Generating mutants
+    done in 52ms (0 files mutated, 0 ignored, 21 unmodified)
+    Warning: 6 non-Python file(s) changed since the last full run: evidence/P0-S03/sql/p0_s03_t04_clickhouse_columns.txt, evidence/P0-S03/sql/p0_s03_t04_postgres_columns.txt, evidence/P0-S05/sql/T06_advisory_lock_and_appliers.txt, evidence/P0-S05/sql/T06_applied_count.txt, evidence/P0-S16/t05_testch_rss.json, evidence/P0-S16/t05_testpg_rss.json
+    These cannot be tracked for behavioral changes, so cached results were kept.
+    If the changes affect your tests, delete the mutants/ directory or set on_dependency_change = "rerun".
+⠸ Listing all tests ⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests⠏ Listing all tests⠋ Listing all tests⠙ Listing all tests⠹ Listing all tests⠸ Listing all tests⠼ Listing all tests⠴ Listing all tests⠦ Listing all tests⠧ Listing all tests⠇ Listing all tests
+⠏ Running clean tests⠋ Running clean tests⠙ Running clean tests⠹ Running clean tests⠸ Running clean tests⠼ Running clean tests⠴ Running clean tests⠦ Running clean tests
+    done
+⠧ Running forced fail test⠇ Running forced fail test⠏ Running forced fail test⠋ Running forced fail test⠙ Running forced fail test⠹ Running forced fail test⠸ Running forced fail test⠼ Running forced fail test⠴ Running forced fail test⠦ Running forced fail test⠧ Running forced fail test⠇ Running forced fail test⠏ Running forced fail test⠋ Running forced fail test⠙ Running forced fail test⠹ Running forced fail test
+    done
+Running mutation testing
+⠸ 226/3982  🎉 195 🫥 0  ⏰ 0  🤔 0  🙁 31  🔇 0  🧙 0⠼ 226/3982  🎉 195 🫥 0  ⏰ 0  🤔 0  🙁 31  🔇 0  🧙 0⠴ 226/3982  🎉 195 🫥 0  ⏰ 0  🤔 0  🙁 31  🔇 0  🧙 0⠦ 226/3982  🎉 195 🫥 0  ⏰ 0  🤔 0  🙁 31  🔇 0  🧙 0⠧ 226/3982  🎉 195 🫥 0  ⏰ 0  🤔 0  🙁 31  🔇 0  🧙 0⠇ 227/3982  🎉 196 🫥 0  ⏰ 0  🤔 0  🙁 31  🔇 0  🧙 0⠏ 228/3982  🎉 197 🫥 0  ⏰ 0  🤔 0  🙁 31  🔇 0  🧙 0⠋ 229/3982  🎉 198 🫥 0  ⏰ 0  🤔 0  🙁 31  🔇 0  🧙 0⠙ 230/3982  🎉 199 🫥 0  ⏰ 0  🤔 0  🙁 31  🔇 0  🧙 0⠹ 231/3982  🎉 200 🫥 0  ⏰ 0  🤔 0  🙁 31  🔇 0  🧙 0⠸ 232/3982  🎉 201 🫥 0  ⏰ 0  🤔 0  🙁 31  🔇 0  🧙 0⠼ 233/3982  🎉 202 🫥 0  ⏰ 0  🤔 0  🙁 31  🔇 0  🧙 0⠴ 234/3982  🎉 202 🫥 0  ⏰ 0  🤔 0  🙁 32  🔇 0  🧙 0⠦ 235/3982  🎉 202 🫥 0  ⏰ 0  🤔 0  🙁 33  🔇 0  🧙 0⠧ 236/3982  🎉 203 🫥 0  ⏰ 0  🤔 0  🙁 33  🔇 0  🧙 0⠇ 237/3982  🎉 203 🫥 0  ⏰ 0  🤔 0  🙁 34  🔇 0  🧙 0⠏ 238/3982  🎉 204 🫥 0  ⏰ 0  🤔 0  🙁 34  🔇 0  🧙 0⠋ 239/3982  🎉 205 🫥 0  ⏰ 0  🤔 0  🙁 34  🔇 0  🧙 0⠙ 240/3982  🎉 206 🫥 0  ⏰ 0  🤔 0  🙁 34  🔇 0  🧙 0⠹ 241/3982  🎉 207 🫥 0  ⏰ 0  🤔 0  🙁 34  🔇 0  🧙 0⠸ 242/3982  🎉 208 🫥 0  ⏰ 0  🤔 0  🙁 34  🔇 0  🧙 0⠼ 243/3982  🎉 208 🫥 0  ⏰ 0  🤔 0  🙁 35  🔇 0  🧙 0⠴ 244/3982  🎉 208 🫥 0  ⏰ 0  🤔 0  🙁 36  🔇 0  🧙 0⠦ 245/3982  🎉 209 🫥 0  ⏰ 0  🤔 0  🙁 36  🔇 0  🧙 0⠧ 246/3982  🎉 209 🫥 0  ⏰ 0  🤔 0  🙁 37  🔇 0  🧙 0⠇ 247/3982  🎉 210 🫥 0  ⏰ 0  🤔 0  🙁 37  🔇 0  🧙 0⠏ 248/3982  🎉 211 🫥 0  ⏰ 0  🤔 0  🙁 37  🔇 0  🧙 0⠋ 249/3982  🎉 212 🫥 0  ⏰ 0  🤔 0  🙁 37  🔇 0  🧙 0⠙ 250/3982  🎉 213 🫥 0  ⏰ 0  🤔 0  🙁 37  🔇 0  🧙 0⠹ 251/3982  🎉 214 🫥 0  ⏰ 0  🤔 0  🙁 37  🔇 0  🧙 0⠸ 252/3982  🎉 215 🫥 0  ⏰ 0  🤔 0  🙁 37  🔇 0  🧙 0⠼ 253/3982  🎉 216 🫥 0  ⏰ 0  🤔 0  🙁 37  🔇 0  🧙 0⠴ 254/3982  🎉 217 🫥 0  ⏰ 0  🤔 0  🙁 37  🔇 0  🧙 0⠦ 255/3982  🎉 218 🫥 0  ⏰ 0  🤔 0  🙁 37  🔇 0  🧙 0⠧ 256/3982  🎉 219 🫥 0  ⏰ 0  🤔 0  🙁 37  🔇 0  🧙 0⠇ 257/3982  🎉 220 🫥 0  ⏰ 0  🤔 0  🙁 37  🔇 0  🧙 0⠏ 258/3982  🎉 221 🫥 0  ⏰ 0  🤔 0  🙁 37  🔇 0  🧙 0⠋ 259/3982  🎉 222 🫥 0  ⏰ 0  🤔 0  🙁 37  🔇 0  🧙 0⠙ 260/3982  🎉 223 🫥 0  ⏰ 0  🤔 0  🙁 37  🔇 0  🧙 0⠹ 261/3982  🎉 223 🫥 0  ⏰ 0  🤔 0  🙁 38  🔇 0  🧙 0⠸ 262/3982  🎉 224 🫥 0  ⏰ 0  🤔 0  🙁 38  🔇 0  🧙 0⠼ 263/3982  🎉 224 🫥 0  ⏰ 0  🤔 0  🙁 39  🔇 0  🧙 0⠴ 264/3982  🎉 224 🫥 0  ⏰ 0  🤔 0  🙁 40  🔇 0  🧙 0⠦ 265/3982  🎉 225 🫥 0  ⏰ 0  🤔 0  🙁 40  🔇 0  🧙 0⠧ 266/3982  🎉 226 🫥 0  ⏰ 0  🤔 0  🙁 40  🔇 0  🧙 0⠇ 267/3982  🎉 227 🫥 0  ⏰ 0  🤔 0  🙁 40  🔇 0  🧙 0⠏ 268/3982  🎉 228 🫥 0  ⏰ 0  🤔 0  🙁 40  🔇 0  🧙 0⠋ 269/3982  🎉 229 🫥 0  ⏰ 0  🤔 0  🙁 40  🔇 0  🧙 0⠙ 270/3982  🎉 230 🫥 0  ⏰ 0  🤔 0  🙁 40  🔇 0  🧙 0⠹ 271/3982  🎉 231 🫥 0  ⏰ 0  🤔 0  🙁 40  🔇 0  🧙 0⠸ 272/3982  🎉 232 🫥 0  ⏰ 0  🤔 0  🙁 40  🔇 0  🧙 0⠼ 273/3982  🎉 233 🫥 0  ⏰ 0  🤔 0  🙁 40  🔇 0  🧙 0⠴ 274/3982  🎉 234 🫥 0  ⏰ 0  🤔 0  🙁 40  🔇 0  🧙 0⠦ 275/3982  🎉 235 🫥 0  ⏰ 0  🤔 0  🙁 40  🔇 0  🧙 0⠧ 276/3982  🎉 236 🫥 0  ⏰ 0  🤔 0  🙁 40  🔇 0  🧙 0⠇ 277/3982  🎉 236 🫥 0  ⏰ 0  🤔 0  🙁 41  🔇 0  🧙 0⠏ 278/3982  🎉 236 🫥 0  ⏰ 0  🤔 0  🙁 42  🔇 0  🧙 0⠋ 279/3982  🎉 237 🫥 0  ⏰ 0  🤔 0  🙁 42  🔇 0  🧙 0⠙ 280/3982  🎉 238 🫥 0  ⏰ 0  🤔 0  🙁 42  🔇 0  🧙 0⠹ 281/3982  🎉 239 🫥 0  ⏰ 0  🤔 0  🙁 42  🔇 0  🧙 0⠸ 282/3982  🎉 240 🫥 0  ⏰ 0  🤔 0  🙁 42  🔇 0  🧙 0⠼ 283/3982  🎉 240 🫥 0  ⏰ 0  🤔 0  🙁 43  🔇 0  🧙 0⠴ 284/3982  🎉 241 🫥 0  ⏰ 0  🤔 0  🙁 43  🔇 0  🧙 0⠦ 285/3982  🎉 241 🫥 0  ⏰ 0  🤔 0  🙁 44  🔇 0  🧙 0⠧ 286/3982  🎉 242 🫥 0  ⏰ 0  🤔 0  🙁 44  🔇 0  🧙 0⠇ 287/3982  🎉 243 🫥 0  ⏰ 0  🤔 0  🙁 44  🔇 0  🧙 0⠏ 288/3982  🎉 244 🫥 0  ⏰ 0  🤔 0  🙁 44  🔇 0  🧙 0⠋ 289/3982  🎉 245 🫥 0  ⏰ 0  🤔 0  🙁 44  🔇 0  🧙 0⠙ 290/3982  🎉 245 🫥 0  ⏰ 0  🤔 0  🙁 45  🔇 0  🧙 0⠹ 291/3982  🎉 245 🫥 0  ⏰ 0  🤔 0  🙁 46  🔇 0  🧙 0⠸ 292/3982  🎉 246 🫥 0  ⏰ 0  🤔 0  🙁 46  🔇 0  🧙 0⠼ 293/3982  🎉 247 🫥 0  ⏰ 0  🤔 0  🙁 46  🔇 0  🧙 0⠴ 294/3982  🎉 248 🫥 0  ⏰ 0  🤔 0  🙁 46  🔇 0  🧙 0⠦ 295/3982  🎉 249 🫥 0  ⏰ 0  🤔 0  🙁 46  🔇 0  🧙 0⠧ 296/3982  🎉 250 🫥 0  ⏰ 0  🤔 0  🙁 46  🔇 0  🧙 0⠇ 297/3982  🎉 250 🫥 0  ⏰ 0  🤔 0  🙁 47  🔇 0  🧙 0⠏ 298/3982  🎉 251 🫥 0  ⏰ 0  🤔 0  🙁 47  🔇 0  🧙 0⠋ 299/3982  🎉 251 🫥 0  ⏰ 0  🤔 0  🙁 48  🔇 0  🧙 0⠙ 300/3982  🎉 251 🫥 0  ⏰ 0  🤔 0  🙁 49  🔇 0  🧙 0⠹ 301/3982  🎉 252 🫥 0  ⏰ 0  🤔 0  🙁 49  🔇 0  🧙 0⠸ 302/3982  🎉 253 🫥 0  ⏰ 0  🤔 0  🙁 49  🔇 0  🧙 0⠼ 303/3982  🎉 254 🫥 0  ⏰ 0  🤔 0  🙁 49  🔇 0  🧙 0⠴ 304/3982  🎉 254 🫥 0  ⏰ 0  🤔 0  🙁 50  🔇 0  🧙 0⠦ 305/3982  🎉 255 🫥 0  ⏰ 0  🤔 0  🙁 50  🔇 0  🧙 0⠧ 306/3982  🎉 256 🫥 0  ⏰ 0  🤔 0  🙁 50  🔇 0  🧙 0⠇ 307/3982  🎉 256 🫥 0  ⏰ 0  🤔 0  🙁 51  🔇 0  🧙 0⠏ 308/3982  🎉 257 🫥 0  ⏰ 0  🤔 0  🙁 51  🔇 0  🧙 0⠋ 309/3982  🎉 257 🫥 0  ⏰ 0  🤔 0  🙁 52  🔇 0  🧙 0⠙ 310/3982  🎉 257 🫥 0  ⏰ 0  🤔 0  🙁 53  🔇 0  🧙 0⠹ 311/3982  🎉 258 🫥 0  ⏰ 0  🤔 0  🙁 53  🔇 0  🧙 0⠸ 312/3982  🎉 259 🫥 0  ⏰ 0  🤔 0  🙁 53  🔇 0  🧙 0⠼ 313/3982  🎉 260 🫥 0  ⏰ 0  🤔 0  🙁 53  🔇 0  🧙 0⠴ 314/3982  🎉 261 🫥 0  ⏰ 0  🤔 0  🙁 53  🔇 0  🧙 0⠦ 315/3982  🎉 262 🫥 0  ⏰ 0  🤔 0  🙁 53  🔇 0  🧙 0⠧ 316/3982  🎉 262 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠇ 317/3982  🎉 263 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠏ 318/3982  🎉 264 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠋ 319/3982  🎉 265 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠙ 320/3982  🎉 266 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠹ 321/3982  🎉 267 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠸ 322/3982  🎉 268 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠼ 323/3982  🎉 269 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠴ 324/3982  🎉 270 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠦ 325/3982  🎉 271 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠧ 326/3982  🎉 272 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠇ 327/3982  🎉 273 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠏ 328/3982  🎉 274 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠋ 329/3982  🎉 275 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠙ 330/3982  🎉 276 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠹ 331/3982  🎉 277 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠸ 332/3982  🎉 278 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠼ 333/3982  🎉 279 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠴ 334/3982  🎉 280 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠦ 335/3982  🎉 281 🫥 0  ⏰ 0  🤔 0  🙁 54  🔇 0  🧙 0⠧ 336/3982  🎉 281 🫥 0  ⏰ 0  🤔 0  🙁 55  🔇 0  🧙 0⠇ 337/3982  🎉 281 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠏ 338/3982  🎉 282 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠋ 339/3982  🎉 283 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠙ 340/3982  🎉 284 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠹ 341/3982  🎉 285 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠸ 342/3982  🎉 286 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠼ 343/3982  🎉 287 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠴ 344/3982  🎉 288 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠦ 345/3982  🎉 289 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠧ 346/3982  🎉 290 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠇ 347/3982  🎉 291 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠏ 348/3982  🎉 292 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠋ 349/3982  🎉 293 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠙ 350/3982  🎉 294 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠹ 351/3982  🎉 295 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠸ 352/3982  🎉 296 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠼ 353/3982  🎉 297 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠴ 354/3982  🎉 298 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠦ 355/3982  🎉 299 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠧ 356/3982  🎉 300 🫥 0  ⏰ 0  🤔 0  🙁 56  🔇 0  🧙 0⠇ 357/3982  🎉 300 🫥 0  ⏰ 0  🤔 0  🙁 57  🔇 0  🧙 0⠏ 358/3982  🎉 301 🫥 0  ⏰ 0  🤔 0  🙁 57  🔇 0  🧙 0⠋ 359/3982  🎉 302 🫥 0  ⏰ 0  🤔 0  🙁 57  🔇 0  🧙 0⠙ 360/3982  🎉 303 🫥 0  ⏰ 0  🤔 0  🙁 57  🔇 0  🧙 0⠹ 361/3982  🎉 303 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠸ 362/3982  🎉 304 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠼ 363/3982  🎉 305 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠴ 364/3982  🎉 306 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠦ 365/3982  🎉 307 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠧ 366/3982  🎉 308 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠇ 367/3982  🎉 309 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠏ 368/3982  🎉 310 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠋ 369/3982  🎉 311 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠙ 370/3982  🎉 312 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠹ 371/3982  🎉 313 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠸ 372/3982  🎉 314 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠼ 373/3982  🎉 315 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠴ 374/3982  🎉 316 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠦ 375/3982  🎉 317 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠧ 376/3982  🎉 318 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠇ 377/3982  🎉 319 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠏ 378/3982  🎉 320 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠋ 379/3982  🎉 321 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠙ 380/3982  🎉 322 🫥 0  ⏰ 0  🤔 0  🙁 58  🔇 0  🧙 0⠹ 381/3982  🎉 322 🫥 0  ⏰ 0  🤔 0  🙁 59  🔇 0  🧙 0⠸ 382/3982  🎉 322 🫥 0  ⏰ 0  🤔 0  🙁 60  🔇 0  🧙 0⠼ 383/3982  🎉 323 🫥 0  ⏰ 0  🤔 0  🙁 60  🔇 0  🧙 0⠴ 384/3982  🎉 324 🫥 0  ⏰ 0  🤔 0  🙁 60  🔇 0  🧙 0⠦ 385/3982  🎉 325 🫥 0  ⏰ 0  🤔 0  🙁 60  🔇 0  🧙 0⠧ 386/3982  🎉 326 🫥 0  ⏰ 0  🤔 0  🙁 60  🔇 0  🧙 0⠇ 387/3982  🎉 327 🫥 0  ⏰ 0  🤔 0  🙁 60  🔇 0  🧙 0⠏ 388/3982  🎉 328 🫥 0  ⏰ 0  🤔 0  🙁 60  🔇 0  🧙 0⠋ 389/3982  🎉 329 🫥 0  ⏰ 0  🤔 0  🙁 60  🔇 0  🧙 0⠙ 390/3982  🎉 330 🫥 0  ⏰ 0  🤔 0  🙁 60  🔇 0  🧙 0⠹ 391/3982  🎉 330 🫥 0  ⏰ 0  🤔 0  🙁 61  🔇 0  🧙 0⠸ 392/3982  🎉 331 🫥 0  ⏰ 0  🤔 0  🙁 61  🔇 0  🧙 0⠼ 393/3982  🎉 332 🫥 0  ⏰ 0  🤔 0  🙁 61  🔇 0  🧙 0⠴ 394/3982  🎉 333 🫥 0  ⏰ 0  🤔 0  🙁 61  🔇 0  🧙 0⠦ 395/3982  🎉 334 🫥 0  ⏰ 0  🤔 0  🙁 61  🔇 0  🧙 0⠧ 396/3982  🎉 334 🫥 0  ⏰ 0  🤔 0  🙁 62  🔇 0  🧙 0⠇ 397/3982  🎉 335 🫥 0  ⏰ 0  🤔 0  🙁 62  🔇 0  🧙 0⠏ 398/3982  🎉 336 🫥 0  ⏰ 0  🤔 0  🙁 62  🔇 0  🧙 0⠋ 399/3982  🎉 337 🫥 0  ⏰ 0  🤔 0  🙁 62  🔇 0  🧙 0⠙ 400/3982  🎉 338 🫥 0  ⏰ 0  🤔 0  🙁 62  🔇 0  🧙 0⠹ 401/3982  🎉 339 🫥 0  ⏰ 0  🤔 0  🙁 62  🔇 0  🧙 0⠸ 402/3982  🎉 340 🫥 0  ⏰ 0  🤔 0  🙁 62  🔇 0  🧙 0⠼ 403/3982  🎉 341 🫥 0  ⏰ 0  🤔 0  🙁 62  🔇 0  🧙 0⠴ 404/3982  🎉 342 🫥 0  ⏰ 0  🤔 0  🙁 62  🔇 0  🧙 0⠦ 405/3982  🎉 343 🫥 0  ⏰ 0  🤔 0  🙁 62  🔇 0  🧙 0⠧ 406/3982  🎉 344 🫥 0  ⏰ 0  🤔 0  🙁 62  🔇 0  🧙 0⠇ 407/3982  🎉 345 🫥 0  ⏰ 0  🤔 0  🙁 62  🔇 0  🧙 0⠏ 408/3982  🎉 346 🫥 0  ⏰ 0  🤔 0  🙁 62  🔇 0  🧙 0⠋ 409/3982  🎉 347 🫥 0  ⏰ 0  🤔 0  🙁 62  🔇 0  🧙 0⠙ 410/3982  🎉 348 🫥 0  ⏰ 0  🤔 0  🙁 62  🔇 0  🧙 0⠹ 411/3982  🎉 349 🫥 0  ⏰ 0  🤔 0  🙁 62  🔇 0  🧙 0⠸ 412/3982  🎉 349 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠼ 413/3982  🎉 350 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠴ 414/3982  🎉 351 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠦ 415/3982  🎉 352 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠧ 416/3982  🎉 353 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠇ 417/3982  🎉 354 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠏ 418/3982  🎉 355 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠋ 419/3982  🎉 356 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠙ 420/3982  🎉 357 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠹ 421/3982  🎉 358 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠸ 422/3982  🎉 359 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠼ 423/3982  🎉 360 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠴ 424/3982  🎉 361 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠦ 425/3982  🎉 362 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠧ 426/3982  🎉 363 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠇ 427/3982  🎉 364 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠏ 428/3982  🎉 365 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠋ 429/3982  🎉 366 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠙ 430/3982  🎉 367 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠹ 431/3982  🎉 368 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠸ 432/3982  🎉 369 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠼ 433/3982  🎉 370 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠴ 434/3982  🎉 371 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠦ 435/3982  🎉 372 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠧ 436/3982  🎉 373 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠇ 437/3982  🎉 374 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠏ 438/3982  🎉 375 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠋ 439/3982  🎉 376 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠙ 440/3982  🎉 377 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠹ 441/3982  🎉 378 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠸ 442/3982  🎉 379 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠼ 443/3982  🎉 380 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠴ 444/3982  🎉 381 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠦ 445/3982  🎉 382 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠧ 446/3982  🎉 383 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠇ 447/3982  🎉 384 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠏ 448/3982  🎉 385 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠋ 449/3982  🎉 386 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0⠙ 454/3982  🎉 391 🫥 0  ⏰ 0  🤔 0  🙁 63  🔇 0  🧙 0
+44.23 mutations/second
+
+Mutant results
+--------------
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_1
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_10
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_11
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_12
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_13
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_14
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_15
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_16
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_17
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_18
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_19
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_2
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_20
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_21
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_22
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_23
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_24
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_25
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_26
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_27
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_28
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_29
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_3
+🙁 standard.refdata.loaders.onet.x_crosswalks__mutmut_30
+🙁 standard.refdata.loaders.onet.x_crosswalks__mutmut_31
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_32
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_33
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_34
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_35
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_36
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_37
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_38
+🙁 standard.refdata.loaders.onet.x_crosswalks__mutmut_39
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_4
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_40
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_41
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_42
+🙁 standard.refdata.loaders.onet.x_crosswalks__mutmut_43
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_44
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_45
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_46
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_47
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_48
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_49
+🙁 standard.refdata.loaders.onet.x_crosswalks__mutmut_5
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_50
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_51
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_52
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_53
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_54
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_55
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_56
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_57
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_58
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_59
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_6
+🙁 standard.refdata.loaders.onet.x_crosswalks__mutmut_60
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_61
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_62
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_63
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_64
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_65
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_66
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_67
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_68
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_69
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_7
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_70
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_71
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_72
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_73
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_74
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_75
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_76
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_77
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_78
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_79
+🙁 standard.refdata.loaders.onet.x_crosswalks__mutmut_8
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_80
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_81
+🎉 standard.refdata.loaders.onet.x_crosswalks__mutmut_9
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_1
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_10
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_11
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_12
+🙁 standard.refdata.loaders.onet.x_occupations__mutmut_13
+🙁 standard.refdata.loaders.onet.x_occupations__mutmut_14
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_15
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_16
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_17
+🙁 standard.refdata.loaders.onet.x_occupations__mutmut_18
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_19
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_2
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_20
+🙁 standard.refdata.loaders.onet.x_occupations__mutmut_21
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_22
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_23
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_24
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_25
+🙁 standard.refdata.loaders.onet.x_occupations__mutmut_26
+🙁 standard.refdata.loaders.onet.x_occupations__mutmut_27
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_28
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_29
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_3
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_30
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_31
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_32
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_33
+🙁 standard.refdata.loaders.onet.x_occupations__mutmut_34
+🙁 standard.refdata.loaders.onet.x_occupations__mutmut_35
+🙁 standard.refdata.loaders.onet.x_occupations__mutmut_36
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_37
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_38
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_39
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_4
+🙁 standard.refdata.loaders.onet.x_occupations__mutmut_40
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_41
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_42
+🙁 standard.refdata.loaders.onet.x_occupations__mutmut_43
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_44
+🙁 standard.refdata.loaders.onet.x_occupations__mutmut_45
+🙁 standard.refdata.loaders.onet.x_occupations__mutmut_46
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_5
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_6
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_7
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_8
+🎉 standard.refdata.loaders.onet.x_occupations__mutmut_9
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_1
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_10
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_11
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_12
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_13
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_14
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_15
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_16
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_17
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_18
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_19
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_2
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_20
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_21
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_22
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_3
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_4
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_5
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_6
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_7
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_8
+🎉 standard.refdata.loaders.onet.x_parse__mutmut_9
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_1
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_10
+🙁 standard.refdata.loaders.onet.x_read_zip__mutmut_11
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_12
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_13
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_14
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_15
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_16
+🙁 standard.refdata.loaders.onet.x_read_zip__mutmut_17
+🙁 standard.refdata.loaders.onet.x_read_zip__mutmut_18
+🙁 standard.refdata.loaders.onet.x_read_zip__mutmut_19
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_2
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_20
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_21
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_22
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_23
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_24
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_25
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_26
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_27
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_28
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_29
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_3
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_30
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_31
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_32
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_33
+🙁 standard.refdata.loaders.onet.x_read_zip__mutmut_34
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_35
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_36
+🙁 standard.refdata.loaders.onet.x_read_zip__mutmut_37
+🙁 standard.refdata.loaders.onet.x_read_zip__mutmut_38
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_4
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_5
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_6
+🎉 standard.refdata.loaders.onet.x_read_zip__mutmut_7
+🙁 standard.refdata.loaders.onet.x_read_zip__mutmut_8
+🙁 standard.refdata.loaders.onet.x_read_zip__mutmut_9
+🎉 standard.refdata.loaders.onet.x_software__mutmut_1
+🎉 standard.refdata.loaders.onet.x_software__mutmut_10
+🎉 standard.refdata.loaders.onet.x_software__mutmut_11
+🎉 standard.refdata.loaders.onet.x_software__mutmut_12
+🎉 standard.refdata.loaders.onet.x_software__mutmut_13
+🎉 standard.refdata.loaders.onet.x_software__mutmut_14
+🎉 standard.refdata.loaders.onet.x_software__mutmut_15
+🎉 standard.refdata.loaders.onet.x_software__mutmut_16
+🎉 standard.refdata.loaders.onet.x_software__mutmut_17
+🎉 standard.refdata.loaders.onet.x_software__mutmut_18
+🎉 standard.refdata.loaders.onet.x_software__mutmut_19
+🎉 standard.refdata.loaders.onet.x_software__mutmut_2
+🎉 standard.refdata.loaders.onet.x_software__mutmut_20
+🎉 standard.refdata.loaders.onet.x_software__mutmut_21
+🎉 standard.refdata.loaders.onet.x_software__mutmut_22
+🎉 standard.refdata.loaders.onet.x_software__mutmut_23
+🎉 standard.refdata.loaders.onet.x_software__mutmut_24
+🙁 standard.refdata.loaders.onet.x_software__mutmut_25
+🙁 standard.refdata.loaders.onet.x_software__mutmut_26
+🎉 standard.refdata.loaders.onet.x_software__mutmut_27
+🎉 standard.refdata.loaders.onet.x_software__mutmut_28
+🎉 standard.refdata.loaders.onet.x_software__mutmut_29
+🎉 standard.refdata.loaders.onet.x_software__mutmut_3
+🎉 standard.refdata.loaders.onet.x_software__mutmut_30
+🎉 standard.refdata.loaders.onet.x_software__mutmut_31
+🎉 standard.refdata.loaders.onet.x_software__mutmut_32
+🎉 standard.refdata.loaders.onet.x_software__mutmut_33
+🎉 standard.refdata.loaders.onet.x_software__mutmut_34
+🎉 standard.refdata.loaders.onet.x_software__mutmut_35
+🎉 standard.refdata.loaders.onet.x_software__mutmut_36
+🎉 standard.refdata.loaders.onet.x_software__mutmut_37
+🎉 standard.refdata.loaders.onet.x_software__mutmut_38
+🎉 standard.refdata.loaders.onet.x_software__mutmut_39
+🎉 standard.refdata.loaders.onet.x_software__mutmut_4
+🎉 standard.refdata.loaders.onet.x_software__mutmut_40
+🎉 standard.refdata.loaders.onet.x_software__mutmut_41
+🙁 standard.refdata.loaders.onet.x_software__mutmut_5
+🎉 standard.refdata.loaders.onet.x_software__mutmut_6
+🎉 standard.refdata.loaders.onet.x_software__mutmut_7
+🎉 standard.refdata.loaders.onet.x_software__mutmut_8
+🎉 standard.refdata.loaders.onet.x_software__mutmut_9
+
+src/standard/refdata/loaders/esco.py: kill_rate=0.863 threshold=0.75 PASS
+src/standard/refdata/loaders/onet.py: kill_rate=0.86 threshold=0.75 PASS
+mutation_gate: OK (evidence/P0-S08/mutation.json)
