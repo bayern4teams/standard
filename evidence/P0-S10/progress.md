@@ -63,7 +63,14 @@ Done (answers):
   `MUTATE.txt` lists `src/standard/refdata/loaders/geonames.py` and `P0-S10-T06` (#205).
 - `pytest tests/contract/p0_s10 --runxfail -n 6`: 6 failed, every one on the missing loader.
 
-Next: `verify.sh --cloud --step P0-S10`, TESTS_FAIL.md, TEST commit.
+- `verify.sh --cloud --step P0-S10` at 3a18b66 (after fetching `onet/31.0` too, which accepted
+  P0-S08 T05 needs): guards pass, 359 passed, 36 xfailed (6 P0-S10), 5 deferred (ESCO); the
+  mutation gate fails only because `[tool.mutmut]` does not yet select P0-S10-T06 (implementer).
+  TESTS_FAIL.md rewritten; TEST commit. Left uncommitted for the lead (a TEST commit may not change
+  them): `evidence/P0-S10/{verify.json,logs/,t01_columns.json,t03_file_counts.json,
+  t05_geonames_load_rss.json}` and the P0-S03/P0-S05/P0-S16 evidence the run rewrote.
+
+Next: nothing; waiting for the lead's check and questions 10-11.
 
 Open questions after the answers (new; A1, nothing chosen silently):
 
