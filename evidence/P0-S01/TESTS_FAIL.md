@@ -413,3 +413,13 @@ L3 (2026-10-28, #138: the guard and its self-test land in the same commit). Comm
 |---|---|---|
 | `check_contract_untouched.sh --cloud` (no base): exit 2 within 10 s, message `needs a base commit` | FAIL: `subprocess.TimeoutExpired: Command '['bash', '.../check_contract_untouched.sh', '--cloud']' timed out after 10 seconds`; `1 failed, 6 deselected` | exit 2, `--cloud needs a base commit`; `1 passed, 6 deselected` |
 | `check_contract_untouched.sh --base` (no ref): same expectation | hangs too (by hand: `timeout 5 bash .../check_contract_untouched.sh --base` gave exit 124); the test stops at the `--cloud` call first | exit 2, `--base needs a base commit` |
+
+## Owner decision #201: evidence redaction (T14)
+
+Change: `scripts/verify.sh::write_verify` copies the run's logs into `evidence/<step>/logs/` with every value in the run's `secrets.txt` replaced by `***` (03 §11 step 7); before, it copied them unchanged with `cp`. The secret scan of the run's own logs is unchanged and still fails the run. New test `test_P0_S01_T14_verify_redacts_secrets_in_evidence_logs` in `tests/contract/p0_s01/test_p0_s01_harness.py`: a scratch git repository with the real `verify.sh`, guards and helpers, whose one contract test registers a `gen.secret()` value (24 characters) in `secrets.txt` and fails with it in its message; `verify.sh --step P9-S99 --no-gpu` runs there. The test first checks the run's own `pytest.log` and `junit.xml` hold the value (the Given), then that no file in `evidence/P9-S99/logs/` holds it, that `pytest.log` and `junit.xml` there equal the run's logs with the value replaced by `***`, and that the run exits non-zero, prints `a test secret appears in a log or in evidence/` and records `stages.secrets == "fail"`. No message prints the value (an outer `verify.sh` run scans for it).
+
+L3 (2026-10-28, #138: `verify.sh` and its test land in the same commit). Command: `uv run --frozen pytest tests/contract/p0_s01/test_p0_s01_harness.py -k T14 -p no:cacheprovider`, first with the `verify.sh` of `10340d1`, then with the changed one. Logs were kept outside the repository.
+
+| Test | Before (`10340d1`) | After |
+|---|---|---|
+| T14 | FAIL: `AssertionError: evidence logs that hold the secret: ['junit.xml', 'pytest.log']` (`assert ['junit.xml', 'pytest.log'] == []`); the Given held (both run logs contain the value); `1 failed, 3 deselected` | `1 passed, 3 deselected` |

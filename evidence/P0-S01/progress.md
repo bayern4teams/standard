@@ -49,3 +49,17 @@ Open questions (for the lead): none.
 Runs on the clean tree at `e52948d` (2026-10-28, logs outside the repository):
 - `bash scripts/guards/run_all.sh --cloud a6d9cdd` (the merge base with origin/main): exit 0, all 8 guards pass.
 - `uv run --frozen pytest tests/contract/p0_s01`: 12 passed (T12 among them), 1 failed (T11), 1 error (T09). Both from Docker Hub `429 Too Many Requests` on the pinned `postgres` and `pgvector` digests: T09's `src_pg` setup cannot pull, and T11's inner `verify.sh --no-gpu` has 94 container tests failing or erroring on the same pull, so `check_contract_ran` fails (its inner guard summary: all 8 pass). Same cause as the 2026-10-25 run above. T11 left an untracked `evidence/full/` (not deleted, B2).
+
+## Test writer (owner decision #201, 2026-10-28)
+
+Graphs (#164): codebase-memory-mcp (`search_graph`) located `scripts/verify.sh::write_verify` and `src/standard/cli.py::redact`; `verify.sh` and the T09/T11 harness file were then read as raw files. graphify and graft not used (earlier sessions found no node for the harness scripts there).
+
+Done:
+- `verify.sh::write_verify`: the logs copied into `evidence/<step>/logs/` have every `secrets.txt` value replaced by `***` (#201, 03 §11 step 7).
+- T14 in `test_p0_s01_harness.py` (scratch repository, real `verify.sh`); L3 before/after in `TESTS_FAIL.md` (section "Owner decision #201").
+
+Next: none for this task. The lead re-runs `verify.sh --cloud --step P0-S01` and records it in the P0-S01 row.
+
+Open questions (for the lead):
+- `src/standard/cli.py::redact` also replaces secrets in text (CLI output). `verify.sh` does not reuse it: the harness must not depend on product code under test, and its job (bytes of log files, values from `secrets.txt`) differs. Say if F5 should be read otherwise.
+- `verify.sh` matches the values as written in `secrets.txt`; a value with `&`, `<` or `>` would appear escaped in `junit.xml` and be neither found by the scan nor replaced. `gen.secret()` draws letters and digits only, so no current value is affected.

@@ -21,7 +21,8 @@
 #   6. only without --no-gpu and --cloud, and only when STD_VERIFY_NESTED is unset:
 #      pytest -m full_verify with STD_VERIFY_NESTED=1 (these tests run verify.sh themselves; the
 #      nested run skips this stage, #139), with the same contract-test check for -m full_verify
-#   7. evidence/<ID or "full">/verify.json, and the raw logs in evidence/<ID or "full">/logs/
+#   7. evidence/<ID or "full">/verify.json, and the logs in evidence/<ID or "full">/logs/ with every
+#      value in secrets.txt replaced by *** (#201)
 #
 # Every pytest run here sets PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 and loads exactly the dev-group plugins
 # with -p, by their pytest11 entry-point names (#148, 03 §11; same list in mutation_gate.py).
@@ -68,10 +69,22 @@ FULL_VERIFY=skipped; CONTRACT=skipped
 write_verify() {
   local status="$1"
   mkdir -p "$OUT/logs"
-  for f in guards.log lint.log pytest.log junit.xml deferral.log contract_ran.log mutation.log \
-           acceptance.log acceptance.xml full_verify.log full_verify.xml; do
-    [ -f "$RUN_DIR/$f" ] && cp "$RUN_DIR/$f" "$OUT/logs/$f"
-  done
+  # copy the run's logs with every value in secrets.txt replaced by *** (#201); the secret scan
+  # has already judged the run's own logs. Longest value first, so one inside another goes too.
+  python3 - "$RUN_DIR" "$OUT/logs" guards.log lint.log pytest.log junit.xml deferral.log \
+    contract_ran.log mutation.log acceptance.log acceptance.xml full_verify.log full_verify.xml <<'PY'
+import os, sys
+run, out, names = sys.argv[1], sys.argv[2], sys.argv[3:]
+path = os.path.join(run, "secrets.txt")
+values = [v for v in open(path, "rb").read().splitlines() if v] if os.path.exists(path) else []
+values.sort(key=len, reverse=True)
+for name in names:
+    if os.path.isfile(os.path.join(run, name)):
+        data = open(os.path.join(run, name), "rb").read()
+        for v in values:
+            data = data.replace(v, b"***")
+        open(os.path.join(out, name), "wb").write(data)
+PY
   STATUS="$status" START="$START" OUT="$OUT" STEP="$STEP" MODE="$MODE" BASE="$BASE" \
   GUARDS="$GUARDS" LINT="$LINT" PYTEST="$PYTEST" DEFERRAL="$DEFERRAL" SECRETS="$SECRETS" \
   MUTATION="$MUTATION" ACCEPT="$ACCEPT" ACCEPTANCE="$ACCEPTANCE" FULL_VERIFY="$FULL_VERIFY" \

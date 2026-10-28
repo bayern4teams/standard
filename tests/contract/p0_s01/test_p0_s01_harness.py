@@ -1,4 +1,4 @@
-"""P0-S01 contract tests T09 and T11: the mutation spike and the proof command (03 §6, §11)."""
+"""P0-S01 contract tests T09, T11 and T14: the mutation spike and the proof command (03 §6, §11)."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+from support import gen
 from support.containers import PgServer
 from support.evidence import REPO
 
@@ -264,3 +265,113 @@ def test_P0_S01_T11_verify_no_gpu_writes_evidence() -> None:
     assert verify["no_gpu"] is True
     assert verify["totals"]["skipped"] == 0
     assert all(s["skipped"] == 0 for s in verify["suites"].values() if s is not None)
+
+
+# T14 (#201): a scratch repository in which the real verify.sh, its guards and its helpers run. Its
+# one contract test writes the secret (passed in STD_T14_SECRET, so no file of the repository holds
+# it) into the run's secrets.txt, as the fixtures do, and fails with the secret in its message, so
+# the run's pytest.log and junit.xml contain it.
+REDACT_REPO_TEST = (
+    "import os\n"
+    "from pathlib import Path\n\n\n"
+    "def test_P9_S99_T01_secret_in_logs() -> None:\n"
+    '    secret = os.environ["STD_T14_SECRET"]\n'
+    '    path = Path(os.environ["STD_TEST_RUN_DIR"]) / "secrets.txt"\n'
+    '    with path.open("a", encoding="utf-8") as f:\n'
+    '        f.write(secret + "\\n")\n'
+    '    assert secret == "", f"leaked {secret}"\n'
+)
+
+
+def git_quiet(repo: Path, *args: str) -> None:
+    subprocess.run(
+        ["git", "-c", "user.name=std-test", "-c", "user.email=std-test@example.invalid"]
+        + ["-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+
+def redact_repo(path: Path) -> Path:
+    (path / "scripts" / "guards").mkdir(parents=True)
+    for rel in ("verify.sh", "check_new_todos.sh", "source_globs.sh", "mutation_gate.py"):
+        shutil.copy(REPO / "scripts" / rel, path / "scripts" / rel)
+    for guard in (REPO / "scripts" / "guards").iterdir():
+        if guard.is_file():
+            shutil.copy(guard, path / "scripts" / "guards" / guard.name)
+    test = path / "tests" / "contract" / "p9_s99" / "test_p9_s99.py"
+    test.parent.mkdir(parents=True)
+    test.write_text(REDACT_REPO_TEST, encoding="utf-8")
+    (path / "tests" / "pending.txt").write_text("", encoding="utf-8")
+    git_quiet(path, "init", "-q", "-b", "main")
+    git_quiet(path, "add", "-A")
+    git_quiet(path, "commit", "-q", "-m", "base", "-m", "Docs: none, T14 scratch repository")
+    # origin/main for the branch-mode guards: the repository is its own origin
+    git_quiet(path, "remote", "add", "origin", str(path))
+    git_quiet(path, "fetch", "-q", "origin")
+    return path
+
+
+def test_P0_S01_T14_verify_redacts_secrets_in_evidence_logs(tmp_path: Path) -> None:
+    # gen.secret() also registers the value with an outer verify.sh run, so this test must never
+    # print it: every message below is built from booleans and names, or redacted first.
+    secret = gen.secret()
+    repo = redact_repo(tmp_path / "repo")
+    run_tmp = tmp_path / "tmp"
+    run_tmp.mkdir()
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("PYTEST_", "GITHUB_", "STD_TEST_RUN_DIR", "STD_VERIFY_NESTED"))
+    }
+    # verify.sh's `uv run` finds no project in the scratch repository, so it runs this
+    # interpreter's environment (pytest and the dev-group plugins).
+    env.update(
+        STD_T14_SECRET=secret,
+        TMPDIR=str(run_tmp),
+        VIRTUAL_ENV=sys.prefix,
+        PATH=f"{Path(sys.prefix) / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}",
+    )
+    r = subprocess.run(
+        ["bash", str(repo / "scripts" / "verify.sh"), "--step", "P9-S99", "--no-gpu"],
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=1800,
+        check=False,
+    )
+    output = tail(r.stdout + r.stderr).replace(secret, "***")
+
+    # Given: the run's own pytest.log and junit.xml hold the secret
+    run_dirs = sorted(run_tmp.glob("std-verify.*"))
+    assert len(run_dirs) == 1, f"run directories {run_dirs}\n{output}"
+    raw = {
+        name: (run_dirs[0] / name).read_text(encoding="utf-8")
+        for name in ("pytest.log", "junit.xml")
+        if (run_dirs[0] / name).is_file()
+    }
+    given = {name: secret in text for name, text in raw.items()}
+    assert given == {"pytest.log": True, "junit.xml": True}, f"{given}\n{output}"
+
+    # Then: the evidence copies hold *** in the secret's place, and no evidence log holds it
+    logs = repo / "evidence" / "P9-S99" / "logs"
+    leaked = sorted(
+        p.name for p in logs.iterdir() if p.is_file() and secret in p.read_text(encoding="utf-8")
+    )
+    assert leaked == [], f"evidence logs that hold the secret: {leaked}\n{output}"
+    copies = {
+        name: (logs / name).read_text(encoding="utf-8") if (logs / name).is_file() else None
+        for name in raw
+    }
+    redacted = {name: copies[name] == text.replace(secret, "***") for name, text in raw.items()}
+    assert redacted == {"pytest.log": True, "junit.xml": True}, f"{redacted}\n{output}"
+    assert all("***" in (copies[name] or "") for name in raw), output
+
+    # Then: the secret scan of the run's own logs still fails the run
+    assert r.returncode != 0, output
+    assert "verify.sh: a test secret appears in a log or in evidence/" in r.stdout, output
+    verify = json.loads((repo / "evidence" / "P9-S99" / "verify.json").read_text("utf-8"))
+    assert verify["stages"]["secrets"] == "fail", verify["stages"]
