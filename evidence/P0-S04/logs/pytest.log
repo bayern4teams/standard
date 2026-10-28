@@ -71,7 +71,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -289,7 +289,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -507,7 +507,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -725,7 +725,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -943,7 +943,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -1161,7 +1161,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -1379,7 +1379,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -1597,7 +1597,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -1815,7 +1815,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -2033,7 +2033,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -2251,7 +2251,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -2469,7 +2469,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -2687,7 +2687,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -2905,7 +2905,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -3123,7 +3123,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -3341,7 +3341,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -3559,7 +3559,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -3777,7 +3777,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -3995,7 +3995,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -4213,7 +4213,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -4431,7 +4431,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -4649,7 +4649,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -4867,7 +4867,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -5085,7 +5085,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -5303,7 +5303,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -5521,7 +5521,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -5739,7 +5739,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -5957,7 +5957,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -6175,7 +6175,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -6393,7 +6393,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -6611,7 +6611,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -6829,7 +6829,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -7047,7 +7047,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -7265,7 +7265,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -7483,7 +7483,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -7701,7 +7701,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -7919,7 +7919,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -8137,7 +8137,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -8355,7 +8355,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -8573,7 +8573,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -8791,7 +8791,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -9009,7 +9009,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -9227,7 +9227,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -9445,7 +9445,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -9663,7 +9663,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -9881,7 +9881,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -10099,7 +10099,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -10317,7 +10317,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -10535,7 +10535,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -10753,7 +10753,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -10971,7 +10971,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -11189,7 +11189,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -11407,7 +11407,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -11625,7 +11625,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -11843,7 +11843,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -12061,7 +12061,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -12279,7 +12279,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -12497,7 +12497,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -12715,7 +12715,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -12933,7 +12933,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -13151,7 +13151,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -13369,7 +13369,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -13587,7 +13587,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -13805,7 +13805,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -14023,7 +14023,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -14241,7 +14241,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -14459,7 +14459,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -14677,7 +14677,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -14895,7 +14895,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -15113,7 +15113,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -15331,7 +15331,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -15549,7 +15549,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -15767,7 +15767,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -15985,7 +15985,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7fcb99378b90>
 image = 'clickhouse/clickhouse-server:26.8.2.7@sha256:fa394da808cc53f76d0344429421d6c422a6ee85fe7450135c0e3cff4df9bcbb'
 command = None
-environment = {'CLICKHOUSE_USER': 'src_admin', 'CLICKHOUSE_PASSWORD': 'iEnjvpmt0hfFvS7V3VGRXEbU', 'CLICKHOUSE_DB': 'src', 'CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT': '1'}
+environment = {'CLICKHOUSE_USER': 'src_admin', 'CLICKHOUSE_PASSWORD': '***', 'CLICKHOUSE_DB': 'src', 'CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT': '1'}
 ports = {'8123/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {}, 'tmpfs': {}, 'mem_limit': '2g'}
@@ -16224,7 +16224,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -16468,7 +16468,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -16703,7 +16703,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -16938,7 +16938,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -17175,7 +17175,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -17434,7 +17434,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -17668,7 +17668,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -17907,7 +17907,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f1894d68190>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'b2E1bwFH4PC6ADuUFoiolkp2', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'gXyjtyZkF3Ea3NqjACyWDLyE', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -18139,7 +18139,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -18371,7 +18371,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -18605,7 +18605,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -18837,7 +18837,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -19069,7 +19069,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -19303,7 +19303,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -19539,7 +19539,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -19777,7 +19777,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -20015,7 +20015,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -20253,7 +20253,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7f2ac815ad50>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'askTC1zGpv0uC9gu033AEsKu', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'v40xitYmteNuQsp9XextMKNG', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -20491,7 +20491,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7fcb8e7c1810>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'jLDl2GaTf4Paf1SR8mnDnciq', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': 'cQLSjS5WBsTASMJq6Bh65o8J', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -20713,7 +20713,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7fcb8e7c22c0>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'qXsHpuzhLUzuyqis6lmjTF0X', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '3rn7eqgd6YoihQcVlWitbSup', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -20962,7 +20962,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7fcb8e7c22c0>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'qXsHpuzhLUzuyqis6lmjTF0X', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '3rn7eqgd6YoihQcVlWitbSup', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -21199,7 +21199,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7fcb8e7c22c0>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'qXsHpuzhLUzuyqis6lmjTF0X', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '3rn7eqgd6YoihQcVlWitbSup', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -21433,7 +21433,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7fcb8e7c22c0>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'qXsHpuzhLUzuyqis6lmjTF0X', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '3rn7eqgd6YoihQcVlWitbSup', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -21665,7 +21665,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7fcb8e7c22c0>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'qXsHpuzhLUzuyqis6lmjTF0X', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '3rn7eqgd6YoihQcVlWitbSup', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -21897,7 +21897,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7fcb8e7c22c0>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'qXsHpuzhLUzuyqis6lmjTF0X', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '3rn7eqgd6YoihQcVlWitbSup', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -22129,7 +22129,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7fcb8e7c22c0>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'qXsHpuzhLUzuyqis6lmjTF0X', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '3rn7eqgd6YoihQcVlWitbSup', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -22361,7 +22361,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7fcb8e7c22c0>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'qXsHpuzhLUzuyqis6lmjTF0X', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '3rn7eqgd6YoihQcVlWitbSup', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -22596,7 +22596,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7fcb8e7c22c0>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'qXsHpuzhLUzuyqis6lmjTF0X', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '3rn7eqgd6YoihQcVlWitbSup', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -22836,7 +22836,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7fcb8e7c22c0>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'qXsHpuzhLUzuyqis6lmjTF0X', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '3rn7eqgd6YoihQcVlWitbSup', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -23068,7 +23068,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7fcb8e7c22c0>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'qXsHpuzhLUzuyqis6lmjTF0X', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '3rn7eqgd6YoihQcVlWitbSup', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -23300,7 +23300,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7fcb8e7c22c0>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'qXsHpuzhLUzuyqis6lmjTF0X', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '3rn7eqgd6YoihQcVlWitbSup', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
@@ -23537,7 +23537,7 @@ The above exception was the direct cause of the following exception:
 self = <testcontainers.core.docker_client.DockerClient object at 0x7fcb8e7c22c0>
 image = 'pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84'
 command = None
-environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': 'qXsHpuzhLUzuyqis6lmjTF0X', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '3rn7eqgd6YoihQcVlWitbSup', ...}
+environment = {'POSTGRES_USER': 'std_admin', 'POSTGRES_PASSWORD': '***', 'POSTGRES_DB': 'std', 'STD_APP_PASSWORD': '***', ...}
 ports = {'5432/tcp': ('127.0.0.1', None)}, labels = {'std.test': '1'}
 detach = False
 kwargs = {'name': None, 'volumes': {'/home/user/standard/docker/refdb/init': {'bind': '/docker-entrypoint-initdb.d', 'mode': 'ro'}}, 'tmpfs': {}, 'mem_limit': '4g', ...}
