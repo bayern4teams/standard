@@ -389,3 +389,11 @@ The run wrote the tests of P0-S08 to P0-S12 and P0-S16 and stopped on 41 owner q
 | 240 | 10-28 | `%` in identifiers (Q3) | `pg_ident` raises `IdentifierError` for a part containing `%`, with a message to rename (psycopg reads `%` as a placeholder when parameters are bound) | keep and document | Owner, Rec. (assistant noted #178 chose escaping for backslashes; escaping `%` was not checked for feasibility) |
 | 241 | 10-28 | TRUNCATE as `std_admin` (Q200) | A plain `TRUNCATE work.decision_event` fails on the foreign keys before the trigger; P0-S04 T04 checks that it fails with any error and that `TRUNCATE … CASCADE` fails with "append-only" | change the schema so the plain form reaches the trigger | Owner, Rec. |
 | 242 | 10-28 | Every event applier takes the lock (Q201) | `refdata/stage.py::apply_until_done` (used by `std refdata load`) takes the same stdwork advisory lock as `std events apply` (#185) | leave it (order holds per process only) | Owner, Rec. |
+
+## Cloud run, Docker Hub rate limit (2026-10-28)
+
+Every Docker error the run recorded on 2026-10-28 (06:00, 08:59, 13:54) is `429 Too Many Requests` from `registry-1.docker.io`, even on HEAD requests, which Docker Hub does not count; the "500" lines wrap the 429. Docker Hub allows 100 anonymous pulls per 6 hours per IP and 200 per 6 hours per free account (docs.docker.com/docker-hub/usage, checked 2026-10-28). A run pulls about 3 to 7 images, so the limit is most likely used up by others sharing the cloud's outgoing IPs (inference, not checked). Owner chose "Login + mirror".
+
+| # | Date | Topic | Decision | Rejected alternatives (why) | By |
+|---|---|---|---|---|---|
+| 243 | 10-28 | Docker Hub pulls in the cloud | `scripts/cloud_setup.sh` starts dockerd with `--registry-mirror=https://mirror.gcr.io` and, when the cloud environment sets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a Public Repo Read-only token), logs in to Docker Hub with the token on stdin; a failed or missing login only warns. Image pins stay by digest. Owner action: create the token and add both variables to the `standard-impl` environment (90-owner-actions.md §0, LAUNCH.md §3) | keep retrying each tick (runs stall for hours); copy the images to ghcr.io (the cloud proxy already blocks github.com; changes locked image names); mirror only (it caches only frequently pulled images) | Owner, Rec. |

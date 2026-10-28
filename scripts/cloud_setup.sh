@@ -28,9 +28,20 @@ if [ "$(uv --version 2>/dev/null | cut -d' ' -f2)" != "0.12.17" ]; then
 fi
 
 # Docker: the cloud image has it installed but the daemon is not running at session start.
+# Docker Hub images come from Google's mirror when it has them (#243: the cloud's shared IPs hit
+# Docker Hub's anonymous limit); pins are by digest, so the content is the same.
 if ! timeout -k 5 10 docker info >/dev/null 2>&1; then
-  $SUDO setsid nohup dockerd > /tmp/dockerd.log 2>&1 < /dev/null &
+  $SUDO setsid nohup dockerd --registry-mirror=https://mirror.gcr.io > /tmp/dockerd.log 2>&1 < /dev/null &
   for _ in $(seq 60); do timeout -k 5 10 docker info >/dev/null 2>&1 && break; sleep 1; done
+fi
+# Images the mirror lacks come from Docker Hub under the owner's account limit, when the cloud
+# environment sets DOCKERHUB_USERNAME and a read-only DOCKERHUB_TOKEN (#243, LAUNCH.md §3).
+if [ -n "${DOCKERHUB_USERNAME:-}" ] && [ -n "${DOCKERHUB_TOKEN:-}" ]; then
+  printf '%s' "$DOCKERHUB_TOKEN" | timeout -k 5 30 docker login -u "$DOCKERHUB_USERNAME" --password-stdin >/dev/null 2>&1 \
+    && echo "cloud_setup: Docker Hub login ok" \
+    || echo "cloud_setup: Docker Hub login failed; check DOCKERHUB_USERNAME/DOCKERHUB_TOKEN in the cloud environment (anonymous pulls continue)" >&2
+else
+  echo "cloud_setup: Docker Hub anonymous (set DOCKERHUB_USERNAME and DOCKERHUB_TOKEN in the cloud environment, LAUNCH.md §3)" >&2
 fi
 
 git config core.hooksPath .githooks
