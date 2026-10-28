@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-28T03:52:00Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T03:52:00Z
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T04:25:00Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -61,7 +61,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S09 | Organizations: GLEIF, ELF, ROR | blocked-owner (questions 6-8) | 790e7f0 | TEST 790e7f0 (WIP 808e65c): T01-T05. `verify.sh --cloud --step P0-S09` (test writer, 808e65c): exit 0, 343 passed, 12 xfailed, 0 deferred. Lead read TESTS_FAIL.md: T01 `release ror/2.14 missing` (deferred class; ROR download gets HTTP 403 in the cloud), T02, T03, T05 `no loader` (accepted). **T04 rejected as it stands**: it fails on missing `/usr/bin/time`, not on the missing behaviour (L3); the fix touches locked `scripts/cloud_setup.sh` or the plan, so it is owner question 6. Implementation waits for the answers. |
 | P0-S10 | GeoNames | blocked-owner (questions 9-12) | edf60db | TEST edf60db (WIPs cbfacf2, 6076eb0): T01-T05, all 5 xfail on `no loader for geonames`. Lead read TESTS_FAIL.md: each test checks its own file oracle first, then fails on the missing loader; reasons accepted. `verify.sh --cloud --step P0-S10` (test writer, 6076eb0): exit 0, 343 passed, 17 xfailed, 0 deferred. GeoNames is reachable in the cloud (release 2026-10-28, 632 MB). T05 uses `getrusage(RUSAGE_CHILDREN)` (option b of question 6). Implementation waits for the answers. |
 | P0-S11 | CPE, linguist, ISO 639-3, PSL | blocked-owner (questions 51-53) | abd48d6 | TEST abd48d6 (WIP f8e5b49): T01-T04, all 4 xfail. Lead read TESTS_FAIL.md: T01-T03 fail on `no loader for <source>`, T04 on missing `norm.registered_domain`, each after its own file oracle passed on the real release (all four releases fetched in the cloud); reasons accepted. `verify.sh --cloud --step P0-S11` (test writer): 343 passed, 21 xfailed, 0 deferred, exit 1 only from the mutation gate (implementer adds T04 to `[tool.mutmut]`). Implementation waits for the answers. |
-| P0-S12 | Wikidata extract and vocabulary loader | todo | | |
+| P0-S12 | Wikidata extract and vocabulary loader | blocked-owner (questions 54-65 = progress.md questions 1-12) | 89f17df | TEST 89f17df (WIP c0e1f20): T01-T07, all 7 xfail. Lead read TESTS_FAIL.md: T01 no QLever gate (`no files to download here`), T02 no `queries/wikidata`, T03/T04 `no loader for wikidata`, T05 `vocab load` not implemented, T06/T07 `vocab approve` missing; reasons accepted. `verify.sh --cloud --step P0-S12` (test writer): 343 passed, 28 xfailed, 0 deferred, exit 1 only from the mutation gate (implementer adds T03/T07 to `[tool.mutmut]`). Implementation waits for the answers. |
 | P0-S13 | Seeding: entities, attach, links, trust (#112–#115, #124, #125) | todo | | |
 | P0-S14 | Merge suggestions | todo | | |
 | P0-S15 | `public_api` views and `stdref_reader` (D20b) | todo | | |
@@ -69,6 +69,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+Tick 2026-10-28T03:52: P0-S12 tests done, step `blocked-owner` on questions 54-65. Next: P0-S13 (check its dependencies), else P0-S14..S15, follow-ups 3 and 4. Graph use this tick: none (lead); the test writer found graphify holds only plan documents. Uncommitted, not discarded (B2): rewritten P0-S03/P0-S05 SQL files, `evidence/P0-S12/logs/`; test writer's `.env` (STD_DATA_DIR) and releases in its container scratch.
 
 Tick 2026-10-28T02:51: P0-S11 tests done, step `blocked-owner` on questions 51-53. Next: P0-S12 (Wikidata gated on handoff 02 terms; vocabulary part), else P0-S13 per dependencies. Uncommitted in the working tree (not committed, not discarded, B2): rewritten P0-S03/P0-S05/P0-S10 evidence files. A never-started test container `e529c41fb11f` (label std.test=1) remains; removing it needs a yes. Graph use this tick: none (lead); the test writer found graphify holds only plan documents.
 
@@ -90,6 +92,8 @@ Known guard limits (P0-S04 red team, LIMIT, #150): RT-PRIV-03 a superuser can by
 Usage (for #157): tick 18:10 UTC: lead plus 1 test writer (Opus: P0-S06, about 196k tokens) and 1 implementer (Sonnet: P0-S06). Tick 20:10 UTC: lead plus 1 red team (Sonnet: P0-S06 rounds 1-2, about 216k tokens), 1 implementer (Sonnet: P0-S06 fixes, about 86k tokens), 1 test writer (Opus: P0-S07, lost with the session after T01-T10 WIP). Tick 23:10 UTC: lead plus 1 test writer (Opus: P0-S07 continued from progress.md, about 187k tokens, 18 min). Left for the owner: the test writer pulled an unpinned `postgres:16.15-trixie` image by tag while prototyping (no test uses it); removing it needs a yes (B2). Empty folders `/abs/path`, `/abs` in an earlier cloud container (reclaimed). Graph use (#164): the lead used none this tick (read evidence files and the release files only); the agents record theirs in `evidence/<step>/progress.md`.
 
 ## Owner questions
+
+54-65. **P0-S12.** Twelve questions with options and recommendations, each in `evidence/P0-S12/progress.md` (numbers 1-12 there): QLever gate record (1), T02 reads the owner's release (2), file names (3), counts shape (4), label vs alias kind (5), T04 reading (6), malformed QID handling (7), how a test records `vocab.approve` and the missing `std vocab approve` in 02 §4 (8), YAML shape (9), missing `docs/vocab/seniority-function.yaml` / draft path (10), duplicate-id rejection (11), untested rules (12).
 
 51. **P0-S11, T04.** (a) `registered_domain(url)` finds the PSL file via `.env` `STD_DATA_DIR` and the newest `psl` folder with a `MANIFEST.json` (recommended) vs the `active` stdref release (needs the DB). (b) "runs std in a container": no pinned image has Python; the test runs the host interpreter read-only inside the pinned `src_pg` image with `--network none` (recommended: accept). (c) T04 does not prove the release PSL is used (tldextract's bundled list gives the same answer); add a generated-PSL test? Recommended: yes.
 52. **P0-S11, untested plan rules.** CPE derived names, attributes and "deprecated only if all" status; linguist `type`; ISO 639-3 retirements and name index (no source in the registry); the PSL load counts. Options: (a) add tests; (b) leave to the red team. Recommended: (a). No M test for the loaders (as questions 7 and 8): recommended (a) as there.
@@ -122,6 +126,7 @@ Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Q
 
 ## Notifications
 
+- 2026-10-28 P0-S12 tests committed (89f17df); `blocked-owner` on questions 54-65 (none blocks other steps); next P0-S13.
 - 2026-10-28 P0-S11 tests committed (abd48d6); `blocked-owner` on questions 51-53 (none blocks other steps); next P0-S12.
 - 2026-10-28 P0-S10 tests committed (edf60db); `blocked-owner` on questions 9-12 (none blocks other steps); next P0-S11.
 - 2026-10-28 P0-S09 tests committed (790e7f0); `blocked-owner` on questions 6-8 (T04 needs GNU time; none blocks other steps); next P0-S10.
