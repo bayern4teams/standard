@@ -402,3 +402,14 @@ T09, `test_P0_S01_T09_mutation_gate_step_without_modules` (a scratch repository,
 | a module, no M test: exit 1, output names `MUTATE.txt`, no passing `mutation.json` | FAIL: exit 0, `src/standard/m.py: kill_rate=1.0 threshold=0.75 PASS`, `mutation_gate: OK` | exit 1, `MUTATE.txt lists modules but no M test` |
 | an M test, no module: same expectation | FAIL: exit 1 only from `cannot read mutmut's stats` (does not name `MUTATE.txt`) | exit 1, `MUTATE.txt lists M tests but no module` |
 | no `MUTATE.txt`: same expectation | exit 1, `.../p9_s94/MUTATE.txt missing` (already right; kept so it never passes silently, #167) | the same |
+
+## Owner decision #199: the cloud guard without a base (T12)
+
+Change: `scripts/guards/check_contract_untouched.sh` with `--cloud` or `--base` as its last argument (no ref after it) exits 2 with `check_contract_untouched: --cloud needs a base commit. Fix: name one, for example --cloud "$(git merge-base origin/main HEAD)"` (stderr). Before, `shift 2` with one argument left failed without shifting, so the argument loop never ended. New case at the end of T12, no new test ID: both flags alone, each run with `timeout=10` (a hang raises `subprocess.TimeoutExpired` and fails the test), asserted as `{flag: (exit code, "needs a base commit" in output)} == {"--cloud": (2, True), "--base": (2, True)}`.
+
+L3 (2026-10-28, #138: the guard and its self-test land in the same commit). Command: `uv run --frozen pytest tests/contract/p0_s01/test_p0_s01_guards.py -k T12 -p no:cacheprovider`, first with the guard of `f125c37`, then with the changed guard. Logs were kept outside the repository.
+
+| Case | Before (`f125c37`) | After |
+|---|---|---|
+| `check_contract_untouched.sh --cloud` (no base): exit 2 within 10 s, message `needs a base commit` | FAIL: `subprocess.TimeoutExpired: Command '['bash', '.../check_contract_untouched.sh', '--cloud']' timed out after 10 seconds`; `1 failed, 6 deselected` | exit 2, `--cloud needs a base commit`; `1 passed, 6 deselected` |
+| `check_contract_untouched.sh --base` (no ref): same expectation | hangs too (by hand: `timeout 5 bash .../check_contract_untouched.sh --base` gave exit 124); the test stops at the `--cloud` call first | exit 2, `--base needs a base commit` |

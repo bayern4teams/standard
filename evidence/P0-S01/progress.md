@@ -33,3 +33,15 @@ Next: re-run verify.sh when Docker Hub accepts pulls again (lead).
 Open questions (for the lead):
 - A container fixture that fails on setup prints its password into the pytest log (pytest shows the `environment` argument in the traceback); verify.sh's secret scan catches it, but the run then fails twice for one cause. Not changed here (outside #165/#167).
 - `.claude/agents/std-red-team.md` says "its raw outputs" without naming `redteam/`; the guard now rejects raw outputs elsewhere. `.claude/**` is not a TEST path.
+
+## Test writer (owner decision #199, 2026-10-28)
+
+Graphs (#164): graphify (`graph.json`) and graft (`INDEX.md`) have no node for `check_contract_untouched.sh`; codebase-memory-mcp (`search_graph`) located the script (its `fail` function) and `cloud_history` in the T12 file, but not the argument loop. The loop and T12 were then read as raw files.
+
+Done:
+- `check_contract_untouched.sh`: `--cloud` or `--base` without its ref exits 2, `needs a base commit` (#199).
+- T12: the case for both flags with a 10 s timeout; `guard()` takes a `timeout` argument (default 300, as before). L3 before/after in `TESTS_FAIL.md` (section "Owner decision #199").
+
+Next: none for this task.
+
+Open questions (for the lead): none.

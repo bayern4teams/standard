@@ -91,7 +91,11 @@ def posix_env() -> dict[str, str]:
 
 
 def guard(
-    name: str, repo: Path, *args: str, env: dict[str, str] | None = None
+    name: str,
+    repo: Path,
+    *args: str,
+    env: dict[str, str] | None = None,
+    timeout: float = 300,
 ) -> subprocess.CompletedProcess[str]:
     script = GUARDS / name
     cmd = ["bash", str(script)] if name.endswith(".sh") else [sys.executable, str(script)]
@@ -101,7 +105,7 @@ def guard(
         capture_output=True,
         text=True,
         encoding="utf-8",
-        timeout=300,
+        timeout=timeout,
         env=clean_env() if env is None else env,
         check=False,
     )
@@ -1707,6 +1711,17 @@ def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None
     assert all(key in flagged[f] for f, key in expected_keys.items()), leak.stdout
     assert not any(s in leak.stdout + leak.stderr for s in (pw, api_key, env_key, url_pw))
     assert clean.returncode == 0, clean.stdout
+
+    # #199: `--cloud` (and `--base`) with no ref after it exits 2 within 10 s with its own
+    # message; a hang raises subprocess.TimeoutExpired and fails the test.
+    no_base = {
+        flag: guard("check_contract_untouched.sh", clean_repo, flag, timeout=10)
+        for flag in ("--cloud", "--base")
+    }
+    assert {
+        flag: (r.returncode, "needs a base commit" in r.stdout + r.stderr)
+        for flag, r in no_base.items()
+    } == {"--cloud": (2, True), "--base": (2, True)}, {f: r.stderr for f, r in no_base.items()}
 
 
 # --------------------------------------------------------------------------- T13

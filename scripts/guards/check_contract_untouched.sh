@@ -47,6 +47,7 @@
 # matched as itself (RT-OWN-04).
 #
 # Usage: check_contract_untouched.sh [--base REF] | --cloud <base>
+# --cloud or --base without its ref exits 2 with "needs a base commit" (#199).
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
 
@@ -63,6 +64,11 @@ PYPROJECT_RE='(^|/)pyproject\.toml$'
 
 MODE=branch; BASE_REF=origin/main; CLOUD_BASE=""
 while [ $# -gt 0 ]; do
+  # #199: without the ref, `shift 2` cannot shift and the loop would never end
+  if [[ "$1" == --cloud || "$1" == --base ]] && [ $# -lt 2 ]; then
+    echo "check_contract_untouched: $1 needs a base commit. Fix: name one, for example $1 \"\$(git merge-base origin/main HEAD)\" (60-cloud-run.md §4)." >&2
+    exit 2
+  fi
   case "$1" in
     --cloud) MODE=cloud; CLOUD_BASE="${2:-}"; shift 2 ;;
     --base) BASE_REF="${2:-}"; shift 2 ;;
