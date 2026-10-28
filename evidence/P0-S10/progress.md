@@ -31,9 +31,15 @@ Done:
 - first `verify.sh --cloud --step P0-S10`: `check_no_mocks` failed on T01's
   `importlib.import_module(<non-literal>)`; T01 now imports `standard.refdata.loaders.geonames`
   (the module name of 02 §2) after asserting `stage.LOADER_MODULES["geonames"] == "geonames"`.
-- TESTS_FAIL.md written.
+- TESTS_FAIL.md written (WIP 6076eb0).
+- `bash scripts/verify.sh --cloud --step P0-S10` at 6076eb0 (after `git fetch origin main`): exit 0;
+  8 guards pass; 343 passed, 17 xfailed (7 P0-S08, 5 P0-S09, 5 P0-S10), 0 deferred; mutation gate
+  "no modules". TEST commit. Left uncommitted for the lead (a TEST commit may not change them,
+  60-cloud-run.md §4): `evidence/P0-S10/{verify.json,mutation.json,logs/,t01_columns.json,
+  t03_file_counts.json,t05_geonames_load_rss.json}` and the P0-S03/P0-S05 SQL evidence the run
+  rewrote.
 
-Next: `verify.sh --cloud --step P0-S10` on the committed head, TEST commit.
+Next: nothing; waiting for the lead's check and the answers below.
 
 Open questions (owner or lead; A1, nothing chosen silently):
 
@@ -71,7 +77,7 @@ Open questions (owner or lead; A1, nothing chosen silently):
    chooses (a), T05 changes to `/usr/bin/time -v` like P0-S09 T04. "2 GB" = 2,000,000,000 bytes as
    in P0-S09 (question 8 there).
 6. **Load cost and disk (not measured: no loader yet).** T02-T05 each run a full GeoNames load
-   (13,483,421 concepts and about 17.3M names) into their own fresh stdref, as P0-S09 does, and
+   (13,483,421 concepts, about 17.3M alternate names besides name and asciiname) into their own fresh stdref, as P0-S09 does, and
    under `-n auto` they may run at the same time. The cloud has about 28 GB free; four concurrent
    loads plus their staging tables may not fit. Options: (a) keep per-test loads and measure once
    the loader exists; (b) one shared load for T02-T04 (needs a fixture design and xdist grouping,
