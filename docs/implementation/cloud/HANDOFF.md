@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-28T22:52:06Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T21:17:52Z protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T21:17:52Z protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
 **Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01, P0-S02 accepted, P0-S02 follow-ups done; P0-S04, P0-S05, P0-S06 accepted, owner-review cleared (#179-#186); P0-S03 and P0-S07 in progress after the owner answers #175-#178 and #187-#198) · **Argilla in cloud:** yes (P0-S02: T07 passed in the lead's and the red team's `verify.sh --cloud` runs; #133)
 
@@ -68,6 +68,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
+Tick 2026-10-28T23:25Z: `TEST P0-S11` done (92ae56e, WIP 0fb9ce9): T01-T06 all xfail on missing loader/`norm.registered_domain` after their own oracles pass; lead read TESTS_FAIL.md, reasons accepted. P0-S11 `blocked-owner` on P0-S11-a..e. Next: `TEST P0-S12` (#214-#225; T01/T02/T04/T07/T08), then S16, item 5. Implementer of S11 adds T04/T06 to `[tool.mutmut]`. Uncommitted, not discarded (B2): evidence files rewritten by verify runs. Graph use: none.
+
 Tick 2026-10-28T22:35Z: `TEST P0-S10` done (3e656c0, WIP 3a18b66), lead read TESTS_FAIL.md: T01-T06 all xfail on the missing loader after their own file oracles pass; reasons accepted. P0-S10 `blocked-owner` on P0-S10-a/b (Owner questions). Next: `TEST P0-S11` (#205, #211-#213), then S12, S16, item 5. Uncommitted, not discarded (B2): evidence files rewritten by verify runs (P0-S03, P0-S05, P0-S10 logs). Graph use: none.
 
 Tick 2026-10-28T21:17:52Z: `TEST P0-S09` done (f2b8051), P0-S09 `blocked-owner` on P0-S09-a..e (Owner questions). Lead fixed P0-S08 REDTEAM.md (Result line) so the evidence guard passes. Next: `TEST P0-S10` (answers #204-#210; T01/T03-T06), then S11, S12, S16, item 5. In this container `verify.sh` fails on missing isco08/onet releases and the P0-S01 live Last-Modified test (environment, not P0-S09). Graph use: none.
@@ -127,6 +129,14 @@ Opened by P0-S10 test writer (TEST 3e656c0). P0-S10 implementation waits for the
 
 - **P0-S10-a.** Does `counts.excluded` count the link/wkdt/post rows as well as the empty names? T06 asserts only `excluded >= empty names`. Recommend: count both.
 - **P0-S10-b.** A row with preferred and short both set reaches the last rule, but the plan gives no kind. Recommend: preferred wins.
+
+Opened by P0-S11 test writer (TEST 92ae56e; progress.md Q9-Q13). P0-S11 implementation waits for these:
+
+- **P0-S11-a (Q9).** PSL "records the counts" names no keys; T06 only checks a non-empty object. Options: (a) `icann_rules` and `private_rules` (recommended); (b) one `rules` count; (c) leave as is.
+- **P0-S11-b (Q10).** CPE derived titles are compared as a set (equal titles merge); the version is the last whitespace-separated word of the title. Keep duplicates instead? Is that reading right?
+- **P0-S11-c (Q11).** Backslash-quoted CPE vendor/product: attributes and derived key hold the unescaped value? Recommend: yes, then T06 gets a quoted case.
+- **P0-S11-d (Q12).** Titles are derived from every title, deprecated and Japanese included. Confirm.
+- **P0-S11-e (Q13).** A cached `registered_domain` must key on `STD_DATA_DIR` (note for the implementer; no test varies it today).
 
 Opened by P0-S09 test writer (TEST f2b8051; lead read TESTS_FAIL.md: all six fail on the missing loader, accepted). P0-S09 implementation waits for these (P0-S09-a..e); the lead continues with P0-S10:
 
