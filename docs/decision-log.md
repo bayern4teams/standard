@@ -332,3 +332,12 @@ The assistant called `check_contract_untouched.sh --cloud` without `<base>` whil
 | # | Date | Topic | Decision | Rejected alternatives (why) | By |
 |---|---|---|---|---|---|
 | 199 | 10-27 | Guard with a missing base | `check_contract_untouched.sh --cloud` with no `<base>` exits 2 with its own "needs a base commit" message instead of looping; a `TEST P0-S01` commit changes the guard and P0-S01 T12 covers it (03 §4) | leave it (the run always passes `<base>`, but a hung guard looks like a slow one and hides the mistake) | Owner, Rec. |
+
+## Cloud run, test passwords in committed evidence (2026-10-28)
+
+The assistant checked the run on 2026-10-28 and found test-database passwords (`POSTGRES_PASSWORD`, `STD_APP_PASSWORD`) in four committed files: `evidence/P0-S04/logs/pytest.log` and `junit.xml` (commit `14b2627`) and `evidence/full/logs/pytest.log` and `junit.xml` (commit `ea0b507`). When a test container fails to start (Docker Hub errors), the traceback prints the container's environment. `verify.sh` reported "a test secret appears in a log or in evidence/", and the lead committed the logs anyway. The values are random per test run, for throwaway containers; the repository is private. Owner chose "Redact, keep history" and "Redact + lead rule".
+
+| # | Date | Topic | Decision | Rejected alternatives (why) | By |
+|---|---|---|---|---|---|
+| 200 | 10-28 | Committed test passwords | A `LEAD:` commit replaces the leaked values with `***` in the four files; git history is not rewritten | rewrite history with a force-push (B2; pauses the run, every clone re-fetches; the values open nothing); delete the files (loses the logs); accept (values stay in the current files) | Owner, Rec. |
+| 201 | 10-28 | Keeping secrets out of evidence | `verify.sh` replaces every value in `secrets.txt` with `***` while it copies logs into `evidence/<step>/logs/` (03 §11 step 7); the secret scan of the run's own logs still fails the run. A `TEST P0-S01` commit changes `verify.sh` and adds P0-S01 T14. The lead never commits evidence from a run whose secret check failed (SUPERVISOR.md step 5) | lead rule only (passwords still land in `evidence/` on disk); redaction only (nothing stops a commit after a failed check) | Owner, Rec. |
