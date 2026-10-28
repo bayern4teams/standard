@@ -10,7 +10,7 @@ The probe report is on branch `probe/cloud-check-2026-10-20` (`probe/REPORT.md`)
 
 | Works | Does not work |
 |---|---|
-| Docker 29.9.1 (the daemon must be started by `scripts/cloud_setup.sh`), all pinned images, testcontainers with Ryuk, Python 3.13.16 (system), mutmut, Playwright Chromium, graph tools, `git push`, `gh` | Argilla's Elasticsearch (memory-lock limit, fixed by #133, unproven), GitHub-hosted downloads outside this repo (ROR), the Eurostat API (timed out), the plugin marketplace (skills are vendored), GPU (never called, #131) |
+| Docker 29.9.1 (the daemon must be started by `scripts/cloud_setup.sh`; Docker Hub images through `mirror.gcr.io`, else Docker Hub with the owner's login, #243), all pinned images, testcontainers with Ryuk, Python 3.13.16 (system), mutmut, Playwright Chromium, graph tools, `git push`, `gh` | Argilla's Elasticsearch (memory-lock limit, fixed by #133, unproven), GitHub-hosted downloads outside this repo (ROR), the Eurostat API (timed out), the plugin marketplace (skills are vendored), GPU (never called, #131) |
 
 Machine: 4 CPUs, 15 GB RAM, about 29 GB free disk. The cloud can run out of disk on a full reference load. `scripts/cloud_setup.sh` prints free disk, and the fixture rule of 03 §3 (3× the release size) still applies.
 

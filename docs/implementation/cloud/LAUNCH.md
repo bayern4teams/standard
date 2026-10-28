@@ -18,7 +18,7 @@ claude.ai/code → environments → new environment.
 |---|---|
 | Name | `standard-impl` |
 | Network access | Full |
-| Environment variables | `MCP_TIMEOUT=60000` (the codebase-memory MCP server timed out at session start in the first dry run, 2026-10-20) |
+| Environment variables | `MCP_TIMEOUT=60000` (the codebase-memory MCP server timed out at session start in the first dry run, 2026-10-20); `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (#243: a Docker Hub personal access token with the **Public Repo Read-only** scope; `scripts/cloud_setup.sh` logs in with it, and without it pulls stay anonymous) |
 | Setup script | the block below, verbatim |
 
 ```bash

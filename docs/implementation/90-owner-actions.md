@@ -6,6 +6,8 @@ Things only you do, in the order they are needed. An agent that needs one of the
 
 Launch, watch and stop the cloud run with [cloud/LAUNCH.md](cloud/LAUNCH.md); afterwards run [cloud/LOCAL_VERIFY.md](cloud/LOCAL_VERIFY.md).
 
+- Docker Hub login for the cloud (#243): on hub.docker.com (a free account is enough) create a personal access token with the **Public Repo Read-only** scope. In claude.ai/code → environments → `standard-impl`, add the environment variables `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Never put the token in a file in this repository.
+
 ## 1. Before anything
 
 - Run your generic prompt 1 (done) and the housekeeping prompt (done).
