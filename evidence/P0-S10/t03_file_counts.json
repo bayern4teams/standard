@@ -1,0 +1,13 @@
+{
+  "excluded_rows": 1983234,
+  "excluded_sampled": 2000,
+  "excluded_sampled_checked": 2000,
+  "expected_geonames_colloquial": 5171,
+  "isColloquial_rows": {
+    "code": 21,
+    "colloquial": 5171,
+    "excluded": 32
+  },
+  "seed": 472350850,
+  "version": "2026-10-28"
+}

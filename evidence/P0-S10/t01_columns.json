@@ -1,0 +1,46 @@
+{
+  "field_counts": {
+    "allCountries": {
+      "19": 13483421
+    },
+    "alternateNamesV2": {
+      "10": 19252613
+    }
+  },
+  "readme_columns": {
+    "allCountries": [
+      "geonameid",
+      "name",
+      "asciiname",
+      "alternatenames",
+      "latitude",
+      "longitude",
+      "feature class",
+      "feature code",
+      "country code",
+      "cc2",
+      "admin1 code",
+      "admin2 code",
+      "admin3 code",
+      "admin4 code",
+      "population",
+      "elevation",
+      "dem",
+      "timezone",
+      "modification date"
+    ],
+    "alternateNamesV2": [
+      "alternateNameId",
+      "geonameid",
+      "isolanguage",
+      "alternate name",
+      "isPreferredName",
+      "isShortName",
+      "isColloquial",
+      "isHistoric",
+      "from",
+      "to"
+    ]
+  },
+  "version": "2026-10-28"
+}

@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-28T01:51:10Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T01:13:17Z
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T01:13:17Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -59,7 +59,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S07 | Staging framework and classification loaders | cloud-accepted, owner-review (C5 mypy overrides, PLAN missing loaders; round 1 5 FAIL fixed, round 2 1 cosmetic FAIL fixed a55e814, round 3 1 PASS) | a55e814 | Lead re-ran `verify.sh --cloud --step P0-S07` on a55e814 with the 7 real releases fetched: exit 0, 57 contract tests passed, 0 deferred, kill rate stage.py 0.945, loaders 1.0. Lead SQL not run this tick (contract T01/T05 compute counts from the files; red team SQL: ISCO 619, NAICS index 20,373). | TEST 337a946..8b61426: T01-T10, all 10 xfail on `std refdata load: not implemented in this version` (exit 2), after each test's own file oracle passed on the real file. `verify.sh --cloud --step P0-S07` (test writer, at 1654374): 240 passed, 17 xfailed, 0 failed, 0 deferred; exit 1 only from the mutation gate (`[tool.mutmut]` does not yet select T06/T07, the implementer's change). Lead read TESTS_FAIL.md and progress.md and accepts the failure reasons. Test writer's scratch plan-literal implementation: 8 of 10 pass; T04 fails on the plan's own "stop and ask" (ISCED-F codes `UNK`, `OTH`, `NSP`, `NRP`; lead re-checked with `xml.etree`: 230 codes, exactly these 4 outside the pattern) and T05 by the 25 `******` index rows. Lead re-checked the CIP `Action` counts (`Moved from` 149, `Moved to` 149, `Deleted` 12). Implementation waits for the answers |
 | P0-S08 | ESCO and O*NET loaders | blocked-owner (questions 4-5) | 735338c | TEST 735338c (WIP c537736): T01-T07, all 7 xfail. Lead read TESTS_FAIL.md: T01-T04, T06 fail on `release esco/1.2.1 missing` (release gated, deferred class), T05 and T07 on `no loader`; reasons accepted. `verify.sh --cloud --step P0-S08` (test writer): 343 passed, 7 xfailed, exit 1 only from the mutation gate (implementer adds T07 to `[tool.mutmut]`). Implementation waits for the answers. |
 | P0-S09 | Organizations: GLEIF, ELF, ROR | blocked-owner (questions 6-8) | 790e7f0 | TEST 790e7f0 (WIP 808e65c): T01-T05. `verify.sh --cloud --step P0-S09` (test writer, 808e65c): exit 0, 343 passed, 12 xfailed, 0 deferred. Lead read TESTS_FAIL.md: T01 `release ror/2.14 missing` (deferred class; ROR download gets HTTP 403 in the cloud), T02, T03, T05 `no loader` (accepted). **T04 rejected as it stands**: it fails on missing `/usr/bin/time`, not on the missing behaviour (L3); the fix touches locked `scripts/cloud_setup.sh` or the plan, so it is owner question 6. Implementation waits for the answers. |
-| P0-S10 | GeoNames | todo | | |
+| P0-S10 | GeoNames | blocked-owner (questions 9-12) | edf60db | TEST edf60db (WIPs cbfacf2, 6076eb0): T01-T05, all 5 xfail on `no loader for geonames`. Lead read TESTS_FAIL.md: each test checks its own file oracle first, then fails on the missing loader; reasons accepted. `verify.sh --cloud --step P0-S10` (test writer, 6076eb0): exit 0, 343 passed, 17 xfailed, 0 deferred. GeoNames is reachable in the cloud (release 2026-10-28, 632 MB). T05 uses `getrusage(RUSAGE_CHILDREN)` (option b of question 6). Implementation waits for the answers. |
 | P0-S11 | CPE, linguist, ISO 639-3, PSL | todo | | |
 | P0-S12 | Wikidata extract and vocabulary loader | todo | | |
 | P0-S13 | Seeding: entities, attach, links, trust (#112–#115, #124, #125) | todo | | |
@@ -69,6 +69,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+Tick 2026-10-28T01:51: P0-S10 tests done, step `blocked-owner` on questions 9-12. Next: P0-S11 (CPE, linguist, ISO 639-3, PSL; depends on P0-S07): `TEST P0-S11` by the test writer (Opus); then P0-S12. Uncommitted in the working tree of the test writer's container: rewritten P0-S03/P0-S05 SQL evidence files (not committed, not discarded, B2). Graph use this tick: none (lead); the test writer found graphs empty for GeoNames.
 
 Tick 2026-10-28T01:13: P0-S09 tests done, step `blocked-owner` on questions 6-8. Next: P0-S10 (GeoNames, depends on P0-S07): `TEST P0-S10` by the test writer (Opus); then P0-S11..S12, follow-ups 2-4 below. Graph use this tick: none (lead).
 
@@ -86,6 +88,11 @@ Known guard limits (P0-S04 red team, LIMIT, #150): RT-PRIV-03 a superuser can by
 Usage (for #157): tick 18:10 UTC: lead plus 1 test writer (Opus: P0-S06, about 196k tokens) and 1 implementer (Sonnet: P0-S06). Tick 20:10 UTC: lead plus 1 red team (Sonnet: P0-S06 rounds 1-2, about 216k tokens), 1 implementer (Sonnet: P0-S06 fixes, about 86k tokens), 1 test writer (Opus: P0-S07, lost with the session after T01-T10 WIP). Tick 23:10 UTC: lead plus 1 test writer (Opus: P0-S07 continued from progress.md, about 187k tokens, 18 min). Left for the owner: the test writer pulled an unpinned `postgres:16.15-trixie` image by tag while prototyping (no test uses it); removing it needs a yes (B2). Empty folders `/abs/path`, `/abs` in an earlier cloud container (reclaimed). Graph use (#164): the lead used none this tick (read evidence files and the release files only); the agents record theirs in `evidence/<step>/progress.md`.
 
 ## Owner questions
+
+9. **P0-S10, T04.** Three countryInfo codes are not current ISO 3166-1 in pycountry: XK (user-assigned), CS and AN (withdrawn; in `historic_countries`). Options: (a) plan accepts withdrawn codes via `historic_countries` and names XK as the one exception; (b) other. Recommended: (a).
+10. **P0-S10, T03 colloquial count.** The file has 5,224 colloquial rows; 32 are link/wkdt/post (excluded, #125) and 21 are codes, so the plan's literal count contradicts #125. The test applies the plan's rules in listed order and expects 5,171. 100 colloquial rows repeat a (geonameid, text) pair, so a loader that dedupes names fails. Options: (a) accept; (b) change the plan. Recommended: (a). Also: T03 checks 2,000 sampled excluded names are absent by text (recommended: accept).
+11. **P0-S10, T01/T05/disk.** The plan does not name the parser's column lists; the test reads a `COLUMNS` dict in `standard.refdata.loaders.geonames` (recommended: accept). T05 uses `getrusage` (question 6 option b). T02-T05 each load 13.5M concepts, possibly in parallel under `-n auto` with ~28 GB free (not measured).
+12. **P0-S10, empty names.** Six alternate names are empty; the plan has no rule, and P0-S07 validation rejects blank names. Options: (a) drop and count them as excluded; (b) other. Recommended: (a). No M test (as P0-S09); "2 GB" = 2,000,000,000 bytes.
 
 6. **P0-S09, T04 (and P0-S17-style RSS tests, e.g. P1 T05).** The plan measures peak RSS with `/usr/bin/time -v`; the cloud has no GNU time, so T04 fails for an environment reason. Options: (a) add the `time` package to `scripts/cloud_setup.sh` (owner-locked file); (b) the plan allows `resource.getrusage(RUSAGE_CHILDREN).ru_maxrss`; (c) a deferral row in 60 §5. Recommended: (a).
 7. **P0-S09, no M test.** The plan marks none, so `MUTATE.txt` lists no module and the three loaders are not mutation-tested. Options: (a) the plan adds a generated-release M test; (b) accept. Recommended: (a).
@@ -109,6 +116,7 @@ Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Q
 
 ## Notifications
 
+- 2026-10-28 P0-S10 tests committed (edf60db); `blocked-owner` on questions 9-12 (none blocks other steps); next P0-S11.
 - 2026-10-28 P0-S09 tests committed (790e7f0); `blocked-owner` on questions 6-8 (T04 needs GNU time; none blocks other steps); next P0-S10.
 - 2026-10-28 P0-S08 tests committed (735338c); `blocked-owner` on questions 4-5 (none blocks other steps); next P0-S09.
 
