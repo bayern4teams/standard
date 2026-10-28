@@ -24,7 +24,57 @@ Done:
   `release esco/1.2.1 missing`; T05 on `no loader for onet` after its file oracle passed on the
   real O*NET files; T07 on `no loader for esco` (the column is not named)
 
-Next: dry run of the ESCO-side test code against a generated scratch esco folder (never
-committed), verify run, TESTS_FAIL.md.
+- dry run (never committed): a generated folder in the plan's ESCO format in a scratch
+  `STD_DATA_DIR` (`STD_DATA_DIR=<scratch> pytest tests/contract/p0_s08 --runxfail`): T02-T04
+  reach `std refdata load --source esco` and fail on `no loader for esco`, so their file code runs;
+  T01 passes (it reads files only, question 2); T06 stops at its file oracle on the real O*NET
+  workbook (question 1). The dry run's `evidence/P0-S08/esco_files.json` was deleted.
+- the first `verify.sh --cloud` failed `check_contract_untouched` on owner commit 8fe8633 because
+  this clone's `origin/main` was stale (base ec93b7c; the remote main is a6d9cdd, as the lead's
+  note 0 in HANDOFF.md says). `git fetch origin main` (no checkout, no merge), then re-run.
 
-Open questions: see the list at the end of this section (filled as found).
+- the other P0-S07 releases fetched too (the full run needs them). `verify.sh --cloud --step
+  P0-S08` at c537736: exit 1; 343 passed, 7 xfailed (the P0-S08 tests), 0 deferred, all guards
+  pass; only the mutation gate fails (`[tool.mutmut]` does not select P0-S08-T07, the
+  implementer's change). TESTS_FAIL.md written. `verify.json`, `logs/` and the P0-S03/P0-S05 SQL
+  evidence the run rewrote are left uncommitted for the lead.
+
+Next: nothing; waiting for the lead's check and the owner answers below.
+
+Open questions (owner or lead; A1, nothing chosen silently):
+
+1. **T06 and the real `ESCO_to_ONET-SOC.xlsx`** (fetched 2026-10-28). Header row 4 is as the
+   plan says. But: 8,627 rows have an ESCO code (plan: 8,626 resolvable) and 1 row has none;
+   that row is a trailer note in the title column ("This publication uses the ESCO
+   classification ... ESCO v1.1.0 used."), with no O*NET code. 913 rows (344 distinct codes) hold
+   4-digit ISCO-08 codes (e.g. `1111`), not ESCO occupation codes, so they cannot resolve through
+   `esco_code`. Distinct values: 3,349 ESCO/ISCO codes and 958 O*NET codes (the plan's 3,350 and
+   959 match only if the empty cell counts as a value). The file says it used ESCO v1.1.0; the
+   load is v1.2.1, so some codes may be gone (not checked: no ESCO files). T06 asserts the plan
+   (8,626 and 1) and stops there with "stop and ask". Options: (a) the ISCO-code rows become
+   crosswalk rows from `isco08` concepts (own source code, e.g. `isco08_onet`), the trailer row
+   is the reported empty code, and the plan's numbers become 7,714 ESCO + 913 ISCO rows;
+   (b) the ISCO-code rows are a documented exclusion counted in `counts.excluded`; (c) other.
+   Recommendation: (a), as it keeps data the file gives; the owner decides.
+2. **T01 reads only files.** With the ESCO release present it passes before any loader exists,
+   which strict xfail turns into a failure (03 §2). Options: (a) T01 also loads isco08 and esco
+   and checks the rule-derived outcome (`attributes.isco_group` in the form T01 found, every
+   `released` concept `active`); (b) T01 stays a file-only format gate and the owner exempts it
+   from "must fail first". In the cloud it fails on `release esco/1.2.1 missing` either way.
+   Recommendation: (a). T01 is written as (b), the table's literal text.
+3. **Relation file names.** The plan names `broaderRelationsSkillPillar.csv`; ESCO's CSV files
+   may carry a `_<lang>` suffix (not checked). T01 stops when a file starts with
+   `broaderRelationsSkillPillar` and is not exactly that name.
+4. **`ISCOGroups_<lang>.csv`.** The plan gives no header, so T01 checks only that the file
+   exists for every language. T07's generated release has `occupations_en.csv` and
+   `skills_en.csv` only; if the loader must require `ISCOGroups_en.csv`, T07 needs its header.
+5. **T04 name text.** Each `altLabels`/`hiddenLabels` line and `preferredLabel` is stripped and
+   blank lines are dropped (names must be non-blank, P0-S07 step 3). Confirm stripping.
+6. **T06 `counts.unresolved_empty_code`.** The plan names the key, not its form; the test accepts
+   the count 1 or a list of 1 row. T06 also asserts the direction from `esco` to `onet` (the
+   name `esco_onet`, as `isic4_isic5` in P0-S07).
+7. **`onet_software` attributes** (for the implementer, no test asserts it): 151 Workplace
+   Examples occur with more than one (Element ID, Element Name) pair in `software_skills.csv`;
+   the plan's "attributes: element ID and name" does not say whether to keep a list.
+8. **`iscoGroup` URI form.** T01 accepts a 4-digit code or `http://data.europa.eu/esco/isco/C` +
+   4 digits (ESCO's ISCO concept URI, not checked against the files); any other form stops.
