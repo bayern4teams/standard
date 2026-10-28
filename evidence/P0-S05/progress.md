@@ -36,6 +36,21 @@ Open questions (the tests keep the plan's literal reading):
 2. **Subprocess handlers in T03 and T06.** A plain `std events apply` subprocess cannot know a handler that only the test registers. Before P0-S13 no step has a handler (P0-S05 introduces none), so an event with a real action cannot be applied. The tests run `uv run python tests/contract/p0_s05/p0_s05_handlers.py events apply`: the script registers the test handlers and then calls `standard.cli.main(["events", "apply"])`, the `std events apply` code path, in its own process. Options: (a) keep this; (b) a plan change that defers T03/T06 to P0-S13 and uses `entity.seed`; (c) a new handler-module setting (a new seam, which the plan forbids). I recommend (a).
 3. **`apply_pending` on a handler error: raise or return?** The plan says only "processing stops at the first failing event". T04 accepts both. The CLI must exit non-zero then (02 §4), which T03/T06 do not exercise. Options: (a) leave it to the implementer; (b) the plan says "returns an ApplyReport with the failed event; the CLI exits 1". I recommend (b) in the next plan revision, (a) for now.
 
+Follow-up for owner decision #185 (2026-10-28, fresh test writer, Opus):
+
+Graphs (#164): not used. The change touches only T06 and its handler module, read raw; the current applier code was found with a text search for `advisory` and `SKIP LOCKED` in `src/` (E3).
+
+Done:
+- T06 (#185): a thread polls `pg_locks` of the test's stdwork for a granted advisory lock while both processes run (at least one poll must see it); the handler log stores the applier's process ID, and all handler calls must come from 1 process.
+- `p0_s05_handlers.py`: `handler_call` has a `pid` column; new helper `handler_pids`.
+- `TESTS_FAIL.md` section "T06 follow-up": fails now on "no advisory lock ... in any of 250 polls"; a scratch clone with a session advisory lock before the loop passes twice; a per-event transaction lock fails twice on "handlers ran in 2 processes".
+- `tests/pending.txt` unchanged: the step is accepted, and a pending line would turn the passing T01-T05 into strict XPASS failures.
+- Test runs rewrote `evidence/P0-S05/sql/T06_applied_count.txt` and created `evidence/P0-S05/sql/T06_advisory_lock_and_appliers.txt`; neither is a TEST path, so both are left uncommitted for the lead.
+
+Next: the implementer adds the advisory lock to `std events apply` (and can drop the `ponytail:` limit in `apply_pending`'s docstring); nothing else for the test writer.
+
+Open question 4 (continues the list above). **What T06 does not check.** The plan also says "a second process waits for the lock". Whether the second process is seen waiting (a not-granted advisory lock in `pg_locks`) depends on when it starts, so T06 does not assert it; it asserts that both processes exit 0. Options: (a) keep this; (b) start the second process only after the first holds the lock and require a waiting lock. I recommend (a).
+
 ## Implementer
 
 Graphs (#164): I did not query the graphs; the step adds one new module and a small CLI branch, and I read `src/standard/cli.py`, both `0001_core.sql` files and the locked tests directly (the test writer's graph notes above already located the helpers).

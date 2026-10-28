@@ -42,3 +42,28 @@ Scratch clone at `279f9f8` (the current implementation), with the changed tests,
 | `AE1_no_applied_check` (check removed, plain INSERT) | 1 failed, 5 passed | T03: second run `error: event 1 failed: UniqueViolation: duplicate key value violates unique constraint "applied_event_pkey"` |
 
 T02 cannot catch AE2 within its plan text: after its first run nothing is pending, so the second `apply_pending` never reaches the check. The crash case that does reach it is T03's.
+
+## T06 follow-up: one applier (#185, added after cloud acceptance)
+
+P0-S05 is cloud-accepted and not in `tests/pending.txt`, so the changed test runs normally. The step is not added back to `pending.txt`: `tests/conftest.py` marks every test of a pending step as a strict xfail, and T01-T05 pass, so they would fail as XPASS(strict). The P0-S01 (#199) and P0-S02 (#172) follow-ups did the same.
+
+Changes (10-phase-0.md P0-S05 as updated by the owner: `std events apply` takes a stdwork advisory lock before its loop, so one applier runs at a time):
+
+- While the two `std events apply` processes run, a thread polls `pg_locks` of the test's own `stdwork_<rand>` every 10 ms for a granted advisory lock (`locktype = 'advisory' AND granted AND database = <stdwork oid>`). The plan names no lock key, so any advisory lock in stdwork counts; only the two appliers connect to that database during the run. At least one poll must see one.
+- The test handler log `p0_s05_test.handler_call` now also stores the applier's process ID (`os.getpid()` in the handler). Every event is recorded before both processes start, so with one applier at a time the first lock holder applies all of them: the handler calls must come from exactly 1 process.
+- The existing exactly-once assertions are unchanged.
+
+Command, at `71e61c8` plus these test changes, output in a log outside the repository (#159): `uv run --frozen pytest tests/contract/p0_s05`: `1 failed, 5 passed`.
+
+| Test | Outcome | Class | Reason (exception and message excerpt) |
+|---|---|---|---|
+| P0-S05-T06 | FAILED | missing advisory lock (#185) | `AssertionError: no advisory lock was held in stdwork in any of 250 polls (every 10 ms) while two \`std events apply\` processes ran (#185)`. The evidence row was `[250 polls, 0 with a lock, 2 applier processes]`, so the one-process assertion after it would fail too |
+
+Scratch clone at `71e61c8` with these tests (not committed), `pytest tests/contract/p0_s05`, two runs each:
+
+| Implementation in the scratch clone | Result | Evidence row (polls, polls with a lock, applier processes) |
+|---|---|---|
+| `events_command` takes `pg_advisory_lock(hashtext('std.events.apply'))` on its stdwork connection before the loop (session lock, kept across the per-event commits) | 6 passed, 6 passed | `[290, 247, 1]`, `[380, 339, 1]` |
+| `apply_pending` takes `pg_advisory_xact_lock(...)` per event instead (released at each stdwork commit, so the processes alternate) | 1 failed, 5 passed (both runs) | `[403, 358, 2]`, `[440, 398, 2]`; T06: `AssertionError: handlers ran in 2 processes; with one applier at a time (#185) the first lock holder applies every pending event` |
+
+The lock key and the place of the lock in the scratch clone are only for the check; the implementer chooses them.

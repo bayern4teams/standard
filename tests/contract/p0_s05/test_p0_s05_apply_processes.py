@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import random
 import subprocess
+import threading
 from pathlib import Path
 
 import psycopg
@@ -26,6 +27,7 @@ from p0_s05_handlers import (
     ACTION_SLOW,
     cleanup_ref,
     handler_calls,
+    handler_pids,
     prepare_work_db,
 )
 from support.cli import REPO, child_env
@@ -35,6 +37,36 @@ from support.evidence import save_sql
 RUNNER = Path(__file__).with_name("p0_s05_handlers.py")
 CRASH_VAR = "STD_TEST_CRASH_AFTER_REF_COMMIT"  # T03: the plan's name for the crash hook
 TIMEOUT_S = 600
+# T06 (#185): advisory locks held in the test's own stdwork database. The plan names no lock key,
+# so any granted advisory lock there counts; only the two appliers connect to it during the run.
+ADVISORY_IN_STDWORK = (
+    "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND granted "
+    "AND database = (SELECT oid FROM pg_database WHERE datname = current_database())"
+)
+
+
+class _LockWatch(threading.Thread):
+    """Polls pg_locks in stdwork every 10 ms until stopped; counts polls and polls that saw a
+    granted advisory lock."""
+
+    def __init__(self, url: str) -> None:
+        super().__init__(daemon=True)
+        self.url = url
+        self.stop = threading.Event()
+        self.polls = 0
+        self.seen = 0
+        self.error: BaseException | None = None
+
+    def run(self) -> None:
+        try:
+            with psycopg.connect(self.url, autocommit=True) as conn:
+                while not self.stop.is_set():
+                    row = conn.execute(ADVISORY_IN_STDWORK).fetchone()
+                    self.polls += 1
+                    self.seen += 1 if row and row[0] else 0
+                    self.stop.wait(0.01)
+        except BaseException as exc:  # reported by the test after join()
+            self.error = exc
 
 
 def _apply_cmd() -> list[str]:
@@ -197,6 +229,8 @@ def test_P0_S05_T06_concurrent_apply_applies_each_event_once(
         n = rng.randint(40, 80)
         entity_ids, event_ids = _record_creates(refdb, work_db, ACTION_SLOW, n, "p0-s05-t06")
 
+        watch = _LockWatch(work_db.admin_url())
+        watch.start()
         procs = [
             subprocess.Popen(
                 _apply_cmd(),
@@ -214,6 +248,8 @@ def test_P0_S05_T06_concurrent_apply_applies_each_event_once(
             for p in procs:
                 if p.poll() is None:
                     p.kill()
+            watch.stop.set()
+            watch.join(timeout=30)
         results = [(p.returncode, out, err) for p, (out, err) in zip(procs, outputs, strict=True)]
 
         entity, _, outbox = _state(refdb, work_db, entity_ids, event_ids)
@@ -235,5 +271,25 @@ def test_P0_S05_T06_concurrent_apply_applies_each_event_once(
         # on ref.applied_event's primary key and count in attempts).
         failed = {e: outbox[e][1:] for e in event_ids if outbox[e][1] != 0 or outbox[e][2]}
         assert not failed, f"events with a failed attempt: {failed}"
+
+        # #185: `std events apply` takes a stdwork advisory lock before its loop, so one applier
+        # runs at a time. Every event was recorded before both processes started, so the process
+        # that holds the lock first applies all of them and the other finds nothing pending.
+        save_sql(
+            "T06_advisory_lock_and_appliers",
+            ADVISORY_IN_STDWORK + "; distinct applier pids in p0_s05_test.handler_call",
+            [(watch.polls, watch.seen, len(handler_pids(refdb, event_ids)))],
+        )
+        assert watch.error is None, f"the pg_locks poll failed: {watch.error!r}"
+        assert watch.polls > 0, "the pg_locks poll never ran"
+        assert watch.seen > 0, (
+            f"no advisory lock was held in stdwork in any of {watch.polls} polls (every 10 ms) "
+            "while two `std events apply` processes ran (#185)"
+        )
+        pids = handler_pids(refdb, event_ids)
+        assert len(pids) == 1, (
+            f"handlers ran in {len(pids)} processes; with one applier at a time (#185) the first "
+            "lock holder applies every pending event"
+        )
     finally:
         cleanup_ref(refdb, entity_ids, event_ids)

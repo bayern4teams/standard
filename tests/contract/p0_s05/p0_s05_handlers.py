@@ -14,6 +14,7 @@ them and then calls `standard.cli.main(sys.argv[1:])` in its own process (T03, T
 
 from __future__ import annotations
 
+import os
 import sys
 from collections.abc import Mapping
 from typing import Any
@@ -33,8 +34,9 @@ INSERT_ENTITY = (
 # The handlers are idempotent, as the plan requires, so a second run leaves `ref.entity` as it was.
 # To see a second run anyway (RT-S05-O3), each create handler also logs one row per call in a
 # test-only table in stdref. The row is written in the handler's stdref transaction, so it counts
-# the runs that were committed: an event applied twice has two rows.
-INSERT_CALL = "INSERT INTO p0_s05_test.handler_call (event_id) VALUES (%s)"
+# the runs that were committed: an event applied twice has two rows. The row also holds the ID of
+# the applier process, so T06 sees which process ran each handler (#185: one applier at a time).
+INSERT_CALL = "INSERT INTO p0_s05_test.handler_call (event_id, pid) VALUES (%s, %s)"
 
 
 def _parts(args: tuple[Any, ...], kwargs: dict[str, Any]) -> tuple[Any, int, Mapping[str, Any]]:
@@ -64,13 +66,13 @@ def _parts(args: tuple[Any, ...], kwargs: dict[str, Any]) -> tuple[Any, int, Map
 
 def create_entity(*args: Any, **kwargs: Any) -> None:
     conn, event_id, payload = _parts(args, kwargs)
-    conn.execute(INSERT_CALL, [event_id])
+    conn.execute(INSERT_CALL, [event_id, os.getpid()])
     conn.execute(INSERT_ENTITY, [payload["entity_id"], payload["entity_type"], event_id])
 
 
 def create_entity_slow(*args: Any, **kwargs: Any) -> None:
     conn, event_id, payload = _parts(args, kwargs)
-    conn.execute(INSERT_CALL, [event_id])
+    conn.execute(INSERT_CALL, [event_id, os.getpid()])
     conn.execute("SELECT pg_sleep(0.05)")
     conn.execute(INSERT_ENTITY, [payload["entity_id"], payload["entity_type"], event_id])
 
@@ -99,7 +101,8 @@ def prepare_work_db(refdb: Any, work_db: Any) -> None:
     with psycopg.connect(refdb.admin_url("stdref"), autocommit=True) as ref:
         ref.execute("CREATE SCHEMA IF NOT EXISTS p0_s05_test")
         ref.execute(
-            "CREATE TABLE IF NOT EXISTS p0_s05_test.handler_call (event_id bigint NOT NULL)"
+            "CREATE TABLE IF NOT EXISTS p0_s05_test.handler_call "
+            "(event_id bigint NOT NULL, pid int NOT NULL)"
         )
         ref.execute("GRANT USAGE ON SCHEMA p0_s05_test TO std_app")
         ref.execute("GRANT SELECT, INSERT ON p0_s05_test.handler_call TO std_app")
@@ -135,6 +138,16 @@ def handler_calls(refdb: Any, event_ids: list[int]) -> dict[int, int]:
             [event_ids],
         ).fetchall()
     return dict.fromkeys(event_ids, 0) | dict(rows)
+
+
+def handler_pids(refdb: Any, event_ids: list[int]) -> set[int]:
+    """The process IDs that ran a committed create handler for these events."""
+    with psycopg.connect(refdb.admin_url("stdref"), autocommit=True) as ref:
+        rows = ref.execute(
+            "SELECT DISTINCT pid FROM p0_s05_test.handler_call WHERE event_id = ANY(%s)",
+            [event_ids],
+        ).fetchall()
+    return {pid for (pid,) in rows}
 
 
 def register_all() -> None:
