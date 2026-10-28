@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-27T23:51:28Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-25T23:39:12Z
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T00:26:05Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -57,7 +57,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S05 | Decision events, append-only rules, outbox | cloud-accepted (follow-up #185) | 2c6094f | TEST 69af48d, b5b53a5; IMPL ..4b7a9c1. Lead re-ran `verify.sh --cloud --step P0-S05` on f9fe3df: exit 0, 148 passed, 7 xfailed (P0-S03 pending), 0 deferred, kill rate 0.968 (3 survivors, `SURVIVORS.md`). Lead SQL on a throwaway refdb after `std db migrate`, as `std_app`: `record()` of `alias.add` (applies_to_ref) and `binding.suggest` (not) gives outbox counts 1 and 0; UPDATE and DELETE on `work.decision_event` are denied; `std events apply` with no handler for `alias.add` exits 1, `applied_at` stays NULL, `attempts` 1 then 2, `ref.applied_event` stays empty. Lead read `events.py` and the `std events apply` CLI branch. Red team (Opus): round 1 16 PASS, 2 FAIL (fixed), 1 OWNER; round 2 2 PASS, 0 FAIL, 1 OWNER (RT-S05-ORDER). Lead notes in `cloud/HANDOFF_ARCHIVE.md` |
 | P0-S06 | Source registry, fetch, manifest, manual registration | cloud-accepted (question 38 answered, #186: no code change) | acc06e7 | TEST ea765fc; IMPL 869f47d..4228ff2. Lead re-ran `verify.sh --cloud --step P0-S06` on acc06e7: exit 0, 240 passed, 7 xfailed (P0-S03 pending), 0 deferred, kill rate fetch.py 0.846, sources.py 1.0 (non-core, 0.75). Lead SQL on the refdb fixture after migrate: `ref.authority` holds exactly the 24 plan codes, ids 1-24, readable as `std_app`. Lead ran a real `std refdata fetch --source psl`: `sha256sum -c --strict` OK, MANIFEST `bytes` = file size; a second fetch "already present" exit 0; one corrupted byte → "different content" exit 1. Lead read `refdata/fetch.py`. Red team (Sonnet): round 1 3 FAIL (S06-01 version path traversal, S06-03 reserved names, S06-04 empty SHA256SUMS counted as present; lead reproduced S06-01 and S06-04), fixed; round 2 9 PASS, 0 FAIL, 3 LIMIT, 1 OWNER (question 38), 1 DEFERRED (ror, `LOCAL_VERIFY.md`). Round 1 in `evidence/P0-S06/redteam/rounds.md`; lead notes in `cloud/HANDOFF_ARCHIVE.md` |
 | P0-S07 | Staging framework and classification loaders | cloud-accepted, owner-review (C5 mypy overrides, PLAN missing loaders; round 1 5 FAIL fixed, round 2 1 cosmetic FAIL fixed a55e814, round 3 1 PASS) | a55e814 | Lead re-ran `verify.sh --cloud --step P0-S07` on a55e814 with the 7 real releases fetched: exit 0, 57 contract tests passed, 0 deferred, kill rate stage.py 0.945, loaders 1.0. Lead SQL not run this tick (contract T01/T05 compute counts from the files; red team SQL: ISCO 619, NAICS index 20,373). | TEST 337a946..8b61426: T01-T10, all 10 xfail on `std refdata load: not implemented in this version` (exit 2), after each test's own file oracle passed on the real file. `verify.sh --cloud --step P0-S07` (test writer, at 1654374): 240 passed, 17 xfailed, 0 failed, 0 deferred; exit 1 only from the mutation gate (`[tool.mutmut]` does not yet select T06/T07, the implementer's change). Lead read TESTS_FAIL.md and progress.md and accepts the failure reasons. Test writer's scratch plan-literal implementation: 8 of 10 pass; T04 fails on the plan's own "stop and ask" (ISCED-F codes `UNK`, `OTH`, `NSP`, `NRP`; lead re-checked with `xml.etree`: 230 codes, exactly these 4 outside the pattern) and T05 by the 25 `******` index rows. Lead re-checked the CIP `Action` counts (`Moved from` 149, `Moved to` 149, `Deleted` 12). Implementation waits for the answers |
-| P0-S08 | ESCO and O*NET loaders | todo | | |
+| P0-S08 | ESCO and O*NET loaders | blocked-owner (questions 4-5) | 735338c | TEST 735338c (WIP c537736): T01-T07, all 7 xfail. Lead read TESTS_FAIL.md: T01-T04, T06 fail on `release esco/1.2.1 missing` (release gated, deferred class), T05 and T07 on `no loader`; reasons accepted. `verify.sh --cloud --step P0-S08` (test writer): 343 passed, 7 xfailed, exit 1 only from the mutation gate (implementer adds T07 to `[tool.mutmut]`). Implementation waits for the answers. |
 | P0-S09 | Organizations: GLEIF, ELF, ROR | todo | | |
 | P0-S10 | GeoNames | todo | | |
 | P0-S11 | CPE, linguist, ISO 639-3, PSL | todo | | |
@@ -69,6 +69,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+Tick 2026-10-28: P0-S08 tests done, step `blocked-owner` on questions 4-5. Next: P0-S09 (depends on P0-S07 only): `TEST P0-S09` by the test writer (Opus). The test writer left `evidence/P0-S08/verify.json`, `evidence/P0-S08/logs/` and rewritten P0-S03/P0-S05 SQL files uncommitted in the working tree; the next tick may commit the P0-S08 ones in a `LEAD` commit and must not discard the others without a yes (B2). Fresh clones need `git fetch origin main` before the guards (stale `origin/main` fails `check_contract_untouched`). Graph use this tick: none (lead).
 
 The owner answered questions 27-50 on 2026-10-27 (#175-#198, merged from main). The run continues in this order:
 
@@ -82,6 +84,9 @@ Known guard limits (P0-S04 red team, LIMIT, #150): RT-PRIV-03 a superuser can by
 Usage (for #157): tick 18:10 UTC: lead plus 1 test writer (Opus: P0-S06, about 196k tokens) and 1 implementer (Sonnet: P0-S06). Tick 20:10 UTC: lead plus 1 red team (Sonnet: P0-S06 rounds 1-2, about 216k tokens), 1 implementer (Sonnet: P0-S06 fixes, about 86k tokens), 1 test writer (Opus: P0-S07, lost with the session after T01-T10 WIP). Tick 23:10 UTC: lead plus 1 test writer (Opus: P0-S07 continued from progress.md, about 187k tokens, 18 min). Left for the owner: the test writer pulled an unpinned `postgres:16.15-trixie` image by tag while prototyping (no test uses it); removing it needs a yes (B2). Empty folders `/abs/path`, `/abs` in an earlier cloud container (reclaimed). Graph use (#164): the lead used none this tick (read evidence files and the release files only); the agents record theirs in `evidence/<step>/progress.md`.
 
 ## Owner questions
+
+4. **P0-S08, T06 (progress.md questions 1, 3-8).** `ESCO_to_ONET-SOC.xlsx` has 8,627 rows with a code (plan: 8,626) and 1 closing note; 913 rows hold 4-digit ISCO codes that cannot resolve through `esco_code`. Options: (a) ISCO-code rows become an `isco08_onet` crosswalk, plan numbers become 7,714 ESCO + 913 ISCO; (b) they are a documented exclusion in `counts.excluded`; (c) other. Recommended: (a). Smaller points to confirm (recommended: accept the tests' reading): relation file name may carry `_<lang>`, no `ISCOGroups` header in the plan, names are stripped and blanks dropped, `unresolved_empty_code` as count or list, direction `esco` to `onet`, `onet_software` attributes with several element IDs, ISCO URI form.
+5. **P0-S08, T01.** It reads only files, so it passes without a loader and strict xfail fails it. Options: (a) T01 also loads and checks the rule-derived outcome; (b) the owner exempts it. Recommended: (a).
 
 0. (withdrawn) A tick at 22:51 reported `check_contract_untouched` failing on owner commit 8fe8633 with base ec93b7c. The lead's run on the branch head (verify.json, git_sha 8e187ec, `guard_base` a6d9cdd) passed all 8 guards, P0-S07 verify exit 0, so P0-S07 was accepted on the head. If a later tick sees the guard fail again, record the base (`git merge-base origin/main HEAD`) and the exact output, then ask the owner.
 
@@ -97,6 +102,8 @@ Questions 27-50 were answered on 2026-10-27 (#175-#198): "27a 28a 29a 30a", 31b 
 Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Questions 17-20 were answered "17a 18a 19a 20a" on 2026-10-25 (#165-#168); point 21 (missing local libpostal image) "21b", left to local verification (#169). Question 16 was answered "16 a" on 2026-10-25 (#152). Question 15 was answered "15 a" on 2026-10-24 (#151). The red-team verdict question was answered "a" on 2026-10-24 (#150). Questions 13-14 were answered "13 a′ 14 a" on 2026-10-24 (#148-#149); questions 10-12 "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
 
 ## Notifications
+
+- 2026-10-28 P0-S08 tests committed (735338c); `blocked-owner` on questions 4-5 (none blocks other steps); next P0-S09.
 
 - 2026-10-27 P0-S03 and P0-S07 accepted (`cloud-accepted, owner-review`): owner questions 1-3 opened under Owner questions (none blocks).
 Append `[PHASE n DONE]`, `[BLOCKED]` and `[PHASES 0-3 COMPLETE]` entries here; the same tags go in the commit subjects. Entries up to `ACCEPT P0-S01` are in [HANDOFF_ARCHIVE.md](HANDOFF_ARCHIVE.md).
