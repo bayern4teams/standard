@@ -57,7 +57,7 @@ Done:
   them): `evidence/P0-S11/{verify.json,logs/,t01_cpe_file_counts.json,t02_linguist_file_counts.json,
   t03_iso639_file_counts.json}` and the P0-S03/P0-S05/P0-S10 evidence the run rewrote.
 
-Next: nothing; waiting for the lead's check and the answers below.
+Next (first round): done; questions 1-8 were answered by #205, #211-#213.
 
 Open questions (owner or lead; A1, nothing chosen silently):
 
@@ -133,7 +133,20 @@ Done:
   YAML types; a PSL file with/without `co.uk` gives the expected answer through tldextract with a
   `file://` list) — a check of the test data only, not an expected value.
 
-Next: run `--runxfail`, TESTS_FAIL.md, `verify.sh --cloud --step P0-S11`, TEST commit.
+- `pytest tests/contract/p0_s11 --runxfail -n 3`: 6 failed, each on the missing behaviour
+  (T01-T03, T06 `no loader for <source>`; T04, T05 `standard.norm has no registered_domain`).
+  T04's container part run on its own with the new `.env`: `NETWORK=none (gaierror)`, then
+  `ImportError: cannot import name 'registered_domain'`.
+- `bash scripts/verify.sh --cloud --step P0-S11` (seed 3031759300, after fetching the P0-S07/S08
+  releases too): guards pass; `359 passed, 38 xfailed` (6 of them P0-S11), 5 P0-S08 tests
+  deferred (release gated: esco), `check_contract_ran: OK`; exit 1 only on the mutation gate:
+  `[tool.mutmut] pytest_add_cli_args_test_selection` does not select P0-S11-T04, P0-S11-T06. The
+  implementer adds them (a TEST commit may not change `pyproject.toml`).
+- TESTS_FAIL.md rewritten; TEST commit. Left uncommitted (a TEST commit may not change them):
+  `evidence/P0-S11/{verify.json,logs/,t01_cpe_file_counts.json}` and the P0-S03, P0-S05, P0-S16
+  evidence the verify runs rewrote.
+
+Next: nothing; waiting for the lead's check and the answers to questions 9-13 below.
 
 Open questions (owner; nothing chosen silently, A1):
 
