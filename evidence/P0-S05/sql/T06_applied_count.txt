@@ -1,4 +1,4 @@
 SELECT count(*) FROM ref.applied_event WHERE event_id = ANY(%s)
 
 -- rows (counts, IDs and statuses only; B6)
-[52, 52]
+[42, 42]
