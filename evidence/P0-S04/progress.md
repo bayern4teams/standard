@@ -36,6 +36,21 @@ Open questions (the tests keep the plan's literal reading):
 4. **T08 scope.** It checks the 29 D35 codes only, not the 8 further codes of the plan's comment (`entity.seed`, `relation.add`, `writeback.undo`, `audit.pause`, `audit.resume`, `release.reject`, `merge.suggest`, `vocab.approve`), and not `applies_to_ref`. Options: (a) keep the literal T08; (b) also check the full comment list with its flags. I recommend (a).
 5. **MUTATE.txt modules.** It lists only `src/standard/db/migrate.py`. 03 §6 says "the source modules the step creates or changes", and the step also changes `cli.py` (and may create `db/pg.py`). P0-S01 did not list `cli.py`. Options: (a) keep `migrate.py` only; (b) add `cli.py`. I recommend (a).
 
+Follow-up for owner decisions #179, #181, #182 (2026-10-28, fresh test writer, Opus):
+
+Graphs (#164): not used. The changes touch only the existing T04-T06 in `test_p0_s04_schema.py`, read raw; the grants and triggers were found with a text search of the two migration files (E3).
+
+Done:
+- T04 (#181): `std_admin` TRUNCATE fails; `TRUNCATE ... CASCADE` fails with "append-only".
+- T05 (#179): `std_app` INSERT and UPDATE on `ref.entity_type`, `ref.authority`, `work.action_type` fail with "permission denied"; renamed to `..._T05_std_app_cannot_delete_entities_or_write_lookups`.
+- T06 (#182): a `staged` and a `superseded` release coexist beside the active one.
+- `TESTS_FAIL.md` section "T04, T05, T06 follow-up": T05 fails on the missing REVOKE; T04 and T06 pass on HEAD and fail on scratch-clone mutants; a scratch clone with the REVOKE in new migration files gives 8 passed.
+- `tests/pending.txt` unchanged: the step is accepted, and a pending line would turn the passing T01-T03, T07, T08 into strict XPASS failures (as for the P0-S01 and P0-S02 follow-ups).
+
+Next: the implementer adds the REVOKE in new migration files (stdref and stdwork); nothing else for the test writer.
+
+Open question 6 (continues the list above). **T04 TRUNCATE as `std_admin` (#181).** A plain `TRUNCATE work.decision_event` as the superuser fails on the foreign keys from `outbox_state` and `source_db` (`cannot truncate a table referenced in a foreign key constraint`) before the trigger fires, so it can never fail with "append-only". The test checks that the plain form fails (any error) and that `TRUNCATE work.decision_event CASCADE` fails with "append-only". Options: (a) keep this; (b) the plan names `TRUNCATE ... CASCADE` explicitly in T04. I recommend (a) now and (b) in the next plan revision.
+
 ## Implementer
 
 Graphs (#164): not used. The step creates new files (`db/migrate.py`, two SQL files) and changes `cli.py`, which I read in full as a raw file; the test-writer section above names the support helpers I read.

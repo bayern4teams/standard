@@ -120,6 +120,13 @@ def test_P0_S04_T04_decision_event_is_append_only(request: pytest.FixtureRequest
             admin.execute(update, [event_id])
         with pytest.raises(psycopg.Error, match="append-only"):
             admin.execute(delete, [event_id])
+        # #181: TRUNCATE as the superuser fails, too. A plain TRUNCATE stops on the foreign keys
+        # that reference decision_event (outbox_state, source_db) before any trigger fires, so the
+        # trigger is reached only with CASCADE: that form must fail with "append-only".
+        with pytest.raises(psycopg.Error):
+            admin.execute("TRUNCATE work.decision_event")
+        with pytest.raises(psycopg.Error, match="append-only"):
+            admin.execute("TRUNCATE work.decision_event CASCADE")
         check = "SELECT count(*), max(reason) FROM work.decision_event WHERE event_id = %s"
         after = admin.execute(check, [event_id]).fetchone()
     save_sql("T04_decision_event_after", check, [after] if after else [])
@@ -129,7 +136,9 @@ def test_P0_S04_T04_decision_event_is_append_only(request: pytest.FixtureRequest
 # --------------------------------------------------------------------------- T05
 
 
-def test_P0_S04_T05_std_app_cannot_delete_entities(request: pytest.FixtureRequest) -> None:
+def test_P0_S04_T05_std_app_cannot_delete_entities_or_write_lookups(
+    request: pytest.FixtureRequest,
+) -> None:
     refdb: PgServer = request.getfixturevalue("refdb")
     with psycopg.connect(refdb.app_url("stdref")) as app:  # one transaction, rolled back below
         try:
@@ -137,6 +146,44 @@ def test_P0_S04_T05_std_app_cannot_delete_entities(request: pytest.FixtureReques
                 app.execute("DELETE FROM ref.entity")
         finally:
             app.rollback()
+
+    # #179: the lookup tables get their rows only from migrations, so std_app may not INSERT or
+    # UPDATE them. Each statement runs in its own transaction, rolled back, and every outcome is
+    # collected so one run names all statements that were not denied.
+    code = f"p0_s04_t05_{uuid.uuid4().hex[:8]}"
+    statements: dict[str, list[tuple[str, list[object]]]] = {
+        "stdref": [
+            ("INSERT INTO ref.entity_type (code, uses_vectors) VALUES (%s, false)", [code]),
+            ("UPDATE ref.entity_type SET uses_vectors = uses_vectors", []),
+            (
+                "INSERT INTO ref.authority (authority_id, code, name, license, attribution) "
+                "VALUES (-1, %s, 'P0-S04-T05', 'test', 'test')",
+                [code],
+            ),
+            ("UPDATE ref.authority SET name = name", []),
+        ],
+        "stdwork": [
+            ("INSERT INTO work.action_type (code, applies_to_ref) VALUES (%s, false)", [code]),
+            ("UPDATE work.action_type SET applies_to_ref = applies_to_ref", []),
+        ],
+    }
+    not_denied = []
+    for db, stmts in statements.items():
+        with psycopg.connect(refdb.app_url(db)) as app:
+            for stmt, params in stmts:
+                try:
+                    app.execute(stmt, params)
+                    not_denied.append(f"{db}: {stmt!r} succeeded")
+                except errors.InsufficientPrivilege as exc:
+                    if "permission denied" not in str(exc):
+                        not_denied.append(
+                            f"{db}: {stmt!r} failed without 'permission denied': {exc}"
+                        )
+                except psycopg.Error as exc:
+                    not_denied.append(f"{db}: {stmt!r} failed with {type(exc).__name__}: {exc}")
+                finally:
+                    app.rollback()
+    assert not not_denied, "std_app may write a lookup table (#179):\n" + "\n".join(not_denied)
 
 
 # --------------------------------------------------------------------------- T06
@@ -150,6 +197,7 @@ def test_P0_S04_T06_one_active_release_per_authority(request: pytest.FixtureRequ
         "(authority_id, version, retrieved_at, local_path, sha256, status) "
         "VALUES (%s, %s, now(), %s, %s, 'active')"
     )
+    release_with_status = release.replace("'active'", "%s")
     with psycopg.connect(refdb.admin_url("stdref")) as conn:  # one transaction, rolled back below
         try:
             row = conn.execute(
@@ -163,6 +211,27 @@ def test_P0_S04_T06_one_active_release_per_authority(request: pytest.FixtureRequ
                 [authority_id, f"p0_s04_t06_{tag}", f"P0-S04-T06 {tag}"],
             )
             conn.execute(release, [authority_id, "v1", f"releases/p0_s04_t06/{tag}/v1", "0" * 64])
+            # #182: a staged and a superseded release of the same authority exist beside the
+            # active one. Inserted before the failing INSERT below, which aborts the transaction.
+            for version, status in (("v0", "superseded"), ("v3", "staged")):
+                conn.execute(
+                    release_with_status,
+                    [
+                        authority_id,
+                        version,
+                        f"releases/p0_s04_t06/{tag}/{version}",
+                        "2" * 64,
+                        status,
+                    ],
+                )
+            by_status = (
+                "SELECT status::text, count(*) FROM ref.authority_release "
+                "WHERE authority_id = %s GROUP BY status"
+            )
+            statuses = dict(conn.execute(by_status, [authority_id]).fetchall())
+            assert statuses == {"active": 1, "staged": 1, "superseded": 1}, (
+                f"releases per status of one authority: {statuses}"
+            )
             with pytest.raises(errors.UniqueViolation) as exc:
                 conn.execute(
                     release, [authority_id, "v2", f"releases/p0_s04_t06/{tag}/v2", "1" * 64]

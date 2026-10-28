@@ -23,3 +23,31 @@ Commands, at `e278b9a`, with output in logs outside the repository (#159):
 A scratch clone at `e278b9a` got a plan-literal implementation: both `0001_core.sql` files copied verbatim from 10-phase-0.md P0-S04 (stdwork with an `INSERT` of the 37 action codes of the plan's comment), a `db/migrate.py` as in 02 §5 (advisory lock on each database connection, `public.schema_migrations`, SHA-256 of the file bytes, the 02 §5 abort message, `STD_MIGRATIONS_DIR` as the folder holding `stdref/` and `stdwork/`), and `std db migrate [--target]` / `std db status` printing one line `<db> <NNNN> <slug> applied|pending <sha256>` per file. With P0-S04 removed from `pending.txt`, `pytest tests/contract/p0_s04` gave `8 passed`. So every test can pass on the real refdb image as the plan states the schema.
 
 With the advisory lock removed (a scratch-only edit), T03 failed in 2 of 3 runs and passed in 1: it detects a missing lock only by chance (open question 3 in `progress.md`).
+
+## T04, T05, T06 follow-up (#179, #181, #182, added after cloud acceptance)
+
+P0-S04 is cloud-accepted and not in `tests/pending.txt`, so the changed tests run normally. The step is not added back to `pending.txt`: `tests/conftest.py` marks every test of a pending step as a strict xfail, and T01-T03, T07 and T08 pass, so they would fail as XPASS(strict). The P0-S01 (#199) and P0-S02 (#172) follow-ups did the same.
+
+Changes (10-phase-0.md P0-S04 as updated by the owner):
+
+- T04 (#181): as `std_admin`, `TRUNCATE work.decision_event` must fail, and `TRUNCATE work.decision_event CASCADE` must fail with "append-only". A plain `TRUNCATE` as the superuser stops on the foreign keys that reference `decision_event` (`outbox_state`, `source_db`) before any trigger fires: `cannot truncate a table referenced in a foreign key constraint`. Only `CASCADE` reaches the `decision_event_no_truncate` trigger. Open question 6 in `progress.md`.
+- T05 (#179): as `std_app`, `INSERT` and `UPDATE` on `ref.entity_type`, `ref.authority` (stdref) and `work.action_type` (stdwork) must each fail with "permission denied". Each statement runs in its own transaction, rolled back; the test name is now `test_P0_S04_T05_std_app_cannot_delete_entities_or_write_lookups`.
+- T06 (#182): a `superseded` and a `staged` release of the test's authority are inserted beside the `active` one, and the release count per status must be `{active: 1, staged: 1, superseded: 1}`, before the second `active` release fails on `authority_release_one_active`.
+
+Command, at `38d3e40` plus these test changes, output in a log outside the repository (#159): `uv run --frozen pytest tests/contract/p0_s04`: `1 failed, 7 passed`.
+
+| Test | Outcome | Class | Reason (exception and message excerpt) |
+|---|---|---|---|
+| P0-S04-T04 | passed | behaviour exists | the `decision_event_no_truncate` trigger is in `stdwork/0001_core.sql` since the step; L3 proof below |
+| P0-S04-T05 | FAILED | missing REVOKE (#179) | `AssertionError: std_app may write a lookup table (#179):` followed by all six statements, each `... succeeded` (for example `stdref: 'INSERT INTO ref.entity_type (code, uses_vectors) VALUES (%s, false)' succeeded`, `stdwork: 'UPDATE work.action_type SET applies_to_ref = applies_to_ref' succeeded`) |
+| P0-S04-T06 | passed | behaviour exists | the one-active index is partial (`WHERE status = 'active'`) since the step; L3 proof below |
+
+The "must fail first" proof (L3) for the two passing changes and the positive check, in a scratch clone at `38d3e40` with these tests (not committed), `pytest tests/contract/p0_s04`:
+
+| Implementation in the scratch clone | Result | Failing test and message excerpt |
+|---|---|---|
+| new migrations `stdref/0003_lookup_revoke.sql` (`REVOKE INSERT, UPDATE ON ref.entity_type, ref.authority FROM std_app`) and `stdwork/0002_lookup_revoke.sql` (`REVOKE INSERT, UPDATE ON work.action_type FROM std_app`) | 8 passed | none |
+| the same, with the `decision_event_no_truncate` trigger removed from `stdwork/0001_core.sql` | 1 failed, 7 passed | T04: `Failed: DID NOT RAISE Error` on `TRUNCATE work.decision_event CASCADE` |
+| the same, with the one-active index widened to `WHERE status IN ('active','staged','superseded')` | 1 failed, 7 passed | T06: `psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "authority_release_one_active"` on the `superseded` release |
+
+The migration file names in the scratch clone are only for the check; the implementer names its own new files (applied files are checksummed, so the REVOKE cannot go into `0001_core.sql`).
