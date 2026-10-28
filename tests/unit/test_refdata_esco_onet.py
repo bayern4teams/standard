@@ -1,0 +1,279 @@
+"""Unit tests of the P0-S08 loaders (`esco`, `onet`) on tiny files in the real formats. Every
+expectation is worked out by hand from the rows of the test (AGENTS.md L2); the contract tests
+T01-T07 run the loaders on the full releases."""
+
+from __future__ import annotations
+
+import hashlib
+import tempfile
+from pathlib import Path
+
+import pytest
+from release_files import csv_text, xlsx_bytes, zip_bytes
+
+from standard.refdata.loaders import LoaderError, esco, onet
+from standard.refdata.stage import XRow
+
+OCC = "http://data.europa.eu/esco/occupation/"
+SKILL = "http://data.europa.eu/esco/skill/"
+
+
+def occ_row(uri: str, **cells: str) -> list[str]:
+    row = dict.fromkeys(esco.HEADERS["occupations"], "")
+    row.update({"conceptUri": uri, "status": "released", "iscoGroup": "2512", "code": "2512.1"})
+    row.update(cells)
+    return [row[h] for h in esco.HEADERS["occupations"]]
+
+
+def skill_row(uri: str, **cells: str) -> list[str]:
+    row = dict.fromkeys(esco.HEADERS["skills"], "")
+    row.update(conceptUri=uri, status="released", **cells)
+    return [row[h] for h in esco.HEADERS["skills"]]
+
+
+def esco_folder(tmp_path: Path, occupations: list[list[str]], skills: list[list[str]]) -> Path:
+    for lang in ("en", "fr"):
+        (tmp_path / f"occupations_{lang}.csv").write_text(
+            csv_text(esco.HEADERS["occupations"], occupations), encoding="utf-8"
+        )
+        (tmp_path / f"skills_{lang}.csv").write_text(
+            csv_text(esco.HEADERS["skills"], skills), encoding="utf-8"
+        )
+    return tmp_path
+
+
+def test_esco_names_attributes_and_isco_parent(tmp_path: Path) -> None:
+    folder = tmp_path
+    (folder / "occupations_en.csv").write_text(
+        csv_text(
+            esco.HEADERS["occupations"],
+            [
+                occ_row(
+                    OCC + "a",
+                    preferredLabel=" software developer ",
+                    altLabels="software engineer\n  coder \n\nsoftware engineer",
+                    hiddenLabels="dev",
+                )
+            ],
+        ),
+        encoding="utf-8",
+    )
+    (folder / "occupations_fr.csv").write_text(
+        csv_text(esco.HEADERS["occupations"], [occ_row(OCC + "a", preferredLabel="developpeur")]),
+        encoding="utf-8",
+    )
+    (folder / "skills_en.csv").write_text(
+        csv_text(esco.HEADERS["skills"], [skill_row(SKILL + "p", preferredLabel="Python")]),
+        encoding="utf-8",
+    )
+    parsed = esco.parse(folder)
+    records = {r.external_id: r for r in parsed.records}
+    assert set(records) == {OCC + "a", SKILL + "p"}
+    assert (parsed.rows, parsed.expected) == (3, 2)  # 3 data rows over the language files
+    job = records[OCC + "a"]
+    assert job.concept_type == "esco_occupation" and job.status == "active"
+    assert [(n.lang, n.kind, n.text) for n in job.names] == [
+        ("en", "esco_preferred", "software developer"),
+        ("en", "esco_alt", "software engineer"),  # the repeated line is one name
+        ("en", "esco_alt", "coder"),
+        ("en", "esco_hidden", "dev"),
+        ("fr", "esco_preferred", "developpeur"),
+    ]
+    assert job.attributes == {"isco_group": "2512", "esco_code": "2512.1"}
+    assert [(r.type, r.target_authority, r.target_external_id) for r in job.relations] == [
+        ("parent", "isco08", "2512")
+    ]
+    assert records[SKILL + "p"].concept_type == "esco_skill"
+    assert records[SKILL + "p"].attributes == {}
+
+
+def test_esco_isco_group_as_uri_gives_the_four_digit_parent(tmp_path: Path) -> None:
+    group = "http://data.europa.eu/esco/isco/C2512"
+    folder = esco_folder(tmp_path, [], [])
+    (folder / "occupations_en.csv").write_text(
+        csv_text(esco.HEADERS["occupations"], [occ_row(OCC + "a", iscoGroup=group)]),
+        encoding="utf-8",
+    )
+    for name in ("occupations_fr.csv", "skills_fr.csv"):
+        (folder / name).unlink()
+    (record,) = esco.parse(folder).records
+    assert record.attributes["isco_group"] == group
+    assert record.relations[0].target_external_id == "2512"
+
+
+def test_esco_stops_on_other_status_bad_group_or_changed_group(tmp_path: Path) -> None:
+    def parse_with(occ: list[list[str]], fr: list[list[str]] | None = None) -> str:
+        folder = esco_folder(Path(tempfile.mkdtemp(dir=tmp_path)), occ, [])
+        if fr is not None:
+            (folder / "occupations_fr.csv").write_text(
+                csv_text(esco.HEADERS["occupations"], fr), encoding="utf-8"
+            )
+        with pytest.raises(LoaderError) as excinfo:
+            esco.parse(folder)
+        return str(excinfo.value)
+
+    assert "has status 'deprecated', not 'released'" in parse_with(
+        [occ_row(OCC + "a", status="deprecated")]
+    )
+    assert "iscoGroup 'x1' of http://data.europa.eu/esco/occupation/a is neither" in parse_with(
+        [occ_row(OCC + "a", iscoGroup="x1")]
+    )
+    assert "iscoGroup of http://data.europa.eu/esco/occupation/a is '2512' in one" in parse_with(
+        [occ_row(OCC + "a")], fr=[occ_row(OCC + "a", iscoGroup="2513")]
+    )
+    assert "lists http://data.europa.eu/esco/occupation/a twice" in parse_with(
+        [occ_row(OCC + "a"), occ_row(OCC + "a")]
+    )
+
+
+def test_esco_names_the_extra_column_and_the_missing_files(tmp_path: Path) -> None:
+    folder = esco_folder(tmp_path, [occ_row(OCC + "a")], [])
+    header = [*esco.HEADERS["occupations"], "surpriseColumn"]
+    (folder / "occupations_en.csv").write_text(csv_text(header, []), encoding="utf-8")
+    with pytest.raises(LoaderError, match="surpriseColumn"):
+        esco.parse(folder)
+    empty = tmp_path / "b"
+    empty.mkdir()
+    with pytest.raises(LoaderError, match=r"no occupations_<lang>\.csv in the release"):
+        esco.parse(empty)
+
+
+def test_esco_skill_pillar_pairs_become_parents(tmp_path: Path) -> None:
+    folder = esco_folder(tmp_path, [], [skill_row(SKILL + "a"), skill_row(SKILL + "b")])
+    pairs = [["SkillGroup", SKILL + "b", "x", SKILL + "a"]]
+    header = ["conceptType", "conceptUri", "broaderType", "broaderUri"]
+    (folder / "broaderRelationsSkillPillar_en.csv").write_text(
+        csv_text(header, pairs), encoding="utf-8"
+    )
+    (folder / "broaderRelationsSkillPillar_fr.csv").write_text(
+        csv_text(header, pairs), encoding="utf-8"
+    )
+    records = {r.external_id: r for r in esco.parse(folder).records}
+    assert records[SKILL + "b"].parents == [SKILL + "a"]  # both files give one parent
+    assert records[SKILL + "a"].parents == []
+    (folder / "broaderRelationsSkillPillar_fr.csv").write_text(
+        csv_text(header, [["x", SKILL + "b", "x", SKILL + "gone"]]), encoding="utf-8"
+    )
+    with pytest.raises(LoaderError, match=r"broader concept .*gone of .*b is not a concept"):
+        esco.parse(folder)
+
+
+# --------------------------------------------------------------------------- O*NET
+
+CROSSWALK_HEADER = [
+    "ESCO/ISCO Code",
+    "ESCO/ISCO Title",
+    "O*NET-SOC 2019 Code",
+    "O*NET-SOC 2019 Title",
+]
+
+
+def mkdir(path: Path) -> Path:
+    path.mkdir()
+    return path
+
+
+def onet_folder(tmp_path: Path, crosswalk: list[list[object]]) -> Path:
+    def table(file: str, rows: list[list[str]]) -> str:
+        return csv_text(onet.HEADERS[file], rows)
+
+    members = {
+        "db_31_0_csv/occupation_data.csv": table(
+            "occupation_data.csv",
+            [["11-1011.00", " Chief Executives ", "d"], ["15-1252.00", "SD", "d"]],
+        ),
+        "db_31_0_csv/job_titles.csv": table(
+            "job_titles.csv",
+            [
+                ["15-1252.00", "SD", "Software Engineer", "SE", "x"],
+                ["15-1252.00", "SD", "Software Engineer", "", "x"],
+                ["11-1011.00", "CE", "Boss", "", "x"],
+            ],
+        ),
+        "db_31_0_csv/sample_of_reported_titles.csv": table(
+            "sample_of_reported_titles.csv", [["11-1011.00", "CE", "Head Honcho", "N"]]
+        ),
+        "db_31_0_csv/software_skills.csv": table(
+            "software_skills.csv",
+            [
+                ["15-1252.00", "SD", "Git", "1", "Version control", "Y", "N"],
+                ["11-1011.00", "CE", "Git", "1", "Version control", "Y", "N"],
+                ["11-1011.00", "CE", "Git", "2", "Code hosting", "N", "N"],
+                ["11-1011.00", "CE", "Excel", "3", "Spreadsheet", "Y", "Y"],
+            ],
+        ),
+    }
+    folder = tmp_path
+    (folder / onet.ZIP).write_bytes(zip_bytes(members))
+    title_rows: list[list[object]] = [["title"], [], []]
+    (folder / onet.CROSSWALK_FILE).write_bytes(
+        xlsx_bytes({"Sheet1": [*title_rows, CROSSWALK_HEADER, *crosswalk]})
+    )
+    return folder
+
+
+def test_onet_occupations_names_and_software_concepts(tmp_path: Path) -> None:
+    parsed = onet.parse(onet_folder(tmp_path, []))
+    records = {r.external_id: r for r in parsed.records}
+    assert parsed.expected == 4 and len(parsed.records) == 4  # 2 occupations + 2 examples
+    assert parsed.rows == 6
+    sd = records["15-1252.00"]
+    assert sd.concept_type == "onet_occupation"
+    assert [(n.kind, n.text) for n in sd.names] == [
+        ("onet_title", "SD"),
+        ("onet_alt_title", "Software Engineer"),  # twice in the file, one name
+        ("onet_short_title", "SE"),  # the empty short title is dropped
+    ]
+    ce = records["11-1011.00"]
+    assert [(n.kind, n.text) for n in ce.names] == [
+        ("onet_title", "Chief Executives"),
+        ("onet_alt_title", "Boss"),
+        ("onet_reported_title", "Head Honcho"),
+    ]
+    git = next(r for r in parsed.records if r.names[0].text == "Git")
+    assert git.concept_type == "onet_software" and git.names[0].kind == "onet_software_name"
+    # P0-S08: external_id = sha1(norm_value(example))[:16]; norm_value("Git") is "git"
+    assert git.external_id == hashlib.sha1(b"git").hexdigest()[:16]  # noqa: S324
+    assert git.attributes == {
+        "element_ids": ["1", "2"],
+        "element_names": ["Version control", "Code hosting"],
+    }
+
+
+def test_onet_crosswalk_rows_by_kind_of_code(tmp_path: Path) -> None:
+    folder = onet_folder(
+        tmp_path,
+        [
+            ["0110.10", "t", "11-1011.00", "t"],
+            ["0110.10", "t", "11-1011.00", "t"],  # a repeated row is one row
+            [1111, "t", "15-1252.00", "t"],  # a number cell is an ISCO code too
+            [None, "This publication uses ESCO v1.1.0", None, None],  # the trailer note
+            [None, None, None, None],  # blank rows are not data
+        ],
+    )
+    parsed = onet.parse(folder)
+    assert parsed.crosswalks == [
+        XRow("esco_onet", "esco", "0110.10", "onet", "11-1011.00", from_by="esco_code"),
+        XRow("isco08_onet", "isco08", "1111", "onet", "15-1252.00"),
+    ]
+    assert parsed.empty_code == 1
+
+
+def test_onet_stops_on_a_changed_file(tmp_path: Path) -> None:
+    folder = onet_folder(mkdir(tmp_path / "a"), [])
+    (folder / onet.CROSSWALK_FILE).write_bytes(xlsx_bytes({"S": [[], [], [], ["Code", "Title"]]}))
+    with pytest.raises(LoaderError, match=r"has 0 columns headed 'ESCO/ISCO Code'"):
+        onet.parse(folder)
+    other = onet_folder(mkdir(tmp_path / "b"), [])
+    (other / onet.ZIP).write_bytes(zip_bytes({"x/occupation_data.csv": "a,b\r\n"}))
+    with pytest.raises(LoaderError, match="occupation_data.csv has header"):
+        onet.parse(other)
+    third = onet_folder(mkdir(tmp_path / "c"), [])
+    members = {"occupation_data.csv": csv_text(onet.HEADERS["occupation_data.csv"], [])}
+    members |= {n: csv_text(h, []) for n, h in onet.HEADERS.items() if n != "occupation_data.csv"}
+    members["job_titles.csv"] = csv_text(
+        onet.HEADERS["job_titles.csv"], [["99-9999.00", "T", "J", "", "x"]]
+    )
+    (third / onet.ZIP).write_bytes(zip_bytes(members))
+    with pytest.raises(LoaderError, match="job_titles.csv has the code 99-9999.00"):
+        onet.parse(third)

@@ -155,6 +155,27 @@ def test_classify_checks_both_sides_of_a_row_in_the_same_authority() -> None:
     assert stage.classify([row], {"p": {"1"}}, {}).unresolved == ["p:2 (s)"]
 
 
+def test_classify_finds_the_from_concept_by_its_attribute() -> None:
+    aliases = {("p", "code"): {"c1": "u1", "c2": "u2"}}
+    row = XRow("s", "p", "c1", "q", "9", from_by="code")
+    local, active = {"p": {"u1", "u2"}}, {"q": {"9"}}
+    found = stage.classify([row], local, active, aliases)
+    assert found.resolved == [XRow("s", "p", "u1", "q", "9")]  # from_by is spent
+    unknown = XRow("s", "p", "c3", "q", "9", from_by="code")
+    assert stage.classify([unknown], local, active, aliases).unresolved == ["p:c3 (s)"]
+    assert stage.classify([row], {}, {"q": {"9"}}, aliases).deferred == 1  # p is not active
+
+
+def test_aliases_of_reads_the_staged_records_of_a_local_authority() -> None:
+    r = rec("p", "u1")
+    r.attributes = {"code": "c1"}
+    row = XRow("s", "p", "c1", "q", "9", from_by="code")
+    got = stage.aliases_of(
+        None, [row, x("t", "1", "2")], [r, rec("p", "u2"), rec("o", "u3")], {"p"}
+    )  # type: ignore[arg-type]
+    assert got == {("p", "code"): {"c1": "u1"}}
+
+
 MINIMAL_JSON = (
     '{"attributes":{},"authority":"a","concept_type":"t","external_id":"1","flags":[],'
     '"names":[{"kind":"k","lang":null,"text":"é"}],"parents":[],"relations":[],'
@@ -186,13 +207,13 @@ def test_summary_shows_ten_problems_and_counts_the_rest() -> None:
 
 def test_build_counts_names_every_key() -> None:
     p = Parsed(records=[rec("a", "1")], crosswalks=[x("s", "1", "2")], rows=4, expected=1)
-    p.excluded, p.aggregate_code = 3, 2
+    p.excluded, p.aggregate_code, p.empty_code = 3, 2, 1
     found = stage.Classified(deferred=5)
     counts = stage.build_counts(p, found, ["e"], 7, ["u1", "u2"])
     assert counts == {
         "records": 1, "rows": 4, "excluded": 3, "aggregate_code": 2, "crosswalk_rows": 1,
-        "deferred": 5, "reloaded": 7, "unresolved": ["u1", "u2"], "unresolved_count": 2,
-        "errors": ["e"], "errors_count": 1,
+        "unresolved_empty_code": 1, "deferred": 5, "reloaded": 7,
+        "unresolved": ["u1", "u2"], "unresolved_count": 2, "errors": ["e"], "errors_count": 1,
     }  # fmt: skip
 
 
@@ -213,6 +234,7 @@ def test_parse_release_runs_the_loader_of_the_source(tmp_path: Path) -> None:
     ]  # fmt: skip
     assert set(stage.LOADER_MODULES) == {
         "isco08", "isic4", "isic5", "naics2022", "cip2020", "iscedf2013", "isced2011",
+        "esco", "onet",
     }  # fmt: skip
 
 
@@ -454,7 +476,7 @@ def test_load_says_how_to_fix_a_bad_request(
     write_release(data, "cip2020", "2020", cip_files([]), sums=False)
     with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
         unknown = load(env, "nope", "1")
-        no_loader = load(env, "esco", "1")
+        no_loader = load(env, "nace2", "1")
         no_sums = load(env, "cip2020", "2020")
         no_dir = load(env, "cip2020", "1999")
         with psycopg.connect(ref_url, autocommit=True) as conn:
@@ -465,8 +487,8 @@ def test_load_says_how_to_fix_a_bad_request(
     assert "error: unknown source 'nope'. Fix: use one of " in unknown.stderr
     assert no_loader.returncode == 1
     assert no_loader.stderr.endswith(
-        "error: no loader for esco in this version. Fix: use one of cip2020, isced2011, "
-        "iscedf2013, isco08, isic4, isic5, naics2022\n"
+        "error: no loader for nace2 in this version. Fix: use one of cip2020, esco, isced2011, "
+        "iscedf2013, isco08, isic4, isic5, naics2022, onet\n"
     )
     assert no_sums.returncode == 1
     release = data / "releases" / "cip2020"

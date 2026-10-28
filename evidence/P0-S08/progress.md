@@ -93,3 +93,39 @@ by #202/#203; 3, 5, 6, 7, 8 by the smaller readings of #202. Question 4 is still
    the plan's "attributes: element ID and name" does not say whether to keep a list.
 8. **`iscoGroup` URI form.** T01 accepts a 4-digit code or `http://data.europa.eu/esco/isco/C` +
    4 digits (ESCO's ISCO concept URI, not checked against the files); any other form stops.
+
+## Implementer
+
+Graphs (#164): codebase-memory-mcp searched (`search_graph`: found `stage.parse_release`, the
+`PARSERS` of the P0-S07 loaders, `classify`); graphify and graft not needed. Raw files read:
+`stage.py`, `loaders/__init__.py`, `isco.py`, `isic.py` (the pattern), the P0-S08 tests.
+
+Done (2026-10-28):
+
+- `refdata/loaders/esco.py`, `refdata/loaders/onet.py`; `esco` and `onet` in `LOADER_MODULES`
+- `stage.py`: `XRow.from_by` (the from side named by an attribute, `esco_code`) resolved in
+  `classify` through `aliases_of` (staged records when the authority is being loaded, else its
+  active release); `Parsed.empty_code` -> `counts.unresolved_empty_code` (a count, always present);
+  `reload_deferred` takes the records for the aliases
+- unit tests: `tests/unit/test_refdata_esco_onet.py`; `test_refdata_stage.py` updated (new counts
+  key, `LOADER_MODULES`, the "no loader" test now uses `nace2`, two alias tests)
+- contract tests: `STD_DATA_DIR=<scratch> pytest tests/contract/p0_s08 --runxfail`: 7 passed
+  against a generated ESCO folder (the test writer's dry folder plus the T02/T03 rows, a French
+  copy and a `broaderRelationsSkillPillar_en.csv`; scratch only, nothing committed) and the real
+  `onet/31.0` and `isco08/08-2021`. The real ESCO release is gated (`release esco/1.2.1 missing`).
+
+Not verifiable in the cloud (no real ESCO files): the real headers (T01), the real `iscoGroup`
+form, whether pillar concepts are in `skills_*.csv`, memory and time of the full load.
+
+Open questions for the lead / owner (nothing chosen silently):
+
+1. **q4 `ISCOGroups_<lang>.csv`: unspecified header.** The loader does not read these files (no
+   rule in the plan uses them), so nothing needs the header. T07's release without them loads.
+   If the owner wants the loader to require them or read them, the plan must give the header.
+2. **Skill pillar file header.** The plan names the file but not its columns. The loader finds
+   `conceptUri` and `broaderUri` by header text and stops the load if the broader concept is not
+   a concept of the release (a parent must exist, P0-S07 step 3). If the real pillar concepts are
+   in a file the loader does not read (e.g. skill groups), the real load stops with that message.
+3. `onet_software` attributes: `element_ids` and `element_names`, two parallel lists of the
+   distinct (Element ID, Element Name) pairs of the example, in file order.
+4. Relations to ISCO groups (`Rel parent isco08`) are not validated against `isco08`.

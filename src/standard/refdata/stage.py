@@ -20,7 +20,7 @@ import importlib
 import json
 from collections import Counter
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal, NoReturn, cast
@@ -83,6 +83,9 @@ class XRow:
     from_id: str
     to_authority: str
     to_id: str
+    # When set, `from_id` is a value of this attribute of the from-concept (e.g. the ESCO
+    # occupation `esco_code`), not its external_id; `classify` resolves it (P0-S08).
+    from_by: str | None = None
 
 
 @dataclass
@@ -97,6 +100,7 @@ class Parsed:
     expected: int
     excluded: int = 0
     aggregate_code: int = 0
+    empty_code: int = 0  # crosswalk rows with no code: reported in the counts, not a failure
 
 
 # The loader modules of refdata/loaders/ by source code; each has `PARSERS[source](folder)`.
@@ -108,6 +112,8 @@ LOADER_MODULES = {
     "cip2020": "cip",
     "iscedf2013": "iscedf",
     "isced2011": "isced",
+    "esco": "esco",
+    "onet": "onet",
 }
 
 # The kinds of the trust table in 10-phase-0.md P0-S13 (#195). P0-S13 turns this constant into the
@@ -231,30 +237,44 @@ class Classified:
     unresolved: list[str] = field(default_factory=list)
 
 
+Aliases = dict[tuple[str, str], dict[str, str]]  # (authority, attribute) -> {value: external_id}
+
+
 def classify(
-    rows: Iterable[XRow], local: dict[str, set[str]], active: dict[str, set[str]]
+    rows: Iterable[XRow],
+    local: dict[str, set[str]],
+    active: dict[str, set[str]],
+    aliases: Aliases | None = None,
 ) -> Classified:
     """Sort crosswalk rows (Staging flow step 3, #192). A side is *found* in `local` (the staged
     release) or in `active` (authorities with an active release). A row with a side whose
     authority is in neither is **deferred**: it loads when that authority activates. A row with a
-    side whose authority is known but lacks the code is **unresolved**, whatever the other side."""
+    side whose authority is known but lacks the code is **unresolved**, whatever the other side.
+    A row with `from_by` finds its from-concept through `aliases` and comes out with its
+    external_id."""
     out = Classified()
     for row in rows:
         known = True
         missing: list[str] = []
-        for authority, external_id in (
-            (row.from_authority, row.from_id),
-            (row.to_authority, row.to_id),
+        from_id = row.from_id
+        for authority, external_id, by in (
+            (row.from_authority, row.from_id, row.from_by),
+            (row.to_authority, row.to_id, None),
         ):
             ids = local[authority] if authority in local else active.get(authority)
             if ids is None:
                 known = False
+            elif by is not None:
+                if (found := (aliases or {}).get((authority, by), {}).get(external_id)) is None:
+                    missing.append(f"{authority}:{external_id} ({row.source_code})")
+                else:
+                    from_id = found
             elif external_id not in ids:
                 missing.append(f"{authority}:{external_id} ({row.source_code})")
         if missing:
             out.unresolved += missing
         elif known:
-            out.resolved.append(row)
+            out.resolved.append(replace(row, from_id=from_id, from_by=None) if row.from_by else row)
         else:
             out.deferred += 1
     return out
@@ -305,6 +325,15 @@ ACTIVE_IDS_SQL = (
     "JOIN ref.authority a ON a.authority_id = c.authority_id "
     "WHERE c.authority_id IN (SELECT authority_id FROM ref.authority_release "
     "WHERE status = 'active')"
+)
+# The value of one attribute of every concept of an authority's active release, to resolve the rows
+# that name a concept by that attribute (`XRow.from_by`).
+ACTIVE_ALIASES_SQL = (
+    "SELECT v.content->'attributes'->>%s, c.external_id FROM ref.external_concept c "
+    "JOIN ref.authority a ON a.authority_id = c.authority_id "
+    "JOIN ref.authority_release r ON r.authority_id = a.authority_id AND r.status = 'active' "
+    "JOIN ref.external_concept_version v ON v.concept_id = c.concept_id "
+    "AND v.release_id = r.release_id WHERE a.code = %s"
 )
 OTHER_ACTIVE_SQL = (
     "SELECT r.release_id, a.code, r.local_path FROM ref.authority_release r "
@@ -452,9 +481,38 @@ def ids_by_authority(records: list[ConceptRecord]) -> dict[str, set[str]]:
     return out
 
 
+def aliases_of(
+    ref: psycopg.Connection[Any],
+    rows: Iterable[XRow],
+    records: list[ConceptRecord],
+    local: dict[str, set[str]],
+) -> Aliases:
+    """For the rows with `from_by`: attribute value -> external_id, read from the staged records
+    when the authority is being loaded, else from its active release."""
+    out: Aliases = {}
+    for authority, attribute in {(r.from_authority, r.from_by) for r in rows if r.from_by}:
+        if authority in local:
+            pairs = [
+                (str(r.attributes[attribute]), r.external_id)
+                for r in records
+                if r.authority == authority and attribute in r.attributes
+            ]
+        else:
+            pairs = [
+                (value, external_id)
+                for value, external_id in ref.execute(
+                    ACTIVE_ALIASES_SQL, [attribute, authority]
+                ).fetchall()
+                if value is not None
+            ]
+        out[(authority, attribute)] = dict(pairs)
+    return out
+
+
 def reload_deferred(
     ref: psycopg.Connection[Any],
     authority_id: int,
+    records: list[ConceptRecord],
     local: dict[str, set[str]],
     active: dict[str, set[str]],
 ) -> tuple[list[tuple[XRow, int]], list[str]]:
@@ -474,7 +532,7 @@ def reload_deferred(
             for r in parse_release(code, folder).crosswalks
             if r.from_authority in local or r.to_authority in local
         ]
-        found = classify(rows, local, active)
+        found = classify(rows, local, active, aliases_of(ref, rows, records, local))
         resolved += [(r, release_id) for r in found.resolved]
         unresolved += found.unresolved
     return resolved, unresolved
@@ -585,6 +643,7 @@ def build_counts(
         "excluded": parsed.excluded,
         "aggregate_code": parsed.aggregate_code,
         "crosswalk_rows": len(parsed.crosswalks),
+        "unresolved_empty_code": parsed.empty_code,
         "deferred": found.deferred,
         "reloaded": reloaded,
         "unresolved": listed(unresolved),
@@ -686,12 +745,15 @@ def run(
     errors = check_records(parsed)
     local = ids_by_authority(parsed.records)
     active = active_ids(ref)
-    found = classify(parsed.crosswalks, local, active)
+    aliases = aliases_of(ref, parsed.crosswalks, parsed.records, local)
+    found = classify(parsed.crosswalks, local, active, aliases)
     unresolved = list(found.unresolved)
     reloaded: list[tuple[XRow, int]] = []
     if staged.first_load:
         try:
-            reloaded, more = reload_deferred(ref, staged.authority_id, local, active)
+            reloaded, more = reload_deferred(
+                ref, staged.authority_id, parsed.records, local, active
+            )
         except (LoadError, LoaderError) as exc:
             errors.append(str(exc))
         else:
