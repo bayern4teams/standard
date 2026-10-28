@@ -32,7 +32,19 @@ Done:
 - the pty loop, the `.rq` regexes (on the §4.11 example with `?id`), the TSV writer and the YAML
   round trip checked with a scratch script outside the repository
 
-Next: `scripts/verify.sh --cloud --step P0-S12`, TESTS_FAIL.md, TEST commit.
+- `bash scripts/verify.sh --cloud --step P0-S12` at c0e1f20 (seed 565723102): 8 guards pass,
+  343 passed, 28 xfailed (7 P0-S12), 0 deferred; exit 1 only on the mutation gate:
+  `[tool.mutmut] pytest_add_cli_args_test_selection` does not select P0-S12-T03/T07 (the
+  implementer adds them). A first run failed P0-S07 T01-T05, T09, T10 on `release … missing
+  (STD_DATA_DIR is not set)`: this container had no releases. The test writer fetched the seven
+  P0-S07 releases (3.5 MB) into the scratch folder
+  `/tmp/claude-0/-home-user-standard/79c92403-b657-5220-8869-c1638c861e68/scratchpad/stddata` and
+  wrote a git-ignored `.env` (mode 600, only `STD_DATA_DIR`) in the repository root; both are left
+  for the lead (removing them needs a yes, B2)
+- TESTS_FAIL.md written; TEST commit. Left uncommitted for the lead (a TEST commit may not change
+  them): `evidence/P0-S12/{verify.json,logs/}` and the P0-S03/P0-S05 evidence the run rewrote.
+
+Next: nothing; waiting for the lead's check and the answers below.
 
 Open questions (owner or lead; A1: each is a reading the tests take, nothing else chosen):
 
