@@ -1,0 +1,8 @@
+# Mutation gate input for P0-S11 (03-test-strategy.md §6). LOCKED.
+# Modules: `norm.py`, the core module that gets `registered_domain` (10-phase-0.md P0-S11 T04,
+# 02 §2). The loaders `refdata/loaders/{cpe,linguist,iso639_3,psl}.py` are not listed: the step's
+# contract table marks only T04 M, and T01-T03 load real releases. Whether the loaders need an M
+# test is the question of P0-S09/P0-S10 (owner question, evidence/P0-S11/progress.md).
+# Tests: the M test of the step's contract table.
+module src/standard/norm.py
+test P0-S11-T04
