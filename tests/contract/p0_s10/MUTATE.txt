@@ -1,0 +1,6 @@
+# Mutation gate input for P0-S10 (03-test-strategy.md §6). LOCKED.
+# Modules: none listed. The step's contract table marks no test M (all five read or load the real
+# GeoNames release), and 03 §6 fails a MUTATE.txt that lists modules but no M test. Whether the
+# GeoNames loader needs an M test is owner question 7 of P0-S09, which applies here too
+# (evidence/P0-S10/progress.md).
+# Tests: none. The step's contract table marks no test M.
