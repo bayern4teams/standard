@@ -8,7 +8,7 @@ real containers, real `onet/31.0` and `isco08`, a generated ESCO release). Raw o
 `redteam/attacks_round2.log`, `redteam/attacks_round2_a14.log`. I did not run `verify.sh` this round
 (no rewritten logs); `ruff check evidence/P0-S08` finds no Python file.
 
-Totals: 3 PASS, 0 FAIL, 0 LIMIT, 0 OWNER new, 0 DEFERRED new. The round-1 OWNER items (three-digit
+**Result: 3 PASS, 0 FAIL, 0 LIMIT, 0 OWNER new, 0 DEFERRED new.** The round-1 OWNER items (three-digit
 ISCO codes in the O*NET crosswalk, dangling `isco08` parent) and the DEFERRED (local) items (pillar
 file, real ESCO T01-T04/T06, full-load time and memory) are unchanged and stay with the lead.
 
