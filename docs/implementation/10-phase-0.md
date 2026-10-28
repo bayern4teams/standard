@@ -197,7 +197,7 @@ This is the same definition as [ground-truth-guide.md](../ground-truth-guide.md)
 
 **File `src/standard/db/ident.py`**, a core module:
 
-- `pg_ident(*parts) -> psycopg.sql.Composable` (`sql.Identifier`). It raises `IdentifierError` when a part is over 63 UTF-8 bytes, because PostgreSQL would cut it with only a NOTICE (#176).
+- `pg_ident(*parts) -> psycopg.sql.Composable` (`sql.Identifier`). It raises `IdentifierError` when a part is over 63 UTF-8 bytes, because PostgreSQL would cut it with only a NOTICE (#176), and when a part contains `%`, with a message to rename it (psycopg reads `%` as a placeholder when parameters are bound, #240).
 - `ch_ident(name) -> str` returns the name in backticks, with every backslash and every backtick doubled (ClickHouse reads backslash escapes inside backticks, #178). It raises `IdentifierError` on an empty string, a NUL byte, or more than 255 UTF-8 bytes.
 - `std_column_names(col) -> (id_col, status_col)` returns `f"{col}_std_id"` and `f"{col}_std_status"` (#37). If the PostgreSQL name would exceed 63 bytes, it raises `IdentifierError` with the message: "column name too long for PostgreSQL (63-byte limit): ask the owner how to name it". No truncation happens silently; the naming rule is fixed by #37.
 
@@ -489,7 +489,7 @@ Later phases add tables in later migrations, each listed in its step. Migration 
 | T01 | — | Fresh refdb. `std db migrate` exits 0. `std db status` lists `stdref 0001` and `stdwork 0001` as applied with SHA-256 checksums. A second `migrate` applies nothing and exits 0. |
 | T02 | M | **Given** an applied migration file whose content the test then changes in a temporary migrations folder (`STD_MIGRATIONS_DIR` override, used only by tests). **When** `migrate` runs. **Then** it exits non-zero and the message contains "edited after it was applied". |
 | T03 | — | Two `std db migrate` processes started at the same moment both exit 0, and `schema_migrations` has exactly one row per version (advisory lock). |
-| T04 | — | As `std_app`: `UPDATE work.decision_event …`, `DELETE …` and `TRUNCATE …` all fail. As `std_admin` (superuser), `UPDATE`, `DELETE` and `TRUNCATE` also fail because of the triggers, with the message containing "append-only" (#181). |
+| T04 | — | As `std_app`: `UPDATE work.decision_event …`, `DELETE …` and `TRUNCATE …` all fail. As `std_admin` (superuser), `UPDATE`, `DELETE` and `TRUNCATE` also fail because of the triggers, with the message containing "append-only" (#181). A plain `TRUNCATE work.decision_event` fails first on the foreign keys, so the test checks it fails with any error and that `TRUNCATE work.decision_event CASCADE` fails with "append-only" (#241). |
 | T05 | — | As `std_app`: `DELETE FROM ref.entity` fails with "permission denied". `INSERT` and `UPDATE` on `ref.entity_type`, `ref.authority` and `work.action_type` also fail with "permission denied" (#179). |
 | T06 | — | Inserting a second `active` release for the same authority fails (unique index). A `staged` and a `superseded` release of the same authority can exist beside the active one (#182). |
 | T07 | — | The `ref.entity_type` rows equal exactly the 12 listed, and `uses_vectors` is true exactly for skill, occupation, job_title, field_of_study, industry and technology (D32, #89). |
@@ -522,7 +522,7 @@ def apply_pending(ref_conn, work_conn, limit=1000) -> ApplyReport
 
 Handlers are registered per action in the module of the step that introduces the action. For example, `entity.seed` is registered in `refdata/seed.py`. A handler is idempotent and uses only the IDs in the payload.
 
-CLI: `std events apply` takes a stdwork advisory lock before its loop, so only one applier runs at a time and "processing stops at the first failing event" holds across processes (#185); a second process waits for the lock. It then runs `apply_pending` until nothing is pending. Every command that writes events with `applies_to_ref` calls it at its end.
+CLI: `std events apply` takes a stdwork advisory lock before its loop, so only one applier runs at a time and "processing stops at the first failing event" holds across processes (#185); a second process waits for the lock. Every applier takes the same lock, including `refdata/stage.py::apply_until_done` used by `std refdata load` (#242). It then runs `apply_pending` until nothing is pending. Every command that writes events with `applies_to_ref` calls it at its end.
 
 ### Contract tests
 
@@ -692,10 +692,11 @@ Rules:
   - each line of `altLabels` (newline-separated) → `esco_alt`
   - each line of `hiddenLabels` → `esco_hidden`
   - `lang` = the file's language code
-- Occupation attributes: `isco_group` = `iscoGroup` (a URI or code; T01 checks which) and `esco_code` = `code`.
+- Occupation attributes: `isco_group` = `iscoGroup` (a 4-digit code or `http://data.europa.eu/esco/isco/C` + 4 digits; T01 checks which, #202) and `esco_code` = `code`.
 - `status` `released` → active; anything else means stop and ask (T01 lists the distinct values).
 - Parent of an occupation = `Rel(type='parent', target_authority='isco08', target_external_id=<4-digit ISCO code>)`.
-- Skill hierarchy: if `broaderRelationsSkillPillar.csv` exists, its pairs become parents. T01 lists the relation files present; the loader uses only the files named here.
+- Names are stripped; blank lines are dropped (#202).
+- Skill hierarchy: if `broaderRelationsSkillPillar.csv` (or `broaderRelationsSkillPillar_<lang>.csv`, #202) exists, its pairs become parents. T01 lists the relation files present; the loader uses only the files named here.
 
 ### O*NET (`onet`), headers verified 2026-10-20
 
@@ -704,26 +705,26 @@ Rules:
 | `occupation_data.csv` (1,016 rows) | `O*NET-SOC Code, Title, Description` | concept `onet_occupation`, name kind `onet_title` |
 | `job_titles.csv` (54,269 rows) | `O*NET-SOC Code, Title, Job Title, Short Title, Source(s)` | names of the occupation: `Job Title` → `onet_alt_title`, non-empty `Short Title` → `onet_short_title` |
 | `sample_of_reported_titles.csv` (8,189 rows) | `O*NET-SOC Code, Title, Reported Job Title, Shown in My Next Move` | names, kind `onet_reported_title` (**untrusted**, #115) |
-| `software_skills.csv` (31,821 rows) | `O*NET-SOC Code, Title, Workplace Example, Element ID, Element Name, Hot Technology, In Demand` | one concept `onet_software` per distinct `Workplace Example` (external_id = `sha1(norm_value(example))[:16]`; the name is the example text, kind `onet_software_name`; attributes: element ID and name). Relations to occupations are not stored in v1 (not in D3). |
+| `software_skills.csv` (31,821 rows) | `O*NET-SOC Code, Title, Workplace Example, Element ID, Element Name, Hot Technology, In Demand` | one concept `onet_software` per distinct `Workplace Example` (external_id = `sha1(norm_value(example))[:16]`; the name is the example text, kind `onet_software_name`; attributes: the list of (element ID, element name) pairs of the example, #202). Relations to occupations are not stored in v1 (not in D3). |
 
 **Crosswalk `esco_onet`.** File `ESCO_to_ONET-SOC.xlsx`, verified 2026-10-20:
 
 - The title rows are 1–2 and the header is row 4: `ESCO/ISCO Code, ESCO/ISCO Title, O*NET-SOC 2019 Code, O*NET-SOC 2019 Title`.
-- 8,627 data rows, of which 1 has an empty ESCO code. It is reported, not guessed.
-- 3,350 distinct ESCO codes and 959 O*NET codes.
+- Re-checked 2026-10-28 (#202): 8,627 rows with a code plus 1 trailer note with none (the reported empty code, not guessed). 7,714 rows hold ESCO occupation codes; 913 rows (344 codes) hold 4-digit ISCO-08 codes.
+- 3,349 distinct ESCO/ISCO codes and 958 O*NET codes (3,350 and 959 with the empty cell).
 - **There is no match-type column**, so `match_type` is NULL.
-- The ESCO side is the ESCO occupation `code` (e.g. `0110.10`). It resolves through the `esco_code` attribute.
+- The ESCO side is the ESCO occupation `code` (e.g. `0110.10`). It resolves through the `esco_code` attribute. Rows with a 4-digit ISCO-08 code become crosswalk `isco08_onet` from the `isco08` concept (#202).
 
 ### Contract tests
 
 | ID | M | Given / When / Then |
 |---|---|---|
-| T01 | — | Headers and distinct `status` values as above, for every language file present. Lists of the relation files present. Stop on difference. |
+| T01 | — | Headers and distinct `status` values as above, for every language file present. Lists of the relation files present. Stop on difference. Then loads `isco08` and `esco` and checks a rule-derived outcome: `attributes.isco_group` in the form found, every `released` concept active (#203). |
 | T02 | — | ESCO occupation `http://data.europa.eu/esco/occupation/f2b15a0e-e65a-438a-affb-29b9d50b77d1` has the English preferred name "software developer", an alternative name "software engineer" (ground-truth-guide §6.3), and the parent ISCO `2512`. |
 | T03 | — | ESCO skill `http://data.europa.eu/esco/skill/ccd0a1d9-afda-43d9-b901-96344886e14d` has the English preferred name "Python (computer programming)". |
 | T04 | — | The number of distinct `(conceptUri, lang, kind, text)` names loaded equals the count computed by the test from the files (newline splitting done by the test itself). |
 | T05 | — | O*NET `15-1252.00` exists with the title "Software Developers". `job_titles.csv` names include "Software Engineer" as `onet_alt_title`. The concept counts are 1,016 occupations and the distinct examples count from the file. |
-| T06 | — | Crosswalk `esco_onet`: 8,626 resolvable rows; 1 row reported in `counts.unresolved_empty_code`. The validation status for this source treats empty codes as reported, not failed, because the file itself has them. Any other unresolved code fails. |
+| T06 | — | Crosswalk `esco_onet`: 7,714 resolvable rows; crosswalk `isco08_onet`: 913 rows; 1 row (the trailer note) reported in `counts.unresolved_empty_code`, as a count or a list (#202). The validation status for this source treats empty codes as reported, not failed, because the file itself has them. Any other unresolved code fails. |
 | T07 | M | Generated ESCO file with an extra unknown column → `load` stops with a message naming the column. |
 
 ---
@@ -790,11 +791,12 @@ T01 asserts the JSON keys `id`, `names`, `status`, `locations`, `links`, `extern
 
 | ID | M | Given / When / Then |
 |---|---|---|
-| T01 | — | Columns and keys as listed, distinct relationship types, distinct other-name types (listed in evidence). |
+| T01 | — | Columns and keys as listed, distinct relationship types, distinct other-name types (listed in evidence). Then loads the release and checks a rule-derived outcome (#203). GLEIF version folder = the newest with a `MANIFEST.json`; the ROR reader takes the one `.json` member without `schema_v1`, else fails naming the members (#206). |
 | T02 | — | LEI `INR2EJN1ERAN0W5ZP974` exists with the legal name "MICROSOFT CORPORATION" and country `US`. LEI `8945006U6W5TYUM16C74` exists (Microsoft India Corporation) and is a different concept (ground-truth-guide §6.3). |
 | T03 | — | The GLEIF concept count equals the file's data rows (the test counts with `csv` over the zip). The ROR count equals the JSON array length (144,717 for v2.14 per reference-data-setup §4.7; the test computes it rather than trusting the number). |
-| T04 | — | Peak RSS of the `load --source gleif` process stays below 2 GB. Measured by the test with `/usr/bin/time -v` around the subprocess; the evidence records the number. |
-| T05 | — | `ref.legal_form` row count equals the ELF file's data rows. |
+| T04 | — | Peak RSS of the `load --source gleif` process stays below 2 GB. Measured by a wrapper process that runs the command and reports `resource.getrusage(RUSAGE_CHILDREN).ru_maxrss` (KiB, the number GNU time prints, #204); "2 GB" = 2,000,000,000 bytes; the evidence records the number. |
+| T05 | — | `ref.legal_form` row count equals the ELF file's data rows. No release status is asserted (#206). |
+| T06 | M | Generated small GLEIF and ROR releases: the status rules and the name-kind rules (`gleif_<type>`, `gleif_translit_<type>`, `ror_<type>`) give the expected statuses and kinds; the three loaders are in `MUTATE.txt` (#205). |
 
 ---
 
@@ -807,6 +809,8 @@ Rules:
 - One concept `geonames_feature` per row of `allCountries`; `external_id` = geonameid.
 - Names: `name` → `geonames_name`; `asciiname` → `geonames_ascii`.
 - Alternate names from `alternateNamesV2` (columns `alternateNameId, geonameid, isolanguage, alternate name, isPreferredName, isShortName, isColloquial, isHistoric, from, to`):
+  - The rules apply in this order; the first match wins; one name per row, duplicates kept (#208).
+  - empty `alternate name` → **excluded**, counted in `counts.excluded` (#210)
   - `isolanguage` in (`link`, `wkdt`, `post`) → **excluded** (#125)
   - `iata`, `icao`, `unlc`, `abbr` → kind `geonames_code_<x>` (trusted code)
   - `isColloquial = 1` → `geonames_colloquial` (untrusted)
@@ -828,11 +832,12 @@ Streaming: `allCountries` has about 13M rows (not verified; the test counts). Re
 
 | ID | M | Given / When / Then |
 |---|---|---|
-| T01 | — | The readme column lists match the parser's column lists for `allCountries` and `alternateNamesV2`. |
+| T01 | — | The readme column lists match the parser's column lists `standard.refdata.loaders.geonames.COLUMNS` (`{"allCountries": [...], "alternateNamesV2": [...]}`, names as `readme.txt` spells them, #209). |
 | T02 | — | `2988507` is Paris, country `FR`, concept_type `geonames_feature`. `4717560` has country `US`. Neither record's attributes include a population. |
-| T03 | — | No loaded name has the kind derived from `link`, `wkdt` or `post` (count 0). The count of names of kind `geonames_colloquial` equals the test's own count of rows with `isColloquial=1`. |
-| T04 | — | Every `countryInfo.txt` row has a `geonames_country` concept with `iso_alpha2` equal to the file value. Every ISO alpha-2 also validates in `pycountry` (test-only use, 02 §1.1). Mismatches are listed and fail. |
-| T05 | — | Peak RSS below 2 GB, as in P0-S09 T04. |
+| T03 | — | No loaded name has the kind derived from `link`, `wkdt` or `post` (count 0). The count of names of kind `geonames_colloquial` equals the test's own count of rows that reach the colloquial rule in the listed order (5,171 in the 2026-10 file, #208). A seeded sample of 2,000 excluded rows is absent by text from their concept's names. |
+| T04 | — | Every `countryInfo.txt` row has a `geonames_country` concept with `iso_alpha2` equal to the file value. Every ISO alpha-2 also validates in `pycountry` (test-only use, 02 §1.1), or in `pycountry.historic_countries` with a matching alpha-3 (`CS`, `AN`); `XK` (user-assigned) is the one named exception (#207). Other mismatches are listed and fail. |
+| T05 | — | Peak RSS below 2 GB, as in P0-S09 T04 (#204). |
+| T06 | M | Generated small release: the alternate-name rules in their order (excluded, codes, colloquial, historic, preferred/short) give the expected kinds and counts; the loader is in `MUTATE.txt` (#205). |
 
 ---
 
@@ -849,10 +854,12 @@ Streaming: `allCountries` has about 13M rows (not verified; the test counts). Re
 
 | ID | M | Given / When / Then |
 |---|---|---|
-| T01 | — | CPE keys as above. The number of distinct `vendor:product` pairs equals the test's own count. |
+| T01 | — | CPE keys as above. The number of distinct `vendor:product` pairs (after NISTIR 7695 unescaping; `-` counts, #213) equals the test's own count. |
 | T02 | — | linguist: concept `Python` has the trusted alias `python3` if `languages.yml` lists it. The test reads the YAML itself and compares the alias sets exactly for all languages. |
 | T03 | — | ISO 639-3: `deu` has the reference name "German" and the codes `ger`, `deu`, `de`. The concept count equals the file's rows. |
-| T04 | M | tldextract built by `norm.registered_domain(url)` returns `example.co.uk` for `https://www.example.co.uk/x`. A network-disabled run (test runs `std` in a container with `--network none`) gives the same result, which proves it is offline. |
+| T04 | M | tldextract built by `norm.registered_domain(url)` returns `example.co.uk` for `https://www.example.co.uk/x`. It reads the newest `releases/psl/` folder with a `MANIFEST.json` under `STD_DATA_DIR` from `.env` (#211). A network-disabled run (the pinned `src_pg` image with `--network none` and read-only mounts) gives the same result, which proves it is offline. |
+| T05 | — | A generated PSL release without `co.uk` makes `registered_domain` return `co.uk` for the same URL, which proves the release file is used (#211). |
+| T06 | M | Generated small releases: CPE derived names, kinds and `vendor`/`product` attributes, "deprecated only if all"; linguist `type`; the PSL load check and counts. The loaders are in `MUTATE.txt` (#205, #212). ISO 639-3 retirements and name-index tests come with their files (handoff 02). |
 
 ---
 
@@ -862,28 +869,30 @@ Streaming: `allCountries` has about 13M rows (not verified; the test counts). Re
 
 - One `.rq` file per property in `queries/wikidata/`: P4652, P4644, P8283, P4496, P3224, P1796, P2357, P1278, P6782, P1566, P856 and P249 (reference-data-setup §4.11). Each selects `?item ?id ?name (LANG(?name) AS ?lang)` over `rdfs:label` and `skos:altLabel`.
 - They run against QLever (`https://qlever.dev/api/wikidata`, TSV). The fallback is WDQS, split by property.
-- QLever usage terms are UNVERIFIED (handoff 02). **Gate:** this loader runs only after handoff 02 records them. The step's tests fail with that message until then.
-- Output concept `wikidata_item`: `external_id` = QID; names kind `wikidata_label` / `wikidata_alias` (all untrusted, #125); attributes = the external IDs found (e.g. `lei`, `ror`, `geonames_id`, `esco_uri`, `isco`, `nace2`, `naics`, `isic4`, `cip`, `website`, `ticker`).
+- QLever usage terms are UNVERIFIED (handoff 02). **Gate:** this loader runs only after handoff 02 records them as the line `QLever terms: verified <date>, <URL>` in reference-data-setup.md §4.11, which the code reads (#214). T01 fails with that message until then.
+- Files (#216): a query's property is the one `wdt:P…` in its text; it selects `?id` without `DISTINCT` and binds `?src` to `"label"` or `"alias"` in its UNION branches (#218); its TSV is `<P>.tsv`; the version is the newest `wikidata` folder with a `MANIFEST.json`.
+- Output concept `wikidata_item`: `external_id` = QID; names kind `wikidata_label` / `wikidata_alias` from `?src` (all untrusted, #125); a malformed QID row is a documented exclusion in `counts.excluded` naming the QID, and the rest loads (#220); attributes = the external IDs found (e.g. `lei`, `ror`, `geonames_id`, `esco_uri`, `isco`, `nace2`, `naics`, `isic4`, `cip`, `website`, `ticker`).
 - Wikidata items never create entities. They feed P0-S14 merge suggestions and later tier-1 candidate names.
 
 **Vocabulary** (`std_vocab`, G-VOCAB):
 
 - `std vocab load --file docs/vocab/seniority-function.yaml` loads the owner-approved list.
-- The YAML format: items `{id, kind: seniority|job_function, label_en, definition, aliases: [{text, lang}], maps_to: [{authority, external_id}]}`.
-- The draft from handoff 03 (`docs/vocab/seniority-function-draft.md`) is converted to this YAML by the agent of this step. **The owner approves the YAML** (event `vocab.approve`, owner-only command `std vocab approve --file F`).
+- The YAML format: a top-level list of items `{id, kind: seniority|job_function, label_en, definition, aliases: [{text, lang}], maps_to: [{authority, external_id}]}` (#222). Names: `(label_en, 'en', vocab_label)` and `(alias.text, alias.lang, vocab_alias)`. A `maps_to` target must exist as a loaded concept, else the load fails naming it. A duplicate `id` makes the load exit non-zero naming the id (#224).
+- The draft from handoff 03 (`docs/vocab/seniority-function-draft.md`) is converted to this YAML by the agent of this step. **The owner approves the YAML** (event `vocab.approve`, owner-only command `std vocab approve --file F`, which requires the typed confirmation `approve vocab <sha256>`, #221). The draft does not exist yet: the owner runs handoff 03 first (#223).
 - Labels are trusted; aliases are trusted (approved by the owner).
 
 ### Contract tests
 
 | ID | M | Given / When / Then |
 |---|---|---|
-| T01 | — | Gate check: without a handoff-02 record of the QLever terms in reference-data-setup.md, `std refdata fetch --source wikidata` exits non-zero with "QLever terms unverified". |
-| T02 | — | After the gate: every `.rq` runs and returns TSV with the header `?item ?id ?name ?lang`. The row counts are stored per property in `counts`. |
+| T01 | — | Gate check: without the `QLever terms: verified` line in reference-data-setup.md §4.11, `std refdata fetch --source wikidata` exits non-zero with "QLever terms unverified". Rewritten in a `TEST` commit when the gate opens (#214). |
+| T02 | — | The committed `.rq` files are checked statically (#215), and the owner's fetched release loads: TSV header `?item ?id ?name ?lang ?src`; row counts in `counts.per_property = {"P4652": n, …}` (#217). |
 | T03 | M | Generated TSV with a malformed QID → reported, not loaded. |
-| T04 | — | Every Wikidata name has `trusted = false` after seeding (checked in P0-S13 T08). |
+| T04 | — | A generated release loads: every item is a concept with its TSV names, every kind is `wikidata_label` or `wikidata_alias` (#219). `trusted = false` after seeding is checked in P0-S13 T08. |
 | T05 | — | G-VOCAB. `std vocab load` without a recorded `vocab.approve` event for the same file SHA-256 fails with "owner approval missing". |
 | T06 | — | After approval, every YAML item exists as a concept with its names. |
-| T07 | M | A YAML item with a duplicate `id` → rejected. |
+| T07 | M | A YAML item with a duplicate `id` → the load exits non-zero naming the id (#224). |
+| T08 | — | Wikidata attribute names per property match the list above (#225). |
 
 ---
 
@@ -1088,7 +1097,7 @@ Rules:
 
 ## P0-S16: Discovery and profiling (D2, D12, X0.2)
 
-**Files `profile/discover.py` and `profile/profile.py`.** `std profile run --db NAME`.
+**Files `profile/discover.py` and `profile/profile.py`.** `std profile run --db NAME` (either case, #226).
 
 Steps:
 
@@ -1101,7 +1110,7 @@ Steps:
      - PG: `reltuples` from `pg_class`. If below 10,000,000, an exact `count(*)` too, recorded with `row_count_exact`.
      - CH: `system.parts` sum of rows (exact).
    - Distinct values are streamed: `SELECT col, count(*) FROM t GROUP BY col`. PG uses a server-side named cursor with itersize 10,000; CH uses `query_row_block_stream`. In one pass the stream computes:
-     - `distinct_count`, `null_count`, `blank_count` (`norm.is_blank`)
+     - `distinct_count` (distinct non-NULL values, blanks included), `null_count` (NULL rows), `blank_count` (non-NULL rows blank by `norm.is_blank`); JSON compared as text, arrays as whole values (#227). Shares below are over the distinct non-NULL values, unrounded (#230, #231). A ClickHouse column's `schema_name` is the database name (#228).
      - the length percentiles (p50/p95 from an exact histogram over lengths 0…10,000, with longer lengths bucketed)
      - `json_array_share`: the share of distinct values whose stripped form starts with `[`, ends with `]` and `json.loads` gives a list
      - `delimiter_candidates` for `,` `;` `|`: the share of distinct values containing the delimiter
@@ -1116,13 +1125,14 @@ Fixtures: the test generates tables in `src_pg` and `src_ch` with known distribu
 
 | ID | M | Given / When / Then |
 |---|---|---|
-| T01 | — | Every count in `profile_column` equals the test's own SQL count on the fixture tables, for PG and CH. |
+| T01 | — | Every count in `profile_column` equals the test's own SQL count on the fixture tables, for PG and CH. Only text-like columns are profiled, a second PG schema is included, and the `source_db` row exists (#235). |
 | T02 | — | Hostile names (`gen.hostile_identifier`) are profiled without error and appear verbatim in `profile_column`. |
 | T03 | — | The source DB is unchanged: the PG `pg_stat_user_tables` write counters and the CH `system.query_log` write kinds are unchanged and 0 (03 §10 method). |
-| T04 | — | With a fixture user that has only `SELECT`: the profile completes. With a user lacking `SELECT` on one table: that table is reported as `error: permission denied` in the run, and the other tables complete. |
-| T05 | — | A column with 2,000,000 distinct 100-byte values: process peak RSS < 500 MB (measured with `/usr/bin/time -v`). |
-| T06 | M | `json_array_share` and the delimiter shares are computed correctly on generated small inputs (Hypothesis over value lists). |
-| T07 | — | The language sample is deterministic: two runs give identical `languages` JSON. |
+| T04 | — | With a fixture user that has only `SELECT`: the profile completes. With a user lacking `SELECT` on one table: that table is reported in `work.profile_run.error` as `error: permission denied` plus the table name, with no `profile_column` row, and the other tables complete. That user gets REFERENCES (PG) / SHOW COLUMNS (CH) on it so it is discovered; ClickHouse users also get `SELECT ON system.parts`. PG and CH (#229). |
+| T05 | — | A column with 2,000,000 distinct 100-byte values, PG and CH: process peak RSS < 500,000,000 bytes (measured as P0-S09 T04, #204), and `distinct_count` = 2,000,000 (#232). |
+| T06 | M | `json_array_share` and the delimiter shares are computed correctly on generated small inputs (Hypothesis over value lists, 200 examples; if the mutation gate stalls, the plan names a pure share function, #233). |
+| T07 | — | The language sample is deterministic: 6,000 distinct values, rows rewritten in another order between two runs, identical `languages` JSON with two-letter keys, positive counts and a sum ≤ 2,000 (#234). |
+| T08 | M | Length percentiles and histogram, and `suspect_invalid_share`, on generated inputs (#236). `MUTATE.txt` keeps `bindings/heuristics.py` (#237). |
 
 ---
 
