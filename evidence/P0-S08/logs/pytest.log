@@ -1,7 +1,7 @@
 warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
 ============================= test session starts ==============================
 platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
-std test seed: STD_TEST_SEED=602150569 (set it to reproduce this run)
+std test seed: STD_TEST_SEED=941914751 (set it to reproduce this run)
 rootdir: /home/user/standard
 configfile: pyproject.toml
 plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
@@ -11,9 +11,9 @@ timeout func_only: False
 created: 4/4 workers
 4 workers [398 items]
 
-.......x.xxxxx.xxxx.x..xx.x...xxxx.xxx......xx.x..xx.x.xx.x.x...FF.F.... [ 18%]
-.....F....x......................................................x...... [ 36%]
-..F...x................................................................. [ 54%]
+.......x.xxxx.xx..x.xxx.xx...xx.xxxxx..x...x.x.xx...xx..x.x.x....F...... [ 18%]
+..xFFF..........................................................Fx...... [ 36%]
+...............x..........x............................................. [ 54%]
 ........................................................................ [ 72%]
 ........................................................................ [ 90%]
 ......................................                                   [100%]
@@ -33,11 +33,11 @@ release esco/1.2.1 missing (looked in /tmp/claude-0/-home-user-standard/6e8fd6b7
 ___________ test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code ____________
 [gw2] linux -- Python 3.13.17 /home/user/standard/.venv/bin/python
 release esco/1.2.1 missing (looked in /tmp/claude-0/-home-user-standard/6e8fd6b7-2ab7-532e-9382-446e1b4da136/scratchpad/data/releases/esco/1.2.1): run `std refdata fetch --source esco` (or the manual ESCO download, 90-owner-actions.md §2)
-------------- generated xml file: /tmp/std-verify.waa1I2/junit.xml -------------
+------------- generated xml file: /tmp/std-verify.9YNSsp/junit.xml -------------
 =========================== short test summary info ============================
 FAILED tests/contract/p0_s08/test_p0_s08_esco.py::test_P0_S08_T01_esco_headers_status_values_and_relation_files
 FAILED tests/contract/p0_s08/test_p0_s08_esco.py::test_P0_S08_T02_software_developer_names_and_isco_parent
 FAILED tests/contract/p0_s08/test_p0_s08_esco.py::test_P0_S08_T03_python_skill_english_preferred_name
 FAILED tests/contract/p0_s08/test_p0_s08_esco.py::test_P0_S08_T04_distinct_names_equal_the_files
 FAILED tests/contract/p0_s08/test_p0_s08_onet.py::test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code
-============= 5 failed, 359 passed, 34 xfailed in 98.33s (0:01:38) =============
+============ 5 failed, 359 passed, 34 xfailed in 101.85s (0:01:41) =============

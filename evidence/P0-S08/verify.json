@@ -37,8 +37,8 @@
       "test": "P0-S08-T06"
     }
   ],
-  "end": "2026-10-28T20:08:56Z",
-  "git_sha": "241f60d936de615ed1f94fe85503feefc4a4b1b8",
+  "end": "2026-10-28T20:17:07Z",
+  "git_sha": "db7b1b9dd07a2909dc3546207dd9c489783ba65a",
   "gpu_models": {},
   "guard_base": "f8b7287735851dadda33b9535d8cc1fee423b419",
   "guards": {
@@ -160,20 +160,20 @@
     "unreached_tests": []
   },
   "no_gpu": false,
-  "seed": 602150569,
+  "seed": 941914751,
   "stages": {
     "accept": "skipped",
     "contract": "pass",
     "deferral": "pass",
     "full_verify": "skipped",
     "guards": "pass",
-    "lint": "fail",
+    "lint": "pass",
     "mutation": "pass",
     "pytest": "failures (exit 1)",
     "secrets": "pass"
   },
-  "start": "2026-10-28T20:05:29Z",
-  "status": "failed",
+  "start": "2026-10-28T20:13:43Z",
+  "status": "passed",
   "step": "P0-S08",
   "suites": {
     "pytest": {

@@ -62,3 +62,11 @@ In dependency order: check the earliest first, because later steps build on it (
 - Command: `uv run std refdata check --source ror` and `uv run std refdata fetch --source ror`, each with `STD_DATA_DIR` set to a temporary folder
 - Independent check: `check` prints a ror row with a release tag; after `fetch`, `sha256sum -c --strict SHA256SUMS` passes in `releases/ror/<version>/` and each `MANIFEST.json` `bytes` equals the file size
 - Result (filled in locally):
+
+### P0-S08 — ESCO and O*NET loaders
+
+- Deferred tests: P0-S08-T01, T02, T03, T04, T06 (class: release gated, `release esco/1.2.1 missing`); red team DEFERRED: pillar file against the real files, full ESCO load time and memory
+- Why the cloud could not run them: the ESCO release is not downloadable in the cloud (90-owner-actions §1-2)
+- Command: `STD_DATA_DIR=<dir with releases/esco/1.2.1, onet/31.0, isco08/08-2021> uv run pytest tests/contract/p0_s08 --runxfail -q` (do not export `STD_DATA_DIR` for the full `verify.sh`); then `/usr/bin/time -v uv run std refdata load --source esco --version 1.2.1`
+- Independent check: after the load, `ref.external_concept` counts per file language equal the file rows; `esco_onet` rows plus `isco08_onet` rows equal the workbook rows (owner question 28 decides the split)
+- Result (filled in locally):
