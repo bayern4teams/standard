@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-28T07:51:32Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T07:25:00Z
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T08:30:42Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -70,6 +70,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
+Tick 2026-10-28T08:30:42Z: follow-ups #179/#181/#182/#185 done: TEST 71e61c8, d74afce; IMPL c0897ee, 6779ed3, 7259858. Lead re-ran `pytest tests/contract/p0_s04 tests/contract/p0_s05`: 14 passed (own run, not full verify). Implementer's `verify.sh --cloud` for S04/S05: 338 passed, 41 xfailed, 7 failed (all P0-S07 release-missing, STD_DATA_DIR not set; no clean verify.json), mutation gates 0.94 / 0.968. Items 3 of the order is done; P0-S01 #199 done earlier. Next: fetch the 7 releases into STD_DATA_DIR outside the repo, re-run `verify.sh --cloud` for S04/S05, then P0-S08..S15 are blocked-owner (see rows); check owner answers. Graph use: none (lead and implementer used grep).
+
 Tick 2026-10-28T07:25:00Z: `cloud_setup.sh` exit 0, Docker Hub pull works again. `verify.sh --cloud --step P0-S01`: 336 passed, 41 xfailed, 7 failed; all 7 are P0-S07 T01-T05, T09, T10 ("release ... missing (STD_DATA_DIR is not set)": no releases in this fresh container, not a P0-S01 defect; fetch them into STD_DATA_DIR outside the repo before the next verify). check_contract_ran/check_cloud_deferred therefore exit non-zero; not a clean verify.json for P0-S01, not checked again. Item 2 below is already done: the test writer found `TEST P0-S03` 87301b8 (#175-#178) and P0-S03 accepted (31b87c3); only item 3 (P0-S04/P0-S05 follow-ups #179, #181, #182, #185) is open. Next: `TEST P0-S04` follow-up, then `TEST P0-S05`. Graph use: none. Evidence files rewritten by verify runs committed in this LEAD commit.
 
 Tick 2026-10-28T06:00:00Z: P0-S01 guard follow-up #199 done (TEST e52948d, 42669cc). Lead checked: `--cloud` and `--base` with no ref exit 2 with "needs a base commit"; T12 passes. Full `verify.sh --cloud --step P0-S01` NOT re-run: Docker Hub answers 429 Too Many Requests (lead's `docker pull hello-world` and the test writer's T09/T11 runs), so container tests cannot start; not checked, retry next tick. Next: P0-S03 `TEST` (item 2), then P0-S04/P0-S05 follow-ups (item 3). Graph use: none (lead); test writer found no node for the guard. Uncommitted, not discarded (B2): untracked `evidence/full/`.
@@ -99,6 +101,7 @@ Usage (for #157): tick 18:10 UTC: lead plus 1 test writer (Opus: P0-S06, about 1
 
 ## Owner questions
 
+201. **P0-S05, #185 scope.** `refdata/stage.py::apply_until_done` (used by `std refdata load`) calls `apply_pending` without the new advisory lock, so order across a load and a concurrent `std events apply` still holds per process only. Options: (a) take the lock there too (recommended); (b) leave as the plan words it. Not blocking.
 200. **P0-S04, T04 (#181).** The plan says a plain `TRUNCATE work.decision_event` as `std_admin` fails with "append-only". It cannot: foreign keys from `outbox_state` and `source_db` stop it first. The test checks the plain form fails with any error and `TRUNCATE ... CASCADE` fails with "append-only" (details: `evidence/P0-S04/progress.md` question 6). Options: (a) keep the test and name CASCADE in the plan (recommended); (b) change the schema so the plain form reaches the trigger. Not blocking.
 66-77. **P0-S16.** Twelve questions with options and recommendations, each in `evidence/P0-S16/progress.md` (numbers 1-12 there). The plan does not settle 1 (`--db` name case), 2 (what distinct/null/blank count), 4 (where a denied table is reported; extra grants) and 7 (peak RSS via getrusage, as question 6); the others are smaller readings (3, 5, 6, 8-12).
 
