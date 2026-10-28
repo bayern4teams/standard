@@ -39,9 +39,45 @@ Done:
   t03_file_counts.json,t05_geonames_load_rss.json}` and the P0-S03/P0-S05 SQL evidence the run
   rewrote.
 
-Next: nothing; waiting for the lead's check and the answers below.
+Owner answers #204, #205, #207-#210 (merged into 10-phase-0.md P0-S10), applied 2026-10-28 by a
+fresh test writer (new container: `cloud_setup.sh` exit 0, git-ignored `.env` with a scratchpad
+`STD_DATA_DIR`, the 7 P0-S07 releases, `psl` and `geonames/2026-10-28` fetched again; the GeoNames
+files changed since the first fetch: 632,311,747 bytes). Graphs: not needed (no GeoNames code; the
+changes are in the tests).
 
-Open questions (owner or lead; A1, nothing chosen silently):
+Done (answers):
+
+- T01: `COLUMNS` interface confirmed by #209 (no change but the comments).
+- T03: the rules in their listed order, first match wins (#208): an empty `alternate name` is
+  excluded first (#210), then link/wkdt/post, codes, colloquial. The seeded 2,000-row sample is
+  drawn from both kinds of excluded rows; an empty text is always checked. Today's file: 6 empty,
+  1,983,254 link/wkdt/post rows; **5,170** rows reach the colloquial rule (the plan's 5,171 was the
+  morning file; the test computes its own count, as the plan says).
+- T04: withdrawn codes validate in `pycountry.historic_countries` when alpha-3 matches (CS, AN; CS
+  has two historic entries, CSK and SCG, so the test looks for any entry with both codes); `XK` is
+  the one named exception (#207). The concept checks still apply to every row.
+- T05: wrapper with `getrusage(RUSAGE_CHILDREN)` is #204 (comments only).
+- T06 (M, new): a generated small release in the real dump format (`write_geonames_release`), every
+  rule boundary of the alternate names as a case, a repeated row; exact multiset of (text, kind) per
+  concept, concept types, kind totals, and `counts.excluded >= <empty names>` (#210).
+  `MUTATE.txt` lists `src/standard/refdata/loaders/geonames.py` and `P0-S10-T06` (#205).
+- `pytest tests/contract/p0_s10 --runxfail -n 6`: 6 failed, every one on the missing loader.
+
+Next: `verify.sh --cloud --step P0-S10`, TESTS_FAIL.md, TEST commit.
+
+Open questions after the answers (new; A1, nothing chosen silently):
+
+10. **counts.excluded scope.** #210 counts the empty names in `counts.excluded`; the plan does not
+    say whether the link/wkdt/post rows are counted there too. T06 asserts only the lower bound
+    (`>= empty names`). Options: (a) empty names only; (b) empty plus link/wkdt/post. Then T06
+    asserts the exact value. Recommended: (b), since both are "excluded" rows of the same list.
+11. **Preferred and short together.** Rows with both `isPreferredName=1` and `isShortName=1` that
+    reach the last rule exist in the real file (26 in its first 200,000 rows). The plan gives
+    "`geonames_alt_preferred` / `geonames_alt_short` from the flags" with no rule for both. T06
+    never generates such a row. Options: (a) preferred wins; (b) short wins; (c) two names. Then T06
+    adds the case. Recommended: (a), the first listed.
+
+Earlier open questions (1-9; 1-7 and 9 answered by #204, #205, #207-#210 or need no change):
 
 1. **T04 cannot pass as written.** countryInfo.txt has 252 rows; three ISO codes are not ISO 3166-1
    codes in pycountry 26.2.16: `XK` (Kosovo, user-assigned), `CS` (Serbia and Montenegro) and `AN`

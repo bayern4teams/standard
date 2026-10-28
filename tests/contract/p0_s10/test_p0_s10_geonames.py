@@ -1,10 +1,11 @@
-"""P0-S10 contract tests T01-T05: the GeoNames loader (10-phase-0.md P0-S10; 03 §9).
+"""P0-S10 contract tests T01-T06: the GeoNames loader (10-phase-0.md P0-S10; 03 §9).
 
-All tests read the real release (`refdata`, #116). T01 compares the readme's column lists with the
-loader's. T02-T05 load with `std refdata load` into a fresh stdref (`p0_s07_refdata.fresh_stdref`)
-and compare the outcome, read with the test's own SQL, with what the test reads from the same
-files. Facts named by the plan are checked against the file first, so the oracle itself is proven
-(L2).
+T01-T05 read the real release (`refdata`, #116). T01 compares the readme's column lists with the
+loader's `COLUMNS` (#209). T02-T05 load with `std refdata load` into a fresh stdref
+(`p0_s07_refdata.fresh_stdref`) and compare the outcome, read with the test's own SQL, with what the
+test reads from the same files. Facts named by the plan are checked against the file first, so the
+oracle itself is proven (L2). T06 (M, #205) loads a generated small release in GeoNames' format and
+checks the alternate-name rules in their order (#208, #210).
 """
 
 from __future__ import annotations
@@ -16,8 +17,16 @@ from pathlib import Path
 
 import pycountry
 import pytest
-from contract.p0_s07.p0_s07_refdata import fresh_stdref, load_first, out, release_row
+from contract.p0_s07.p0_s07_refdata import (
+    fresh_stdref,
+    load_first,
+    names,
+    out,
+    records,
+    release_row,
+)
 from p0_s10_refdata import (
+    CODE_ISOLANGUAGE,
     CONCEPTS_SQL,
     COUNTRY_TYPE,
     EXCLUDED_ISOLANGUAGE,
@@ -32,6 +41,7 @@ from p0_s10_refdata import (
     geonames_release,
     name_kind_counts,
     readme_columns,
+    write_geonames_release,
 )
 from support.cli import REPO, TIMEOUT_S, child_env
 from support.containers import PgServer, WorkDb
@@ -42,22 +52,21 @@ from support.gen import SEED, rng
 PARIS_FR = "2988507"
 PARIS_US = "4717560"
 
-# 10-phase-0.md P0-S10: the codes that become `geonames_code_<x>` names.
-CODE_ISOLANGUAGE = ("iata", "icao", "unlc", "abbr")
+# T04 (#207): the one countryInfo.txt code accepted without a pycountry match (Kosovo,
+# user-assigned).
+USER_ASSIGNED = "XK"
 
 # T03: how many excluded alternate names (link, wkdt, post) are checked by text, drawn with the
 # run seed (03 §1.3; the seed is in the evidence).
 EXCLUDED_SAMPLE = 2000
 
-# T05: "Peak RSS below 2 GB, as in P0-S09 T04", read as decimal gigabytes (the stricter of GB and
-# GiB), as P0-S09 T04 reads it.
+# T05: "Peak RSS below 2 GB, as in P0-S09 T04" (#204: 2 GB = 2,000,000,000 bytes).
 RSS_LIMIT_BYTES = 2_000_000_000
 
 # T05 measures the load's peak RSS with a wrapper process that runs the command and reports
 # getrusage(RUSAGE_CHILDREN).ru_maxrss (KiB on Linux): the kernel's peak RSS of the largest waited
-# descendant, the number GNU time prints as "Maximum resident set size (kbytes)". GNU time
-# (`/usr/bin/time -v`, P0-S09 T04) is not installed in the cloud: owner question 6
-# (evidence/P0-S10/progress.md).
+# descendant, the number GNU time prints as "Maximum resident set size (kbytes)" (#204, which
+# replaces `/usr/bin/time -v` in P0-S09 T04 and here; "2 GB" = 2,000,000,000 bytes).
 RSS_WRAPPER = (
     "import resource, subprocess, sys\n"
     "rc = subprocess.run(sys.argv[1:]).returncode\n"
@@ -173,52 +182,60 @@ def test_P0_S10_T03_excluded_names_absent_and_colloquial_count_equals_file(
     folder, version = geonames_release()
 
     # Pass 1: the colloquial rows, and a seeded sample of the excluded rows (reservoir sampling).
+    # 10-phase-0.md P0-S10, the rules in their order, first match wins (#208): an empty
+    # `alternate name` is excluded (#210), then link/wkdt/post rows (#125), then iata/icao/unlc/abbr
+    # rows become codes, then isColloquial = 1 gives geonames_colloquial.
     r = rng("P0-S10-T03")
     colloquial: Counter[str] = Counter()
     sample: list[tuple[str, str]] = []
-    excluded_rows = 0
+    excluded_rows = Counter[str]()
     for row in alternate_names(folder):
         lang, text = row[2], row[3]
-        if lang in EXCLUDED_ISOLANGUAGE:
-            excluded_rows += 1
+        rule = (
+            "excluded_empty"
+            if text == ""
+            else "excluded_isolanguage"
+            if lang in EXCLUDED_ISOLANGUAGE
+            else "code"
+            if lang in CODE_ISOLANGUAGE
+            else "colloquial"
+            if row[6] == "1"
+            else "later"
+        )
+        if rule.startswith("excluded"):
+            excluded_rows[rule] += 1
+            seen = excluded_rows.total()
             if len(sample) < EXCLUDED_SAMPLE:
                 sample.append((row[1], text))
-            elif (j := r.randrange(excluded_rows)) < EXCLUDED_SAMPLE:
+            elif (j := r.randrange(seen)) < EXCLUDED_SAMPLE:
                 sample[j] = (row[1], text)
         if row[6] == "1":
-            colloquial[
-                "excluded"
-                if lang in EXCLUDED_ISOLANGUAGE
-                else "code"
-                if lang in CODE_ISOLANGUAGE
-                else "colloquial"
-            ] += 1
+            colloquial[rule] += 1
 
     # Pass 2: every text a sampled geonameid may carry from a row that is not excluded (its
     # name, asciiname and other alternate names, and a country's ISO codes). A sampled excluded
-    # text found among those is not a sign of a leak, so it is not checked.
+    # text found among those is not a sign of a leak, so it is not checked. An empty text is never
+    # a name (#121, #210), so it is always checked.
     sampled = {gid for gid, _ in sample}
     allowed: dict[str, set[str]] = {gid: set() for gid in sampled}
     for row in all_countries(folder):
         if row[0] in sampled:
             allowed[row[0]].update((row[1], row[2]))
     for row in alternate_names(folder):
-        if row[1] in sampled and row[2] not in EXCLUDED_ISOLANGUAGE:
+        if row[1] in sampled and row[2] not in EXCLUDED_ISOLANGUAGE and row[3] != "":
             allowed[row[1]].add(row[3])
     header, info = country_info(folder)
     gid_ix = header.index("geonameid")
     for row in info:
         if row[gid_ix] in sampled:
             allowed[row[gid_ix]].update((row[0], row[1]))
-    forbidden = [(gid, text) for gid, text in sample if text not in allowed[gid]]
+    forbidden = [(gid, text) for gid, text in sample if text == "" or text not in allowed[gid]]
 
-    # 10-phase-0.md P0-S10, in the order of its rules: link/wkdt/post rows are excluded first,
-    # then iata/icao/unlc/abbr rows become codes, then isColloquial = 1 gives geonames_colloquial.
     expected_colloquial = colloquial["colloquial"]
     evidence = {
         "version": version,
         "seed": SEED,
-        "excluded_rows": excluded_rows,
+        "excluded_rows": dict(excluded_rows),
         "excluded_sampled": len(sample),
         "excluded_sampled_checked": len(forbidden),
         "isColloquial_rows": dict(colloquial),
@@ -241,13 +258,14 @@ def test_P0_S10_T03_excluded_names_absent_and_colloquial_count_equals_file(
         if text in texts:
             leaked.append(gid)
     assert not leaked, (
-        f"{len(leaked)} of {len(forbidden)} sampled link/wkdt/post alternate names were loaded as "
-        f"names (#125 excludes them); geonameids: {leaked[:20]} (seed {SEED})"
+        f"{len(leaked)} of {len(forbidden)} sampled excluded alternate names (empty, or link/wkdt/"
+        f"post) were loaded as names (#125, #210 exclude them); geonameids: {leaked[:20]} "
+        f"(seed {SEED})"
     )
     assert kinds.get("geonames_colloquial", 0) == expected_colloquial, (
         f"{kinds.get('geonames_colloquial', 0)} names of kind geonames_colloquial; "
-        f"alternateNamesV2 has {expected_colloquial} rows with isColloquial=1 that are neither "
-        f"excluded nor codes (all isColloquial=1 rows: {dict(colloquial)})"
+        f"alternateNamesV2 has {expected_colloquial} rows that reach the colloquial rule in the "
+        f"listed order (#208; all isColloquial=1 rows by the rule they reach: {dict(colloquial)})"
     )
 
 
@@ -269,6 +287,8 @@ def test_P0_S10_T04_every_country_info_row_has_a_country_concept(
     save_sql("t04_countries", CONCEPTS_SQL, [(len(info), len(found))])
 
     mismatches: list[str] = []
+    historic: list[str] = []
+    exceptions: list[str] = []
     for row in info:
         iso2, iso3, gid = row[iso_ix], row[iso3_ix], row[gid_ix]
         concept = found.get(gid)
@@ -279,13 +299,37 @@ def test_P0_S10_T04_every_country_info_row_has_a_country_concept(
         elif (concept["content"].get("attributes") or {}).get("iso_alpha2") != iso2:
             attrs = concept["content"].get("attributes") or {}
             mismatches.append(f"{iso2}: iso_alpha2 is {attrs.get('iso_alpha2')!r}")
-        # 02 §1.1: pycountry checks ISO 3166 alpha-2 <-> alpha-3, in tests only.
+        # 02 §1.1: pycountry checks ISO 3166 alpha-2 <-> alpha-3, in tests only. #207: a withdrawn
+        # code validates in pycountry.historic_countries when the alpha-3 matches (CS, AN); XK
+        # (user-assigned) is the one named exception.
         country = pycountry.countries.get(alpha_2=iso2)
-        if country is None:
-            mismatches.append(f"{iso2}: not an ISO 3166-1 alpha-2 code in pycountry")
-        elif country.alpha_3 != iso3:
-            mismatches.append(f"{iso2}: ISO3 {iso3} in the file, {country.alpha_3} in pycountry")
-    save_json("t04_countries", {"version": version, "rows": len(info), "mismatches": mismatches})
+        if iso2 == USER_ASSIGNED:
+            exceptions.append(iso2)
+        elif country is not None:
+            if country.alpha_3 != iso3:
+                mismatches.append(
+                    f"{iso2}: ISO3 {iso3} in the file, {country.alpha_3} in pycountry"
+                )
+        elif any(
+            getattr(h, "alpha_2", None) == iso2 and h.alpha_3 == iso3
+            for h in pycountry.historic_countries
+        ):
+            historic.append(iso2)
+        else:
+            mismatches.append(
+                f"{iso2}: ISO3 {iso3} is neither an ISO 3166-1 code nor a withdrawn code with that "
+                "alpha-3 in pycountry"
+            )
+    save_json(
+        "t04_countries",
+        {
+            "version": version,
+            "rows": len(info),
+            "historic": sorted(historic),
+            "exceptions": exceptions,
+            "mismatches": mismatches,
+        },
+    )
     assert not mismatches, f"{len(mismatches)} countryInfo.txt rows do not match:\n" + "\n".join(
         mismatches
     )
@@ -329,4 +373,75 @@ def test_P0_S10_T05_geonames_load_peak_rss_below_2_gb(
     assert rss_kb * 1024 < RSS_LIMIT_BYTES, (
         f"peak RSS of `std refdata load --source {SOURCE}` is {rss_kb * 1024} bytes, not below "
         f"{RSS_LIMIT_BYTES} (10-phase-0.md P0-S10: records are written in batches)"
+    )
+
+
+# --------------------------------------------------------------------------- T06 (M)
+
+
+def test_P0_S10_T06_generated_release_alternate_name_rules_in_order(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    r = rng("P0-S10-T06")
+    data_dir = tmp_path / "data"
+    version = f"2026-{r.randint(1, 12):02d}-{r.randint(1, 28):02d}"
+    gen = write_geonames_release(data_dir, version, r)
+
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data_dir) as (env, ref_url):
+        release_id = load_first(env, ref_url, SOURCE, version)
+        got = records(ref_url, SOURCE, release_id)
+        counts = (release_row(ref_url, SOURCE, version) or {}).get("counts") or {}
+
+    # One concept per allCountries row, external_id = geonameid; the country's geonameid is a
+    # geonames_country (10-phase-0.md P0-S10).
+    assert set(got) == set(gen["concepts"]), (
+        f"geonames external_ids {sorted(got)}, the generated geonameids {sorted(gen['concepts'])}"
+    )
+    wrong: list[tuple[str, str, object, object]] = []
+    for gid, concept_type in gen["concepts"].items():
+        if got[gid]["concept_type"] != concept_type:
+            wrong.append((gid, "concept_type", got[gid]["concept_type"], concept_type))
+        # name, asciiname and the alternate names by the rules in their order (excluded, codes,
+        # colloquial, historic, preferred/short), one name per row and duplicates kept (#208);
+        # the country also has its two ISO codes.
+        stored, expected = Counter(names(got[gid])), gen["names"][gid]
+        if stored != expected:
+            wrong.append(
+                (
+                    gid,
+                    "names",
+                    sorted((stored - expected).items()),
+                    sorted((expected - stored).items()),
+                )
+            )
+    kinds_got = Counter(k for gid in got for _, k in names(got[gid]))
+    kinds_want: Counter[str] = Counter()
+    for found in gen["names"].values():
+        for (_, kind), n in found.items():
+            kinds_want[kind] += n
+    save_json(
+        "t06_generated_kinds",
+        {
+            "seed": SEED,
+            "version": version,
+            "kinds_expected": dict(kinds_want),
+            "kinds_stored": dict(kinds_got),
+            "excluded_empty": gen["excluded_empty"],
+            "excluded_isolanguage": gen["excluded_isolanguage"],
+            "counts_excluded": counts.get("excluded"),
+        },
+    )
+    assert not wrong, (
+        f"{len(wrong)} generated GeoNames concepts differ from the rules (geonameid, what, stored "
+        f"but not expected, expected but not stored; seed {SEED}): {wrong}"
+    )
+    assert kinds_got == kinds_want, f"name kinds stored {kinds_got}, expected {kinds_want}"
+    # #210: the empty alternate names are counted in counts.excluded. Whether the link/wkdt/post
+    # rows are counted there too is not stated (progress.md, open question), so only the lower
+    # bound is asserted.
+    excluded = counts.get("excluded")
+    assert isinstance(excluded, int) and excluded >= gen["excluded_empty"], (
+        f"authority_release.counts.excluded is {excluded!r}; the release has "
+        f"{gen['excluded_empty']} empty alternate names, a documented exclusion counted there "
+        "(#210)"
     )

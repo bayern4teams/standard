@@ -1,6 +1,8 @@
 # Mutation gate input for P0-S10 (03-test-strategy.md §6). LOCKED.
-# Modules: none listed. The step's contract table marks no test M (all five read or load the real
-# GeoNames release), and 03 §6 fails a MUTATE.txt that lists modules but no M test. Whether the
-# GeoNames loader needs an M test is owner question 7 of P0-S09, which applies here too
-# (evidence/P0-S10/progress.md).
-# Tests: none. The step's contract table marks no test M.
+# Modules: the step's loader `refdata/loaders/geonames.py`, with the name of 02 §2; not a core
+# module (#205). The staging framework `refdata/stage.py` belongs to P0-S07 and is not listed, as
+# the `std refdata load` wiring in cli.py is not.
+# Tests: the M test of the step's contract table (T06, a generated small GeoNames release; T01-T05
+# read or load the real release).
+module src/standard/refdata/loaders/geonames.py
+test P0-S10-T06
