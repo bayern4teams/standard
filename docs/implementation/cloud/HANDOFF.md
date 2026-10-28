@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-28T05:51:59Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T04:25:00Z
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T06:00:00Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -70,6 +70,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
+Tick 2026-10-28T06:00:00Z: P0-S01 guard follow-up #199 done (TEST e52948d, 42669cc). Lead checked: `--cloud` and `--base` with no ref exit 2 with "needs a base commit"; T12 passes. Full `verify.sh --cloud --step P0-S01` NOT re-run: Docker Hub answers 429 Too Many Requests (lead's `docker pull hello-world` and the test writer's T09/T11 runs), so container tests cannot start; not checked, retry next tick. Next: P0-S03 `TEST` (item 2), then P0-S04/P0-S05 follow-ups (item 3). Graph use: none (lead); test writer found no node for the guard. Uncommitted, not discarded (B2): untracked `evidence/full/`.
+
 Tick 2026-10-28T05:30: P0-S16 tests done, step `blocked-owner` on questions 66-77. Next: P0-S01 guard follow-up (item 4 below, `TEST P0-S01` for #199), then P0-S03/P0-S04/P0-S05 follow-up checks (item 2, 3); P0-S13..S15 wait for S08-S12 (all blocked-owner). Graph use this tick: none (lead); the test writer found graphify holds only plan documents. Uncommitted, not discarded (B2): rewritten P0-S03/P0-S05 SQL evidence files; test writer's git-ignored `.env` and the 7 releases in the scratchpad `stddata`.
 
 Tick 2026-10-28T03:52: P0-S12 tests done, step `blocked-owner` on questions 54-65. Next: P0-S13 (check its dependencies), else P0-S14..S15, follow-ups 3 and 4. Graph use this tick: none (lead); the test writer found graphify holds only plan documents. Uncommitted, not discarded (B2): rewritten P0-S03/P0-S05 SQL files, `evidence/P0-S12/logs/`; test writer's `.env` (STD_DATA_DIR) and releases in its container scratch.
@@ -130,6 +132,7 @@ Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Q
 
 ## Notifications
 
+- 2026-10-28 #199 guard fix committed (e52948d); Docker Hub 429 blocks container tests in the cloud, verify re-run pending.
 - 2026-10-28 P0-S16 tests committed (09f78a4); `blocked-owner` on questions 66-77 (none blocks other steps); next P0-S01 follow-up #199.
 - 2026-10-28 P0-S12 tests committed (89f17df); `blocked-owner` on questions 54-65 (none blocks other steps); next P0-S13.
 - 2026-10-28 P0-S11 tests committed (abd48d6); `blocked-owner` on questions 51-53 (none blocks other steps); next P0-S12.
