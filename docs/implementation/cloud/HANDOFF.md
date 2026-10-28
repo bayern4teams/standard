@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-28T21:53:00Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T21:17:52Z protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T21:17:52Z protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
 **Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01, P0-S02 accepted, P0-S02 follow-ups done; P0-S04, P0-S05, P0-S06 accepted, owner-review cleared (#179-#186); P0-S03 and P0-S07 in progress after the owner answers #175-#178 and #187-#198) · **Argilla in cloud:** yes (P0-S02: T07 passed in the lead's and the red team's `verify.sh --cloud` runs; #133)
 
@@ -68,6 +68,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
+Tick 2026-10-28T22:35Z: `TEST P0-S10` done (3e656c0, WIP 3a18b66), lead read TESTS_FAIL.md: T01-T06 all xfail on the missing loader after their own file oracles pass; reasons accepted. P0-S10 `blocked-owner` on P0-S10-a/b (Owner questions). Next: `TEST P0-S11` (#205, #211-#213), then S12, S16, item 5. Uncommitted, not discarded (B2): evidence files rewritten by verify runs (P0-S03, P0-S05, P0-S10 logs). Graph use: none.
+
 Tick 2026-10-28T21:17:52Z: `TEST P0-S09` done (f2b8051), P0-S09 `blocked-owner` on P0-S09-a..e (Owner questions). Lead fixed P0-S08 REDTEAM.md (Result line) so the evidence guard passes. Next: `TEST P0-S10` (answers #204-#210; T01/T03-T06), then S11, S12, S16, item 5. In this container `verify.sh` fails on missing isco08/onet releases and the P0-S01 live Last-Modified test (environment, not P0-S09). Graph use: none.
 
 Tick 2026-10-28T20:17:32Z: P0-S08 done (`ACCEPT P0-S08`): TEST 642b19d, IMPL fb80680..74cd68b, red team rounds 1-2. Next: item 4 continues with `TEST P0-S09` (answers #203-#206; T01/T04/T06), then P0-S10, S11, S12, S16; then item 5 follow-ups and the P0-S01 live-test decision (below). Graph use: none (lead; implementer used codebase-memory-mcp once). Dirty and left uncommitted (B2): evidence files of P0-S03, P0-S05, P0-S16 rewritten by verify runs. `verify.sh` needs `STD_DATA_DIR` from the git-ignored `.env`, never exported (P0-S01 T02/T03 fail otherwise).
@@ -120,6 +122,11 @@ Known guard limits (P0-S04 red team, LIMIT, #150): RT-PRIV-03 a superuser can by
 Usage (for #157): tick 18:10 UTC: lead plus 1 test writer (Opus: P0-S06, about 196k tokens) and 1 implementer (Sonnet: P0-S06). Tick 20:10 UTC: lead plus 1 red team (Sonnet: P0-S06 rounds 1-2, about 216k tokens), 1 implementer (Sonnet: P0-S06 fixes, about 86k tokens), 1 test writer (Opus: P0-S07, lost with the session after T01-T10 WIP). Tick 23:10 UTC: lead plus 1 test writer (Opus: P0-S07 continued from progress.md, about 187k tokens, 18 min). Left for the owner: the test writer pulled an unpinned `postgres:16.15-trixie` image by tag while prototyping (no test uses it); removing it needs a yes (B2). Empty folders `/abs/path`, `/abs` in an earlier cloud container (reclaimed). Graph use (#164): the lead used none this tick (read evidence files and the release files only); the agents record theirs in `evidence/<step>/progress.md`.
 
 ## Owner questions
+
+Opened by P0-S10 test writer (TEST 3e656c0). P0-S10 implementation waits for these:
+
+- **P0-S10-a.** Does `counts.excluded` count the link/wkdt/post rows as well as the empty names? T06 asserts only `excluded >= empty names`. Recommend: count both.
+- **P0-S10-b.** A row with preferred and short both set reaches the last rule, but the plan gives no kind. Recommend: preferred wins.
 
 Opened by P0-S09 test writer (TEST f2b8051; lead read TESTS_FAIL.md: all six fail on the missing loader, accepted). P0-S09 implementation waits for these (P0-S09-a..e); the lead continues with P0-S10:
 
