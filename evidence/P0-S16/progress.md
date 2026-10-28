@@ -27,6 +27,88 @@ Done:
 - `pytest tests/contract/p0_s16 --runxfail -k "not T06"`: all 12 fail on
   `std profile run: not implemented in this version` (exit 2) after their Given passed
 
-Next: T06 run, scratch check of the readers and the T04 step-2 Givens, verify.sh, TESTS_FAIL.md.
+- T06 rewritten as an inner `@given` function of the fixtures: as a decorated test function,
+  Hypothesis printed the fixture arguments in its falsifying example, `PgServer` passwords
+  included (its dataclass pretty-printer ignores `__repr__`). Now only `values=[...]` is printed
+- scratch check (outside the repository, same helpers and fixtures): the readers
+  (`latest_run`, `profile_rows`, `done_run`, `count_problems`) on hand-written profile rows; the
+  SQL counts equal the generator's numbers for PG and CH; the T04 step-2 Givens (denied table
+  visible, SELECT refused, other tables readable, no TEMP/CREATE); the CH app user's
+  `system.query_log` rows; `expected_shares` on a hand-computed list
 
-Open questions: see below (written with the TEST commit).
+- `bash scripts/verify.sh --cloud --step P0-S16` at 4de9882 (seed 2175467049): 8 guards pass,
+  343 passed, 41 xfailed (13 P0-S16), 0 failed, 0 deferred; exit 1 only on the mutation gate
+  (`[tool.mutmut]` does not select P0-S16-T06; the implementer adds it). A first run with
+  `STD_DATA_DIR` exported in the shell failed P0-S01 T02/T03 and two unit tests (the test process
+  must set no Settings keys); the passing run used a git-ignored repository-root `.env` (mode 600,
+  only `STD_DATA_DIR`) pointing at the seven P0-S07 releases fetched into the scratch folder
+  `/tmp/claude-0/-home-user-standard/8955f698-100a-588f-acc6-e18d3e8ab6b0/scratchpad/stddata`.
+  Both are left for the lead (removing them needs a yes, B2)
+- TESTS_FAIL.md written; TEST commit. Left uncommitted (a TEST commit may not change them):
+  `evidence/P0-S16/{verify.json,logs/,t05_testpg_rss.json,t05_testch_rss.json}` (T05 records the
+  RSS before its exit-code assertion) and the P0-S03/P0-S05 SQL evidence the run rewrote
+
+Next: nothing; waiting for the lead's check and the answers below.
+
+Open questions (owner or lead; A1: each is a reading the tests take, nothing else chosen):
+
+1. **`--db NAME` case.** 02 §3.2: `NAME` (`[A-Z0-9_]+` in `.env`) "becomes source_db.name in lower
+   case". The tests run `std profile run --db testpg` / `--db testch` and expect `source_db.name`
+   `testpg` / `testch`, kind `postgres` / `clickhouse`. Options: (a) `--db` takes the name in
+   either case (the tests use lower case); (b) only the upper-case `.env` form. Recommended: (a).
+2. **Count definitions (T01-T04).** `distinct_count` = distinct non-NULL values (SQL
+   `count(DISTINCT col)`, blank strings included); `null_count` = NULL rows; `blank_count` =
+   non-NULL rows whose value is blank by `norm.is_blank` (rows, not distinct values; NULLs not
+   counted although `is_blank(None)` is true); `row_count_exact` true for PG tables below 10M rows
+   and for CH. JSON values are compared as text (`json` has no equality), arrays as whole values
+   (`GROUP BY col`, not their elements). Options: (a) accept; (b) the plan defines other counts.
+   Recommended: (a).
+3. **ClickHouse schema.** `profile_column.schema_name` of a CH column is expected to be the
+   database name. The CH database name in T02 is not hostile (it travels as an unquoted `.env`
+   value through the locked `write_env`); CH table and column names, and PG schema, table and
+   column names, are. PG names are at most 63 bytes (PostgreSQL cannot hold longer, #176), CH
+   table names fit the 210-character escaped limit (#177). Options: (a) accept; (b) other.
+   Recommended: (a).
+4. **T04 reading.** (i) The denied table is expected in `work.profile_run.error` as the literal
+   `error: permission denied` plus the table name, with no `profile_column` row for it, the run
+   finished (`finished_at` set, status not `running`), every other column profiled with correct
+   counts; the exit code and the final status are not asserted. (ii) A table on which a user has
+   no privilege at all is not in `information_schema.columns` / `system.columns`, so it could
+   never be reported: the second user gets REFERENCES (PG) / SHOW COLUMNS (CH) on it. (iii)
+   ClickHouse 26.8 refuses `system.parts` without `GRANT SELECT ON system.parts`; both CH users
+   get it (step 3 counts rows there), read as still "only SELECT". The owner's read-only CH users
+   (P0-S17, 90-owner-actions §3) need the same grant or a fallback. (iv) T04 runs for PG and CH.
+   Options: (a) accept all four; (b) other. Recommended: (a), and add the system.parts grant to
+   90-owner-actions §3.
+5. **Share denominators (T06).** `json_array_share` and each delimiter share are over the
+   distinct non-NULL values (the `profile_column` comment), blank strings included; NULLs are in
+   the generated lists. Options: (a) accept; (b) other. Recommended: (a).
+6. **Share precision (T06).** No rounding is in the plan; shares are compared to 1e-9 (float
+   division stored in `numeric`). Options: (a) accept; (b) the plan names a rounding.
+   Recommended: (a).
+7. **T05 measurement.** `/usr/bin/time` is not installed in the cloud (owner question 6). T05
+   uses the P0-S10 T05 wrapper (`getrusage(RUSAGE_CHILDREN).ru_maxrss`, the number GNU time
+   prints). "500 MB" read as 500,000,000 bytes. Run for PG and CH (the plan says "a column"),
+   and the run must also report `distinct_count` 2,000,000. Options: (a) accept, follow question
+   6's answer; (b) other. Recommended: (a).
+8. **T06 cost.** The plan names no pure function, so T06 drives the CLI on PG: one
+   `std profile run` per Hypothesis example, 200 examples (profile `ci`). Under mutmut every
+   mutant runs it in-process; the gate's 300 s stall rule may be close. Options: (a) keep 200;
+   (b) a test-own `@settings(max_examples=…)` (needs owner approval, C5); (c) the plan names a
+   pure share function for T06. Recommended: (a), measured at implementation; (c) if the gate
+   stalls.
+9. **T07 strengthened.** 6,000 distinct values (3x the sample, so a random sample would
+   differ), the rows rewritten in another order between the runs, and the `languages` JSON must
+   be non-empty with two-letter lower-case keys, positive integer counts and a sum of at most
+   2,000. Options: (a) accept; (b) only the equality. Recommended: (a).
+10. **T01 discovery checks.** T01 also asserts that exactly the text-like columns are profiled
+    (integer, date, integer[], Int32, Nullable(Int32), Date and Array(Int32) columns are absent),
+    a second PG schema is included, and the `source_db` row exists. Recommended: accept.
+11. **Untested plan rules.** No test covers: `length_p50/p95/max` and the length histogram;
+    `suspect_invalid_share` and `bindings/heuristics.py`; the 10M `reltuples` threshold; the PG
+    `SET TRANSACTION READ ONLY` and CH `readonly=1` mechanisms (T03 proves no writes, not how);
+    `--schema S`; `data_type` text; that no values are stored (step 4). Options: (a) the plan adds
+    tests (lengths and suspect share at least); (b) leave to the red team. Recommended: (a).
+12. **MUTATE.txt** lists `bindings/heuristics.py` (the step creates it), which T06 does not reach;
+    its kill rate then rests on the implementer's unit tests. Options: (a) keep; (b) drop it.
+    Recommended: (a).
