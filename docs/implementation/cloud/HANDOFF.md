@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-28T04:51:53Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T04:25:00Z
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T04:25:00Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -65,10 +65,12 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S13 | Seeding: entities, attach, links, trust (#112–#115, #124, #125) | todo | | |
 | P0-S14 | Merge suggestions | todo | | |
 | P0-S15 | `public_api` views and `stdref_reader` (D20b) | todo | | |
-| P0-S16 | Discovery and profiling (D2, D12, X0.2) | todo | | |
+| P0-S16 | Discovery and profiling (D2, D12, X0.2) | blocked-owner (questions 66-77 = progress.md questions 1-12) | 09f78a4 | TEST 09f78a4 (WIPs 3ac10f0, 4de9882): T01-T07 as 13 functions (T06 PostgreSQL only), all 13 xfail. Lead read TESTS_FAIL.md: each test builds its Given, passes it, then fails at the first `std profile run` (`not implemented in this version`, exit 2); reasons accepted. `verify.sh --cloud --step P0-S16` (test writer, 4de9882): 343 passed, 41 xfailed, 0 deferred, exit 1 only from the mutation gate (implementer adds T06 to `[tool.mutmut]`). Implementation waits for the answers. |
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+Tick 2026-10-28T05:30: P0-S16 tests done, step `blocked-owner` on questions 66-77. Next: P0-S01 guard follow-up (item 4 below, `TEST P0-S01` for #199), then P0-S03/P0-S04/P0-S05 follow-up checks (item 2, 3); P0-S13..S15 wait for S08-S12 (all blocked-owner). Graph use this tick: none (lead); the test writer found graphify holds only plan documents. Uncommitted, not discarded (B2): rewritten P0-S03/P0-S05 SQL evidence files; test writer's git-ignored `.env` and the 7 releases in the scratchpad `stddata`.
 
 Tick 2026-10-28T03:52: P0-S12 tests done, step `blocked-owner` on questions 54-65. Next: P0-S13 (check its dependencies), else P0-S14..S15, follow-ups 3 and 4. Graph use this tick: none (lead); the test writer found graphify holds only plan documents. Uncommitted, not discarded (B2): rewritten P0-S03/P0-S05 SQL files, `evidence/P0-S12/logs/`; test writer's `.env` (STD_DATA_DIR) and releases in its container scratch.
 
@@ -92,6 +94,8 @@ Known guard limits (P0-S04 red team, LIMIT, #150): RT-PRIV-03 a superuser can by
 Usage (for #157): tick 18:10 UTC: lead plus 1 test writer (Opus: P0-S06, about 196k tokens) and 1 implementer (Sonnet: P0-S06). Tick 20:10 UTC: lead plus 1 red team (Sonnet: P0-S06 rounds 1-2, about 216k tokens), 1 implementer (Sonnet: P0-S06 fixes, about 86k tokens), 1 test writer (Opus: P0-S07, lost with the session after T01-T10 WIP). Tick 23:10 UTC: lead plus 1 test writer (Opus: P0-S07 continued from progress.md, about 187k tokens, 18 min). Left for the owner: the test writer pulled an unpinned `postgres:16.15-trixie` image by tag while prototyping (no test uses it); removing it needs a yes (B2). Empty folders `/abs/path`, `/abs` in an earlier cloud container (reclaimed). Graph use (#164): the lead used none this tick (read evidence files and the release files only); the agents record theirs in `evidence/<step>/progress.md`.
 
 ## Owner questions
+
+66-77. **P0-S16.** Twelve questions with options and recommendations, each in `evidence/P0-S16/progress.md` (numbers 1-12 there). The plan does not settle 1 (`--db` name case), 2 (what distinct/null/blank count), 4 (where a denied table is reported; extra grants) and 7 (peak RSS via getrusage, as question 6); the others are smaller readings (3, 5, 6, 8-12).
 
 54-65. **P0-S12.** Twelve questions with options and recommendations, each in `evidence/P0-S12/progress.md` (numbers 1-12 there): QLever gate record (1), T02 reads the owner's release (2), file names (3), counts shape (4), label vs alias kind (5), T04 reading (6), malformed QID handling (7), how a test records `vocab.approve` and the missing `std vocab approve` in 02 §4 (8), YAML shape (9), missing `docs/vocab/seniority-function.yaml` / draft path (10), duplicate-id rejection (11), untested rules (12).
 
@@ -126,6 +130,7 @@ Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Q
 
 ## Notifications
 
+- 2026-10-28 P0-S16 tests committed (09f78a4); `blocked-owner` on questions 66-77 (none blocks other steps); next P0-S01 follow-up #199.
 - 2026-10-28 P0-S12 tests committed (89f17df); `blocked-owner` on questions 54-65 (none blocks other steps); next P0-S13.
 - 2026-10-28 P0-S11 tests committed (abd48d6); `blocked-owner` on questions 51-53 (none blocks other steps); next P0-S12.
 - 2026-10-28 P0-S10 tests committed (edf60db); `blocked-owner` on questions 9-12 (none blocks other steps); next P0-S11.
