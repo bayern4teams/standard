@@ -1,14 +1,16 @@
-"""P0-S08 contract tests T05-T06: the O*NET loader and the crosswalk `esco_onet`
-(10-phase-0.md P0-S08; 03 §9, #116).
+"""P0-S08 contract tests T05-T06: the O*NET loader and the crosswalks `esco_onet` and
+`isco08_onet` (10-phase-0.md P0-S08; 03 §9, #116, #202).
 
 T05 loads the real O*NET 31.0 release alone. Its crosswalk rows then point to an authority with no
 active release (`esco`), so they are deferred, not unresolved, and the release still activates
 (P0-S07 Staging flow step 3, #192).
 
 T06 loads `isco08`, `esco` and then `onet`, so the ESCO side of the crosswalk can resolve through
-the `esco_code` attribute, and compares `ref.concept_crosswalk` with the pairs the test reads from
-`ESCO_to_ONET-SOC.xlsx` with openpyxl, mapped to ESCO URIs through the `code` column of
-`occupations_en.csv`. Its negative half adds one generated row with an ESCO code that no ESCO
+the `esco_code` attribute and the 4-digit ISCO-08 codes through the `isco08` concepts (#202), and
+compares `ref.concept_crosswalk` with the pairs the test reads from `ESCO_to_ONET-SOC.xlsx` with
+openpyxl: ESCO occupation codes mapped to ESCO URIs through the `code` column of
+`occupations_en.csv` (`esco_onet`), 4-digit codes checked against `ISCO-08 EN.csv`
+(`isco08_onet`). Its negative half adds one generated row with an ESCO code that no ESCO
 occupation has (03 §9).
 """
 
@@ -34,8 +36,10 @@ from p0_s08_refdata import (
     ONET_FILES,
     ONET_XWALK_FILE,
     VERSIONS,
+    XWALK_ISCO_CODE,
     concept_names,
     concept_type_counts,
+    isco08_codes,
     link_release,
     onet_crosswalk,
     onet_csv,
@@ -111,14 +115,19 @@ CROSSWALK_SQL = (
     "JOIN ref.authority ta ON ta.authority_id = t.authority_id "
     "WHERE x.source_code = %s"
 )
-# 10-phase-0.md P0-S08 crosswalk (verified 2026-10-20) and T06.
-RESOLVABLE_ROWS = 8626
-EMPTY_CODE_ROWS = 1
+# 10-phase-0.md P0-S08 crosswalk (re-checked 2026-10-28, #202) and T06.
+CODED_ROWS = 8627  # rows with an ESCO/ISCO code
+ESCO_ROWS = 7714  # rows with an ESCO occupation code: crosswalk esco_onet
+ISCO_ROWS = 913  # rows with a 4-digit ISCO-08 code: crosswalk isco08_onet
+ISCO_CODES = 344  # distinct ISCO-08 codes of those rows
+EMPTY_CODE_ROWS = 1  # the trailer note, reported in counts.unresolved_empty_code
+DISTINCT_CODES = 3349  # distinct ESCO/ISCO codes (3,350 with the empty cell)
+DISTINCT_ONET = 958  # distinct O*NET codes (959 with the empty cell)
 
 
-def _crosswalk(ref_url: str) -> list[tuple[str, str, str, str]]:
+def _crosswalk(ref_url: str, source_code: str) -> list[tuple[str, str, str, str]]:
     with psycopg.connect(ref_url, autocommit=True) as conn:
-        return [tuple(r) for r in conn.execute(CROSSWALK_SQL, ["esco_onet"]).fetchall()]
+        return [tuple(r) for r in conn.execute(CROSSWALK_SQL, [source_code]).fetchall()]
 
 
 def _esco_codes(esco: Path) -> dict[str, str]:
@@ -158,38 +167,71 @@ def test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code(
     onet = release_dir("onet", VERSIONS["onet"])
 
     code_to_uri = _esco_codes(esco)
+    isco_codes = isco08_codes(isco)
     onet_codes = {r[SOC] for r in onet_csv(onet, "occupation_data.csv")}
     pairs = onet_crosswalk(onet)
     empty = [p for p in pairs if not p[0]]
     coded = [p for p in pairs if p[0]]
-    assert (len(coded), len(empty)) == (RESOLVABLE_ROWS, EMPTY_CODE_ROWS), (
-        f"{ONET_XWALK_FILE}: {len(coded)} rows with an ESCO code and {len(empty)} without, not the "
-        f"plan's {RESOLVABLE_ROWS} and {EMPTY_CODE_ROWS}: stop and ask"
-    )
-    no_esco = sorted({c for c, _ in coded if c not in code_to_uri})
+    isco_rows = [p for p in coded if XWALK_ISCO_CODE.match(p[0])]
+    esco_rows = [p for p in coded if not XWALK_ISCO_CODE.match(p[0])]
+    found = {
+        "coded rows": len(coded),
+        "ESCO code rows": len(esco_rows),
+        "ISCO code rows": len(isco_rows),
+        "distinct ISCO codes": len({c for c, _ in isco_rows}),
+        "empty code rows": len(empty),
+        "distinct ESCO/ISCO codes": len({c for c, _ in coded}),
+        "distinct O*NET codes": len({o for _, o in coded}),
+    }
+    plan = {
+        "coded rows": CODED_ROWS,
+        "ESCO code rows": ESCO_ROWS,
+        "ISCO code rows": ISCO_ROWS,
+        "distinct ISCO codes": ISCO_CODES,
+        "empty code rows": EMPTY_CODE_ROWS,
+        "distinct ESCO/ISCO codes": DISTINCT_CODES,
+        "distinct O*NET codes": DISTINCT_ONET,
+    }
+    assert found == plan, f"{ONET_XWALK_FILE}: {found}, not the plan's {plan}: stop and ask"
+    no_esco = sorted({c for c, _ in esco_rows if c not in code_to_uri})
     assert not no_esco, (
         f"{ONET_XWALK_FILE}: {len(no_esco)} ESCO codes that no ESCO occupation has (the plan "
         f"resolves them through esco_code), e.g. {no_esco[:20]}: stop and ask"
     )
+    no_isco = sorted({c for c, _ in isco_rows if c not in isco_codes})
+    assert not no_isco, (
+        f"{ONET_XWALK_FILE}: 4-digit codes that are not ISCO-08 codes of the isco08 release, "
+        f"e.g. {no_isco[:20]}: stop and ask"
+    )
     no_onet = sorted({o for _, o in coded if o not in onet_codes})
     assert not no_onet, f"{ONET_XWALK_FILE}: O*NET codes not in occupation_data.csv {no_onet[:20]}"
-    want = Counter((code_to_uri[c], o) for c, o in coded)
+    want = {
+        "esco_onet": Counter((code_to_uri[c], o) for c, o in esco_rows),
+        "isco08_onet": Counter(isco_rows),
+    }
+    sides = {"esco_onet": ("esco", "onet"), "isco08_onet": ("isco08", "onet")}
+    plan_rows = {"esco_onet": ESCO_ROWS, "isco08_onet": ISCO_ROWS}
 
     with fresh_stdref(refdb, work_db, tmp_path / "env", onet.parents[2]) as (env, ref_url):
         load_first(env, ref_url, "isco08", VERSIONS["isco08"])
         load_first(env, ref_url, "esco", VERSIONS["esco"])
         load_first(env, ref_url, "onet", VERSIONS["onet"])  # active: empty codes do not fail
-        rows = _crosswalk(ref_url)
+        rows = {code: _crosswalk(ref_url, code) for code in sides}
         row = release_row(ref_url, "onet", VERSIONS["onet"])
 
-    assert len(rows) == RESOLVABLE_ROWS, f"{len(rows)} esco_onet rows != {RESOLVABLE_ROWS}"
-    wrong_side = [r for r in rows if (r[1], r[3]) != ("esco", "onet")]
-    assert not wrong_side, f"esco_onet rows not from esco to onet concepts: {wrong_side[:10]}"
-    got = Counter((r[0], r[2]) for r in rows)
-    assert got == want, (
-        f"esco_onet pairs differ from the file: missing {sorted((want - got).elements())[:10]}, "
-        f"unexpected {sorted((got - want).elements())[:10]}"
-    )
+    for code, side in sides.items():
+        n = len(rows[code])
+        assert n == plan_rows[code], f"{n} {code} rows != {plan_rows[code]}"
+        wrong_side = [r for r in rows[code] if (r[1], r[3]) != side]
+        assert not wrong_side, (
+            f"{code} rows not from {side[0]} to {side[1]} concepts: {wrong_side[:10]}"
+        )
+        got = Counter((r[0], r[2]) for r in rows[code])
+        assert got == want[code], (
+            f"{code} pairs differ from the file: missing "
+            f"{sorted((want[code] - got).elements())[:10]}, "
+            f"unexpected {sorted((got - want[code]).elements())[:10]}"
+        )
     assert row is not None
     counts = row["counts"]
     assert isinstance(counts, dict) and "unresolved_empty_code" in counts, (

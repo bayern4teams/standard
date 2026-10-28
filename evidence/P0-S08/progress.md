@@ -39,9 +39,24 @@ Done:
   implementer's change). TESTS_FAIL.md written. `verify.json`, `logs/` and the P0-S03/P0-S05 SQL
   evidence the run rewrote are left uncommitted for the lead.
 
-Next: nothing; waiting for the lead's check and the owner answers below.
+Update 2026-10-28 (owner answers #202-#203, lead's brief): T01 and T06 rewritten to the new
+rows. Graphs (#164): codebase-memory-mcp searched (ConceptRecord status: no P0-S08 code yet);
+raw files read: the P0-S08 tests, `p0_s07_refdata.py` (`records`, `load_first`), the P0-S07
+ISCO reader. `onet/31.0` and `isco08/08-2021` re-fetched into a new scratch `STD_DATA_DIR`
+(env var, no `.env` in this clone). Done:
 
-Open questions (owner or lead; A1, nothing chosen silently):
+- T01: file half as before, pillar names per #202, plus a stop when an occupation's iscoGroup
+  differs between language files (needed for one expected value per concept); then loads isco08
+  and esco and asserts every released concept active and `attributes.isco_group` in the form
+  found with the file's ISCO group (#203)
+- T06: plan facts of #202 checked on the file, 4-digit codes checked against `ISCO-08 EN.csv`,
+  `esco_onet` 7,714 and `isco08_onet` 913 rows equal to the file pairs; negative half unchanged
+- failures shown (TESTS_FAIL.md update); 7 xfailed under strict xfail
+
+Next: nothing; waiting for the lead's check.
+
+Open questions (owner or lead; A1, nothing chosen silently). Answered 2026-10-28: 1 (a), 2 (a)
+by #202/#203; 3, 5, 6, 7, 8 by the smaller readings of #202. Question 4 is still open:
 
 1. **T06 and the real `ESCO_to_ONET-SOC.xlsx`** (fetched 2026-10-28). Header row 4 is as the
    plan says. But: 8,627 rows have an ESCO code (plan: 8,626 resolvable) and 1 row has none;

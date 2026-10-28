@@ -1,8 +1,9 @@
 """P0-S08 contract tests T01-T04 and T07: the ESCO loader (10-phase-0.md P0-S08; 03 §9, #116).
 
-T01-T04 read the real ESCO v1.2.1 release (gate G-ESCO): T01 checks the files only; T02-T04 load
-`isco08` and then `esco` with `std refdata load` into a fresh stdref (`p0_s07_refdata.fresh_stdref`)
-and compare the stored ConceptRecords with what the test reads from the same files with `csv`.
+T01-T04 read the real ESCO v1.2.1 release (gate G-ESCO). T01 first checks the files (stop on any
+difference from the plan), then, like T02-T04, loads `isco08` and then `esco` with
+`std refdata load` into a fresh stdref (`p0_s07_refdata.fresh_stdref`, #203) and compares the
+stored ConceptRecords with what the test reads from the same files with `csv`.
 `isco08` is loaded first because an ESCO occupation's parent is an ISCO-08 group
 (`Rel(type='parent', target_authority='isco08', ...)`). Facts named by the plan are checked against
 the file first, so the oracle itself is proven (L2).
@@ -23,6 +24,7 @@ from contract.p0_s07.p0_s07_refdata import (
     load,
     load_first,
     out,
+    records,
     release_row,
 )
 from p0_s08_refdata import (
@@ -71,7 +73,10 @@ def _isco_of(value: str) -> tuple[str, str] | None:
 
 
 @pytest.mark.refdata
-def test_P0_S08_T01_esco_headers_status_values_and_relation_files() -> None:
+def test_P0_S08_T01_esco_headers_status_values_and_relation_files(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    release_dir("isco08", VERSIONS["isco08"])
     folder = release_dir("esco", VERSIONS["esco"])
     per_kind, others = esco_files(folder)
     problems: list[str] = []
@@ -87,6 +92,10 @@ def test_P0_S08_T01_esco_headers_status_values_and_relation_files() -> None:
 
     statuses: dict[str, set[str]] = defaultdict(set)
     isco_forms: dict[str, int] = defaultdict(int)
+    # What the rules derive from the files, for the load half: every conceptUri (status
+    # `released` -> active) and, per occupation, the (form, 4-digit code) of its iscoGroup.
+    uris: set[str] = set()
+    isco_of: dict[str, set[tuple[str, str] | None]] = defaultdict(set)
     for kind in ESCO_HEADERS:
         for path in sorted(per_kind[kind].values()):
             header, rows = read_csv(path)
@@ -95,9 +104,11 @@ def test_P0_S08_T01_esco_headers_status_values_and_relation_files() -> None:
                 continue
             for row in rows:
                 statuses[path.name].add(row["status"])
+                uris.add(row["conceptUri"])
                 if kind == "occupations":
                     found = _isco_of(row["iscoGroup"])
                     isco_forms[found[0] if found else "neither code nor URI"] += 1
+                    isco_of[row["conceptUri"]].add(found)
 
     other_status = {name: sorted(v - {"released"}) for name, v in statuses.items()}
     other_status = {name: v for name, v in other_status.items() if v}
@@ -105,11 +116,21 @@ def test_P0_S08_T01_esco_headers_status_values_and_relation_files() -> None:
         problems.append(f"status values other than 'released': {other_status}")
     if len(isco_forms) != 1 or "neither code nor URI" in isco_forms:
         problems.append(
-            f"iscoGroup is not one form, a 4-digit code or an ESCO ISCO URI: {dict(isco_forms)}"
+            "iscoGroup is not one form, a 4-digit code or http://data.europa.eu/esco/isco/C + 4 "
+            f"digits: {dict(isco_forms)}"
+        )
+    differing = sorted(u for u, v in isco_of.items() if len(v) != 1)
+    if differing:
+        problems.append(
+            f"{len(differing)} occupations with a different iscoGroup between the language files, "
+            f"e.g. {differing[:5]}"
         )
     pillar = [n for n in others if n.startswith("broaderRelationsSkillPillar")]
-    if any(n != SKILL_PILLAR_FILE for n in pillar):
-        problems.append(f"skill-pillar relation files {pillar}, the plan names {SKILL_PILLAR_FILE}")
+    if any(not SKILL_PILLAR_FILE.match(n) for n in pillar):
+        problems.append(
+            f"skill-pillar relation files {pillar}, the plan names broaderRelationsSkillPillar.csv "
+            "or broaderRelationsSkillPillar_<lang>.csv"
+        )
 
     # T01 lists the relation files present, the languages and the iscoGroup form (file names
     # and counts only, B6).
@@ -122,6 +143,37 @@ def test_P0_S08_T01_esco_headers_status_values_and_relation_files() -> None:
         "never adapted by guessing.\n"
         + "\n".join(f"- {p}" for p in problems)
         + f"\nrelation files present: {others}"
+    )
+    (form,) = isco_forms
+
+    # Then the rule-derived outcome (#203): load isco08 and esco; `attributes.isco_group` is in
+    # the form found above and names the same ISCO-08 group; every `released` concept is active.
+    with fresh_stdref(refdb, work_db, tmp_path / "env", folder.parents[2]) as (env, ref_url):
+        release_id = _load_esco(env, ref_url)
+        stored = records(ref_url, "esco", release_id)
+
+    missing = sorted(uris - set(stored))
+    assert not missing, (
+        f"{len(missing)} of the {len(uris)} released ESCO concepts are not in the esco release, "
+        f"e.g. {missing[:5]}"
+    )
+    inactive = sorted((u, stored[u]["status"]) for u in uris if stored[u]["status"] != "active")
+    assert not inactive, (
+        f"{len(inactive)} released ESCO concepts are not active (status released -> active), "
+        f"e.g. {inactive[:5]}"
+    )
+    wrong: list[tuple[str, object, tuple[str, str] | None]] = []
+    for uri, found_set in sorted(isco_of.items()):
+        (want,) = found_set
+        attributes = stored[uri]["content"].get("attributes")
+        value = attributes.get("isco_group") if isinstance(attributes, dict) else None
+        got = _isco_of(value) if isinstance(value, str) else None
+        if got != want:
+            wrong.append((uri, value, want))
+    assert not wrong, (
+        f"{len(wrong)} of {len(isco_of)} ESCO occupations whose attributes.isco_group is not "
+        f"iscoGroup in the form found ({form!r}); (uri, stored, (form, code) of the file): "
+        f"{wrong[:5]}"
     )
 
 

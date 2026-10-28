@@ -76,10 +76,11 @@ ESCO_HEADERS: dict[str, list[str]] = {
 ESCO_CONCEPT_TYPES = {"occupations": "esco_occupation", "skills": "esco_skill"}
 # Files per language (reference-data-setup.md §4.1): `<kind>_<lang>.csv`.
 ESCO_LANG_FILE = re.compile(r"^(occupations|skills|ISCOGroups)_([^_]+)\.csv$")
-# The only relation file the loader may use (P0-S08 skill hierarchy rule).
-SKILL_PILLAR_FILE = "broaderRelationsSkillPillar.csv"
-# The two forms the plan allows for `iscoGroup` ("a URI or code; T01 checks which"). The URI form
-# is ESCO's ISCO concept URI, `http://data.europa.eu/esco/isco/C` + the 4-digit ISCO-08 code.
+# The only relation file the loader may use (P0-S08 skill hierarchy rule):
+# `broaderRelationsSkillPillar.csv` or `broaderRelationsSkillPillar_<lang>.csv` (#202).
+SKILL_PILLAR_FILE = re.compile(r"^broaderRelationsSkillPillar(_[^_]+)?\.csv$")
+# The two forms the plan allows for `iscoGroup`: "a 4-digit code or
+# `http://data.europa.eu/esco/isco/C` + 4 digits; T01 checks which" (#202).
 ISCO_CODE = re.compile(r"^(\d{4})$")
 ISCO_URI = re.compile(r"^http://data\.europa\.eu/esco/isco/C(\d{4})$")
 RELEASE_FILES = ("SHA256SUMS", "MANIFEST.json")
@@ -252,6 +253,26 @@ ONET_XWALK_HEADER = (
     "O*NET-SOC 2019 Title",
 )
 ONET_XWALK_HEADER_ROW = 4
+# 10-phase-0.md P0-S08 crosswalk (#202): the ESCO/ISCO column holds ESCO occupation codes
+# (`0110.10`) or 4-digit ISCO-08 codes; the latter become crosswalk `isco08_onet`.
+XWALK_ISCO_CODE = re.compile(r"^\d{4}$")
+ISCO_FILE = "ISCO-08 EN.csv"  # 10-phase-0.md P0-S07, ISCO-08 rule
+
+
+def isco08_codes(folder: Path) -> set[str]:
+    """Every ISCO-08 code of `ISCO-08 EN.csv` (the rows with ISCO_version = ISCO-08, each level
+    zero-filled to its width 1, 2, 3, 4, #187), read by the test with `csv`. The file is
+    Windows-1252 (as the P0-S07 tests read it); the codes are ASCII."""
+    text = (folder / ISCO_FILE).read_bytes().decode("cp1252")
+    rows = csv.DictReader(io.StringIO(text, newline=""))
+    levels = (("major", 1), ("sub_major", 2), ("minor", 3), ("unit", 4))
+    return {
+        r[col].strip().zfill(width)
+        for r in rows
+        if r["ISCO_version"] == "ISCO-08"
+        for col, width in levels
+        if r[col].strip()
+    }
 
 
 def spec_norm(s: str) -> str:
