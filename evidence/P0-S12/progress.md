@@ -1,0 +1,115 @@
+# P0-S12 progress
+
+## Test writer
+
+Graphs (#164): graphify queried ("wikidata vocab loader std_vocab"): it holds the plan documents
+only (P0-S12, handoff 03 and archive nodes), no loader symbols; graft and codebase-memory-mcp not
+needed (no P0-S12 code exists). Raw files read: the P0-S06, P0-S07 and P0-S11 contract helpers
+(reused: `data_env`, `fresh_stdref`, `load`, `load_first`, `release_row`, `active_release`,
+`RECORDS_SQL`, `write_sums_and_manifest`, `release`), `tests/support/*`, the `wikidata` entry of
+`src/standard/refdata/sources.py`, `fetch.py::resolve`, `stage.py` (`Parsed`, `LOADER_MODULES`,
+`KNOWN_KINDS`), `cli.py::PLANNED`, `migrations/stdwork/0001_core.sql` (`vocab.approve`,
+applies_to_ref true).
+
+External facts read for the oracles (2026-10-28): W3C "SPARQL 1.1 Query Results CSV and TSV
+Formats" §4 (variables line with `?`, one line per solution, IRIs `<…>`, literals `"…"@lang`);
+wmde/WikibaseDataModel `src/Entity/ItemId.php`, `ItemId::PATTERN = '/^Q[1-9]\d{0,9}\z/i'`.
+No release was fetched: the Wikidata extract is behind the QLever gate (handoff 02), and the
+cloud has no `.env`/`STD_DATA_DIR`, so T02 meets `release wikidata/<date> missing` once its query
+check passes.
+
+Done:
+
+- `tests/contract/p0_s12/p0_s12_refdata.py`: the 12 properties, a static `.rq` checker, a
+  generated-release writer in SPARQL TSV form (one `<P>.tsv` per property, SHA256SUMS,
+  MANIFEST.json), a TSV row counter, the vocabulary YAML writer/reader, `approve_vocab` (the
+  owner-only `std vocab approve` under a pseudo-terminal, typing the first `approve vocab <token>`
+  it prints), SQL readers of concepts, releases and `vocab.approve` events
+- `test_p0_s12_wikidata.py` T01-T04, `test_p0_s12_vocab.py` T05-T07, `MUTATE.txt`
+  (loaders/wikidata.py, loaders/vocab.py; T03, T07); `P0-S12` in `tests/pending.txt`
+- `pytest tests/contract/p0_s12 --runxfail -n 4`: 7 failed, each on the missing behaviour
+  (see TESTS_FAIL.md)
+- the pty loop, the `.rq` regexes (on the §4.11 example with `?id`), the TSV writer and the YAML
+  round trip checked with a scratch script outside the repository
+
+Next: `scripts/verify.sh --cloud --step P0-S12`, TESTS_FAIL.md, TEST commit.
+
+Open questions (owner or lead; A1: each is a reading the tests take, nothing else chosen):
+
+1. **T01 after the gate opens.** T01 first asserts its Given (reference-data-setup.md §4.11 still
+   says the QLever usage terms are UNVERIFIED), then runs `std refdata fetch --source wikidata`
+   into a temporary data folder and expects a non-zero exit, "QLever terms unverified" and no file
+   written. When handoff 02 records the terms, the Given fails with a message naming this
+   question. The plan also does not say what the code reads to decide the gate. Options: (a) the
+   plan names one machine-checkable record (e.g. a line `QLever terms: verified <date>, <URL>` in
+   §4.11) and T01 is rewritten in a TEST commit when the gate opens; (b) T01 then asserts the
+   fetch is not refused (it would query QLever over the network). Recommended: (a).
+2. **T02 does not run the queries itself.** It checks the committed `queries/wikidata/*.rq`
+   statically (one file per property, the plan's SELECT, `rdfs:label` and `skos:altLabel`), then
+   reads the owner's fetched release through the locked release fixture (03 §9) and loads it.
+   Running the fetch inside T02 would fail in the cloud with "QLever terms unverified", which is
+   in no deferral class of 60-cloud-run.md §5 (wikidata is in "Release gated" only by the
+   `release wikidata/<version> missing` message). So "the step's tests fail with that message
+   until then" holds for T01 only; T03 and T04 load generated releases and must pass in the cloud.
+   Options: (a) accept; (b) T02 runs the fetch (and 60 §5 gets a row). Recommended: (a).
+3. **File names.** The plan names neither the `.rq` files nor the TSVs. The test finds a query's
+   property by the one `wdt:P…` in its text, and expects the TSVs as `<P>.tsv` (the §4.11
+   example: `… > …/P4652.tsv`). The §4.11 example selects `?escoId`; the test follows the plan
+   (`?id`) and accepts no `DISTINCT` (it changes the row counts). Version: newest wikidata folder
+   with a `MANIFEST.json` (as P0-S11). Confirm, or name the files.
+4. **T02 counts shape.** "Row counts are stored per property in `counts`": the test accepts any
+   mapping at the top of `authority_release.counts` or one level down whose keys include the 12
+   property IDs, with integer values equal to the TSV data rows. Recommended: the plan names it,
+   e.g. `counts.per_property = {"P4652": n, …}`.
+5. **Label or alias: the TSV cannot tell.** The plan's query unions `rdfs:label` and
+   `skos:altLabel` into one `?name`, so the loader cannot give a name the kind `wikidata_label`
+   or `wikidata_alias`. Options: (a) each query adds `BIND("label"|"alias" AS ?src)` in its UNION
+   branches (the T02 header becomes `?item ?id ?name ?lang ?src`); (b) two queries per property
+   (24 files); (c) every name is `wikidata_alias` (both kinds are untrusted, #125). Recommended:
+   (a). T04 asserts only that every kind is one of the two.
+6. **T04 reading.** P0-S12 has no seeding, so "trusted = false after seeding" stays with P0-S13
+   T08. T04 loads a generated release and asserts that every item is a concept, that each
+   concept's (text, lang) names equal the item's TSV names, and that every name kind is
+   `wikidata_label` or `wikidata_alias` (the trust table's untrusted kinds). Options: (a) accept;
+   (b) T04 runs `std refdata seed` (fails until P0-S13, not deferrable). Recommended: (a).
+7. **T03 "reported, not loaded".** The test generates a release with one row whose item IRI
+   holds a malformed QID (`ItemId::PATTERN` rejects it: leading zero, letter, wrong prefix or 11
+   digits) and asserts: the malformed QID appears in the load output or in
+   `authority_release.counts`; no concept carries it; every concept is a generated well-formed
+   item. Whether the rest of the release loads (exit 0, `active`, the row a documented exclusion)
+   or the release is rejected is not asserted. Recommended: the rest loads and the row is counted
+   in `counts.excluded` with the QID named; T03 then adds those asserts.
+8. **How a test records `vocab.approve`.** T05-T07 need approvals in the test's own work_db. The
+   test runs the owner-only `std vocab approve --file F --actor <test-owner-…> --actor-type human`
+   under a pseudo-terminal (as P1-S03 T04 plans for `bindings confirm`) and types the first
+   `approve vocab <token>` the command prints (02 §4: "typed exactly as the command prints it
+   (e.g. `approve policy 7`)"). It then checks with its own SQL for one new `vocab.approve` event
+   with `actor_type = 'human'` whose subject_id, evidence or payload contains the file's SHA-256
+   hex. Options: (a) the plan names the confirmation text, e.g. `approve vocab <sha256>`
+   (recommended); (b) tests insert the event with their own SQL (the plan then names
+   `subject_kind`, `subject_id` and the payload key). `std vocab approve` is also missing from the
+   02 §4 command table.
+9. **YAML shape and the concept.** The plan lists the item fields only. The tests write a
+   top-level YAML list of items, and expect: concept `external_id` = the item `id` in authority
+   `std_vocab`; names exactly `(label_en, 'en', vocab_label)` and `(alias.text, alias.lang,
+   vocab_alias)`; `concept_type` not asserted (`seniority`/`job_function` or one type?);
+   `maps_to` left empty in generated files (no rule for a target that is not loaded). Options per
+   point: (a) accept these readings; (b) the plan names them. Recommended: (a), plus the plan says
+   whether a `maps_to` target must exist.
+10. **G-VOCAB and the missing draft.** Neither `docs/vocab/seniority-function.yaml` nor the draft
+    `docs/vocab/seniority-function-draft.md` exists; only the task prompt
+    `docs/handoffs/03-seniority-function-draft.md`. The plan says "the agent of this step"
+    converts the draft to YAML: with no draft, the implementer cannot. The tests: T05 and T07 use
+    generated YAML only; T06 loads a generated list first and then the owner's file, failing with
+    "G-VOCAB: docs/vocab/seniority-function.yaml missing" while it is absent (deferral class
+    "Owner gate", by test ID). Options: (a) accept; (b) T05-T07 use the owner's file only.
+    Recommended: (a); the owner runs handoff 03 before P0-S12's YAML part.
+11. **T07 "rejected".** The test approves the file with the duplicate id (the approval may refuse
+    it), loads it, and asserts: no `std_vocab` concept, and the load exits non-zero or leaves a
+    `std_vocab` release `rejected`; then the same items without the duplicate are approved and
+    load (control). Naming the duplicate id is not asserted. Recommended: the plan says "exits
+    non-zero naming the duplicate id" (J11) and T07 adds it.
+12. **Rules without a test.** Wikidata attributes (12 properties, 11 attribute names in the plan:
+    do P4652 and P4644 both map to `esco_uri`?), the WDQS fallback, `maps_to`, the stored
+    `definition`. Options: (a) add tests; (b) leave to the red team. Recommended: (a) for the
+    attributes.

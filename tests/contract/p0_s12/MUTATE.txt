@@ -1,0 +1,11 @@
+# Mutation gate input for P0-S12 (03-test-strategy.md §6). LOCKED.
+# Modules: the step's loaders with the names of 02 §2 (`refdata/loaders/<source>.py`: wikidata,
+# vocab); neither is a core module. The query runner of `std refdata fetch --source wikidata` and
+# the `std vocab` wiring in cli.py are not listed, as P0-S06 and P0-S07 did not list cli.py, and
+# T01 (the gate) is not marked M.
+# Tests: the M tests of the step's contract table (T03 generated TSV with a malformed QID, T07
+# YAML with a duplicate id).
+module src/standard/refdata/loaders/wikidata.py
+module src/standard/refdata/loaders/vocab.py
+test P0-S12-T03
+test P0-S12-T07
