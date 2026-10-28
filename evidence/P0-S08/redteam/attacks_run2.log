@@ -1,0 +1,68 @@
+A03 stop '251' ated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup '251' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.A03 stop '25120' ed and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup '25120' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.A03 stop 'C2512' ed and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup 'C2512' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.A03 stop '2512x' ed and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup '2512x' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.A03 stop '' recated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup '' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.FA03 stop 'http://data.europa.eu/esco/isco/c2512' re release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup 'http://data.europa.eu/esco/isco/c2512' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.A03 ok 'http://data.europa.eu/esco/isco/C2512' {'esco_code': '2512.1', 'isco_group': 'http://data.europa.eu/esco/isco/C2512'}
+.A03 ok ' 2512 ' {'esco_code': '2512.1', 'isco_group': '2512'}
+.A04 vironment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup of http://data.europa.eu/esco/occupation/rt-00001 is '2512' in one language file and '2511' in another. Fix: stop and ask the owner; the file format changed
+
+.A05 dup-in-file VE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: occupations_en.csv lists http://data.europa.eu/esco/occupation/rt-00001 twice. Fix: stop and ask the owner
+
+error: esco 1.2.1 rejected: http://data.europa.eu/esco/occupation/rt-00001 is in both occupations and skills files
+
+A06 parent-is-skill-group-outside-skills-file exit 1 status rejected parents None .2.1 rejected: broaderRelationsSkillPillar_en.csv: the broader concept http://data.europa.eu/esco/skill/group-S1 of http://data.europa.eu/esco/skill/rt-00001 is not a concept of the release. Fix: stop and ask the owner; the plan names no file for it | 
+A06 wrong-header exit 1 status rejected parents None iable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead. | error: esco 1.2.1 rejected: broaderRelationsSkillPillar_en.csv has 0 columns headed 'broaderUri', not 1. Fix: stop and ask the owner; the file format changed | 
+.A07 onet exit 1 status rejected crosswalk rows for the two concepts sharing 0110.10 : []
+.
+=================================== FAILURES ===================================
+__________ test_A03_isco_group_forms[\uff12\uff15\uff11\uff12-False] ___________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=32916)
+work_db = WorkDb(name='stdwork_e81c2301d4d5', server=PgServer(role='refdb', host='127.0.0.1', port=32916))
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-937/test_A03_isco_group_forms__uff0')
+isco = '２５１２', ok = False
+
+    @pytest.mark.parametrize(
+        "isco,ok",
+        [("251", False), ("25120", False), ("C2512", False), ("2512x", False), ("", False), ("２５１２", False),
+         ("http://data.europa.eu/esco/isco/c2512", False), ("http://data.europa.eu/esco/isco/C2512", True), (" 2512 ", True)],
+    )
+    def test_A03_isco_group_forms(refdb: PgServer, work_db: WorkDb, tmp_path: Path, isco: str, ok: bool) -> None:
+        d = world(tmp_path)
+        esco(d, {"en": [occ_row(1, "2512.1", isco=isco)]}, {"en": [skill_row(1)]})
+        with fresh_stdref(refdb, work_db, tmp_path / "env", d) as (env, ref_url):
+            load_first(env, ref_url, "isco08", "08-2021")
+            r = load(env, "esco", "1.2.1")
+            row = release_row(ref_url, "esco", "1.2.1")
+            if ok:
+                assert r.returncode == 0, out(r)[-800:]
+                rec = records(ref_url, "esco", row["release_id"])[f"{OCC}rt-00001"]["content"]
+                assert rec["relations"] == [{"type": "parent", "target_authority": "isco08", "target_external_id": "2512"}], rec
+                print("A03 ok", repr(isco), rec["attributes"])
+            else:
+>               assert r.returncode != 0, out(r)[-500:]
+E               AssertionError: std refdata load: esco 1.2.1 active: 2 concepts, 0 crosswalk rows, 0 deferred, 0 deferred rows of other releases loaded
+E                 
+E               assert 0 != 0
+E                +  where 0 = CompletedProcess(args=['uv', 'run', '--frozen', '--project', '/home/user/standard', 'std', 'refdata', 'load', '--sourc...IVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.\n').returncode
+
+evidence/P0-S08/redteam/attacks.py:193: AssertionError
+=========================== short test summary info ============================
+FAILED evidence/P0-S08/redteam/attacks.py::test_A03_isco_group_forms[\uff12\uff15\uff11\uff12-False]
+1 failed, 12 passed, 28 deselected in 36.59s

@@ -1,0 +1,11 @@
+A12 crosswalk-empty-esco-with-onet exit 0 status active concepts 2 errors [] empty 2 traceback False
+.A12 crosswalk-empty-onet-with-isco exit 1 status rejected concepts 0 errors [] empty 0 traceback False
+.A12 crosswalk-unknown-onet exit 1 status rejected concepts 0 errors [] empty 0 traceback False
+.A12 dup-occupation-code exit 1 status rejected concepts 0 errors ["2 records, but the file's 3 data rows (0 excluded by documented rules) give 3"] empty 1 traceback False
+.A12 empty-job-title exit 0 status active concepts 2 errors [] empty 1 traceback False
+.A12 jobtitle-unknown-code exit 1 status rejected concepts 0 errors ['job_titles.csv has the code 99-9999.00, which occupation_data.csv lacks. Fix: stop and ask the owner; the file format changed'] empty None traceback False
+.A12 software-case-collision exit 1 status rejected concepts 0 errors ["duplicate external_id '4235227b51436ad8' of onet (2 times)"] empty 1 traceback False
+.A12 software-empty-example exit 1 status rejected concepts 0 errors ["blank onet_software_name name of 'da39a3ee5e6b4b0d' (onet)"] empty 1 traceback False
+.A12 software-ws-variant exit 1 status rejected concepts 0 errors ["duplicate external_id '46f1a0bd5592a2f9' of onet (2 times)"] empty 1 traceback False
+.
+9 passed, 32 deselected in 22.75s

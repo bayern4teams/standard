@@ -1,0 +1,194 @@
+{
+  "cloud": true,
+  "deferred": [
+    {
+      "class": "Release gated",
+      "classname": "tests.contract.p0_s08.test_p0_s08_esco",
+      "kind": "failure",
+      "name": "test_P0_S08_T01_esco_headers_status_values_and_relation_files",
+      "test": "P0-S08-T01"
+    },
+    {
+      "class": "Release gated",
+      "classname": "tests.contract.p0_s08.test_p0_s08_esco",
+      "kind": "failure",
+      "name": "test_P0_S08_T02_software_developer_names_and_isco_parent",
+      "test": "P0-S08-T02"
+    },
+    {
+      "class": "Release gated",
+      "classname": "tests.contract.p0_s08.test_p0_s08_esco",
+      "kind": "failure",
+      "name": "test_P0_S08_T03_python_skill_english_preferred_name",
+      "test": "P0-S08-T03"
+    },
+    {
+      "class": "Release gated",
+      "classname": "tests.contract.p0_s08.test_p0_s08_esco",
+      "kind": "failure",
+      "name": "test_P0_S08_T04_distinct_names_equal_the_files",
+      "test": "P0-S08-T04"
+    },
+    {
+      "class": "Release gated",
+      "classname": "tests.contract.p0_s08.test_p0_s08_onet",
+      "kind": "failure",
+      "name": "test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code",
+      "test": "P0-S08-T06"
+    }
+  ],
+  "end": "2026-10-28T19:27:52Z",
+  "git_sha": "6049ccd2c34746d546acbd676715a436317f4134",
+  "gpu_models": {},
+  "guard_base": "f8b7287735851dadda33b9535d8cc1fee423b419",
+  "guards": {
+    "check_contract_untouched": "pass",
+    "check_evidence": "pass",
+    "check_new_todos": "pass",
+    "check_no_mocks": "pass",
+    "check_no_secrets": "pass",
+    "check_skips": "pass",
+    "check_sql_building": "pass",
+    "check_test_quality": "pass"
+  },
+  "host": "vm",
+  "images": {
+    "refdb": "pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84",
+    "ryuk": "testcontainers/ryuk:0.8.1@sha256:bf3f74a47dee0acda89aba4b2fc9c7fdcf994a084db02a2d06566f07baae022e",
+    "src_ch": "clickhouse/clickhouse-server:26.8.2.7@sha256:fa394da808cc53f76d0344429421d6c422a6ee85fe7450135c0e3cff4df9bcbb",
+    "src_pg": "postgres:16.15-trixie@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d",
+    "tmpfs": "postgres:16.15-trixie@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d"
+  },
+  "mode": "cloud",
+  "mutation": {
+    "modules": {
+      "src/standard/refdata/loaders/esco.py": {
+        "core": false,
+        "kill_rate": 0.8628318584070797,
+        "pass": true,
+        "problems": [],
+        "survivors": [
+          "standard.refdata.loaders.esco.x_isco_code__mutmut_5",
+          "standard.refdata.loaders.esco.x_isco_code__mutmut_6",
+          "standard.refdata.loaders.esco.x_isco_code__mutmut_7",
+          "standard.refdata.loaders.esco.x_isco_code__mutmut_8",
+          "standard.refdata.loaders.esco.x_isco_code__mutmut_9",
+          "standard.refdata.loaders.esco.x_parse__mutmut_100",
+          "standard.refdata.loaders.esco.x_parse__mutmut_136",
+          "standard.refdata.loaders.esco.x_parse__mutmut_14",
+          "standard.refdata.loaders.esco.x_parse__mutmut_15",
+          "standard.refdata.loaders.esco.x_parse__mutmut_16",
+          "standard.refdata.loaders.esco.x_parse__mutmut_42",
+          "standard.refdata.loaders.esco.x_parse__mutmut_43",
+          "standard.refdata.loaders.esco.x_parse__mutmut_54",
+          "standard.refdata.loaders.esco.x_parse__mutmut_55",
+          "standard.refdata.loaders.esco.x_parse__mutmut_59",
+          "standard.refdata.loaders.esco.x_parse__mutmut_80",
+          "standard.refdata.loaders.esco.x_parse__mutmut_86",
+          "standard.refdata.loaders.esco.x_parse__mutmut_87",
+          "standard.refdata.loaders.esco.x_pillar_pairs__mutmut_10",
+          "standard.refdata.loaders.esco.x_pillar_pairs__mutmut_13",
+          "standard.refdata.loaders.esco.x_pillar_pairs__mutmut_15",
+          "standard.refdata.loaders.esco.x_pillar_pairs__mutmut_19",
+          "standard.refdata.loaders.esco.x_pillar_pairs__mutmut_33",
+          "standard.refdata.loaders.esco.x_pillar_pairs__mutmut_8",
+          "standard.refdata.loaders.esco.x_same__mutmut_7",
+          "standard.refdata.loaders.esco.x_same__mutmut_8",
+          "standard.refdata.loaders.esco.x_same__mutmut_9",
+          "standard.refdata.loaders.esco.x_skill_parents__mutmut_10",
+          "standard.refdata.loaders.esco.x_skill_parents__mutmut_5",
+          "standard.refdata.loaders.esco.x_skill_parents__mutmut_8",
+          "standard.refdata.loaders.esco.x_skill_parents__mutmut_9"
+        ],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 195,
+          "survived": 31
+        }
+      },
+      "src/standard/refdata/loaders/onet.py": {
+        "core": false,
+        "kill_rate": 0.8596491228070176,
+        "pass": true,
+        "problems": [],
+        "survivors": [
+          "standard.refdata.loaders.onet.x_crosswalks__mutmut_30",
+          "standard.refdata.loaders.onet.x_crosswalks__mutmut_31",
+          "standard.refdata.loaders.onet.x_crosswalks__mutmut_39",
+          "standard.refdata.loaders.onet.x_crosswalks__mutmut_43",
+          "standard.refdata.loaders.onet.x_crosswalks__mutmut_5",
+          "standard.refdata.loaders.onet.x_crosswalks__mutmut_60",
+          "standard.refdata.loaders.onet.x_crosswalks__mutmut_8",
+          "standard.refdata.loaders.onet.x_occupations__mutmut_13",
+          "standard.refdata.loaders.onet.x_occupations__mutmut_14",
+          "standard.refdata.loaders.onet.x_occupations__mutmut_18",
+          "standard.refdata.loaders.onet.x_occupations__mutmut_21",
+          "standard.refdata.loaders.onet.x_occupations__mutmut_26",
+          "standard.refdata.loaders.onet.x_occupations__mutmut_27",
+          "standard.refdata.loaders.onet.x_occupations__mutmut_34",
+          "standard.refdata.loaders.onet.x_occupations__mutmut_35",
+          "standard.refdata.loaders.onet.x_occupations__mutmut_36",
+          "standard.refdata.loaders.onet.x_occupations__mutmut_40",
+          "standard.refdata.loaders.onet.x_occupations__mutmut_43",
+          "standard.refdata.loaders.onet.x_occupations__mutmut_45",
+          "standard.refdata.loaders.onet.x_occupations__mutmut_46",
+          "standard.refdata.loaders.onet.x_read_zip__mutmut_11",
+          "standard.refdata.loaders.onet.x_read_zip__mutmut_17",
+          "standard.refdata.loaders.onet.x_read_zip__mutmut_18",
+          "standard.refdata.loaders.onet.x_read_zip__mutmut_19",
+          "standard.refdata.loaders.onet.x_read_zip__mutmut_34",
+          "standard.refdata.loaders.onet.x_read_zip__mutmut_37",
+          "standard.refdata.loaders.onet.x_read_zip__mutmut_38",
+          "standard.refdata.loaders.onet.x_read_zip__mutmut_8",
+          "standard.refdata.loaders.onet.x_read_zip__mutmut_9",
+          "standard.refdata.loaders.onet.x_software__mutmut_25",
+          "standard.refdata.loaders.onet.x_software__mutmut_26",
+          "standard.refdata.loaders.onet.x_software__mutmut_5"
+        ],
+        "threshold": 0.75,
+        "totals": {
+          "killed": 196,
+          "survived": 32
+        }
+      }
+    },
+    "pass": true,
+    "step": "P0-S08",
+    "unreached_tests": []
+  },
+  "no_gpu": false,
+  "seed": 2638460533,
+  "stages": {
+    "accept": "skipped",
+    "contract": "pass",
+    "deferral": "pass",
+    "full_verify": "skipped",
+    "guards": "pass",
+    "lint": "pass",
+    "mutation": "pass",
+    "pytest": "failures (exit 1)",
+    "secrets": "pass"
+  },
+  "start": "2026-10-28T19:24:36Z",
+  "status": "passed",
+  "step": "P0-S08",
+  "suites": {
+    "pytest": {
+      "errors": 0,
+      "failed": 5,
+      "passed": 358,
+      "skipped": 0,
+      "tests": 397,
+      "xfailed": 34
+    }
+  },
+  "totals": {
+    "errors": 0,
+    "failed": 5,
+    "passed": 358,
+    "skipped": 0,
+    "tests": 397,
+    "xfailed": 34
+  },
+  "worktree_dirty": true
+}

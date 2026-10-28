@@ -1,0 +1,22 @@
+A01 extra_fr_skills exit 1 , 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'scopeNote', 'definition', 'inScheme', 'description', 'extraColumn'], not the verified ['conceptType', 'conceptUri', 'skillType', 'reuseLevel', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'scopeNote', 'definition', 'inScheme', 'description']. Fix: stop and ask the owner; the file format changed
+
+.A01 reordered exit 1 abels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code'], not the verified ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']. Fix: stop and ask the owner; the file format changed
+
+.A01 missing_code exit 1 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description'], not the verified ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']. Fix: stop and ask the owner; the file format changed
+
+.A01 renamed exit 1 abels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code'], not the verified ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']. Fix: stop and ask the owner; the file format changed
+
+.A02 'deprecated' ironment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: occupations_en.csv: http://data.europa.eu/esco/occupation/rt-00002 has status 'deprecated', not 'released'. Fix: stop and ask the owner; the plan names no other status
+
+.A02 '' E_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: occupations_en.csv: http://data.europa.eu/esco/occupation/rt-00002 has status '', not 'released'. Fix: stop and ask the owner; the plan names no other status
+
+.A02 'Released' nvironment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: occupations_en.csv: http://data.europa.eu/esco/occupation/rt-00002 has status 'Released', not 'released'. Fix: stop and ask the owner; the plan names no other status
+
+.A02 'released ' vironment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: occupations_en.csv: http://data.europa.eu/esco/occupation/rt-00002 has status 'released ', not 'released'. Fix: stop and ask the owner; the plan names no other status
+
+.
+8 passed, 33 deselected in 19.75s

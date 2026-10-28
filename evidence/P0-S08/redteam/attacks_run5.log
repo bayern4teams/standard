@@ -1,0 +1,58 @@
+A03 stop '25120' ed and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup '25120' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.A03 stop 'C2512' ed and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup 'C2512' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.A03 stop '2512x' ed and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup '2512x' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.A03 stop 'http://data.europa.eu/esco/isco/c2512' re release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup 'http://data.europa.eu/esco/isco/c2512' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.A03 ok 'http://data.europa.eu/esco/isco/C2512' {'esco_code': '2512.1', 'isco_group': 'http://data.europa.eu/esco/isco/C2512'}
+.A03 ok ' 2512 ' {'esco_code': '2512.1', 'isco_group': '2512'}
+.A07 onet errors {'rows': 32837, 'errors': [], 'records': 9769, 'deferred': 0, 'excluded': 0, 'reloaded': 0, 'unresolved': [], 'errors_count': 0, 'aggregate_code': 0, 'crosswalk_rows': 8627, 'unresolved_count': 0, 'unresolved_empty_code': 1} std refdata load: onet 31.0 active: 9769 concepts, 8627 crosswalk rows, 0 deferred, 0 deferred rows of other releases loaded
+
+A07 onet exit 0 status active crosswalk rows for the two concepts sharing 0110.10 : [('http://data.europa.eu/esco/occupation/rt-00002', 5)]
+FA09 esco-first onet counts {'crosswalk_rows': 8627, 'deferred': 0, 'reloaded': 0, 'unresolved': [], 'unresolved_empty_code': 1} rows in db 8627
+A09 onet-first onet counts {'crosswalk_rows': 8627, 'deferred': 7714, 'reloaded': 0, 'unresolved': [], 'unresolved_empty_code': 1} rows in db 8627
+A09 per source_code {'esco_onet': 7714, 'isco08_onet': 913}
+.A13 concepts per type [('onet_occupation', 1016), ('onet_software', 8753)]
+A13 names per kind [('onet_alt_title', 54269), ('onet_reported_title', 8189), ('onet_short_title', 4306), ('onet_software_name', 8753), ('onet_title', 1016)]
+A13 15-1252.00 names [('onet_title', 'Software Developers'), ('onet_alt_title', 'Software Engineer'), ('onet_reported_title', 'Software Engineer')]
+A13 software with >1 pair [(151,)]
+A13 software sample [('7d31926d94a8063d', [{'kind': 'onet_software_name', 'lang': None, 'text': 'Blackboard software'}], {'element_ids': ['2.E.6.f', '2.E.8.b'], 'element_names': ['Data base user interface and query software', 'Computer based training software']})]
+A13 status/counts [('active', 1, 7714, 8627)]
+A13 crosswalk by source [('isco08_onet', 913, 0)]
+A13 isco08_onet sample [('1111', '11-1031.00'), ('1112', '33-1012.00'), ('1120', '11-1011.00')]
+.
+=================================== FAILURES ===================================
+_____________________ test_A07_duplicate_esco_code_is_loud _____________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=32938)
+work_db = WorkDb(name='stdwork_c5930bdba068', server=PgServer(role='refdb', host='127.0.0.1', port=32938))
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-948/test_A07_duplicate_esco_code_i0')
+
+    def test_A07_duplicate_esco_code_is_loud(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+        codes = xlsx_codes()
+        d = world(tmp_path)
+        esco(d, {"en": [occ_row(1, codes[0]), occ_row(2, codes[0]), *[occ_row(i + 3, c) for i, c in enumerate(codes[1:])]]}, {"en": [skill_row(1)]})
+        with fresh_stdref(refdb, work_db, tmp_path / "env", d) as (env, ref_url):
+            load_first(env, ref_url, "isco08", "08-2021")
+            load_first(env, ref_url, "esco", "1.2.1")
+            r = load(env, "onet", "31.0")
+            row = release_row(ref_url, "onet", "31.0")
+            xw = pg(ref_url, "SELECT f.external_id, count(*) FROM ref.concept_crosswalk x JOIN ref.external_concept f ON f.concept_id=x.from_concept WHERE x.source_code='esco_onet' AND f.external_id IN (%s,%s) GROUP BY 1", [f"{OCC}rt-00001", f"{OCC}rt-00002"])
+            print("A07 onet errors", str(counts_of(ref_url, "onet", "31.0"))[:1200], out(r)[-600:])
+            print("A07 onet exit", r.returncode, "status", row and row["status"], "crosswalk rows for the two concepts sharing", codes[0], ":", xw)
+>           assert r.returncode != 0 or len(xw) == 2, "silent: one of two concepts with the same code got the crosswalk, the other none"
+E           AssertionError: silent: one of two concepts with the same code got the crosswalk, the other none
+E           assert (0 != 0 or 1 == 2)
+E            +  where 0 = CompletedProcess(args=['uv', 'run', '--frozen', '--project', '/home/user/standard', 'std', 'refdata', 'load', '--sourc...IVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.\n').returncode
+E            +  and   1 = len([('http://data.europa.eu/esco/occupation/rt-00002', 5)])
+
+evidence/P0-S08/redteam/attacks.py:269: AssertionError
+=========================== short test summary info ============================
+FAILED evidence/P0-S08/redteam/attacks.py::test_A07_duplicate_esco_code_is_loud
+1 failed, 8 passed, 33 deselected in 31.22s

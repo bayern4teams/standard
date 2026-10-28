@@ -1,0 +1,9 @@
+ISCO-08 minor group 213 = Life Science Professionals
+ISCO-08 minor group 216 = Architects, Planners, Surveyors and Designers
+ISCO-08 minor group 311 = Physical and Engineering Science Technicians
+ISCO-08 minor group 612 = Animal Producers
+ISCO-08 minor group 622 = Fishery Workers, Hunters and Trappers
+ISCO-08 minor group 818 = Other Stationary Plant and Machine Operators
+ISCO-08 minor group 821 = Assemblers
+ISCO-08 minor group 921 = Agricultural, Forestry and Fishery Labourers
+xlsx rows (code | title) for the same codes: 213 Life science professionals; 216 Architects, planners, surveyors and designers; 311 Physical and engineering science technicians; 612 Animal producers; 622 Fishery workers, hunters and trappers; 818 Other stationary plant and machine operators; 821 Assemblers; 921 Agricultural, forestry and fishery labourers
