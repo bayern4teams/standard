@@ -84,3 +84,14 @@ Next: nothing; a round 3 is not needed (no FAIL open).
 Open questions: none beyond the OWNER row (ordering under SKIP LOCKED).
 
 Round 1 fix (RT-SEC-02): the crash hook fires only on exactly "1" (`events.crash_requested`); unit tests `test_crash_hook_fires_only_on_exactly_1` (subprocess; failed before the fix for "0", "false", " ") and `test_crash_requested_reads_exactly_1`. verify.sh passed at the round-1 commit, kill rate 0.968.
+
+## Implementer (follow-up #185)
+
+Graphs (#164): not used; `apply_pending` has two callers, found with grep: `cli.py::events_command` and `refdata/stage.py::apply_until_done`.
+
+Done:
+- `events.take_applier_lock(work_conn)`: `pg_advisory_lock(hashtext('std.events.apply'))` on the stdwork connection, a session lock held until the connection closes. `cli.py::events_command` calls it before its loop. The ponytail note in `apply_pending` (order holds per process) is replaced by one naming the lock.
+- `tests/unit/test_events.py`: `test_take_applier_lock_holds_until_the_connection_closes` and `test_std_events_apply_waits_for_the_applier_lock` (the second fails without the cli call: the event was attempted while the lock was held).
+- `pytest tests/contract/p0_s05 tests/unit`: all pass, T06 included.
+
+Open question for the lead: `refdata/stage.py::apply_until_done` (used by `std refdata load`) runs the same loop without the lock, so a load running beside `std events apply` can still apply a later event first. The plan (10-phase-0.md P0-S05) names only `std events apply`; I did not change `stage.py` (P0-S07 code, not testable here without releases).

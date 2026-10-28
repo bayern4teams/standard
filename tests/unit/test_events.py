@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import threading
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -296,3 +297,49 @@ def test_crash_requested_reads_exactly_1(value: str | None, want: bool) -> None:
         os.environ.pop(events.CRASH_VAR, None)
         if old is not None:
             os.environ[events.CRASH_VAR] = old
+
+
+# The key is the test's own copy: the plan (#185) names no key, so a rename must be visible here.
+LOCK_PROBE = "SELECT pg_try_advisory_lock(hashtext('std.events.apply'))"
+
+
+def test_take_applier_lock_holds_until_the_connection_closes(
+    request: pytest.FixtureRequest,
+) -> None:
+    work_db: WorkDb = request.getfixturevalue("work_db")
+    with psycopg.connect(work_db.app_url()) as holder:
+        events.take_applier_lock(holder)
+        holder.commit()  # a session lock outlives the transaction
+        with psycopg.connect(work_db.app_url(), autocommit=True) as other:
+            assert other.execute(LOCK_PROBE).fetchone() == (False,)
+    with psycopg.connect(work_db.app_url(), autocommit=True) as after:
+        assert after.execute(LOCK_PROBE).fetchone() == (True,)
+
+
+def test_std_events_apply_waits_for_the_applier_lock(request: pytest.FixtureRequest) -> None:
+    refdb: PgServer = request.getfixturevalue("refdb")
+    work_db: WorkDb = request.getfixturevalue("work_db")
+    env_file = request.getfixturevalue("env_file")
+    action = new_action(work_db)  # no handler: a run that reaches the event fails on it (attempts)
+    seen: list[list[tuple[int, bool, int, str | None]]] = []
+
+    def release_later(holder: psycopg.Connection[Any]) -> None:
+        threading.Event().wait(1.0)
+        seen.append(outbox(work_db))  # what the waiting `std events apply` has done by now
+        holder.close()  # drops the session lock
+
+    with connections(refdb, work_db) as (_, work):
+        events.record(work, ACTOR, action, "run", "1")
+        work.commit()
+        holder = psycopg.connect(work_db.app_url(), autocommit=True)
+        events.take_applier_lock(holder)
+        releaser = threading.Thread(target=release_later, args=(holder,))
+        releaser.start()
+        try:
+            result = run_std(["events", "apply"], env_file)
+        finally:
+            releaser.join()
+
+    assert [(applied, attempts) for _, applied, attempts, _ in seen[0]] == [(False, 0)]
+    assert result.returncode == 1  # it ran after the release and reached the event
+    assert [(applied, attempts) for _, applied, attempts, _ in outbox(work_db)] == [(False, 1)]

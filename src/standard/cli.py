@@ -186,6 +186,7 @@ def events_command(settings: Settings) -> int:
             psycopg.connect(settings.std_ref_url.get_secret_value()) as ref,
             psycopg.connect(settings.std_work_url.get_secret_value()) as work,
         ):
+            events.take_applier_lock(work)
             while True:
                 report = events.apply_pending(ref, work)
                 applied, skipped = applied + report.applied, skipped + report.skipped

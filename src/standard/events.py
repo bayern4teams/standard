@@ -51,6 +51,10 @@ FAILED_SQL = (
 )
 DONE_SQL = "UPDATE work.outbox_state SET applied_at = now() WHERE event_id = %s"
 
+# One applier at a time (#185): a session lock in stdwork, held until the connection closes, so
+# "stop at the first failing event" holds across processes. A second applier waits here.
+APPLIER_LOCK_SQL = "SELECT pg_advisory_lock(hashtext('std.events.apply'))"
+
 # The next event to apply: the lowest event_id with applied_at NULL that no other process holds.
 # SKIP LOCKED is what lets two `std events apply` processes share the queue (T06).
 NEXT_SQL = (
@@ -128,6 +132,12 @@ def crash_requested() -> bool:
     return os.environ.get(CRASH_VAR) == "1"
 
 
+def take_applier_lock(work_conn: psycopg.Connection[Any]) -> None:
+    """Wait for, then hold, the one applier lock until `work_conn` closes. Call it before the
+    `apply_pending` loop; it does not end the transaction, so the caller's next commit does."""
+    work_conn.execute(APPLIER_LOCK_SQL)
+
+
 def apply_pending(
     ref_conn: psycopg.Connection[Any], work_conn: psycopg.Connection[Any], limit: int = 1000
 ) -> ApplyReport:
@@ -137,9 +147,8 @@ def apply_pending(
     committed what it wants applied. On a handler error the event gets `attempts + 1` and
     `last_error`, and processing stops there: later events may depend on it. The report names it.
 
-    ponytail: the stop-at-first-failure order holds for one process. With two processes, one may
-    apply a later event while the other still works on, or has failed, an earlier one; `std events
-    apply` run again repairs it. Upgrade path: an advisory lock around the whole run.
+    The stop-at-first-failure order holds across processes only for callers that hold the applier
+    lock (`take_applier_lock`) for their whole loop, as `std events apply` does (#185).
     """
     applied = skipped = 0
     for _ in range(limit):
