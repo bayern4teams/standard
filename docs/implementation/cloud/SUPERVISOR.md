@@ -41,6 +41,8 @@ never push main.
      raw files last; note in HANDOFF.md whether you and the agents used them;
    - every commit has an allowed prefix (60-cloud-run.md §4) and a Docs: line; refresh the Lock
      time in every LEAD/ACCEPT commit; push after every commit; commit "WIP ..." before any long run;
+   - never commit evidence/ files from a verify run whose secret check failed ("a test secret
+     appears"); leave them uncommitted, note it in HANDOFF.md and treat it as a defect (#201);
    - a question only the owner can answer goes under "Owner questions" in HANDOFF.md, the step
      becomes blocked-owner, and you continue with a step that does not depend on it. Never guess;
    - if your context is compacted or you lose track, re-read HANDOFF.md and 60-cloud-run.md.

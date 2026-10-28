@@ -229,7 +229,7 @@ STD_GROUND_TRUTH_DIR=/home/bayern/Projects/ground-truth
 Rules:
 
 - Secrets are pydantic `SecretStr`. They are never logged, printed, written to evidence or put into exception messages.
-- A guard test (P0-S01) greps the logs of the full test run for every secret value set in the test environment. Any hit fails the run.
+- A guard test (P0-S01) greps the logs of the full test run for every secret value set in the test environment. Any hit fails the run. Logs copied into `evidence/` are redacted (03 §11, #201).
 - The source-DB blocks are discovered by scanning `SRC_*_KIND` (D2). `NAME` becomes `source_db.name` in lower case.
 
 ## 4. CLI (`std`)
