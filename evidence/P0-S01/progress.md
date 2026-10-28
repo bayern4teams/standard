@@ -45,3 +45,7 @@ Done:
 Next: none for this task.
 
 Open questions (for the lead): none.
+
+Runs on the clean tree at `e52948d` (2026-10-28, logs outside the repository):
+- `bash scripts/guards/run_all.sh --cloud a6d9cdd` (the merge base with origin/main): exit 0, all 8 guards pass.
+- `uv run --frozen pytest tests/contract/p0_s01`: 12 passed (T12 among them), 1 failed (T11), 1 error (T09). Both from Docker Hub `429 Too Many Requests` on the pinned `postgres` and `pgvector` digests: T09's `src_pg` setup cannot pull, and T11's inner `verify.sh --no-gpu` has 94 container tests failing or erroring on the same pull, so `check_contract_ran` fails (its inner guard summary: all 8 pass). Same cause as the 2026-10-25 run above. T11 left an untracked `evidence/full/` (not deleted, B2).
