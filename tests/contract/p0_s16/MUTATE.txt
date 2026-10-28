@@ -1,0 +1,9 @@
+# Mutation gate input for P0-S16 (03-test-strategy.md §6). LOCKED.
+# Modules: the files the step creates (10-phase-0.md P0-S16, 02 §2): profile/discover.py,
+# profile/profile.py and the shared name heuristics bindings/heuristics.py; none is a core module.
+# The `std profile run` wiring in cli.py is not listed, as earlier steps did not list cli.py.
+# Tests: the M tests of the step's contract table (T06, Hypothesis over value lists).
+module src/standard/profile/discover.py
+module src/standard/profile/profile.py
+module src/standard/bindings/heuristics.py
+test P0-S16-T06
