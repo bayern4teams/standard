@@ -38,9 +38,72 @@ Done:
   change them, 60-cloud-run.md §4): `evidence/P0-S09/{verify.json,mutation.json,logs/,
   t01_formats.json}` and the P0-S03/P0-S05 SQL evidence the run rewrote.
 
-Next: nothing; waiting for the lead's check and the answers below.
+Round 1 open questions 1 to 8 were answered by the owner (#203 to #206); 9 stays open (below).
+The round-1 list is kept at the end of this section for the record.
+
+### Round 2: owner answers #203 to #206 (2026-10-28)
+
+Graphs (#164): not used this round; the change is confined to the three P0-S09 test files, read in
+full, plus the P0-S10 T05 wrapper (`tests/contract/p0_s10/test_p0_s10_geonames.py::RSS_WRAPPER`)
+as the model for #204. New machine: no `.env` and no releases; `scripts/cloud_setup.sh` started
+Docker, a git-ignored `.env` (from `.env.example`, only `STD_DATA_DIR` set) names a scratch data
+dir outside the repository, and `std refdata fetch` got `gleif/2026-10-28 16:00:00`,
+`gleif_elf/1.6`, `psl/2026-10-28`; `ror` answered 403 again (not worked around; the empty
+`ror/2.14` folder the failed fetch left was removed with `rmdir`).
+
+Done:
+
+- T01 (#203, #206): after the file checks (stop on any difference) it loads GLEIF into a fresh
+  stdref and compares the stored status counts with the status rule over the file's
+  `Registration.RegistrationStatus`, and the distinct stored name kinds with the name rules over
+  the file; then the ROR key checks, ROR status values and name types outside the rule are
+  "stop and ask", then ROR is loaded and checked the same way. The evidence now lists the rr
+  columns found and the RegistrationStatus counts.
+- T04 (#204): GNU time replaced by the wrapper process reporting
+  `getrusage(RUSAGE_CHILDREN).ru_maxrss` (as P0-S10 T05); 2,000,000,000 bytes.
+- T05 (#206): unchanged (asserts no release status already).
+- T06 (M, #205): generated GLEIF (16 LEIs, valid ISO 17442 check digits, every RegistrationStatus,
+  every other/translit name type), ROR (9 v2 records, every status and name type) and PSL
+  releases; asserts per record concept type, status and the exact (text, kind) name set.
+  `MUTATE.txt` lists `loaders/gleif.py`, `loaders/elf.py`, `loaders/ror.py` (02 §2) and
+  `P0-S09-T06`.
+- `--runxfail`: 6 failed, all on `no loader for gleif` / `no loader for gleif_elf`; pending:
+  6 xfailed. TESTS_FAIL.md rewritten. Commits dd7ee6c, 293006f (WIP) and the TEST commit.
+- `verify.sh --cloud --step P0-S09` at 293006f: stops at the guards, `check_evidence` fails on
+  `evidence/P0-S08/REDTEAM.md` (latest round has no `**Result:**` line). Not a P0-S09 file; a TEST
+  commit may not change it. The mutation gate alone fails as expected (`[tool.mutmut]` does not
+  select P0-S09-T06; the implementer adds it). Left uncommitted for the lead: the rewritten
+  `evidence/P0-S09/{verify.json,logs/guards.log,t01_formats.json,t04_gleif_load_rss.json}`.
+
+Next: nothing; waiting for the lead.
 
 Open questions (owner or lead; A1, nothing chosen silently):
+
+1. **`elf.py` has no M test.** #205 lists the three loaders in `MUTATE.txt`, but T06 generates
+   only GLEIF and ROR releases (the plan's text). Unless the implementer's unit tests cover
+   `loaders/elf.py`, its mutants are all `no_tests` and the gate fails the 0.75 threshold. Options:
+   (a) T06 also generates a small ELF release and checks `ref.legal_form` rows; (b) `MUTATE.txt`
+   drops `elf.py`; (c) keep it, the implementer adds unit tests. Recommendation: (a).
+2. **ROR names with several `types`.** Real v2 names carry e.g. `["ror_display", "label"]`; the
+   plan maps each type to a kind but does not say whether such a name becomes one name per type.
+   T06 generates single-type names only; T01 compares distinct kinds, which holds under both
+   readings. Recommendation: one name per type, then T06 can generate real multi-type names.
+3. **ROR `external_id` form.** "ROR ID" can be `https://ror.org/0abc12345` or `0abc12345`; T06
+   accepts both (it strips the prefix). Recommendation: the full URL, as the file has it.
+4. **Generated GLEIF columns.** T06's `lei2` CSV has only the plan's columns (in the real order),
+   not all 338 of the real file; the `rr` CSV only the three T01 asserts. A loader that demands the
+   full header would fail T06. The real `rr` also has `Relationship.RelationshipStatus` (ACTIVE /
+   INACTIVE) and period columns; the plan's parent rule does not say whether INACTIVE
+   relationships become parents. Recommendation: plan text as is; the parent rule question goes
+   to the owner.
+5. **Migration number.** The plan names `stdref/0003_legal_form.sql`, but
+   `src/standard/migrations/stdref/0003_lookup_read_only.sql` exists (not checked whether the
+   runner rejects a second `0003`). For the implementer or the lead.
+6. **Load cost** (round-1 question 9): T01 now also loads GLEIF, so T01 to T04 each run a full
+   GLEIF load (3,476,696 records) into their own fresh stdref, possibly at the same time under
+   `-n auto` in refdb's container (not measured).
+
+Round-1 questions (answered by #203 to #206 except 9):
 
 1. **No M test.** The table marks no test M, and 03 §6 fails a `MUTATE.txt` that lists modules
    but no M test. `MUTATE.txt` lists neither, so the gate passes with "no modules", and the three
