@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-28T16:52:16Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T13:54:20Z
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T17:03:23Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -69,6 +69,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+Tick 2026-10-28T17:10Z (#243 check): `cloud_setup.sh` exit 0 and printed "Docker Hub login ok"; the three pinned test images (pgvector, postgres 16.15-trixie, clickhouse 26.8.2.7) all pull by digest. `verify.sh --cloud --step P0-S01` (7m31s): 339 passed, 41 xfailed, 7 failed; mutation gate config.py 1.0; no secret-check failure. The 7 failures are all P0-S07 T01-T05, T09, T10 (releases missing, STD_DATA_DIR not set in this fresh container), so no clean verify.json; evidence not committed, restored. Next tick: fetch the 7 P0-S07 releases into a scratchpad STD_DATA_DIR outside the repo (see the 08:59 tick), re-run `verify.sh --cloud --step P0-S01`, record it in the P0-S01 row, then items 2-5 below. Graph use: none (graft not installed, noted).
 
 Tick 2026-10-28 (afternoon): item 1 TEST done (e65de5e, T14 redaction in verify.sh, test writer; failed first, then passed). Lead re-run `verify.sh --cloud --step P0-S01` on e65de5e: exit 1, lint/guards/mutation pass (config.py kill rate 1.0), but Docker Hub pulls failed again (pgvector worked once by hand, then clickhouse 500/404), so container tests error and the secrets stage fails; evidence NOT committed (#201 rule), restored. Still to do: re-run P0-S01 verify when pulls work, record in its row, then items 2-5 below. Not checked: whether the T14 F5 choice (inline Python, not cli.py::redact) is acceptable; escaped `&<>` secrets not redacted (none produced by gen.secret()).
 
