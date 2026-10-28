@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-28T17:52:44Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T17:03:23Z
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T18:06:37Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -70,6 +70,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
+Tick 2026-10-28T18:06:37Z (P0-S01 re-run): `cloud_setup.sh` exit 0. Fetched the 7 P0-S07 releases into a scratchpad STD_DATA_DIR (isic5 needs `--version 5`; `.env` needs STD_ADMIN/REF/WORK_URL from `.env.example` plus STD_DATA_DIR). `verify.sh --cloud --step P0-S01` (3m24s): 345 passed, 41 xfailed, 1 failed, mutation gate config.py 1.0, no secret-check failure, check_contract_ran OK. The 1 failure is `tests/unit/test_refdata_live.py::test_last_modified_probe_reads_the_header_the_manifest_recorded` (P0-S06 live unit test, real iso639-3.sil.org): `('2026-07-22', True) == ('2026-07-22', False)`, i.e. a second HEAD returned a different Last-Modified than the first (server-side; not checked whether it is flaky or the probe is wrong). `check_cloud_deferred` fails on it (NOT DEFERRABLE), so no clean verify.json; evidence NOT committed, restored. Needs the owner (L1: the lead does not edit the test): decide whether this live test should be re-run once, made robust, or deferred. Items 2-5 not started. Graph use: none.
+
 Tick 2026-10-28T17:10Z (#243 check): `cloud_setup.sh` exit 0 and printed "Docker Hub login ok"; the three pinned test images (pgvector, postgres 16.15-trixie, clickhouse 26.8.2.7) all pull by digest. `verify.sh --cloud --step P0-S01` (7m31s): 339 passed, 41 xfailed, 7 failed; mutation gate config.py 1.0; no secret-check failure. The 7 failures are all P0-S07 T01-T05, T09, T10 (releases missing, STD_DATA_DIR not set in this fresh container), so no clean verify.json; evidence not committed, restored. Next tick: fetch the 7 P0-S07 releases into a scratchpad STD_DATA_DIR outside the repo (see the 08:59 tick), re-run `verify.sh --cloud --step P0-S01`, record it in the P0-S01 row, then items 2-5 below. Graph use: none (graft not installed, noted).
 
 Tick 2026-10-28 (afternoon): item 1 TEST done (e65de5e, T14 redaction in verify.sh, test writer; failed first, then passed). Lead re-run `verify.sh --cloud --step P0-S01` on e65de5e: exit 1, lint/guards/mutation pass (config.py kill rate 1.0), but Docker Hub pulls failed again (pgvector worked once by hand, then clickhouse 500/404), so container tests error and the secrets stage fails; evidence NOT committed (#201 rule), restored. Still to do: re-run P0-S01 verify when pulls work, record in its row, then items 2-5 below. Not checked: whether the T14 F5 choice (inline Python, not cli.py::redact) is acceptable; escaped `&<>` secrets not redacted (none produced by gen.secret()).
@@ -126,6 +128,8 @@ Questions 27-50 were answered on 2026-10-27 (#175-#198): "27a 28a 29a 30a", 31b 
 Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Questions 17-20 were answered "17a 18a 19a 20a" on 2026-10-25 (#165-#168); point 21 (missing local libpostal image) "21b", left to local verification (#169). Question 16 was answered "16 a" on 2026-10-25 (#152). Question 15 was answered "15 a" on 2026-10-24 (#151). The red-team verdict question was answered "a" on 2026-10-24 (#150). Questions 13-14 were answered "13 a′ 14 a" on 2026-10-24 (#148-#149); questions 10-12 "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
 
 ## Notifications
+
+- 2026-10-28 [BLOCKED] P0-S01 verify re-run: 1 live-network unit test fails (test_refdata_live iso639_3 Last-Modified probe); see Next action.
 
 - 2026-10-28 owner decision #243 merged: Docker Hub images via mirror.gcr.io, plus an owner login when the environment sets it; next tick records whether pulls work.
 - 2026-10-28 [BLOCKED] Docker Hub pulls fail intermittently (clickhouse 500); P0-S01 verify re-run after TEST e65de5e cannot finish; retry next tick.
