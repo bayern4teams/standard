@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any, cast
 
 import psycopg
 import pytest
@@ -166,14 +167,28 @@ def test_classify_finds_the_from_concept_by_its_attribute() -> None:
     assert stage.classify([row], {}, {"q": {"9"}}, aliases).deferred == 1  # p is not active
 
 
+NO_DB = cast("psycopg.Connection[Any]", None)  # a local authority is read from the records only
+
+
 def test_aliases_of_reads_the_staged_records_of_a_local_authority() -> None:
     r = rec("p", "u1")
     r.attributes = {"code": "c1"}
     row = XRow("s", "p", "c1", "q", "9", from_by="code")
     got = stage.aliases_of(
-        None, [row, x("t", "1", "2")], [r, rec("p", "u2"), rec("o", "u3")], {"p"}
-    )  # type: ignore[arg-type]
+        NO_DB, [row, x("t", "1", "2")], [r, rec("p", "u2"), rec("o", "u3")], {"p": {"u1", "u2"}}
+    )
     assert got == {("p", "code"): {"c1": "u1"}}
+
+
+def test_aliases_of_stops_when_two_concepts_share_the_attribute_value() -> None:
+    a, b = rec("p", "u1"), rec("p", "u2")
+    a.attributes = b.attributes = {"code": "c1"}
+    row = XRow("s", "p", "c1", "q", "9", from_by="code")
+    with pytest.raises(stage.LoadError) as excinfo:
+        stage.aliases_of(NO_DB, [row], [a, b], {"p": {"u1", "u2"}})
+    message = str(excinfo.value)
+    assert "code 'c1'" in message and "u1" in message and "u2" in message
+    assert "Fix:" in message
 
 
 MINIMAL_JSON = (

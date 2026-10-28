@@ -95,7 +95,9 @@ def software(files: dict[str, list[dict[str, str]]]) -> list[ConceptRecord]:
     return [
         ConceptRecord(
             authority="onet",
-            external_id=hashlib.sha1(norm_value(example).encode()).hexdigest()[:16],  # noqa: S324
+            external_id=hashlib.sha1(
+                norm_value(example).encode(), usedforsecurity=False
+            ).hexdigest()[:16],
             concept_type="onet_software",
             names=[Name(text=example.strip(), kind="onet_software_name")],
             attributes={

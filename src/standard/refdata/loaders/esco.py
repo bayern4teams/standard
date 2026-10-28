@@ -46,7 +46,9 @@ HEADERS = {  # file prefix -> header, "per ESCO's published CSV format" (the pla
 }
 CONCEPT_TYPES = {"occupations": "esco_occupation", "skills": "esco_skill"}
 LABEL_KINDS = (("altLabels", "esco_alt"), ("hiddenLabels", "esco_hidden"))
-ISCO_GROUP = re.compile(r"^(?:http://data\.europa\.eu/esco/isco/C)?(\d{4})$")
+ISCO_GROUP = re.compile(
+    r"^(?:http://data\.europa\.eu/esco/isco/C)?([0-9]{4})$"
+)  # not \d: that takes full-width digits
 PILLAR_FILE = re.compile(r"^broaderRelationsSkillPillar(_[^_]+)?\.csv$")
 
 

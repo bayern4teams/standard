@@ -505,7 +505,20 @@ def aliases_of(
                 ).fetchall()
                 if value is not None
             ]
-        out[(authority, attribute)] = dict(pairs)
+        out[(authority, attribute)] = unique_aliases(authority, attribute, pairs)
+    return out
+
+
+def unique_aliases(authority: str, attribute: str, pairs: list[tuple[str, str]]) -> dict[str, str]:
+    """A crosswalk names a concept by its attribute value, so two concepts must not share it."""
+    out: dict[str, str] = {}
+    for value, external_id in pairs:
+        if out.setdefault(value, external_id) != external_id:
+            raise LoadError(
+                f"{authority} concepts {out[value]} and {external_id} both have {attribute} "
+                f"{value!r}, so a crosswalk row cannot tell which it names. Fix: stop and ask "
+                "the owner; the release files have a duplicate"
+            )
     return out
 
 
@@ -745,7 +758,11 @@ def run(
     errors = check_records(parsed)
     local = ids_by_authority(parsed.records)
     active = active_ids(ref)
-    aliases = aliases_of(ref, parsed.crosswalks, parsed.records, local)
+    try:
+        aliases = aliases_of(ref, parsed.crosswalks, parsed.records, local)
+    except LoadError as exc:
+        errors.append(str(exc))
+        aliases = {}
     found = classify(parsed.crosswalks, local, active, aliases)
     unresolved = list(found.unresolved)
     reloaded: list[tuple[XRow, int]] = []

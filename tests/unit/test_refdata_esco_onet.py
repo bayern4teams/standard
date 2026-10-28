@@ -118,6 +118,12 @@ def test_esco_stops_on_other_status_bad_group_or_changed_group(tmp_path: Path) -
     assert "iscoGroup 'x1' of http://data.europa.eu/esco/occupation/a is neither" in parse_with(
         [occ_row(OCC + "a", iscoGroup="x1")]
     )
+    assert (
+        "iscoGroup '２５１２' of http://data.europa.eu/esco/occupation/a is neither"
+        in parse_with(
+            [occ_row(OCC + "a", iscoGroup="２５１２")]  # full-width digits are not an ISCO code
+        )
+    )
     assert "iscoGroup of http://data.europa.eu/esco/occupation/a is '2512' in one" in parse_with(
         [occ_row(OCC + "a")], fr=[occ_row(OCC + "a", iscoGroup="2513")]
     )
@@ -233,7 +239,7 @@ def test_onet_occupations_names_and_software_concepts(tmp_path: Path) -> None:
     git = next(r for r in parsed.records if r.names[0].text == "Git")
     assert git.concept_type == "onet_software" and git.names[0].kind == "onet_software_name"
     # P0-S08: external_id = sha1(norm_value(example))[:16]; norm_value("Git") is "git"
-    assert git.external_id == hashlib.sha1(b"git").hexdigest()[:16]  # noqa: S324
+    assert git.external_id == hashlib.sha1(b"git", usedforsecurity=False).hexdigest()[:16]
     assert git.attributes == {
         "element_ids": ["1", "2"],
         "element_names": ["Version control", "Code hosting"],
