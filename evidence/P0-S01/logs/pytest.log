@@ -1,7 +1,7 @@
 warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
 ============================= test session starts ==============================
 platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
-std test seed: STD_TEST_SEED=2260834443 (set it to reproduce this run)
+std test seed: STD_TEST_SEED=3343444079 (set it to reproduce this run)
 rootdir: /home/user/standard
 configfile: pyproject.toml
 plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
@@ -9,9 +9,43 @@ timeout: 3600.0s
 timeout method: signal
 timeout func_only: False
 created: 4/4 workers
-4 workers [94 items]
+4 workers [384 items]
 
-xxxxxxxxxx.............................................................. [ 76%]
-....................xx                                                   [100%]
-------------- generated xml file: /tmp/std-verify.bK5uEq/junit.xml -------------
-======================= 82 passed, 12 xfailed in 26.13s ========================
+.........x.x..xxx.xxxxxxxxxxxx..x.FFxFFFFFx...xxxxxxxxx................. [ 18%]
+........................................................................ [ 37%]
+......................................................................x. [ 56%]
+...x............x....................................................... [ 75%]
+...........................................................xxx.xxx.x.... [ 93%]
+.......x..x.............                                                 [100%]
+=================================== FAILURES ===================================
+______________ test_P0_S07_T09_isic4_isic5_crosswalk_rows_resolve ______________
+[gw2] linux -- Python 3.13.17 /home/user/standard/.venv/bin/python
+release isic4/4 missing (STD_DATA_DIR is not set): run `std refdata fetch --source isic4` (or the manual ESCO download, 90-owner-actions.md §2)
+____________ test_P0_S07_T10_release_events_and_applied_activation _____________
+[gw2] linux -- Python 3.13.17 /home/user/standard/.venv/bin/python
+release isco08/08-2021 missing (STD_DATA_DIR is not set): run `std refdata fetch --source isco08` (or the manual ESCO download, 90-owner-actions.md §2)
+_______________ test_P0_S07_T01_isco08_groups_names_and_parents ________________
+[gw2] linux -- Python 3.13.17 /home/user/standard/.venv/bin/python
+release isco08/08-2021 missing (STD_DATA_DIR is not set): run `std refdata fetch --source isco08` (or the manual ESCO download, 90-owner-actions.md §2)
+_______________ test_P0_S07_T02_isic5_group_621_and_its_parents ________________
+[gw2] linux -- Python 3.13.17 /home/user/standard/.venv/bin/python
+release isic5/5 missing (STD_DATA_DIR is not set): run `std refdata fetch --source isic5` (or the manual ESCO download, 90-owner-actions.md §2)
+__________ test_P0_S07_T03_cip2020_title_parents_and_no_excel_quotes ___________
+[gw2] linux -- Python 3.13.17 /home/user/standard/.venv/bin/python
+release cip2020/2020 missing (STD_DATA_DIR is not set): run `std refdata fetch --source cip2020` (or the manual ESCO download, 90-owner-actions.md §2)
+_____________ test_P0_S07_T04_iscedf_aggregates_flagged_not_loaded _____________
+[gw2] linux -- Python 3.13.17 /home/user/standard/.venv/bin/python
+release iscedf2013/2013-v2.3 missing (STD_DATA_DIR is not set): run `std refdata fetch --source iscedf2013` (or the manual ESCO download, 90-owner-actions.md §2)
+___________________ test_P0_S07_T05_naics2022_index_entries ____________________
+[gw2] linux -- Python 3.13.17 /home/user/standard/.venv/bin/python
+release naics2022/2022 missing (STD_DATA_DIR is not set): run `std refdata fetch --source naics2022` (or the manual ESCO download, 90-owner-actions.md §2)
+------------- generated xml file: /tmp/std-verify.R6dd7Y/junit.xml -------------
+=========================== short test summary info ============================
+FAILED tests/contract/p0_s07/test_p0_s07_crosswalk_events.py::test_P0_S07_T09_isic4_isic5_crosswalk_rows_resolve
+FAILED tests/contract/p0_s07/test_p0_s07_crosswalk_events.py::test_P0_S07_T10_release_events_and_applied_activation
+FAILED tests/contract/p0_s07/test_p0_s07_loaders.py::test_P0_S07_T01_isco08_groups_names_and_parents
+FAILED tests/contract/p0_s07/test_p0_s07_loaders.py::test_P0_S07_T02_isic5_group_621_and_its_parents
+FAILED tests/contract/p0_s07/test_p0_s07_loaders.py::test_P0_S07_T03_cip2020_title_parents_and_no_excel_quotes
+FAILED tests/contract/p0_s07/test_p0_s07_loaders.py::test_P0_S07_T04_iscedf_aggregates_flagged_not_loaded
+FAILED tests/contract/p0_s07/test_p0_s07_loaders.py::test_P0_S07_T05_naics2022_index_entries
+============ 7 failed, 336 passed, 41 xfailed in 191.59s (0:03:11) =============

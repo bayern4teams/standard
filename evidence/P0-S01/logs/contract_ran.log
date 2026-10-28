@@ -1,1 +1,8 @@
-check_contract_ran: OK (13 contract tests passed or deferred)
+NOT PASSED P0-S07-T01 tests.contract.p0_s07.test_p0_s07_loaders::test_P0_S07_T01_isco08_groups_names_and_parents
+NOT PASSED P0-S07-T02 tests.contract.p0_s07.test_p0_s07_loaders::test_P0_S07_T02_isic5_group_621_and_its_parents
+NOT PASSED P0-S07-T03 tests.contract.p0_s07.test_p0_s07_loaders::test_P0_S07_T03_cip2020_title_parents_and_no_excel_quotes
+NOT PASSED P0-S07-T04 tests.contract.p0_s07.test_p0_s07_loaders::test_P0_S07_T04_iscedf_aggregates_flagged_not_loaded
+NOT PASSED P0-S07-T05 tests.contract.p0_s07.test_p0_s07_loaders::test_P0_S07_T05_naics2022_index_entries
+NOT PASSED P0-S07-T09 tests.contract.p0_s07.test_p0_s07_crosswalk_events::test_P0_S07_T09_isic4_isic5_crosswalk_rows_resolve
+NOT PASSED P0-S07-T10 tests.contract.p0_s07.test_p0_s07_crosswalk_events::test_P0_S07_T10_release_events_and_applied_activation
+check_contract_ran: FAIL. These contract tests must run and pass in this stage (-m 'not gpu and not libpostal and not acceptance and not full_verify'). Find what deselected or changed them (a conftest.py, a plugin, addopts in pyproject.toml) and remove it.
