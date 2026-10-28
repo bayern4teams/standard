@@ -9,7 +9,6 @@ files. Facts named by the plan are checked against the file first, so the oracle
 
 from __future__ import annotations
 
-import importlib
 import subprocess
 import sys
 from collections import Counter
@@ -102,14 +101,17 @@ def test_P0_S10_T01_readme_column_lists_match_the_parser() -> None:
     # The loader's column lists (import inside the test body, 03 §2).
     from standard.refdata import stage
 
-    assert SOURCE in stage.LOADER_MODULES, (
-        f"no loader for {SOURCE}: stage.LOADER_MODULES has {sorted(stage.LOADER_MODULES)}"
+    # 02 §2: one module per source, `loaders/geonames.py`.
+    assert stage.LOADER_MODULES.get(SOURCE) == "geonames", (
+        f"no loader for {SOURCE} (02 §2: refdata/loaders/geonames.py): stage.LOADER_MODULES is "
+        f"{stage.LOADER_MODULES}"
     )
-    module = importlib.import_module(f"standard.refdata.loaders.{stage.LOADER_MODULES[SOURCE]}")
-    parser = getattr(module, "COLUMNS", None)
+    from standard.refdata.loaders import geonames
+
+    parser = getattr(geonames, "COLUMNS", None)
     assert isinstance(parser, dict), (
-        f"{module.__name__} has no COLUMNS dict ('allCountries' and 'alternateNamesV2' -> the "
-        "column names the parser reads, in file order)"
+        "standard.refdata.loaders.geonames has no COLUMNS dict ('allCountries' and "
+        "'alternateNamesV2' -> the column names the parser reads, in file order)"
     )
     for name, columns in readme.items():
         assert list(parser.get(name) or []) == columns, (

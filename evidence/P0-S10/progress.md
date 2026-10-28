@@ -24,8 +24,63 @@ Done:
 - `tests/contract/p0_s10/p0_s10_refdata.py` (readme, allCountries, alternateNamesV2 and countryInfo
   readers, SQL), reusing the P0-S07 helpers (`fresh_stdref`, `load_first`, `release_row`)
 - `test_p0_s10_geonames.py` T01-T05; `MUTATE.txt` (no module, no M test); `P0-S10` in pending.txt
+  (WIP cbfacf2)
+- `pytest tests/contract/p0_s10 --runxfail -n 5`: 5 failed, every one on the missing loader after
+  its file oracle passed (TESTS_FAIL.md). Fetched the P0-S07 releases and `psl` into the scratch
+  data dir so the accepted steps' tests run in `verify.sh`.
+- first `verify.sh --cloud --step P0-S10`: `check_no_mocks` failed on T01's
+  `importlib.import_module(<non-literal>)`; T01 now imports `standard.refdata.loaders.geonames`
+  (the module name of 02 §2) after asserting `stage.LOADER_MODULES["geonames"] == "geonames"`.
+- TESTS_FAIL.md written.
 
-Next: run `pytest tests/contract/p0_s10 --runxfail`, then `verify.sh --cloud --step P0-S10`,
-TESTS_FAIL.md, TEST commit.
+Next: `verify.sh --cloud --step P0-S10` on the committed head, TEST commit.
 
-Open questions (owner or lead; A1, nothing chosen silently): see below, filled in as found.
+Open questions (owner or lead; A1, nothing chosen silently):
+
+1. **T04 cannot pass as written.** countryInfo.txt has 252 rows; three ISO codes are not ISO 3166-1
+   codes in pycountry 26.2.16: `XK` (Kosovo, user-assigned), `CS` (Serbia and Montenegro) and `AN`
+   (Netherlands Antilles), both withdrawn and in `pycountry.historic_countries` (alpha-3 `SCG`,
+   `ANT`, equal to the file's ISO3). The other 249 match pycountry in alpha-2 and alpha-3. Written
+   literally, T04 lists them and fails after any correct implementation. Options: (a) the plan
+   accepts withdrawn codes through `pycountry.historic_countries` (alpha-3 must match) and names
+   `XK` as the one user-assigned code; (b) the loader makes no country concept for non-ISO rows
+   and T04 checks ISO rows only (contradicts "every row"); (c) keep it failing. Recommended: (a).
+2. **T03 colloquial count.** alternateNamesV2 has 5,224 rows with `isColloquial=1`: 32 have
+   isolanguage `link`/`wkdt`/`post` (excluded, #125) and 21 `iata`/`icao`/`unlc`/`abbr` (codes);
+   1,112 are also `isHistoric=1`. The plan's literal oracle (5,224) contradicts #125. The test
+   applies the plan's rules in their listed order (excluded, then codes, then colloquial, then
+   historic) and expects 5,171. Options: (a) confirm this reading; (b) codes with the flag become
+   `geonames_colloquial` (5,192); (c) the literal 5,224. Recommended: (a). Also: 100 colloquial rows
+   repeat the (geonameid, text) of another colloquial row; the test counts rows, so a loader that
+   drops duplicate names per concept fails T03. Confirm "one name per row" (recommended) or the
+   oracle counts distinct pairs.
+3. **T03 "kind derived from link, wkdt or post"** is read as any kind containing `link`, `wkdt`
+   or `post` (none of the plan's kinds does). Added: 2,000 of the 1,983,234 excluded rows, drawn
+   with the run seed (in `t03_file_counts.json`), must not appear by text among their concept's
+   names unless a non-excluded row (name, asciiname, other alternate names, a country's ISO codes)
+   gives the same text; a loader that loads them as `geonames_alt` passes the kind count alone.
+   Stronger than the table; confirm.
+4. **T01 interface.** The plan says "the parser's column lists" without naming them. The test reads
+   `standard.refdata.loaders.geonames.COLUMNS`: a dict `{"allCountries": [...],
+   "alternateNamesV2": [...]}` of the column names as readme.txt spells them, in file order. Lead:
+   confirm or name another attribute (the implementer follows the test).
+5. **T05 and GNU time (owner question 6 of P0-S09).** `/usr/bin/time` is missing here. T05 measures
+   with a Python wrapper process that runs the load and prints
+   `getrusage(RUSAGE_CHILDREN).ru_maxrss` (KiB; the number GNU time reports), i.e. option (b) of
+   question 6. It works in the cloud (55,396 KiB recorded for the failing run). If the owner
+   chooses (a), T05 changes to `/usr/bin/time -v` like P0-S09 T04. "2 GB" = 2,000,000,000 bytes as
+   in P0-S09 (question 8 there).
+6. **Load cost and disk (not measured: no loader yet).** T02-T05 each run a full GeoNames load
+   (13,483,421 concepts and about 17.3M names) into their own fresh stdref, as P0-S09 does, and
+   under `-n auto` they may run at the same time. The cloud has about 28 GB free; four concurrent
+   loads plus their staging tables may not fit. Options: (a) keep per-test loads and measure once
+   the loader exists; (b) one shared load for T02-T04 (needs a fixture design and xdist grouping,
+   which the locked `verify.sh` does not select). Recommended: (a), then decide on the number.
+7. **Empty alternate names.** 6 rows of alternateNamesV2 have an empty `alternate name` (none
+   colloquial). P0-S07 validation rejects a blank name, and the plan gives no rule. Not tested;
+   the implementer needs a rule (for example a documented exclusion in `counts.excluded`).
+8. **No M test** (as P0-S09 question 7): `MUTATE.txt` lists no module, so the GeoNames loader is not
+   mutation-tested.
+9. **T02 population** is read as: no attribute key containing `population` and no attribute value
+   equal to the file's population. Where the content stores the population is not tested (the
+   plan does not say).
