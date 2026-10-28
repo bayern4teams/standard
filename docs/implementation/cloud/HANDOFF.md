@@ -70,7 +70,13 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
-waiting for the owner (or retry verify when Docker Hub pulls work). Tick 2026-10-28T08:59:27Z: `cloud_setup.sh` exit 0. Fetched the 7 P0-S07 releases (isco08, isic5, isic4, naics2022, cip2020, iscedf2013, isced2011) into a scratchpad STD_DATA_DIR (outside the repo, `.env` git-ignored; sources fetch with Settings URLs from `.env.example`). `verify.sh --cloud --step P0-S04` failed: Docker cannot pull `pgvector/pgvector@sha256:7a7e9f...` (500 'failed to resolve reference', Docker Hub), so every container test errors NOT DEFERRABLE; also 'a test secret appears in a log or in evidence/' (not investigated). No clean verify.json. Nothing else is open: P0-S08..S16 are blocked-owner. Graph use: none.
+Owner decisions #200-#201 (2026-10-28, merged from main): the test passwords committed in `evidence/P0-S04/logs/` and `evidence/full/logs/` (14b2627, ea0b507) are redacted (d4c3544, history kept). Do next, in this order:
+
+1. **P0-S01 follow-up #201** (small): a `TEST P0-S01` commit makes `verify.sh` replace every value in `secrets.txt` with `***` while it copies logs into `evidence/<step>/logs/` (03 §11 step 7) and adds P0-S01 T14 (10-phase-0.md). P0-S01 stays `cloud-accepted, deferred`; the lead re-runs `verify.sh --cloud --step P0-S01` and records it in the P0-S01 row.
+2. **New lead rule** (SUPERVISOR.md step 5, #201): never commit `evidence/` files from a verify run whose secret check failed; leave them uncommitted, note it here, treat it as a defect.
+3. Retry `verify.sh --cloud` for the P0-S04 and P0-S05 follow-ups when Docker Hub pulls work (tick below).
+
+Earlier tick (no longer the current state): Tick 2026-10-28T08:59:27Z: `cloud_setup.sh` exit 0. Fetched the 7 P0-S07 releases (isco08, isic5, isic4, naics2022, cip2020, iscedf2013, isced2011) into a scratchpad STD_DATA_DIR (outside the repo, `.env` git-ignored; sources fetch with Settings URLs from `.env.example`). `verify.sh --cloud --step P0-S04` failed: Docker cannot pull `pgvector/pgvector@sha256:7a7e9f...` (500 'failed to resolve reference', Docker Hub), so every container test errors NOT DEFERRABLE; also 'a test secret appears in a log or in evidence/' (not investigated). No clean verify.json. Nothing else is open: P0-S08..S16 are blocked-owner. Graph use: none.
 
 Tick 2026-10-28T08:30:42Z: follow-ups #179/#181/#182/#185 done: TEST 71e61c8, d74afce; IMPL c0897ee, 6779ed3, 7259858. Lead re-ran `pytest tests/contract/p0_s04 tests/contract/p0_s05`: 14 passed (own run, not full verify). Implementer's `verify.sh --cloud` for S04/S05: 338 passed, 41 xfailed, 7 failed (all P0-S07 release-missing, STD_DATA_DIR not set; no clean verify.json), mutation gates 0.94 / 0.968. Items 3 of the order is done; P0-S01 #199 done earlier. Next: fetch the 7 releases into STD_DATA_DIR outside the repo, re-run `verify.sh --cloud` for S04/S05, then P0-S08..S15 are blocked-owner (see rows); check owner answers. Graph use: none (lead and implementer used grep).
 
@@ -140,6 +146,7 @@ Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Q
 
 ## Notifications
 
+- 2026-10-28 owner decisions #200-#201 merged: committed test passwords redacted (d4c3544); `verify.sh` redaction (P0-S01 T14) and the lead's evidence rule added to the Next action.
 - 2026-10-28 [BLOCKED] Docker Hub image pull fails (pgvector/pgvector digest, 500); S04/S05 verify cannot run; all other steps blocked-owner.
 - 2026-10-28 #199 guard fix committed (e52948d); Docker Hub 429 blocks container tests in the cloud, verify re-run pending.
 - 2026-10-28 P0-S16 tests committed (09f78a4); `blocked-owner` on questions 66-77 (none blocks other steps); next P0-S01 follow-up #199.
