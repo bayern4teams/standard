@@ -159,6 +159,8 @@ verify.sh [--step ID] [--acceptance] [--no-gpu | --cloud]
   6. only without --no-gpu and --cloud, and only when STD_VERIFY_NESTED is unset: pytest -m full_verify
      with STD_VERIFY_NESTED=1 (these tests run verify.sh themselves; the nested run skips this stage, #139)
   7. write evidence/<step or "full">/verify.json
+     and copy the run's logs into evidence/<step or "full">/logs/ with every value in secrets.txt
+     replaced by *** (#201); the secret scan of the run's own logs still fails the run
 ```
 
 Plugin autoload (#148): every pytest run started by `verify.sh`, `tests.yml` or `mutation_gate.py` sets `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` and loads with `-p` exactly the pytest plugins of the dev group in 02 §1.1 (pytest-xdist, pytest-timeout, hypothesis), under the names in each package's `pytest11` entry point. A new plugin needs a `TEST` commit.
