@@ -66,10 +66,11 @@ RR_PARENT_TYPE = "IS_DIRECTLY_CONSOLIDATED_BY"  # 10-phase-0.md P0-S09
 # 10-phase-0.md P0-S09, GLEIF status rule: these RegistrationStatus values -> deprecated, any other
 # -> active.
 GLEIF_DEPRECATED = ("RETIRED", "ANNULLED", "DUPLICATE", "MERGED")
-# The values of LEI-CDF 3.1 `RegistrationStatusEnum` that an issued LEI in the golden copy can carry
-# besides those four (T06 draws "otherwise" from them).
+# The other RegistrationStatus values of the golden copy of 2026-10-28 (T01 counts them, in
+# evidence/P0-S09/t01_formats.json; LEI-CDF 3.1 `RegistrationStatusEnum`). T06 draws "otherwise"
+# from them.
 GLEIF_OTHER_STATUS = ("ISSUED", "LAPSED", "PENDING_TRANSFER", "PENDING_ARCHIVAL")
-# The other-name and transliterated-name types of the golden copy of 2026-10-27, as T01 counted
+# The other-name and transliterated-name types of the golden copy of 2026-10-28, as T01 counted
 # them in the file (evidence/P0-S09/t01_formats.json); T06 draws its generated types from them.
 GLEIF_OTHER_TYPES = (
     "ALTERNATIVE_LANGUAGE_LEGAL_NAME",
@@ -315,9 +316,9 @@ def _unique_texts(r: Random, n: int) -> list[str]:
 
 def gleif_records(r: Random, n: int) -> list[dict[str, Any]]:
     """n generated LEI records: {lei, registration_status, entity_status, country, elf, legal,
-    legal_lang, other [(text, type, lang)], translit [(text, type)]}. Every RegistrationStatus of
-    GLEIF_DEPRECATED and GLEIF_OTHER_STATUS occurs; record 0 carries every other-name and every
-    transliterated-name type."""
+    legal_lang, other [(text, lang, type)], translit [(text, lang, type)]}. Every
+    RegistrationStatus of GLEIF_DEPRECATED and GLEIF_OTHER_STATUS occurs; record 0 carries every
+    other-name and every transliterated-name type."""
     statuses = list(GLEIF_DEPRECATED + GLEIF_OTHER_STATUS)
     assert n >= len(statuses)
     out: list[dict[str, Any]] = []
@@ -329,8 +330,10 @@ def gleif_records(r: Random, n: int) -> list[dict[str, Any]]:
             other_types = [r.choice(GLEIF_OTHER_TYPES) for _ in range(r.randint(0, 5))]
             translit_types = [r.choice(GLEIF_TRANSLIT_TYPES) for _ in range(r.randint(0, 5))]
         texts = _unique_texts(r, 1 + len(other_types) + len(translit_types))
-        other = [(texts[1 + k], t, r.choice(_LANGS)) for k, t in enumerate(other_types)]
-        translit = [(texts[1 + len(other) + k], t) for k, t in enumerate(translit_types)]
+        other = [(texts[1 + k], r.choice(_LANGS), t) for k, t in enumerate(other_types)]
+        translit = [
+            (texts[1 + len(other) + k], r.choice(_LANGS), t) for k, t in enumerate(translit_types)
+        ]
         out.append(
             {
                 "lei": lei(r),
@@ -351,8 +354,8 @@ def gleif_records(r: Random, n: int) -> list[dict[str, Any]]:
 def gleif_names(rec: dict[str, Any]) -> set[tuple[str, str]]:
     """(text, kind) of a generated LEI record by the plan's name rules."""
     found = {(rec["legal"], "gleif_legal")}
-    found |= {(text, f"gleif_{t}") for text, t, _ in rec["other"]}
-    found |= {(text, f"gleif_translit_{t}") for text, t in rec["translit"]}
+    found |= {(text, f"gleif_{t}") for text, _, t in rec["other"]}
+    found |= {(text, f"gleif_translit_{t}") for text, _, t in rec["translit"]}
     return found
 
 
@@ -369,10 +372,13 @@ def _zip_csv(path: Path, header: list[str], rows: list[list[str]]) -> None:
 def write_gleif_release(
     data_dir: Path, version: str, records: list[dict[str, Any]], r: Random
 ) -> Path:
-    """A generated gleif release: the `lei2` zip with the columns the plan says the loader uses
-    (5 numbered other and transliterated names, as the 2026-10-27 file has), the `rr` zip with the
-    three columns T01 asserts (a few relationships between the generated LEIs), named as GLEIF
-    names its golden-copy files, plus `SHA256SUMS` and `MANIFEST.json`."""
+    """A generated gleif release, named and encoded as GLEIF's golden-copy zips (one CSV member,
+    UTF-8 without BOM, every field quoted, CRLF), plus `SHA256SUMS` and `MANIFEST.json`.
+
+    ponytail: the `lei2` CSV has only the columns the plan says the loader uses (with the 5
+    numbered other and transliterated names and their `.xmllang`, as the real file has), in the
+    real file's order, not all 338 columns of the 2026-10-28 file; the `rr` CSV has only the three
+    columns T01 asserts (#206), with a few relationships between the generated LEIs."""
     folder = data_dir / "releases" / "gleif" / version
     folder.mkdir(parents=True)
     stamp = version[:16].replace("-", "").replace(":", "").replace(" ", "-")
@@ -380,7 +386,11 @@ def write_gleif_release(
     for n in range(1, 6):
         header += [f"{OTHER_BASE}.{n}", f"{OTHER_BASE}.{n}.xmllang", f"{OTHER_BASE}.{n}.type"]
     for n in range(1, 6):
-        header += [f"{TRANSLIT_BASE}.{n}", f"{TRANSLIT_BASE}.{n}.type"]
+        header += [
+            f"{TRANSLIT_BASE}.{n}",
+            f"{TRANSLIT_BASE}.{n}.xmllang",
+            f"{TRANSLIT_BASE}.{n}.type",
+        ]
     header += [
         "Entity.LegalAddress.Country",
         "Entity.LegalForm.EntityLegalFormCode",
@@ -393,7 +403,7 @@ def write_gleif_release(
         for n in range(5):
             row += list(rec["other"][n]) if n < len(rec["other"]) else ["", "", ""]
         for n in range(5):
-            row += list(rec["translit"][n]) if n < len(rec["translit"]) else ["", ""]
+            row += list(rec["translit"][n]) if n < len(rec["translit"]) else ["", "", ""]
         row += [rec["country"], rec["elf"], rec["entity_status"], rec["registration_status"]]
         rows.append(row)
     _zip_csv(folder / f"{stamp}-gleif-goldencopy-lei2-golden-copy.csv.zip", header, rows)
