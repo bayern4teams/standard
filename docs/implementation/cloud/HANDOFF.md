@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-28T06:53:30Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T06:00:00Z
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T07:25:00Z
 
 Lock protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
@@ -69,6 +69,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+Tick 2026-10-28T07:25:00Z: `cloud_setup.sh` exit 0, Docker Hub pull works again. `verify.sh --cloud --step P0-S01`: 336 passed, 41 xfailed, 7 failed; all 7 are P0-S07 T01-T05, T09, T10 ("release ... missing (STD_DATA_DIR is not set)": no releases in this fresh container, not a P0-S01 defect; fetch them into STD_DATA_DIR outside the repo before the next verify). check_contract_ran/check_cloud_deferred therefore exit non-zero; not a clean verify.json for P0-S01, not checked again. Item 2 below is already done: the test writer found `TEST P0-S03` 87301b8 (#175-#178) and P0-S03 accepted (31b87c3); only item 3 (P0-S04/P0-S05 follow-ups #179, #181, #182, #185) is open. Next: `TEST P0-S04` follow-up, then `TEST P0-S05`. Graph use: none. Evidence files rewritten by verify runs committed in this LEAD commit.
 
 Tick 2026-10-28T06:00:00Z: P0-S01 guard follow-up #199 done (TEST e52948d, 42669cc). Lead checked: `--cloud` and `--base` with no ref exit 2 with "needs a base commit"; T12 passes. Full `verify.sh --cloud --step P0-S01` NOT re-run: Docker Hub answers 429 Too Many Requests (lead's `docker pull hello-world` and the test writer's T09/T11 runs), so container tests cannot start; not checked, retry next tick. Next: P0-S03 `TEST` (item 2), then P0-S04/P0-S05 follow-ups (item 3). Graph use: none (lead); test writer found no node for the guard. Uncommitted, not discarded (B2): untracked `evidence/full/`.
 
