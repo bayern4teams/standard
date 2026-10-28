@@ -99,6 +99,7 @@ Usage (for #157): tick 18:10 UTC: lead plus 1 test writer (Opus: P0-S06, about 1
 
 ## Owner questions
 
+200. **P0-S04, T04 (#181).** The plan says a plain `TRUNCATE work.decision_event` as `std_admin` fails with "append-only". It cannot: foreign keys from `outbox_state` and `source_db` stop it first. The test checks the plain form fails with any error and `TRUNCATE ... CASCADE` fails with "append-only" (details: `evidence/P0-S04/progress.md` question 6). Options: (a) keep the test and name CASCADE in the plan (recommended); (b) change the schema so the plain form reaches the trigger. Not blocking.
 66-77. **P0-S16.** Twelve questions with options and recommendations, each in `evidence/P0-S16/progress.md` (numbers 1-12 there). The plan does not settle 1 (`--db` name case), 2 (what distinct/null/blank count), 4 (where a denied table is reported; extra grants) and 7 (peak RSS via getrusage, as question 6); the others are smaller readings (3, 5, 6, 8-12).
 
 54-65. **P0-S12.** Twelve questions with options and recommendations, each in `evidence/P0-S12/progress.md` (numbers 1-12 there): QLever gate record (1), T02 reads the owner's release (2), file names (3), counts shape (4), label vs alias kind (5), T04 reading (6), malformed QID handling (7), how a test records `vocab.approve` and the missing `std vocab approve` in 02 §4 (8), YAML shape (9), missing `docs/vocab/seniority-function.yaml` / draft path (10), duplicate-id rejection (11), untested rules (12).
