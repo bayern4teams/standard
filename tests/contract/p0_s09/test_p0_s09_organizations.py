@@ -187,7 +187,8 @@ def test_P0_S09_T02_microsoft_lei_and_india_subsidiary_are_different_concepts(
     assert set(in_file) == {MSFT_LEI, MSFT_INDIA_LEI}, f"LEIs in the file: {sorted(in_file)}"
     assert in_file[MSFT_LEI][ix["Entity.LegalName"]] == MSFT_NAME
     assert in_file[MSFT_LEI][ix["Entity.LegalAddress.Country"]] == "US"
-    assert "microsoft india" in in_file[MSFT_INDIA_LEI][ix["Entity.LegalName"]].casefold()
+    india_name = in_file[MSFT_INDIA_LEI][ix["Entity.LegalName"]]
+    assert india_name.casefold() == "microsoft india corporation", india_name
 
     with fresh_stdref(refdb, work_db, tmp_path / "env", folder.parents[2]) as (env, ref_url):
         release_id = load_first(env, ref_url, "gleif", version)
@@ -202,6 +203,8 @@ def test_P0_S09_T02_microsoft_lei_and_india_subsidiary_are_different_concepts(
     names = {(n.get("text"), n.get("kind")) for n in msft["content"].get("names") or []}
     assert (MSFT_NAME, "gleif_legal") in names, f"names of {MSFT_LEI}: {sorted(names)}"
     assert (msft["content"].get("attributes") or {}).get("country") == "US", msft["content"]
+    india_names = {(n.get("text"), n.get("kind")) for n in india["content"].get("names") or []}
+    assert (india_name, "gleif_legal") in india_names, f"names of {MSFT_INDIA_LEI}: {india_names}"
     assert msft["concept_id"] != india["concept_id"], "the subsidiary is not a different concept"
 
 
