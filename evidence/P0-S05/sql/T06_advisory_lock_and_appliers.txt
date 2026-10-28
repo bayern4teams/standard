@@ -1,4 +1,4 @@
 SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database()); distinct applier pids in p0_s05_test.handler_call
 
 -- rows (counts, IDs and statuses only; B6)
-[453, 410, 1]
+[297, 252, 1]

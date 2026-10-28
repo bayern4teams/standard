@@ -1,10 +1,10 @@
 {
   "cloud": true,
   "deferred": [],
-  "end": "2026-10-25T13:23:39Z",
-  "git_sha": "aa17dd49c2ce1ec54adbc2448def6efd7a110340",
+  "end": "2026-10-28T08:21:23Z",
+  "git_sha": "6779ed3ba37cc66dd7dcd51aae193b3cdf4c0c3f",
   "gpu_models": {},
-  "guard_base": "61a8bc083fd4bd2a8962a9d354e5c42e3a17956e",
+  "guard_base": "a6d9cdd2a961a46168d312707c8241acfa79402e",
   "guards": {
     "check_contract_untouched": "pass",
     "check_evidence": "pass",
@@ -20,7 +20,8 @@
     "refdb": "pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84",
     "ryuk": "testcontainers/ryuk:0.8.1@sha256:bf3f74a47dee0acda89aba4b2fc9c7fdcf994a084db02a2d06566f07baae022e",
     "src_ch": "clickhouse/clickhouse-server:26.8.2.7@sha256:fa394da808cc53f76d0344429421d6c422a6ee85fe7450135c0e3cff4df9bcbb",
-    "src_pg": "postgres:16.15-trixie@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d"
+    "src_pg": "postgres:16.15-trixie@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d",
+    "tmpfs": "postgres:16.15-trixie@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d"
   },
   "mode": "cloud",
   "mutation": {
@@ -53,38 +54,38 @@
     "unreached_tests": []
   },
   "no_gpu": false,
-  "seed": 3815009027,
+  "seed": 2851295313,
   "stages": {
     "accept": "skipped",
-    "contract": "pass",
-    "deferral": "pass",
+    "contract": "fail",
+    "deferral": "fail",
     "full_verify": "skipped",
     "guards": "pass",
     "lint": "pass",
     "mutation": "pass",
-    "pytest": "pass",
+    "pytest": "failures (exit 1)",
     "secrets": "pass"
   },
-  "start": "2026-10-25T13:20:17Z",
-  "status": "passed",
+  "start": "2026-10-28T08:13:14Z",
+  "status": "failed",
   "step": "P0-S04",
   "suites": {
     "pytest": {
       "errors": 0,
-      "failed": 0,
-      "passed": 126,
+      "failed": 7,
+      "passed": 338,
       "skipped": 0,
-      "tests": 133,
-      "xfailed": 7
+      "tests": 386,
+      "xfailed": 41
     }
   },
   "totals": {
     "errors": 0,
-    "failed": 0,
-    "passed": 126,
+    "failed": 7,
+    "passed": 338,
     "skipped": 0,
-    "tests": 133,
-    "xfailed": 7
+    "tests": 386,
+    "xfailed": 41
   },
   "worktree_dirty": false
 }

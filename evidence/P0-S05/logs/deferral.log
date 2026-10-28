@@ -1,1 +1,8 @@
-check_cloud_deferred: OK (0 deferred)
+NOT DEFERRABLE P0-S07-T09: Failed: release isic4/4 missing (STD_DATA_DIR is not set): run `std refdata fetch --source isic4` (or the manual ESCO download, 90-owner-actions.md §2)
+NOT DEFERRABLE P0-S07-T10: Failed: release isco08/08-2021 missing (STD_DATA_DIR is not set): run `std refdata fetch --source isco08` (or the manual ESCO download, 90-owner-actions.md §2)
+NOT DEFERRABLE P0-S07-T01: Failed: release isco08/08-2021 missing (STD_DATA_DIR is not set): run `std refdata fetch --source isco08` (or the manual ESCO download, 90-owner-actions.md §2)
+NOT DEFERRABLE P0-S07-T02: Failed: release isic5/5 missing (STD_DATA_DIR is not set): run `std refdata fetch --source isic5` (or the manual ESCO download, 90-owner-actions.md §2)
+NOT DEFERRABLE P0-S07-T03: Failed: release cip2020/2020 missing (STD_DATA_DIR is not set): run `std refdata fetch --source cip2020` (or the manual ESCO download, 90-owner-actions.md §2)
+NOT DEFERRABLE P0-S07-T04: Failed: release iscedf2013/2013-v2.3 missing (STD_DATA_DIR is not set): run `std refdata fetch --source iscedf2013` (or the manual ESCO download, 90-owner-actions.md §2)
+NOT DEFERRABLE P0-S07-T05: Failed: release naics2022/2022 missing (STD_DATA_DIR is not set): run `std refdata fetch --source naics2022` (or the manual ESCO download, 90-owner-actions.md §2)
+check_cloud_deferred: FAIL. Fix the test or the code; only the classes of 60-cloud-run.md §5 may be deferred, and the lead never extends them.

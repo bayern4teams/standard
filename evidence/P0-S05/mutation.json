@@ -2,7 +2,7 @@
   "modules": {
     "src/standard/events.py": {
       "core": true,
-      "kill_rate": 0.9680851063829787,
+      "kill_rate": 0.968421052631579,
       "pass": true,
       "problems": [],
       "survivors": [
@@ -12,7 +12,7 @@
       ],
       "threshold": 0.9,
       "totals": {
-        "killed": 90,
+        "killed": 91,
         "survived": 3,
         "timeout": 1
       }
