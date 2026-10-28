@@ -1,0 +1,8 @@
+# Mutation gate input for P0-S08 (03-test-strategy.md §6). LOCKED.
+# Modules: the step's loaders `refdata/loaders/esco.py` and `refdata/loaders/onet.py`, with the names
+# of 02 §2 (esco, onet); neither is a core module. The staging framework `refdata/stage.py` belongs
+# to P0-S07 and is not listed, as the `std refdata load` wiring in cli.py is not.
+# Tests: the M tests of the step's contract table (T07; the others load real releases).
+module src/standard/refdata/loaders/esco.py
+module src/standard/refdata/loaders/onet.py
+test P0-S08-T07

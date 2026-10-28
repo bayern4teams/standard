@@ -1,0 +1,276 @@
+"""P0-S08 contract tests T01-T04 and T07: the ESCO loader (10-phase-0.md P0-S08; 03 §9, #116).
+
+T01-T04 read the real ESCO v1.2.1 release (gate G-ESCO): T01 checks the files only; T02-T04 load
+`isco08` and then `esco` with `std refdata load` into a fresh stdref (`p0_s07_refdata.fresh_stdref`)
+and compare the stored ConceptRecords with what the test reads from the same files with `csv`.
+`isco08` is loaded first because an ESCO occupation's parent is an ISCO-08 group
+(`Rel(type='parent', target_authority='isco08', ...)`). Facts named by the plan are checked against
+the file first, so the oracle itself is proven (L2).
+
+T07 (M) writes a generated English-only ESCO release with one extra unknown column (03 §9).
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from pathlib import Path
+from random import Random
+
+import pytest
+from contract.p0_s07.p0_s07_refdata import (
+    concept_snapshot,
+    fresh_stdref,
+    load,
+    load_first,
+    out,
+    release_row,
+)
+from p0_s08_refdata import (
+    DISTINCT_NAMES_SQL,
+    ESCO_CONCEPT_TYPES,
+    ESCO_HEADERS,
+    ISCO_CODE,
+    ISCO_URI,
+    SKILL_PILLAR_FILE,
+    VERSIONS,
+    concept_names,
+    content,
+    esco_files,
+    esco_row,
+    esco_row_names,
+    esco_rows,
+    label_lines,
+    read_csv,
+    write_esco_release,
+)
+from support.containers import PgServer, WorkDb, release_dir
+from support.evidence import save_json
+from support.gen import rand_name
+
+# ground-truth-guide.md §6.3 (verified 2026-10-19).
+OCC_URI = "http://data.europa.eu/esco/occupation/f2b15a0e-e65a-438a-affb-29b9d50b77d1"
+SKILL_URI = "http://data.europa.eu/esco/skill/ccd0a1d9-afda-43d9-b901-96344886e14d"
+
+
+def _load_esco(env: Path, ref_url: str) -> int:
+    """Load isco08, then esco, both as first loads. Returns the esco release_id."""
+    load_first(env, ref_url, "isco08", VERSIONS["isco08"])
+    return load_first(env, ref_url, "esco", VERSIONS["esco"])
+
+
+def _isco_of(value: str) -> tuple[str, str] | None:
+    """(form, 4-digit code) of an `iscoGroup` value, or None when it is neither form."""
+    for form, pattern in (("code", ISCO_CODE), ("uri", ISCO_URI)):
+        m = pattern.match(value.strip())
+        if m:
+            return form, m.group(1)
+    return None
+
+
+# --------------------------------------------------------------------------- T01
+
+
+@pytest.mark.refdata
+def test_P0_S08_T01_esco_headers_status_values_and_relation_files() -> None:
+    folder = release_dir("esco", VERSIONS["esco"])
+    per_kind, others = esco_files(folder)
+    problems: list[str] = []
+
+    langs = {kind: sorted(files) for kind, files in per_kind.items()}
+    if "en" not in langs["occupations"] or "en" not in langs["skills"]:
+        problems.append(f"no occupations_en.csv or skills_en.csv; languages per file: {langs}")
+    if not langs["occupations"] == langs["skills"] == langs["ISCOGroups"]:
+        problems.append(
+            "the languages differ between the expected files per language "
+            f"(reference-data-setup §4.1): {langs}"
+        )
+
+    statuses: dict[str, set[str]] = defaultdict(set)
+    isco_forms: dict[str, int] = defaultdict(int)
+    for kind in ESCO_HEADERS:
+        for path in sorted(per_kind[kind].values()):
+            header, rows = read_csv(path)
+            if header != ESCO_HEADERS[kind]:
+                problems.append(f"{path.name} header {header} != the plan's {ESCO_HEADERS[kind]}")
+                continue
+            for row in rows:
+                statuses[path.name].add(row["status"])
+                if kind == "occupations":
+                    found = _isco_of(row["iscoGroup"])
+                    isco_forms[found[0] if found else "neither code nor URI"] += 1
+
+    other_status = {name: sorted(v - {"released"}) for name, v in statuses.items()}
+    other_status = {name: v for name, v in other_status.items() if v}
+    if other_status:
+        problems.append(f"status values other than 'released': {other_status}")
+    if len(isco_forms) != 1 or "neither code nor URI" in isco_forms:
+        problems.append(
+            f"iscoGroup is not one form, a 4-digit code or an ESCO ISCO URI: {dict(isco_forms)}"
+        )
+    pillar = [n for n in others if n.startswith("broaderRelationsSkillPillar")]
+    if any(n != SKILL_PILLAR_FILE for n in pillar):
+        problems.append(f"skill-pillar relation files {pillar}, the plan names {SKILL_PILLAR_FILE}")
+
+    # T01 lists the relation files present, the languages and the iscoGroup form (file names
+    # and counts only, B6).
+    save_json(
+        "esco_files",
+        {"languages": langs, "relation_files": others, "isco_group_forms": dict(isco_forms)},
+    )
+    assert not problems, (
+        "ESCO v1.2.1 differs from 10-phase-0.md P0-S08: stop and ask the owner; the loader is "
+        "never adapted by guessing.\n"
+        + "\n".join(f"- {p}" for p in problems)
+        + f"\nrelation files present: {others}"
+    )
+
+
+# --------------------------------------------------------------------------- T02
+
+
+@pytest.mark.refdata
+def test_P0_S08_T02_software_developer_names_and_isco_parent(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    release_dir("isco08", VERSIONS["isco08"])
+    folder = release_dir("esco", VERSIONS["esco"])
+    row = esco_row(folder, "occupations", "en", OCC_URI)
+    assert row["preferredLabel"].strip() == "software developer", row["preferredLabel"]
+    assert "software engineer" in label_lines(row["altLabels"]), (
+        f"occupations_en.csv: 'software engineer' is not an altLabels line of {OCC_URI}"
+    )
+    isco = _isco_of(row["iscoGroup"])
+    assert isco is not None and isco[1] == "2512", f"iscoGroup of {OCC_URI} is {row['iscoGroup']}"
+
+    with fresh_stdref(refdb, work_db, tmp_path / "env", folder.parents[2]) as (env, ref_url):
+        release_id = _load_esco(env, ref_url)
+        found = concept_names(ref_url, "esco", release_id, OCC_URI)
+        record = content(ref_url, "esco", release_id, OCC_URI)
+
+    assert record is not None and found, f"ESCO occupation {OCC_URI} not loaded"
+    assert {t for _, t, _, _, _ in found} == {"esco_occupation"}, found[:1]
+    names = {(lang, kind, text) for _, _, lang, kind, text in found}
+    wanted = [
+        ("en", "esco_preferred", "software developer"),
+        ("en", "esco_alt", "software engineer"),
+    ]
+    for want in wanted:
+        assert want in names, (
+            f"{OCC_URI} has no name (lang, kind, text) = {want}; its English names: "
+            f"{sorted(n for n in names if n[0] == 'en')[:40]}"
+        )
+    relations = record.get("relations")
+    assert isinstance(relations, list), f"ConceptRecord without relations: {record}"
+    isco_parents = [
+        r.get("target_external_id")
+        for r in relations
+        if r.get("type") == "parent" and r.get("target_authority") == "isco08"
+    ]
+    assert isco_parents == ["2512"], (
+        f"{OCC_URI} parent relations to isco08 {isco_parents} != ['2512']; relations: {relations}"
+    )
+
+
+# --------------------------------------------------------------------------- T03
+
+
+@pytest.mark.refdata
+def test_P0_S08_T03_python_skill_english_preferred_name(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    release_dir("isco08", VERSIONS["isco08"])
+    folder = release_dir("esco", VERSIONS["esco"])
+    row = esco_row(folder, "skills", "en", SKILL_URI)
+    want = "Python (computer programming)"
+    assert row["preferredLabel"].strip() == want, row["preferredLabel"]
+
+    with fresh_stdref(refdb, work_db, tmp_path / "env", folder.parents[2]) as (env, ref_url):
+        release_id = _load_esco(env, ref_url)
+        found = concept_names(ref_url, "esco", release_id, SKILL_URI)
+
+    assert found, f"ESCO skill {SKILL_URI} not loaded"
+    assert {t for _, t, _, _, _ in found} == {"esco_skill"}, found[:1]
+    names = {(lang, kind, text) for _, _, lang, kind, text in found}
+    assert ("en", "esco_preferred", want) in names, (
+        f"{SKILL_URI} has no English esco_preferred name {want!r}: "
+        f"{sorted(n for n in names if n[1] == 'esco_preferred')[:40]}"
+    )
+
+
+# --------------------------------------------------------------------------- T04
+
+
+@pytest.mark.refdata
+def test_P0_S08_T04_distinct_names_equal_the_files(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    import psycopg
+
+    release_dir("isco08", VERSIONS["isco08"])
+    folder = release_dir("esco", VERSIONS["esco"])
+    per_kind, _ = esco_files(folder)
+    # The test's count: distinct (conceptUri, lang, kind, text) over every occupations_<lang>.csv
+    # and skills_<lang>.csv, lang from the file name, alt and hidden labels split on newlines by
+    # the test. Tuples of different languages never coincide, so the count is summed per language.
+    expected = 0
+    per_lang: dict[str, int] = {}
+    for lang in sorted(set(per_kind["occupations"]) | set(per_kind["skills"])):
+        seen: set[tuple[str, str, str]] = set()
+        for kind in ESCO_CONCEPT_TYPES:
+            path = per_kind[kind].get(lang)
+            if path is None:
+                continue
+            header, rows = read_csv(path)
+            assert header == ESCO_HEADERS[kind], f"{path.name} header {header}: see T01"
+            for row in rows:
+                seen.update((row["conceptUri"], k, t) for k, t in esco_row_names(row))
+        per_lang[lang] = len(seen)
+        expected += len(seen)
+    assert expected > 0, f"no ESCO names in {folder}"
+
+    with fresh_stdref(refdb, work_db, tmp_path / "env", folder.parents[2]) as (env, ref_url):
+        release_id = _load_esco(env, ref_url)
+        with psycopg.connect(ref_url, autocommit=True) as conn:
+            got = conn.execute(DISTINCT_NAMES_SQL, ["esco", release_id]).fetchone()
+
+    assert got is not None
+    assert got[0] == expected, (
+        f"{got[0]} distinct (conceptUri, lang, kind, text) names loaded != {expected} computed "
+        f"from the files (per language: {per_lang})"
+    )
+
+
+# --------------------------------------------------------------------------- T07
+
+
+def test_P0_S08_T07_extra_unknown_column_stops_load(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+) -> None:
+    isco = [f"{rng.randrange(1000, 10000):04d}" for _ in range(3)]
+    rows = {kind: esco_rows(rng, kind, isco) for kind in ESCO_HEADERS}
+    target = rng.choice(sorted(ESCO_HEADERS))
+    extra = f"extraColumn{rng.getrandbits(32):08x}"
+    headers = {kind: list(h) for kind, h in ESCO_HEADERS.items()}
+    headers[target].insert(rng.randint(0, len(headers[target])), extra)
+    for row in rows[target]:
+        row[extra] = rand_name(rng)
+    version = f"1.2.1-t{rng.getrandbits(32):08x}"
+    data_dir = tmp_path / "data"
+    write_esco_release(data_dir, version, headers, rows)
+
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data_dir) as (env, ref_url):
+        r = load(env, "esco", version)
+        row = release_row(ref_url, "esco", version)
+        after = concept_snapshot(ref_url)
+
+    assert extra in out(r), (
+        f"load of an ESCO release whose {target}_en.csv has the extra column {extra!r} did not "
+        f"name it (exit {r.returncode}):\n{out(r)[-2000:]}"
+    )
+    assert row is None or row["status"] not in ("validated", "active"), (
+        f"the release reached status {row['status'] if row else None!r} with an unknown column"
+    )
+    assert after["external_concept"] == [], (
+        f"{len(after['external_concept'])} rows inserted into ref.external_concept although the "
+        "load stopped"
+    )
