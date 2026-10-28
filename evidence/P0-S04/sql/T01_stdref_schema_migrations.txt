@@ -3,3 +3,4 @@ SELECT version, slug, sha256, applied_at FROM public.schema_migrations ORDER BY 
 -- rows (counts, IDs and statuses only; B6)
 [1, "core", "3a32687a6c171fe32a912b492f7151e174ba7f2d6c5cdffe4c4f9a0ff2078c01"]
 [2, "authorities", "dcbd6e36f58112e30cc70d60e18e547369977eddb0b6c7b1e156dbcdb8c01bb6"]
+[3, "lookup_read_only", "544f414cce89f3796d40ba2bc7213723a64494bf6d5f1c1b6a0837ef62e2d722"]

@@ -76,3 +76,14 @@ Graphs (#164): not used; the step is one 135-line module and two SQL files, read
 Done: `verify.sh --cloud --step P0-S04` re-run (116 passed, 7 xfailed = P0-S03 pending, mutation 0.929, same 9 survivors with profile `deep`); privilege matrix and trigger attacks; one-active index; RT-DATA-01; 8-process concurrent migrate (10 trials, 0 broken); runner attacks (edit, transaction, no-transaction, file set, SIGKILL, raw bytes); 20 wrong implementations on a scratch clone; SURVIVORS.md equivalences checked with own SQL; `REDTEAM.md` written: 18 PASS, 2 FAIL, 3 LIMIT, 6 OWNER, 1 DEFERRED.
 Round 2 (re-check of RT-S04-12 and RT-S04-13 at `e1a2062`): both PASS; `REDTEAM.md` now holds round 2 (2 PASS, 0 FAIL, 3 LIMIT, 6 OWNER, 1 DEFERRED, the last three groups carried from round 1); round 1 is in `redteam/rounds.md`. Removed the `STD_REF_READER_PASSWORD` literal from the two other attack scripts.
 Open questions: none (the OWNER rows carry their options in `REDTEAM.md`).
+
+## Implementer (follow-up #179, #181, #182)
+
+Graphs (#164): not used; two new SQL files, plus one renamed file in a unit test, read raw.
+
+Done:
+- New migrations `stdref/0003_lookup_read_only.sql` (`REVOKE INSERT, UPDATE ON ref.entity_type, ref.authority FROM std_app`) and `stdwork/0002_lookup_read_only.sql` (same on `work.action_type`). 0001 files untouched (checksummed). #181 (T04) and #182 (T06) needed no code: both tests pass on the existing schema.
+- `tests/unit/test_migrate.py`: the CLI failing-migration test used `stdwork/0002_bad.sql`, which now collides with the real 0002; it uses 0003.
+- `pytest tests/contract/p0_s04 tests/contract/p0_s05 tests/unit`: 295 passed (T05 passes).
+
+Next: `verify.sh --cloud --step P0-S04` once with P0-S05 (see `.handoff/`). Open questions: none.
