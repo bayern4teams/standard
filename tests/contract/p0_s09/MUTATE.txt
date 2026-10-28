@@ -1,0 +1,5 @@
+# Mutation gate input for P0-S09 (03-test-strategy.md §6). LOCKED.
+# Modules: none listed. The step's contract table marks no test M (all five load real releases), and
+# 03 §6 fails a MUTATE.txt that lists modules but no M test. Whether the loaders `gleif`, `gleif_elf`
+# and `ror` need an M test is an owner question (evidence/P0-S09/progress.md, question 1).
+# Tests: none. The step's contract table marks no test M.
