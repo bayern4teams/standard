@@ -267,6 +267,7 @@ Commands that are **owner-only** require `--actor-type human` and an interactive
 | `std review push` / `std review pull` | P1-S12, P2-S07 | Argilla sync |
 | `std audit draw --type T` / `pull` / `report --type T` | P1-S13 | 5% audit |
 | `std audit resume --type T` | P1-S14 | owner-only (#118) |
+| `std vocab approve --file F` | P0-S12 | owner-only; typed confirmation `approve vocab <sha256>` (#221) |
 | `std vocab load --file F` | P0-S12 | loads the owner-approved seniority and function list (gate) |
 | `std bench run --config FILE` / `report --run DIR` | P2-S09 | benchmark |
 | `std policy approve --report DIR --type T` | P2-S10 | owner-only (D30a) |

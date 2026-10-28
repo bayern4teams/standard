@@ -273,20 +273,22 @@ dl psl $(date +%F) https://publicsuffix.org/list/public_suffix_list.dat         
 
 ### 4.11 Wikidata extract (CC0)
 
-- Run SPARQL queries against QLever (`https://qlever.dev/api/wikidata`, updated live). Its usage terms and limits are **UNVERIFIED**.
+- Run SPARQL queries against QLever (`https://qlever.dev/api/wikidata`, updated live). Its usage terms and limits are **UNVERIFIED**. When handoff 02 verifies them, it adds the line `QLever terms: verified <date>, <URL>` here; the loader's gate reads that line (#214).
 - The public Wikidata Query Service is the fallback. It has a timeout, so split queries by property.
 - One query per property: P4652 ESCO occupation, P4644 ESCO skill, P8283 ISCO-08, P4496 NACE Rev.2, P3224 NAICS, P1796 ISIC Rev.4, P2357 CIP, P1278 LEI, P6782 ROR, P1566 GeoNames, P856 website, P249 ticker.
 - These property IDs were checked on Wikidata.
 
-Example for ESCO occupations (labels and aliases in all languages):
+Example for ESCO occupations (labels and aliases in all languages; `?id` and `?src` as decided in #216 and #218):
 
 ```sparql
 PREFIX wdt:  <http://www.wikidata.org/prop/direct/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
-SELECT ?item ?escoId ?name (LANG(?name) AS ?lang) WHERE {
-  ?item wdt:P4652 ?escoId .
-  { ?item rdfs:label ?name } UNION { ?item skos:altLabel ?name }
+SELECT ?item ?id ?name (LANG(?name) AS ?lang) ?src WHERE {
+  ?item wdt:P4652 ?id .
+  { ?item rdfs:label ?name . BIND("label" AS ?src) }
+  UNION
+  { ?item skos:altLabel ?name . BIND("alias" AS ?src) }
 }
 ```
 

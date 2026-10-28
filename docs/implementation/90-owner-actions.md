@@ -29,7 +29,7 @@ Launch, watch and stop the cloud run with [cloud/LAUNCH.md](cloud/LAUNCH.md); af
 
 - Copy `.env.example` to `.env` (`cp .env.example .env && chmod 600 .env`) and fill in the paths, the refdb URLs and the GPU keys.
 - `docker/refdb/.env`, `docker/argilla/.env` and `docker/libpostal/.env` are created from their `.env.example` files. Generate passwords with `openssl rand -base64 24 | tr -d '/+='`.
-- **G-SRC** (acceptance): add one `SRC_<NAME>_*` block per input database, with a **read-only** user (#101, #110).
+- **G-SRC** (acceptance): add one `SRC_<NAME>_*` block per input database, with a **read-only** user (#101, #110). A ClickHouse read-only user also needs `GRANT SELECT ON system.parts` for profiling row counts (#229).
 
 ## 4. Merges and approvals
 
