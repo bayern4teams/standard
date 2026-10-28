@@ -49,7 +49,15 @@ Done:
   whose tmpfs option was wrong; not removed (B2), the lead may remove it
   (`docker rm e529c41fb11f`)
 
-Next: `verify.sh --cloud --step P0-S11`, TESTS_FAIL.md, TEST commit.
+- `bash scripts/verify.sh --cloud --step P0-S11` at f8e5b49: guards pass, 343 passed,
+  21 xfailed (4 of them P0-S11), 0 deferred; exit 1 only on the mutation gate: `[tool.mutmut]
+  pytest_add_cli_args_test_selection` in `pyproject.toml` does not select P0-S11-T04. The
+  implementer adds it (a TEST commit may not change `pyproject.toml`, 60-cloud-run.md §4).
+- TESTS_FAIL.md written; TEST commit. Left uncommitted for the lead (a TEST commit may not change
+  them): `evidence/P0-S11/{verify.json,logs/,t01_cpe_file_counts.json,t02_linguist_file_counts.json,
+  t03_iso639_file_counts.json}` and the P0-S03/P0-S05/P0-S10 evidence the run rewrote.
+
+Next: nothing; waiting for the lead's check and the answers below.
 
 Open questions (owner or lead; A1, nothing chosen silently):
 
