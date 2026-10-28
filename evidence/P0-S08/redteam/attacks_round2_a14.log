@@ -1,0 +1,4 @@
+
+A14 esco exit 1 status rejected esco_onet rows 0 traceback False he `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead. | error: esco 1.2.1 rejected: esco concepts http://data.europa.eu/esco/occupation/rt-00001 and http://data.europa.eu/esco/occupation/rt-00002 both have esco_code '0110.10', so a crosswalk row cannot tell which it names. Fix: stop and ask the owner; the release files have a duplicate. Fix the release files or ask the owner; the full result is in ref.authority_release.counts | 
+.
+1 passed, 42 deselected in 8.76s

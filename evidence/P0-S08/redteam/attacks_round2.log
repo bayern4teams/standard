@@ -1,0 +1,28 @@
+A03 stop '251' ated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup '251' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.A03 stop '25120' ed and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup '25120' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.A03 stop 'C2512' ed and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup 'C2512' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.A03 stop '2512x' ed and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup '2512x' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.A03 stop '' recated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup '' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.A03 stop '２５１２' ted and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup '２５１２' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.A03 stop 'http://data.europa.eu/esco/isco/c2512' re release. Use `UV_SYSTEM_CERTS` instead.
+error: esco 1.2.1 rejected: iscoGroup 'http://data.europa.eu/esco/isco/c2512' of http://data.europa.eu/esco/occupation/rt-00001 is neither a 4-digit code nor http://data.europa.eu/esco/isco/C + 4 digits. Fix: stop and ask the owner; the file format changed
+
+.A03 ok 'http://data.europa.eu/esco/isco/C2512' {'esco_code': '2512.1', 'isco_group': 'http://data.europa.eu/esco/isco/C2512'}
+.A03 ok ' 2512 ' {'esco_code': '2512.1', 'isco_group': '2512'}
+.A07 onet errors {'rows': 32837, 'errors': ["esco concepts http://data.europa.eu/esco/occupation/rt-00001 and http://data.europa.eu/esco/occupation/rt-00002 both have esco_code '0110.10', so a crosswalk row cannot tell which it names. Fix: stop and ask the owner; the release files have a duplicate"], 'records': 9769, 'deferred': 0, 'excluded': 0, 'reloaded': 0, 'unresolved': ['esco:0110.10 (esco_onet)', 'esco:0110.10 (esco_onet)', 'esco:0110.10 (esco_onet)', 'esco:0110.10 (esco_onet)', 'esco:0110.10 (esco_onet)', 'esco:0110.2 (esco_onet)', 'esco:0110.4 (esco_onet)', 'esco:0110.6 (esco_onet)', 'esco:0110.7 (esco_onet)', 'esco:0210.2 (esco_onet)', 'esco:0210.2 (esco_onet)', 'esco:0210.3 (esco_onet)', 'esco:0210.4 (esco_onet)', 'esco:0310.1 (esco_onet)', 'esco:0310.1 (esco_onet)', 'esco:0310.2 (esco_onet)', 'esco:0310.2 (esco_onet)', 'esco:0310.4 (esco_onet)', 'esco:0310.4 (esco_onet)', 'esco:1111.1 (esco_onet)', 'esco:1111.2 (esco_onet)', 'esco:1111.3 (esco_onet)', 'esco:1111.3 (esco_onet)', 'esco:1111.4 (esco_onet)', 'esco:1111.4 (esco_onet)', 'esco:1111.5 (esco_onet)', 'esco:1111.6 (esco_onet)', 'esco:1111.6 (esco_onet)', 'esco:1111.7 (esco_onet)', 'esco:1112.1 (esco_onet)', 'esco:1112.2 (esco_onet jected: esco concepts http://data.europa.eu/esco/occupation/rt-00001 and http://data.europa.eu/esco/occupation/rt-00002 both have esco_code '0110.10', so a crosswalk row cannot tell which it names. Fix: stop and ask the owner; the release files have a duplicate; esco:0110.10 (esco_
+
+A07 onet exit 1 status rejected crosswalk rows for the two concepts sharing 0110.10 : []
+.
+11 passed, 32 deselected in 30.87s

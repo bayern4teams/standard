@@ -440,3 +440,20 @@ def test_A13_sql_claims_real_onet(refdb: PgServer, work_db: WorkDb, tmp_path: Pa
         print("A13 status/counts", pg(ref_url, "SELECT status::text, counts->'unresolved_empty_code', counts->'deferred', counts->'crosswalk_rows' FROM ref.authority_release WHERE release_id=%s", [rid]))
         print("A13 crosswalk by source", pg(ref_url, "SELECT source_code, count(*), count(match_type) FROM ref.concept_crosswalk GROUP BY 1 ORDER BY 1"))
         print("A13 isco08_onet sample", pg(ref_url, "SELECT f.external_id, t.external_id FROM ref.concept_crosswalk x JOIN ref.external_concept f ON f.concept_id=x.from_concept JOIN ref.external_concept t ON t.concept_id=x.to_concept WHERE x.source_code='isco08_onet' ORDER BY 1,2 LIMIT 3"))
+
+
+# ---------------------------------------------------------------- round 2: duplicate code, onet loaded first
+
+
+def test_A14_duplicate_esco_code_when_onet_loaded_first(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    codes = xlsx_codes()
+    d = world(tmp_path)
+    esco(d, {"en": [occ_row(1, codes[0]), occ_row(2, codes[0]), *[occ_row(i + 3, c) for i, c in enumerate(codes[1:])]]}, {"en": [skill_row(1)]})
+    with fresh_stdref(refdb, work_db, tmp_path / "env", d) as (env, ref_url):
+        load_first(env, ref_url, "isco08", "08-2021")
+        load_first(env, ref_url, "onet", "31.0")  # esco_onet rows deferred
+        r = load(env, "esco", "1.2.1")
+        row = release_row(ref_url, "esco", "1.2.1")
+        nx = pg(ref_url, "SELECT count(*) FROM ref.concept_crosswalk WHERE source_code='esco_onet'")[0][0]
+        print("A14 esco exit", r.returncode, "status", row and row["status"], "esco_onet rows", nx, "traceback", "Traceback" in out(r), out(r)[-500:].replace("\n", " | "))
+        assert r.returncode != 0 and nx == 0 and "Traceback" not in out(r)

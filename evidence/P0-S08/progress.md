@@ -157,3 +157,7 @@ passed. `verify.sh --cloud --step P0-S08`: contract pass, deferral pass (5), gua
 secrets pass, mutation pass (esco 0.863, onet 0.849); status `failed` only because `lint` fails
 on `evidence/P0-S08/redteam/attacks.py` (82 findings, the red team's file; `ruff check`,
 `ruff format --check` and `mypy --strict src/` pass without it). Left for the lead.
+
+Round 2 (red team, 2026-10-28): F1-F3 re-checked at 1d07115, all PASS (`REDTEAM.md`). Attack script
+renamed to `redteam/attacks.py.txt` (ruff), round 1 moved to `redteam/rounds.md`. The two OWNER
+items and the DEFERRED (local) items of round 1 stay with the lead. No `verify.sh` run this round.
