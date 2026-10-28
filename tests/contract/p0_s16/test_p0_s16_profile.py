@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 import psycopg
-from hypothesis import HealthCheck, given, settings
+from hypothesis import given
 from hypothesis import strategies as st
 from p0_s16_profile import (
     CH_COUNTS,
@@ -287,32 +287,40 @@ T06_TABLE = "t06"
 T06_COLUMN = "v"
 
 
-@settings(suppress_health_check=[HealthCheck.function_scoped_fixture])
-@given(values=VALUE_LISTS)
 def test_P0_S16_T06_json_array_and_delimiter_shares(
-    refdb: PgServer, work_db: WorkDb, src_pg: PgServer, tmp_path: Path, values: list[str | None]
+    refdb: PgServer, work_db: WorkDb, src_pg: PgServer, tmp_path: Path
 ) -> None:
+    # The Hypothesis test is an inner function of the fixtures, so a falsifying example prints
+    # only the value list, never the server handles (they hold passwords, 02 §3.2).
     with pg_database(src_pg) as db:
-        pg_create(db, "public", T06_TABLE, [PgCol(T06_COLUMN, "text", values, True)])
-        r = profile(env_for(tmp_path / "env", refdb, work_db, pg=db), PG_NAME)
-        assert r.returncode == 0, (
-            f"`std profile run --db {PG_NAME}` exited {r.returncode}:\n{out(r)}"
-        )
-        _, got = done_run(work_db, PG_NAME)
-    row = got.get(("public", T06_TABLE, T06_COLUMN))
-    assert row is not None, f"no profile_column row for public.{T06_TABLE}.{T06_COLUMN}"
-    json_share, delimiter_shares = expected_shares(values)
-    assert abs(float(row["json_array_share"]) - json_share) <= SHARE_TOLERANCE, (
-        f"json_array_share {row['json_array_share']}, expected {json_share}"
-    )
-    got_delims = row["delimiter_candidates"]
-    assert isinstance(got_delims, dict) and set(got_delims) == set(DELIMITERS), (
-        f"delimiter_candidates {got_delims!r} must have exactly the keys {DELIMITERS}"
-    )
-    for d, share in delimiter_shares.items():
-        assert abs(float(got_delims[d]) - share) <= SHARE_TOLERANCE, (
-            f"delimiter_candidates[{d!r}] {got_delims[d]}, expected {share}"
-        )
+        env = env_for(tmp_path / "env", refdb, work_db, pg=db)
+
+        @given(values=VALUE_LISTS)
+        def check(values: list[str | None]) -> None:
+            with psycopg.connect(db.admin_url(db.database), autocommit=True) as conn:
+                conn.execute("DROP TABLE IF EXISTS public.t06")
+            pg_create(db, "public", T06_TABLE, [PgCol(T06_COLUMN, "text", values, True)])
+            r = profile(env, PG_NAME)
+            assert r.returncode == 0, (
+                f"`std profile run --db {PG_NAME}` exited {r.returncode}:\n{out(r)}"
+            )
+            _, got = done_run(work_db, PG_NAME)
+            row = got.get(("public", T06_TABLE, T06_COLUMN))
+            assert row is not None, f"no profile_column row for public.{T06_TABLE}.{T06_COLUMN}"
+            json_share, delimiter_shares = expected_shares(values)
+            assert abs(float(row["json_array_share"]) - json_share) <= SHARE_TOLERANCE, (
+                f"json_array_share {row['json_array_share']}, expected {json_share}"
+            )
+            got_delims = row["delimiter_candidates"]
+            assert isinstance(got_delims, dict) and set(got_delims) == set(DELIMITERS), (
+                f"delimiter_candidates {got_delims!r} must have exactly the keys {DELIMITERS}"
+            )
+            for d, share in delimiter_shares.items():
+                assert abs(float(got_delims[d]) - share) <= SHARE_TOLERANCE, (
+                    f"delimiter_candidates[{d!r}] {got_delims[d]}, expected {share}"
+                )
+
+        check()
 
 
 # --------------------------------------------------------------------------- T07
