@@ -162,3 +162,33 @@ Assumptions (A1; the plan is silent, tests allow both; flagged in the report):
 - P0-S10-b: preferred and short together: `geonames_alt_preferred` (recommended).
 - `population` is not stored (a `ConceptRecord` has no content slot; T02 forbids an attribute).
 - Parent without an ADM row: the admin1 feature of `<country>.<admin1 code>`, else the country.
+
+### Implementer, second session (2026-10-29, after the container restart)
+
+Graphs (#164): not used again (the code is in two files, read directly). Setup: `cloud_setup.sh`
+exit 0, git-ignored `.env` with `STD_DATA_DIR` in the scratchpad (shared with the P0-S11 agent), the
+7 P0-S07 releases, `psl` and `geonames/2026-10-29` fetched.
+
+Done: unit tests and the contract T01 and T06 pass (`--runxfail`; without it T01 XPASSes strict
+because P0-S10 is still in pending.txt, as intended until the last commit).
+
+Found: the loader state of 8dd26e1 was never run through T02-T05 to the end (no result in this
+file). First attempts failed with `No space left on device` during `COPY stage` (see below).
+
+Full-release attempts (2026-10-29, `geonames/2026-10-29`, 13.5M features), each alone or next to
+another agent's `verify.sh` run on the same 28 GB disk:
+
+- T02 alone, 20 GB free at the start: `COPY stage` finished (the stage table grew to about 11 GB, 13
+  min); `release.activate` then failed with `DiskFull: could not write to file
+  "base/pgsql_tmp/...": No space left on device` (the volume reached about 19 GB). Earlier attempts
+  with other loads running failed in `COPY stage` itself.
+- Cause 1: `INSERT_VERSIONS_SQL` joins the 11 GB stage table with `ref.external_concept`; a hash or
+  merge join spills the stage side to `pgsql_tmp`. Cause 2: the final tables hold the records a
+  second time (`external_concept_version.content`, about 10 GB) while the stage still exists.
+  One load therefore needs about 25 GB; T02-T05 run it four times at once under `-n auto`, so
+  `verify.sh --cloud` cannot pass on this disk (see the open questions).
+- Correctness, on a subset of the same release (172,594 features, 521,285 alternate names: the
+  countries, the admin1 features, Paris, a 1.2% random sample; sha256 sums and manifest rewritten;
+  outside the repository, `STD_DATA_DIR` set for that run only): `pytest tests/contract/p0_s10
+  --runxfail -n 4`: 6 passed in 48 s (T01-T06). Not evidence for the step (the plan's tests run on
+  the full release); it shows the loader satisfies T02-T05's checks.
