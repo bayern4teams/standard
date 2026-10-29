@@ -1,3 +1,6 @@
+# SSH target of the test server (owner, 2026-10-29); never committed (B6).
+.env.ssh
+
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 /graft/
 
@@ -19,6 +22,3 @@
 
 # cloud-run agent reports, read by the lead in the same session (docs/implementation/60-cloud-run.md).
 /.handoff/
-
-# SSH target of the test server (owner, 2026-10-29); never committed (B6).
-.env.ssh
