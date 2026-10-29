@@ -32,7 +32,7 @@ uv run std refdata status                   # lists every release with its statu
 | 7 | [ground-truth-guide.md](docs/ground-truth-guide.md) | how to build the ground truth |
 | 8 | [research.md](docs/research.md) | storage and update research |
 | 9 | [backlog.md](docs/backlog.md) | open work; task prompts in [docs/handoffs/](docs/handoffs/) |
-| 10 | [implementation/](docs/implementation/00-README.md) | implementation plans for phases 0–3; the cloud run in [60-cloud-run.md](docs/implementation/60-cloud-run.md) |
+| 10 | [implementation/](docs/implementation/00-README.md) | implementation plans for phases 0–3; the run rules in [60-cloud-run.md](docs/implementation/60-cloud-run.md); the local run in [local/GUIDE.md](docs/implementation/local/GUIDE.md) |
 
 Superseded originals are in [docs/archive/](docs/archive/).
 
