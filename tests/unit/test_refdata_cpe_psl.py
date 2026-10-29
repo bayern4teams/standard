@@ -285,11 +285,17 @@ def test_registered_domain_follows_the_newest_release_with_a_manifest(tmp_path: 
 def test_registered_domain_says_how_to_fix_a_missing_setting_or_release(tmp_path: Path) -> None:
     with (
         contextlib.chdir(app_folder(tmp_path, "app", None)),
-        pytest.raises(norm.PslError, match=r"STD_DATA_DIR is not set in .env. Fix: set it"),
+        pytest.raises(
+            norm.PslError,
+            match=r"^STD_DATA_DIR is not set in \.env\. Fix: set it, then run `std refdata fetch`$",
+        ),
     ):
         norm.registered_domain("https://example.com")
     with (
         contextlib.chdir(app_folder(tmp_path, "app2", tmp_path / "empty")),
-        pytest.raises(norm.PslError, match=r"no psl release in .*Fix: run `std refdata fetch"),
+        pytest.raises(
+            norm.PslError,
+            match=r"^no psl release in .*releases/psl\. Fix: run `std refdata fetch --source psl`$",
+        ),
     ):
         norm.registered_domain("https://example.com")
