@@ -35,13 +35,13 @@ if ! timeout -k 5 10 docker info >/dev/null 2>&1; then
   for _ in $(seq 60); do timeout -k 5 10 docker info >/dev/null 2>&1 && break; sleep 1; done
 fi
 # Images the mirror lacks come from Docker Hub under the owner's account limit, when the cloud
-# environment sets DOCKERHUB_USERNAME and a read-only DOCKERHUB_TOKEN (#243, LAUNCH.md §3).
+# environment sets DOCKERHUB_USERNAME and a read-only DOCKERHUB_TOKEN (#243, docs/archive/cloud-run/LAUNCH.md §3).
 if [ -n "${DOCKERHUB_USERNAME:-}" ] && [ -n "${DOCKERHUB_TOKEN:-}" ]; then
   printf '%s' "$DOCKERHUB_TOKEN" | timeout -k 5 30 docker login -u "$DOCKERHUB_USERNAME" --password-stdin >/dev/null 2>&1 \
     && echo "cloud_setup: Docker Hub login ok" \
     || echo "cloud_setup: Docker Hub login failed; check DOCKERHUB_USERNAME/DOCKERHUB_TOKEN in the cloud environment (anonymous pulls continue)" >&2
 else
-  echo "cloud_setup: Docker Hub anonymous (set DOCKERHUB_USERNAME and DOCKERHUB_TOKEN in the cloud environment, LAUNCH.md §3)" >&2
+  echo "cloud_setup: Docker Hub anonymous (set DOCKERHUB_USERNAME and DOCKERHUB_TOKEN in the cloud environment, docs/archive/cloud-run/LAUNCH.md §3)" >&2
 fi
 
 git config core.hooksPath .githooks

@@ -4,7 +4,7 @@ Everything here is implemented but **not proven**. The owner runs it on the loca
 
 ## 1. Prepare the machine
 
-1. `git fetch origin && git checkout impl/phases-0-3 && git pull --ff-only`. The cloud must be stopped first ([LAUNCH.md](LAUNCH.md), stop switch).
+1. `git fetch origin && git checkout impl/phases-0-3 && git pull --ff-only`. The cloud routine is stopped (`Autonomy: off`, #244); the run is local by [../local/GUIDE.md](../local/GUIDE.md).
 2. Owner actions ([90-owner-actions.md](../90-owner-actions.md)):
    - §1: handoffs 02 and 03, then `std vocab approve` (G-VOCAB)
    - §2: ESCO and NACE downloads, then `register-manual` (G-ESCO, G-NACE)

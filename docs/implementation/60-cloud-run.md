@@ -2,7 +2,9 @@
 
 Status: v1.0, 2026-10-20. Decisions: #131 (cloud plus local), #132 (one work branch), #133 (Argilla memory lock), #134 (building on deferred checks), #135 (CI trigger), #149 (session tooling locked), #150 (guard limits), #153–#160 (cost limits).
 
-This file changes **how** the plans are run when an hourly cloud routine does the work. It changes nothing about **what** is built. Everything in 00–50 still holds, except the points listed in §2. Live state is in [cloud/HANDOFF.md](cloud/HANDOFF.md); what only the owner can check is in [cloud/LOCAL_VERIFY.md](cloud/LOCAL_VERIFY.md); the owner's launch steps are in [cloud/LAUNCH.md](cloud/LAUNCH.md).
+**Since 2026-10-29 the run is local (#244):** [local/GUIDE.md](local/GUIDE.md) §1 lists what differs; the run rules here (§2–§4, §6, §7) still hold, §5 and the routine do not. The cloud launch and tick files are archived in [../archive/cloud-run/](../archive/cloud-run/LAUNCH.md).
+
+This file changes **how** the plans are run when an hourly cloud routine does the work. It changes nothing about **what** is built. Everything in 00–50 still holds, except the points listed in §2. Live state is in [cloud/HANDOFF.md](cloud/HANDOFF.md); what only the owner can check is in [cloud/LOCAL_VERIFY.md](cloud/LOCAL_VERIFY.md); the owner's launch steps were in [cloud/LAUNCH.md](../archive/cloud-run/LAUNCH.md) (archived).
 
 ## 1. What the cloud proved (probe of 2026-10-20)
 
@@ -30,7 +32,7 @@ Machine: 4 CPUs, 15 GB RAM, about 29 GB free disk. The cloud can run out of disk
 
 | Role | Agent | Model | Rules |
 |---|---|---|---|
-| **Lead** | the routine's session | Opus 5.5, medium (#156) | runs `cloud/SUPERVISOR.md`; picks the next step; briefs agents; checks every result itself (I4); writes `cloud/HANDOFF.md` and `cloud/LOCAL_VERIFY.md`; makes `LEAD` and `ACCEPT` commits. Never writes contract tests. Writes implementation code only when it takes a step over (§4, step 5) |
+| **Lead** | the routine's session | Opus 5.5, medium (#156) | runs `cloud/SUPERVISOR.md` (archived, #250); picks the next step; briefs agents; checks every result itself (I4); writes `cloud/HANDOFF.md` and `cloud/LOCAL_VERIFY.md`; makes `LEAD` and `ACCEPT` commits. Never writes contract tests. Writes implementation code only when it takes a step over (§4, step 5) |
 | **Test writer** | `.claude/agents/std-test-writer.md` | Opus | 00-README role "test writer"; makes the `TEST` commits |
 | **Implementer** | `.claude/agents/std-implementer.md` | Sonnet | 00-README role "implementer"; makes the `IMPL` commits |
 | **Red team** | `.claude/agents/std-red-team.md` | Opus for the risk steps P0-S05, P0-S15, P1-S04, P1-S09, P1-S10, P1-S11, P1-S12, P1-S13, P3-S04, P3-S05, P3-S06, P3-S07 (writes to the owner's databases, permissions, releases, the XSS check); Sonnet for every other step (#160) | 00-README role "red-team verifier"; writes `REDTEAM.md`, never code. A Sonnet round runs the playbook and step attacks and the re-check of the previous round's FAILs, without attacks of its own (#160) |

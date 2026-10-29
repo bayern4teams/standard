@@ -677,7 +677,7 @@ Concept types and parsing rules (all files are real releases, #116):
 
 ### ESCO (`esco`)
 
-Expected files per language: `occupations_<lang>.csv`, `skills_<lang>.csv`, `ISCOGroups_<lang>.csv`, plus relation files (reference-data-setup §4.1).
+Expected files per language: `occupations_<lang>.csv`, `skills_<lang>.csv`, `ISCOGroups_<lang>.csv`, plus relation files (reference-data-setup §4.1). The headers of `ISCOGroups_<lang>.csv` and of the skill-pillar relation file are added here when the real ESCO files are on the server (#262).
 
 Expected header of `occupations_en.csv`, per ESCO's published CSV format (**UNVERIFIED** until the files exist): `conceptType, conceptUri, iscoGroup, preferredLabel, altLabels, hiddenLabels, status, modifiedDate, regulatedProfessionNote, scopeNote, definition, inScheme, description, code`. Expected for `skills_en.csv`: `conceptType, conceptUri, skillType, reuseLevel, preferredLabel, altLabels, hiddenLabels, status, modifiedDate, scopeNote, definition, inScheme, description`.
 
@@ -694,7 +694,7 @@ Rules:
   - `lang` = the file's language code
 - Occupation attributes: `isco_group` = `iscoGroup` (a 4-digit code or `http://data.europa.eu/esco/isco/C` + 4 digits; T01 checks which, #202) and `esco_code` = `code`.
 - `status` `released` → active; anything else means stop and ask (T01 lists the distinct values).
-- Parent of an occupation = `Rel(type='parent', target_authority='isco08', target_external_id=<4-digit ISCO code>)`.
+- Parent of an occupation = `Rel(type='parent', target_authority='isco08', target_external_id=<4-digit ISCO code>)`. A target missing from the active `isco08` release fails validation naming it; while `isco08` has no active release the link is deferred and loads when it activates, as crosswalk rows do (#261, #192).
 - Names are stripped; blank lines are dropped (#202).
 - Skill hierarchy: if `broaderRelationsSkillPillar.csv` (or `broaderRelationsSkillPillar_<lang>.csv`, #202) exists, its pairs become parents. T01 lists the relation files present; the loader uses only the files named here.
 
@@ -710,10 +710,10 @@ Rules:
 **Crosswalk `esco_onet`.** File `ESCO_to_ONET-SOC.xlsx`, verified 2026-10-20:
 
 - The title rows are 1–2 and the header is row 4: `ESCO/ISCO Code, ESCO/ISCO Title, O*NET-SOC 2019 Code, O*NET-SOC 2019 Title`.
-- Re-checked 2026-10-28 (#202): 8,627 rows with a code plus 1 trailer note with none (the reported empty code, not guessed). 7,714 rows hold ESCO occupation codes; 913 rows (344 codes) hold 4-digit ISCO-08 codes.
+- Re-checked 2026-10-28 (#202): 8,627 rows with a code plus 1 trailer note with none (the reported empty code, not guessed). 7,714 rows hold ESCO occupation codes; 913 rows (344 codes) hold 4-digit ISCO-08 codes. A code without a dot (1–4 digits) is an ISCO-08 code, because ESCO occupation codes always have a dot (#260): `esco_onet` 7,706 rows, `isco08_onet` 921 rows.
 - 3,349 distinct ESCO/ISCO codes and 958 O*NET codes (3,350 and 959 with the empty cell).
 - **There is no match-type column**, so `match_type` is NULL.
-- The ESCO side is the ESCO occupation `code` (e.g. `0110.10`). It resolves through the `esco_code` attribute. Rows with a 4-digit ISCO-08 code become crosswalk `isco08_onet` from the `isco08` concept (#202).
+- The ESCO side is the ESCO occupation `code` (e.g. `0110.10`). It resolves through the `esco_code` attribute. Rows whose code has no dot (an ISCO-08 code of 1–4 digits) become crosswalk `isco08_onet` from the `isco08` concept (#202, #260).
 
 ### Contract tests
 
@@ -724,7 +724,7 @@ Rules:
 | T03 | — | ESCO skill `http://data.europa.eu/esco/skill/ccd0a1d9-afda-43d9-b901-96344886e14d` has the English preferred name "Python (computer programming)". |
 | T04 | — | The number of distinct `(conceptUri, lang, kind, text)` names loaded equals the count computed by the test from the files (newline splitting done by the test itself). |
 | T05 | — | O*NET `15-1252.00` exists with the title "Software Developers". `job_titles.csv` names include "Software Engineer" as `onet_alt_title`. The concept counts are 1,016 occupations and the distinct examples count from the file. |
-| T06 | — | Crosswalk `esco_onet`: 7,714 resolvable rows; crosswalk `isco08_onet`: 913 rows; 1 row (the trailer note) reported in `counts.unresolved_empty_code`, as a count or a list (#202). The validation status for this source treats empty codes as reported, not failed, because the file itself has them. Any other unresolved code fails. |
+| T06 | — | Crosswalk `esco_onet`: 7,706 resolvable rows; crosswalk `isco08_onet`: 921 rows (#260); 1 row (the trailer note) reported in `counts.unresolved_empty_code`, as a count or a list (#202). The validation status for this source treats empty codes as reported, not failed, because the file itself has them. Any other unresolved code fails. |
 | T07 | M | Generated ESCO file with an extra unknown column → `load` stops with a message naming the column. |
 
 ---
@@ -757,7 +757,7 @@ Rules:
   - transliterated names → `gleif_translit_<type>`
 - attributes: `country`, `elf`, `entity_status`, `registration_status`
 - status: `RegistrationStatus` in (`RETIRED`, `ANNULLED`, `DUPLICATE`, `MERGED`) → `deprecated`; otherwise active. LEIs are never removed (research.md §3).
-- relationships file `rr`: rows with relationship type `IS_DIRECTLY_CONSOLIDATED_BY` → `Rel(type='parent')` from child to parent. Other types are stored in attributes only. T01 lists the distinct relationship types.
+- relationships file `rr`: rows with relationship type `IS_DIRECTLY_CONSOLIDATED_BY` and `Relationship.RelationshipStatus` `ACTIVE` → `Rel(type='parent')` from child to parent; `INACTIVE` ones are kept in attributes only (#258). Other types are stored in attributes only. T01 lists the distinct relationship types.
 
 Memory: the 3.47M-row file is streamed with `csv.reader` over the zip member, never loaded fully (D12). Batches of 50,000 records go to COPY.
 
@@ -773,14 +773,14 @@ Header verified 2026-10-20:
 "ELF Status ACTV/INAC","Modification","Modification date YYYY-MM-DD (ISO 8601)","Reason"
 ```
 
-ELF rows are reference data for org-name normalization (legal-suffix stripping in tier 1, P2-S03). They are **not** entities. They are loaded into `ref.legal_form(elf_code, country, lang, local_name, translit_name, abbreviations text[], status)` (migration `stdref/0003_legal_form.sql`).
+ELF rows are reference data for org-name normalization (legal-suffix stripping in tier 1, P2-S03). They are **not** entities. They are loaded into `ref.legal_form(elf_code, country, lang, local_name, translit_name, abbreviations text[], status)` (migration `stdref/0004_legal_form.sql`; 0003 is taken by #179, #258).
 
 ### ROR (`ror`)
 
 File: the v2 JSON in the zip.
 
-- concept `ror_org`; `external_id` = ROR ID
-- names from `names[]` by `types`: `ror_display` → `ror_display`, `label` → `ror_label`, `alias` → `ror_alias`, `acronym` → `ror_acronym`; `lang` from the record
+- concept `ror_org`; `external_id` = the full ROR URL `https://ror.org/…` (#258)
+- names from `names[]` by `types`: `ror_display` → `ror_display`, `label` → `ror_label`, `alias` → `ror_alias`, `acronym` → `ror_acronym`; a name with several types gives one name per type (#258); `lang` from the record
 - attributes: `country` (`locations[0].geonames_details.country_code`), `domain` (from `links[type=website]`, normalized with offline tldextract (02 §1.1) to the registered domain), `lei`/`wikidata` from `external_ids` when present
 - status from `status`: `active` → active; `inactive`/`withdrawn` → deprecated
 - relations of `type` `parent` → `Rel(parent)`
@@ -796,7 +796,7 @@ T01 asserts the JSON keys `id`, `names`, `status`, `locations`, `links`, `extern
 | T03 | — | The GLEIF concept count equals the file's data rows (the test counts with `csv` over the zip). The ROR count equals the JSON array length (144,717 for v2.14 per reference-data-setup §4.7; the test computes it rather than trusting the number). |
 | T04 | — | Peak RSS of the `load --source gleif` process stays below 2 GB. Measured by a wrapper process that runs the command and reports `resource.getrusage(RUSAGE_CHILDREN).ru_maxrss` (KiB, the number GNU time prints, #204); "2 GB" = 2,000,000,000 bytes; the evidence records the number. |
 | T05 | — | `ref.legal_form` row count equals the ELF file's data rows. No release status is asserted (#206). |
-| T06 | M | Generated small GLEIF and ROR releases: the status rules and the name-kind rules (`gleif_<type>`, `gleif_translit_<type>`, `ror_<type>`) give the expected statuses and kinds; the three loaders are in `MUTATE.txt` (#205). |
+| T06 | M | Generated small GLEIF, ROR and ELF releases: the status rules, the `ACTIVE`-only parent rule and the name-kind rules (`gleif_<type>`, `gleif_translit_<type>`, `ror_<type>`, one name per ROR type) give the expected statuses, parents and kinds, and the ELF rows load into `ref.legal_form`; the three loaders are in `MUTATE.txt` (#205, #258). |
 
 ---
 
@@ -810,12 +810,12 @@ Rules:
 - Names: `name` → `geonames_name`; `asciiname` → `geonames_ascii`.
 - Alternate names from `alternateNamesV2` (columns `alternateNameId, geonameid, isolanguage, alternate name, isPreferredName, isShortName, isColloquial, isHistoric, from, to`):
   - The rules apply in this order; the first match wins; one name per row, duplicates kept (#208).
-  - empty `alternate name` → **excluded**, counted in `counts.excluded` (#210)
+  - empty `alternate name` → **excluded**, counted in `counts.excluded` (#210); `counts.excluded` also counts the link/wkdt/post rows (#259)
   - `isolanguage` in (`link`, `wkdt`, `post`) → **excluded** (#125)
   - `iata`, `icao`, `unlc`, `abbr` → kind `geonames_code_<x>` (trusted code)
   - `isColloquial = 1` → `geonames_colloquial` (untrusted)
   - `isHistoric = 1` → `geonames_historic` (untrusted)
-  - otherwise `geonames_alt`, or `geonames_alt_preferred` / `geonames_alt_short` from the flags
+  - otherwise `geonames_alt`, or `geonames_alt_preferred` / `geonames_alt_short` from the flags; with both flags set, `geonames_alt_preferred` (#259)
 - Attributes: `country` (country code), `admin1`, `feature_code` = `<class>.<code>`.
 - `population` is stored in the record content only and is never used for choosing (#9).
 - Parents: `hierarchy.zip` rows of type `ADM` → parent. Without a row, the parent is derived from the admin1 code in `admin1CodesASCII` → the country.
@@ -837,7 +837,7 @@ Streaming: `allCountries` has about 13M rows (not verified; the test counts). Re
 | T03 | — | No loaded name has the kind derived from `link`, `wkdt` or `post` (count 0). The count of names of kind `geonames_colloquial` equals the test's own count of rows that reach the colloquial rule in the listed order (5,171 in the 2026-10 file, #208). A seeded sample of 2,000 excluded rows is absent by text from their concept's names. |
 | T04 | — | Every `countryInfo.txt` row has a `geonames_country` concept with `iso_alpha2` equal to the file value. Every ISO alpha-2 also validates in `pycountry` (test-only use, 02 §1.1), or in `pycountry.historic_countries` with a matching alpha-3 (`CS`, `AN`); `XK` (user-assigned) is the one named exception (#207). Other mismatches are listed and fail. |
 | T05 | — | Peak RSS below 2 GB, as in P0-S09 T04 (#204). |
-| T06 | M | Generated small release: the alternate-name rules in their order (excluded, codes, colloquial, historic, preferred/short) give the expected kinds and counts; the loader is in `MUTATE.txt` (#205). |
+| T06 | M | Generated small release: the alternate-name rules in their order (excluded, codes, colloquial, historic, preferred/short, both flags) give the expected kinds, and `counts.excluded` equals the empty plus link/wkdt/post rows; the loader is in `MUTATE.txt` (#205, #259). |
 
 ---
 
@@ -845,10 +845,10 @@ Streaming: `allCountries` has about 13M rows (not verified; the test counts). Re
 
 | Source | Rules |
 |---|---|
-| CPE (`cpe`) | The `nvdcpe-2.0.tar.gz` JSON feed. T01 asserts the keys (`products[].cpe.cpeName`, `titles[]`, `deprecated`, `deprecatedBy`). One concept `cpe_product` per distinct `vendor:product` (#125); versions are dropped. Names are untrusted (`cpe_derived_title` from titles with the version token removed, `cpe_derived_key` from `product` with `_` → space). Attributes: `vendor`, `product`. Status deprecated only if **all** of the product's CPE names are deprecated. |
+| CPE (`cpe`) | The `nvdcpe-2.0.tar.gz` JSON feed. T01 asserts the keys (`products[].cpe.cpeName`, `titles[]`, `deprecated`, `deprecatedBy`). One concept `cpe_product` per distinct `vendor:product` (#125); versions are dropped. Names are untrusted (`cpe_derived_title` from titles with the version token removed, `cpe_derived_key` from `product` with `_` → space). Derived titles come from every title (deprecated and non-English included); the version is the title's last word; equal titles give one name. Quoted vendor and product values are stored unescaped (#263). Attributes: `vendor`, `product`. Status deprecated only if **all** of the product's CPE names are deprecated. |
 | linguist (`linguist`) | `languages.yml`. One concept `linguist_language` per top-level key. Names: the key → `linguist_name`; each of `aliases` → `linguist_alias` (trusted, #125). `extensions` are not names. Attribute `type` (programming/markup/data/prose). |
 | ISO 639-3 (`iso639_3`) | `iso-639-3.tab` (header verified). One concept `iso639_3_language` per `Id`. Names: `Ref_Name` → `iso639_ref_name`; codes `Id`, `Part2b`, `Part2t`, `Part1` (non-empty) → `iso639_code`. The name-index file is used only if handoff 02 delivers its verified URL; otherwise only `Ref_Name` is loaded. Retirements: the retirements table, if handoff 02 verified it, sets `deprecated` + `replaced_by`. |
-| PSL (`psl`) | Not concepts. The file is stored and used by tldextract offline (02 §1.1). The load only validates that the file contains `// ===BEGIN ICANN DOMAINS===` and records the counts. |
+| PSL (`psl`) | Not concepts. The file is stored and used by tldextract offline (02 §1.1). The load only validates that the file contains `// ===BEGIN ICANN DOMAINS===` and records `counts.icann_rules` and `counts.private_rules` (#263). |
 
 ### Contract tests
 
@@ -857,9 +857,9 @@ Streaming: `allCountries` has about 13M rows (not verified; the test counts). Re
 | T01 | — | CPE keys as above. The number of distinct `vendor:product` pairs (after NISTIR 7695 unescaping; `-` counts, #213) equals the test's own count. |
 | T02 | — | linguist: concept `Python` has the trusted alias `python3` if `languages.yml` lists it. The test reads the YAML itself and compares the alias sets exactly for all languages. |
 | T03 | — | ISO 639-3: `deu` has the reference name "German" and the codes `ger`, `deu`, `de`. The concept count equals the file's rows. |
-| T04 | M | tldextract built by `norm.registered_domain(url)` returns `example.co.uk` for `https://www.example.co.uk/x`. It reads the newest `releases/psl/` folder with a `MANIFEST.json` under `STD_DATA_DIR` from `.env` (#211). A network-disabled run (the pinned `src_pg` image with `--network none` and read-only mounts) gives the same result, which proves it is offline. |
+| T04 | M | tldextract built by `norm.registered_domain(url)` returns `example.co.uk` for `https://www.example.co.uk/x`. It reads the newest `releases/psl/` folder with a `MANIFEST.json` under `STD_DATA_DIR` from `.env` (#211). A network-disabled run (the pinned `src_pg` image with `--network none` and read-only mounts) gives the same result, which proves it is offline. A cache keys on `STD_DATA_DIR` (#263). |
 | T05 | — | A generated PSL release without `co.uk` makes `registered_domain` return `co.uk` for the same URL, which proves the release file is used (#211). |
-| T06 | M | Generated small releases: CPE derived names, kinds and `vendor`/`product` attributes, "deprecated only if all"; linguist `type`; the PSL load check and counts. The loaders are in `MUTATE.txt` (#205, #212). ISO 639-3 retirements and name-index tests come with their files (handoff 02). |
+| T06 | M | Generated small releases: CPE derived names, kinds and `vendor`/`product` attributes (with a quoted value, #263), "deprecated only if all"; linguist `type`; the PSL load check and counts. The loaders are in `MUTATE.txt` (#205, #212). ISO 639-3 retirements and name-index tests come with their files (handoff 02). |
 
 ---
 
@@ -878,7 +878,7 @@ Streaming: `allCountries` has about 13M rows (not verified; the test counts). Re
 
 - `std vocab load --file docs/vocab/seniority-function.yaml` loads the owner-approved list.
 - The YAML format: a top-level list of items `{id, kind: seniority|job_function, label_en, definition, aliases: [{text, lang}], maps_to: [{authority, external_id}]}` (#222). Names: `(label_en, 'en', vocab_label)` and `(alias.text, alias.lang, vocab_alias)`. A `maps_to` target must exist as a loaded concept, else the load fails naming it. A duplicate `id` makes the load exit non-zero naming the id (#224).
-- The draft from handoff 03 (`docs/vocab/seniority-function-draft.md`) is converted to this YAML by the agent of this step. **The owner approves the YAML** (event `vocab.approve`, owner-only command `std vocab approve --file F`, which requires the typed confirmation `approve vocab <sha256>`, #221). The draft does not exist yet: the owner runs handoff 03 first (#223).
+- The draft from handoff 03 (`docs/vocab/seniority-function-draft.md`) is converted to this YAML by the agent of this step. **The owner approves the YAML** (event `vocab.approve`, owner-only command `std vocab approve --file F`, which requires the typed confirmation `approve vocab <sha256>`, #221; it records only the file's SHA-256, and `std vocab load` validates the items, #264). The draft does not exist yet: the owner runs handoff 03 first (#223).
 - Labels are trusted; aliases are trusted (approved by the owner).
 
 ### Contract tests
@@ -891,8 +891,10 @@ Streaming: `allCountries` has about 13M rows (not verified; the test counts). Re
 | T04 | — | A generated release loads: every item is a concept with its TSV names, every kind is `wikidata_label` or `wikidata_alias` (#219). `trusted = false` after seeding is checked in P0-S13 T08. |
 | T05 | — | G-VOCAB. `std vocab load` without a recorded `vocab.approve` event for the same file SHA-256 fails with "owner approval missing". |
 | T06 | — | After approval, every YAML item exists as a concept with its names. |
-| T07 | M | A YAML item with a duplicate `id` → the load exits non-zero naming the id (#224). |
-| T08 | — | Wikidata attribute names per property match the list above (#225). |
+| T07 | M | A YAML item with a duplicate `id`: `std vocab approve` of the file succeeds, and the load exits non-zero naming the id (#224, #264). |
+| T08 | — | Wikidata attribute names per property match the list above; P4652 and P4644 both map to `esco_uri` (#225, #264). |
+| T09 | — | A YAML item whose `maps_to` target is not a loaded concept: the load exits non-zero naming the target (#222, #264). |
+| T10 | — | Every loaded vocabulary concept stores its `definition` (#264). |
 
 ---
 
