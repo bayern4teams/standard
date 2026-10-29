@@ -192,3 +192,13 @@ another agent's `verify.sh` run on the same 28 GB disk:
   outside the repository, `STD_DATA_DIR` set for that run only): `pytest tests/contract/p0_s10
   --runxfail -n 4`: 6 passed in 48 s (T01-T06). Not evidence for the step (the plan's tests run on
   the full release); it shows the loader satisfies T02-T05's checks.
+
+### Implementer, third session (2026-10-29)
+
+Same findings from a second run: `tests/unit` 322 passed; one full GeoNames load takes about 25 min
+(22 CPU-min) and leaves a 14 GB stdref database (`external_concept_version` 8.5 GB heap,
+`external_concept` 1.9 GB), so a single load fits this disk and two at once do not. Seen with 2-3
+loads at once: `database or disk is full`, Postgres crash recovery, `No space left on device` in
+`COPY stage`. A fetch race between two agents corrupted `isced2011/2011/ISCED11.xml` in the shared
+`stddata` (SHA256SUMS mismatch); refetch it if P0-S07 T10 or P0-S08 fail. `P0-S10` is removed from
+`tests/pending.txt` in the working tree, not yet committed.
