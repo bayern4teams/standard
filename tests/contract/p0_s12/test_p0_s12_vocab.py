@@ -4,7 +4,7 @@ approval (10-phase-0.md P0-S12, gate G-VOCAB; 02 §4; 90-owner-actions.md §1).
 Each test runs against a fresh migrated stdref (`p0_s07_refdata.fresh_stdref`) and the test's own
 `work_db`, where the approvals the test records live. An approval is the owner-only
 `std vocab approve --file F --actor-type human`, run under a pseudo-terminal with the typed
-confirmation (`p0_s12_refdata.approve_vocab`). Generated YAML files hold random items in the P0-S12
+confirmation `approve vocab <sha256>` (#221, `p0_s12_refdata.approve_vocab`). Generated YAML files hold random items in the P0-S12
 item format. T06 also loads the owner's list `docs/vocab/seniority-function.yaml` (G-VOCAB): until
 the owner approves it, T06 fails on its absence (deferral class "Owner gate", 60-cloud-run.md §5).
 """
@@ -27,7 +27,6 @@ from p0_s12_refdata import (
     concepts_of,
     gen_vocab,
     read_vocab,
-    releases_of,
     vocab_load,
     write_vocab,
 )
@@ -141,19 +140,23 @@ def test_P0_S12_T07_duplicate_item_id_rejected(
     (tmp_path / "data").mkdir()
 
     with fresh_stdref(refdb, work_db, tmp_path / "env", tmp_path / "data") as (env, ref_url):
-        # The file with the duplicate id: the approval may already refuse it; either way the load
-        # must not take it.
-        approve_vocab(env, bad, _actor(rng))
+        # The file with the duplicate id is approved (the plan does not say whether the approval
+        # checks the items; its result is not asserted), then loaded: the load exits non-zero
+        # naming the id (#224) and takes nothing.
+        approve_vocab(env, bad, _actor(rng), _sha256(bad))
         r = vocab_load(env, bad)
         after_bad = concepts_of(ref_url, VOCAB_AUTHORITY)
-        statuses = [rel["status"] for rel in releases_of(ref_url, VOCAB_AUTHORITY)]
+        assert r.returncode != 0, (
+            f"`std vocab load` of a file with the duplicate id {dup['id']} exited 0 (#224):\n"
+            f"{out(r)[-2000:]}"
+        )
+        assert dup["id"] in out(r), (
+            f"`std vocab load` of a file with a duplicate id did not name the id {dup['id']!r} "
+            f"(#224):\n{out(r)[-2000:]}"
+        )
         assert after_bad == [], (
             f"{len(after_bad)} std_vocab concepts loaded from a file with the duplicate id "
             f"{dup['id']} (exit {r.returncode}):\n{out(r)[-2000:]}"
-        )
-        assert r.returncode != 0 or "rejected" in statuses, (
-            f"`std vocab load` of a file with the duplicate id {dup['id']} exited 0 and left the "
-            f"std_vocab releases {statuses}, none rejected:\n{out(r)[-2000:]}"
         )
 
         # The same items without the duplicate load (the rejection is the duplicate's).

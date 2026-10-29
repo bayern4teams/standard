@@ -63,12 +63,40 @@ PROPERTIES = (
 QUERIES_DIR = REPO / "queries" / "wikidata"
 REFERENCE_SETUP = REPO / "docs" / "reference-data-setup.md"
 
-# 10-phase-0.md P0-S12 T02: the header of every TSV (`?item ?id ?name ?lang`), tab-separated as the
-# W3C TSV format writes the variables line.
-TSV_HEADER = "?item\t?id\t?name\t?lang"
+# 10-phase-0.md P0-S12 T02 (#218): the header of every TSV (`?item ?id ?name ?lang ?src`),
+# tab-separated as the W3C TSV format writes the variables line.
+TSV_HEADER = "?item\t?id\t?name\t?lang\t?src"
 
 # 10-phase-0.md P0-S12 T01.
 GATE_MESSAGE = "QLever terms unverified"
+
+# 10-phase-0.md P0-S12 (#214): the gate opens on the line `QLever terms: verified <date>, <URL>` in
+# reference-data-setup.md §4.11. The §4.11 prose quotes the template with `<date>`, so a record is
+# that text followed by anything other than the placeholder.
+GATE_RECORD = re.compile(r"QLever terms: verified (?!<date>)\S")
+
+# 10-phase-0.md P0-S12 (#218): the `?src` values of the two UNION branches and the name kinds
+# the loader gives them ("names kind `wikidata_label` / `wikidata_alias` from `?src`").
+SRC_KINDS = {"label": "wikidata_label", "alias": "wikidata_alias"}
+
+# 10-phase-0.md P0-S12 T08 (#225): the attribute name of each property's external ID, from the
+# plan's list (`lei`, `ror`, `geonames_id`, `esco_uri`, `isco`, `nace2`, `naics`, `isic4`, `cip`,
+# `website`, `ticker`) matched to the property names of reference-data-setup §4.11. The list has
+# eleven names for twelve properties; its one ESCO name serves both ESCO properties.
+ATTRIBUTES = {
+    "P4652": "esco_uri",  # ESCO occupation
+    "P4644": "esco_uri",  # ESCO skill
+    "P8283": "isco",  # ISCO-08
+    "P4496": "nace2",  # NACE Rev.2
+    "P3224": "naics",  # NAICS
+    "P1796": "isic4",  # ISIC Rev.4
+    "P2357": "cip",  # CIP
+    "P1278": "lei",  # LEI
+    "P6782": "ror",  # ROR
+    "P1566": "geonames_id",  # GeoNames
+    "P856": "website",  # website
+    "P249": "ticker",  # ticker
+}
 
 # The entity IRI prefix of Wikidata items (the `?item` values of the queries).
 ENTITY_PREFIX = "http://www.wikidata.org/entity/"
@@ -86,19 +114,53 @@ WIKIDATA_KINDS = frozenset({"wikidata_label", "wikidata_alias"})
 LANGS = ("en", "de", "fr", "es", "it", "ru", "ja", "zh", "ar")
 
 _WDT = re.compile(r"(?:\bwdt:|<http://www\.wikidata\.org/prop/direct/)(P[0-9]+)\b")
+# The projection in the order of the TSV header (#218: `?src` last); `SELECT` directly followed by
+# `?item` also rules out `SELECT DISTINCT` (#216), which `_DISTINCT` names in its own message.
 _SELECT = re.compile(
-    r"\bSELECT\s+\?item\s+\?id\s+\?name\s+\(\s*LANG\s*\(\s*\?name\s*\)\s+AS\s+\?lang\s*\)",
+    r"\bSELECT\s+\?item\s+\?id\s+\?name\s+\(\s*LANG\s*\(\s*\?name\s*\)\s+AS\s+\?lang\s*\)"
+    r"\s+\?src\b",
     re.IGNORECASE,
 )
+_DISTINCT = re.compile(r"\bDISTINCT\b", re.IGNORECASE)
+_UNION = re.compile(r"\bUNION\b", re.IGNORECASE)
 _LABEL = re.compile(r"\brdfs:label\b|<http://www\.w3\.org/2000/01/rdf-schema#label>")
 _ALT = re.compile(r"\bskos:altLabel\b|<http://www\.w3\.org/2004/02/skos/core#altLabel>")
+_BIND = {
+    src: re.compile(rf"\bBIND\s*\(\s*([\"']){src}\1\s+AS\s+\?src\s*\)", re.IGNORECASE)
+    for src in SRC_KINDS
+}
+
+
+def _union_branches_bind_src(text: str) -> bool:
+    """#218: one UNION branch reads `rdfs:label` and binds `?src` to "label", another reads
+    `skos:altLabel` and binds it to "alias" (the text split at `UNION`; prefixes and the triple
+    pattern of the property fall into the first part, and neither names a label predicate)."""
+    parts = _UNION.split(text)
+    if len(parts) < 2:
+        return False
+    label = any(
+        _LABEL.search(p)
+        and _BIND["label"].search(p)
+        and not _ALT.search(p)
+        and not _BIND["alias"].search(p)
+        for p in parts
+    )
+    alias = any(
+        _ALT.search(p)
+        and _BIND["alias"].search(p)
+        and not _LABEL.search(p)
+        and not _BIND["label"].search(p)
+        for p in parts
+    )
+    return label and alias
 
 
 def query_files() -> dict[str, Path]:
-    """Property -> its `.rq` file in `queries/wikidata/`, checked statically against P0-S12: one
-    file per property, each selecting `?item ?id ?name (LANG(?name) AS ?lang)` over `rdfs:label`
-    and `skos:altLabel`. The plan does not name the files, so a file's property is the one direct
-    property (`wdt:P…`) its text uses."""
+    """Property -> its `.rq` file in `queries/wikidata/`, checked statically against P0-S12 (#215,
+    #216, #218): one file per property, found by the one direct property (`wdt:P…`) its text uses;
+    each selects `?item ?id ?name (LANG(?name) AS ?lang) ?src` without `DISTINCT` over
+    `rdfs:label` and `skos:altLabel`, binding `?src` to "label" or "alias" in its UNION
+    branches."""
     assert QUERIES_DIR.is_dir(), (
         f"{QUERIES_DIR} does not exist: P0-S12 puts one `.rq` file per property there "
         f"({', '.join(PROPERTIES)})"
@@ -115,11 +177,19 @@ def query_files() -> dict[str, Path]:
         prop = props.pop()
         assert prop in PROPERTIES, f"{path.name} queries {prop}, not a property of P0-S12"
         assert prop not in found, f"{prop} is queried by {found[prop].name} and {path.name}"
+        assert not _DISTINCT.search(text), (
+            f"{path.name} uses DISTINCT: the queries select without it (#216)"
+        )
         assert _SELECT.search(text), (
-            f"{path.name} does not select `?item ?id ?name (LANG(?name) AS ?lang)` (P0-S12)"
+            f"{path.name} does not select `?item ?id ?name (LANG(?name) AS ?lang) ?src` "
+            "(P0-S12, #218)"
         )
         assert _LABEL.search(text) and _ALT.search(text), (
             f"{path.name} does not read both rdfs:label and skos:altLabel (P0-S12)"
+        )
+        assert _union_branches_bind_src(text), (
+            f'{path.name} does not bind ?src to "label" in its rdfs:label UNION branch and to '
+            '"alias" in its skos:altLabel branch (#218)'
         )
         found[prop] = path
     missing = [p for p in PROPERTIES if p not in found]
@@ -179,22 +249,27 @@ def _id_value(r: Random, prop: str) -> str:
 
 
 def gen_items(r: Random, n: int) -> dict[str, dict[str, Any]]:
-    """`n` generated items: QID -> {props: {P: [TSV id values]}, names: [(text, lang)]}. Every item
-    is in one or more property files with one or two values each, and has one to three names of
-    distinct (text, lang)."""
+    """`n` generated items: QID -> {props: {P: [TSV id values]}, names: [(text, lang, src)]}. Every
+    item is in one or more property files with one or two values each, and has one to four names
+    of distinct (text, lang); `src` is "label" or "alias" (#218), with at most one label per
+    language, as Wikidata keeps one label per language."""
     items: dict[str, dict[str, Any]] = {}
     while len(items) < n:
         qid = f"Q{r.randint(1, 999_999_999)}"
         if qid in items:
             continue
         props = r.sample(PROPERTIES, r.randint(1, 2))
-        names: set[tuple[str, str]] = set()
-        n_names = r.randint(1, 3)
+        names: dict[tuple[str, str], str] = {}
+        n_names = r.randint(1, 4)
         while len(names) < n_names:
-            names.add((rand_name(r), r.choice(LANGS)))
+            key = (rand_name(r), r.choice(LANGS))
+            if key in names:
+                continue
+            labelled = any(src == "label" and lang == key[1] for (_t, lang), src in names.items())
+            names[key] = "alias" if labelled or r.random() < 0.5 else "label"
         items[qid] = {
             "props": {p: [_id_value(r, p) for _ in range(r.randint(1, 2))] for p in props},
-            "names": sorted(names),
+            "names": sorted((text, lang, src) for (text, lang), src in names.items()),
         }
     # Every property file holds at least one item, as a real extract does.
     for prop in PROPERTIES:
@@ -218,9 +293,10 @@ def malformed_qid(r: Random) -> str:
     )
 
 
-def tsv_row(qid: str, id_value: str, text: str, lang: str) -> str:
-    """One solution line: `?item ?id ?name ?lang` in TSV form (W3C TSV §4.2)."""
-    return f'<{ENTITY_PREFIX}{qid}>\t{id_value}\t"{text}"@{lang}\t"{lang}"'
+def tsv_row(qid: str, id_value: str, text: str, lang: str, src: str) -> str:
+    """One solution line: `?item ?id ?name ?lang ?src` in TSV form (W3C TSV §4.2; `?src` is the
+    plain literal "label" or "alias" the query binds, #218)."""
+    return f'<{ENTITY_PREFIX}{qid}>\t{id_value}\t"{text}"@{lang}\t"{lang}"\t"{src}"'
 
 
 def write_wikidata_release(
@@ -238,7 +314,9 @@ def write_wikidata_release(
         lines = [TSV_HEADER]
         for qid, item in items.items():
             for value in item["props"].get(prop, []):
-                lines.extend(tsv_row(qid, value, text, lang) for text, lang in item["names"])
+                lines.extend(
+                    tsv_row(qid, value, text, lang, src) for text, lang, src in item["names"]
+                )
         lines.extend((extra_rows or {}).get(prop, []))
         (folder / tsv_name(prop)).write_text("\n".join(lines) + "\n", encoding="utf-8")
     write_sums_and_manifest(folder, SOURCE, version)
@@ -254,18 +332,6 @@ def concepts_of(ref_url: str, authority: str) -> list[tuple[str, str, str]]:
     )
     with psycopg.connect(ref_url, autocommit=True) as conn:
         return [(r[0], r[1], r[2]) for r in conn.execute(query, [authority]).fetchall()]
-
-
-def releases_of(ref_url: str, authority: str) -> list[dict[str, Any]]:
-    """Every `ref.authority_release` row of `authority`: release_id, version, status, counts."""
-    query = (
-        "SELECT r.release_id, r.version, r.status::text, r.counts FROM ref.authority_release r "
-        "JOIN ref.authority a ON a.authority_id = r.authority_id WHERE a.code = %s "
-        "ORDER BY r.release_id"
-    )
-    with psycopg.connect(ref_url, autocommit=True) as conn:
-        rows = conn.execute(query, [authority]).fetchall()
-    return [{"release_id": a, "version": b, "status": c, "counts": d} for a, b, c, d in rows]
 
 
 def name_triples(content: dict[str, Any]) -> list[tuple[Any, Any, Any]]:
@@ -288,17 +354,6 @@ def active_records(ref_url: str, authority: str) -> dict[str, dict[str, Any]]:
     return found
 
 
-def int_maps(obj: Any, depth: int = 2) -> list[dict[str, Any]]:
-    """`obj` and the dicts nested in it up to `depth` levels (where `counts` may keep a mapping)."""
-    if not isinstance(obj, dict):
-        return []
-    found = [obj]
-    if depth > 0:
-        for value in obj.values():
-            found.extend(int_maps(value, depth - 1))
-    return found
-
-
 # --------------------------------------------------------------------------- vocabulary
 
 VOCAB_AUTHORITY = "std_vocab"
@@ -308,9 +363,16 @@ VOCAB_KINDS = ("seniority", "job_function")
 # 10-phase-0.md P0-S12 T05.
 APPROVAL_MISSING = "owner approval missing"
 # 02 §4: owner-only commands print the confirmation to type, e.g. `approve policy 7`; for
-# `std vocab approve` the test types the first `approve vocab <token>` the command prints.
-CONFIRM = re.compile(r"approve vocab [^\s`'\"]+")
+# `std vocab approve` it is `approve vocab <sha256>` (#221), the file's SHA-256 in hex. `CONFIRM`
+# finds the token of every complete printed confirmation, so that a wrong one ends the run instead
+# of waiting for input.
+CONFIRM = re.compile(r"approve vocab ([0-9A-Za-z]+)(?=[^0-9A-Za-z])")
 APPROVE_TIMEOUT_S = 600
+
+
+def confirmation(sha256: str) -> str:
+    """The typed confirmation of `std vocab approve` for a file with this SHA-256 (#221)."""
+    return f"approve vocab {sha256}"
 
 
 def gen_vocab(r: Random, n: int) -> list[dict[str, Any]]:
@@ -383,10 +445,12 @@ def vocab_load(env: Path, path: Path) -> subprocess.CompletedProcess[str]:
     return run_std(["vocab", "load", "--file", str(path)], env)
 
 
-def approve_vocab(env: Path, path: Path, actor: str) -> tuple[int, str]:
+def approve_vocab(env: Path, path: Path, actor: str, sha256: str) -> tuple[int, str]:
     """`std vocab approve --file F --actor A --actor-type human` under a pseudo-terminal, typing
-    the confirmation the command prints (02 §4). Returns (exit code, everything it printed). The
-    command runs in the `.env` folder, as `run_std` runs commands (02 §3.1)."""
+    `approve vocab <sha256>` once the command prints it (02 §4, #221). A printed confirmation with
+    another token is not typed: the command is stopped. Returns (exit code, everything it
+    printed). The command runs in the `.env` folder, as `run_std` runs commands (02 §3.1)."""
+    expected = confirmation(sha256)
     import pty
 
     master, slave = pty.openpty()
@@ -418,10 +482,18 @@ def approve_vocab(env: Path, path: Path, actor: str) -> tuple[int, str]:
                     break
                 buf += chunk
                 if not typed:
-                    m = CONFIRM.search(buf.decode("utf-8", "replace"))
-                    if m:
-                        os.write(master, (m.group(0) + "\n").encode("utf-8"))
+                    # Whole tokens only (followed by another character, or the full 64-hex
+                    # SHA-256 at the end of a prompt), as output arrives in chunks that may end
+                    # inside the hex.
+                    text = buf.decode("utf-8", "replace")
+                    shown = CONFIRM.findall(text)
+                    if sha256 in shown or text.endswith(expected):
+                        os.write(master, (expected + "\n").encode("utf-8"))
                         typed = True
+                    elif shown:
+                        # A confirmation with another token was printed: never type it.
+                        proc.kill()
+                        break
             elif proc.poll() is not None:
                 break
         else:
@@ -449,12 +521,16 @@ def approval_events(work_db: WorkDb) -> list[dict[str, Any]]:
 def approve_or_fail(env: Path, work_db: WorkDb, path: Path, sha256: str, actor: str) -> None:
     """Approve `path` as the owner and check with the test's own SQL that one `vocab.approve`
     event with actor type `human` names the file's SHA-256 (P0-S12 T05: the event is "for the same
-    file SHA-256")."""
+    file SHA-256"), after the command printed the confirmation `approve vocab <sha256>` (#221)."""
     before = len(approval_events(work_db))
-    code, printed = approve_vocab(env, path, actor)
+    code, printed = approve_vocab(env, path, actor, sha256)
     assert code == 0, (
         f"`std vocab approve --file {path.name} --actor-type human` exited {code} under a "
         f"pseudo-terminal:\n{printed[-3000:]}"
+    )
+    assert sha256 in CONFIRM.findall(printed), (
+        f"`std vocab approve --file {path.name}` exited 0 without printing the confirmation "
+        f"{confirmation(sha256)!r} (#221):\n{printed[-3000:]}"
     )
     events = approval_events(work_db)
     new = events[before:]

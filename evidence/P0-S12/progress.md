@@ -125,3 +125,46 @@ Open questions (owner or lead; A1: each is a reading the tests take, nothing els
     do P4652 and P4644 both map to `esco_uri`?), the WDQS fallback, `maps_to`, the stored
     `definition`. Options: (a) add tests; (b) leave to the red team. Recommended: (a) for the
     attributes.
+
+## Test writer (owner answers #214-#225)
+
+Graphs (#164): codebase-memory-mcp `search_graph` ("ConceptRecord attributes excluded counts") and
+`get_code_snippet` (`stage.py::build_counts`: `counts.excluded` is today an int); graphify and
+graft not needed (no P0-S12 code exists). Raw files: the P0-S12 tests and helpers,
+`p0_s11_refdata.py::newest_version`, `support/containers.py::release_dir`, reference-data-setup
+§4.11 (now with the `?src` example and the gate-line template).
+
+Done:
+
+- T01 (#214): the Given is now "§4.11 has no line `QLever terms: verified <date>, <URL>`"
+  (`GATE_RECORD`: that text followed by anything but the `<date>` placeholder, so the §4.11 prose
+  that quotes the template does not count); on a record the Given fails saying T01 is rewritten in
+  a `TEST` commit
+- T02 (#215-#218): static checks add no `DISTINCT`, `?src` last in the projection, and one UNION
+  branch with `rdfs:label` + `BIND("label" AS ?src)` and one with `skos:altLabel` +
+  `BIND("alias" AS ?src)` (checked on the §4.11 example and four broken variants in a scratch
+  script); TSV header `?item ?id ?name ?lang ?src`; `counts.per_property` must equal the TSV data
+  rows per property (the any-mapping search and `int_maps` are gone)
+- T03 (#220, row text unchanged): load exits 0, the release is `active`, `counts.excluded` names
+  the malformed QID, and every generated item is a concept
+- T04 (#218, #219): generated names carry `?src` (at most one label per language); each concept's
+  (text, lang, kind) set equals its TSV names with kind `wikidata_label`/`wikidata_alias` from `?src`
+- T05/T06 (#221): `approve_vocab` types exactly `approve vocab <sha256>` once printed, stops the
+  command on any other printed token; `approve_or_fail` asserts the confirmation was printed
+- T07 (#224): the load of the duplicate-id file exits non-zero and names the id; the
+  "or a `rejected` release" alternative is gone (`releases_of` removed)
+- T08 (#225, new): a generated release loads; every concept's attribute names equal
+  `{ATTRIBUTES[P]}` of its properties, each with a value
+
+Next: run p0_s12 with `--runxfail`, verify, TESTS_FAIL.md, TEST commit.
+
+Open questions (lead/owner):
+
+13. **T08 mapping.** The plan's list has 11 names for 12 properties; the test maps both P4652 and
+    P4644 to `esco_uri` (the list's only ESCO name) and the others by their §4.11 names. Values are
+    not asserted (no format given: ESCO ID or URI, website IRI with or without `<>`).
+14. **#225 rest.** The WDQS fallback, `maps_to` (target must exist, #222) and `definition` have no
+    row in the contract table, so no test was written for them.
+15. **T07 approval.** The test still does not assert the approval of the duplicate-id file (the
+    plan does not say whether `std vocab approve` validates items); if the approval refused it
+    and the load checked the approval first, T07 would fail on "owner approval missing".
