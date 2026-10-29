@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-29T01:47Z protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
+**Lock:** nonenone · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-29T01:47Z protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
 **Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01, P0-S02 accepted, P0-S02 follow-ups done; P0-S04, P0-S05, P0-S06 accepted, owner-review cleared (#179-#186); P0-S03 and P0-S07 in progress after the owner answers #175-#178 and #187-#198) · **Argilla in cloud:** yes (P0-S02: T07 passed in the lead's and the red team's `verify.sh --cloud` runs; #133)
 
@@ -67,6 +67,10 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+waiting for the owner. Tick 2026-10-29T03:52Z: [BLOCKED] P0-S10 full verify cannot pass on this disk: one GeoNames load peaks ~25 GB (11 GB staging + 14 GB final), ~39 GB usable, and `verify.sh` runs T02-T05 in parallel (`-n auto`), so each full run dies with 'No space left on device'; it also fires during every other step's verify while P0-S10 sits in `tests/pending.txt` (this blocks the P0-S11 verify). Loader works on a real-release subset (T01-T06 pass; unit 322 passed; mutation 0.809). Commit 33f1bd9 (nested-loop joins in activate_release) is unproven on the full release. Last IMPL commit (pending-line removal) not made.
+Owner questions: (1) Disk for P0-S10: (a) >=100 GB disk, (b) one pytest worker `PYTEST_XDIST_AUTO_NUM_WORKERS=1` (~2 h), (c) shared load for T02-T04 (test change). Recommendation: (b) or (a). (2) Confirm loader assumptions: counts.excluded counts empty and link/wkdt/post names; preferred+short flags -> geonames_alt_preferred; parent without ADM row = admin1 feature of <country>.<admin1>, else country; population not stored. (3) P0-S11 test-writer Q9-Q13 have no decision-log row; implementer used the recommendations (see evidence/P0-S11/progress.md). P0-S11 code is done (unit 328 passed, mutation passes); needs one clean `verify.sh --cloud --step P0-S11` after S10 is unblocked, then red team S10/S11.
+Awaiting a yes to delete: scratch worktrees (`wt`, `s10wt`), `s10-sub` data, container e529c41fb11f. Uncommitted, not discarded (B2, #201): evidence files from verify runs whose secret check failed. Graph use: none.
 
 Tick 2026-10-29T05:26Z: [BLOCKED] P0-S10: loader done (8dd26e1), but its full verify cannot pass on this disk (about 39 GB usable): one GeoNames load is about 25 GB and takes about 25 min; `verify.sh` runs T02-T05 together, which fills the disk ("No space left on device"). Subset run of T01-T06 passes (1d0c0dc); not evidence for the step. Owner decision needed: bigger disk, one worker (`PYTEST_XDIST_AUTO_NUM_WORKERS=1`, hours), or a leaner staging design in `stage.py`. P0-S11: implementer was still running when this tick ended; WIP state is in evidence/P0-S11/progress.md, next tick continues it (verify, remove pending line, red team). Uncommitted, not discarded (B2): evidence files rewritten by verify runs; evidence/P0-S11/logs/pytest.log contains a generated DB password, never commit it. `stash@{0}` (autostash, evidence/P0-S11/progress.md conflict) left for the owner to drop. Graph use: none.
 
@@ -168,6 +172,8 @@ Questions 27-50 were answered on 2026-10-27 (#175-#198): "27a 28a 29a 30a", 31b 
 Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Questions 17-20 were answered "17a 18a 19a 20a" on 2026-10-25 (#165-#168); point 21 (missing local libpostal image) "21b", left to local verification (#169). Question 16 was answered "16 a" on 2026-10-25 (#152). Question 15 was answered "15 a" on 2026-10-24 (#151). The red-team verdict question was answered "a" on 2026-10-24 (#150). Questions 13-14 were answered "13 a′ 14 a" on 2026-10-24 (#148-#149); questions 10-12 "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
 
 ## Notifications
+
+- 2026-10-29 [BLOCKED] P0-S10 verify needs more disk (about 25 GB per GeoNames load, 4 run in parallel); owner choice needed, see Next action.
 
 - 2026-10-28 [BLOCKED] P0-S01 verify re-run: 1 live-network unit test fails (test_refdata_live iso639_3 Last-Modified probe); see Next action.
 
