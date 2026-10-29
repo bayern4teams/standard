@@ -249,8 +249,7 @@ def test_parse_release_runs_the_loader_of_the_source(tmp_path: Path) -> None:
     ]  # fmt: skip
     assert set(stage.LOADER_MODULES) == {
         "isco08", "isic4", "isic5", "naics2022", "cip2020", "iscedf2013", "isced2011",
-        "esco", "onet",
-        "geonames",
+        "esco", "onet", "geonames", "cpe", "linguist", "iso639_3", "psl",
     }  # fmt: skip
 
 
