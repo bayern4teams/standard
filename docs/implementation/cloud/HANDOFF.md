@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-28T23:51:47Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-28T21:17:52Z protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-29T00:12Z protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
 **Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01, P0-S02 accepted, P0-S02 follow-ups done; P0-S04, P0-S05, P0-S06 accepted, owner-review cleared (#179-#186); P0-S03 and P0-S07 in progress after the owner answers #175-#178 and #187-#198) · **Argilla in cloud:** yes (P0-S02: T07 passed in the lead's and the red team's `verify.sh --cloud` runs; #133)
 
@@ -67,6 +67,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+Tick 2026-10-29T00:12Z: `TEST P0-S12` done (eda52cb, WIPs 231227c, 5f45534): T01-T08 all xfail on missing gate/query/loader/`vocab` commands after their own Givens pass; lead read TESTS_FAIL.md, reasons accepted. verify (test writer): 359 passed, 39 xfailed, 5 deferred (P0-S08 esco), exit 1 only from the mutation gate (implementer adds T03/T07 to `[tool.mutmut]`). P0-S12 stays `blocked-owner` on its open questions plus test-writer questions 13-15 in evidence/P0-S12/progress.md (T08 ESCO mapping, untested WDQS/maps_to/definition rules, T07 approval) - owner to read. Next: S16 tests are done; remaining TEST work is finished, so implementers for unblocked steps (S03, S07 per answers), then item 5. Uncommitted, not discarded (B2): evidence rewritten by verify runs; test writer left a git-ignored .env and /tmp stddata. Graph use: codebase-memory-mcp by the test writer.
 
 Tick 2026-10-28T23:25Z: `TEST P0-S11` done (92ae56e, WIP 0fb9ce9): T01-T06 all xfail on missing loader/`norm.registered_domain` after their own oracles pass; lead read TESTS_FAIL.md, reasons accepted. P0-S11 `blocked-owner` on P0-S11-a..e. Next: `TEST P0-S12` (#214-#225; T01/T02/T04/T07/T08), then S16, item 5. Implementer of S11 adds T04/T06 to `[tool.mutmut]`. Uncommitted, not discarded (B2): evidence files rewritten by verify runs. Graph use: none.
 
