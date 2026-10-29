@@ -4,9 +4,10 @@ approval (10-phase-0.md P0-S12, gate G-VOCAB; 02 §4; 90-owner-actions.md §1).
 Each test runs against a fresh migrated stdref (`p0_s07_refdata.fresh_stdref`) and the test's own
 `work_db`, where the approvals the test records live. An approval is the owner-only
 `std vocab approve --file F --actor-type human`, run under a pseudo-terminal with the typed
-confirmation `approve vocab <sha256>` (#221, `p0_s12_refdata.approve_vocab`). Generated YAML files hold random items in the P0-S12
-item format. T06 also loads the owner's list `docs/vocab/seniority-function.yaml` (G-VOCAB): until
-the owner approves it, T06 fails on its absence (deferral class "Owner gate", 60-cloud-run.md §5).
+confirmation `approve vocab <sha256>` (#221, `p0_s12_refdata.approve_vocab`). Generated YAML
+files hold random items in the P0-S12 item format. T06 also loads the owner's list
+`docs/vocab/seniority-function.yaml` (G-VOCAB): until the owner approves it, T06 fails on its
+absence (deferral class "Owner gate", 60-cloud-run.md §5).
 """
 
 from __future__ import annotations
