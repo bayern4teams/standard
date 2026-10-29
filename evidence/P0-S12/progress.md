@@ -156,7 +156,22 @@ Done:
 - T08 (#225, new): a generated release loads; every concept's attribute names equal
   `{ATTRIBUTES[P]}` of its properties, each with a value
 
-Next: run p0_s12 with `--runxfail`, verify, TESTS_FAIL.md, TEST commit.
+- `pytest tests/contract/p0_s12 --runxfail -n 4` (seed 2424679095): 8 failed, each on the
+  missing behaviour after its Given (TESTS_FAIL.md)
+- this container had no `.env` and no releases: fetched the 7 P0-S07 releases and `onet/31.0`
+  (P0-S08 T05 is not deferrable; 21 MB in all) into the scratch folder
+  `/tmp/claude-0/-home-user-standard/f76924f8-6cab-58ae-a4b9-de46d96eea1d/scratchpad/stddata`
+  and wrote a git-ignored `.env` (mode 600: STD_ADMIN/REF/WORK_URL from `.env.example`,
+  STD_DATA_DIR) in the repository root; both left for the lead (removing them needs a yes, B2)
+- `verify.sh --cloud --step P0-S12` at 5f45534 (seed 1497309678): guards, lint, secrets pass;
+  359 passed, 39 xfailed (8 P0-S12), 5 deferred (P0-S08, esco); exit 1 only on the mutation gate
+  (`[tool.mutmut]` lacks P0-S12-T03/T07). A first run at 231227c failed lint (E501 in the vocab
+  docstring, fixed in 5f45534) and P0-S08 T05 (`release onet/31.0 missing`); its evidence was
+  overwritten by the second run
+- TESTS_FAIL.md rewritten; TEST commit. Left uncommitted for the lead: `evidence/P0-S12/
+  {verify.json,logs/}` and the P0-S03/P0-S05/P0-S16 evidence the run rewrote
+
+Next: nothing; waiting for the lead's check and questions 13-15.
 
 Open questions (lead/owner):
 
