@@ -1,6 +1,6 @@
 # Implementation plans: how to use them
 
-Status: v1.0, 2026-10-20. Binding decisions: [design.md](../design.md) D1–D35 and [decision-log.md](../decision-log.md) #1–#243.
+Status: v1.0, 2026-10-20. Binding decisions: [design.md](../design.md) D1–D35 and [decision-log.md](../decision-log.md) #1–#265.
 
 These plans tell implementing agents **exactly** what to build, in which order, and how to prove it works.
 
@@ -39,7 +39,7 @@ One agent may not take two roles on the same step. The owner sees role and agent
 
 ## Workflow per step (decision #111)
 
-A cloud run replaces stages 1–3 and 8 with the commit protocol of [60-cloud-run.md](60-cloud-run.md) §4 (#132).
+A cloud run replaces stages 1–3 and 8 with the commit protocol of [60-cloud-run.md](60-cloud-run.md) §4 (#132). Since 2026-10-29 the run is local, one role per session, by [local/GUIDE.md](local/GUIDE.md) (#244).
 
 Every step has an ID such as `P0-S04`. It always goes through the same nine stages.
 

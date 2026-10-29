@@ -2,11 +2,11 @@
 
 Things only you do, in the order they are needed. An agent that needs one of them stops and points to the section here.
 
-## 0. Cloud run
+## 0. The run
 
-Launch, watch and stop the cloud run with [cloud/LAUNCH.md](cloud/LAUNCH.md); afterwards run [cloud/LOCAL_VERIFY.md](cloud/LOCAL_VERIFY.md).
+Since 2026-10-29 the run is local (#244): open one session per role as [local/GUIDE.md](local/GUIDE.md) §5 says, and paste its start line. Your setup actions are in its §3.1: install `sshfs` (`sudo apt install sshfs`) and keep the SSH key login to the test server working; `.env.ssh` stays git-ignored. The cloud launch steps are archived in [../archive/cloud-run/LAUNCH.md](../archive/cloud-run/LAUNCH.md); [cloud/LOCAL_VERIFY.md](cloud/LOCAL_VERIFY.md) lists the checks the cloud left.
 
-- Docker Hub login for the cloud (#243): on hub.docker.com (a free account is enough) create a personal access token with the **Public Repo Read-only** scope. In claude.ai/code → environments → `standard-impl`, add the environment variables `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Never put the token in a file in this repository.
+- Docker Hub login for the cloud (#243, only while a cloud run is on): on hub.docker.com (a free account is enough) create a personal access token with the **Public Repo Read-only** scope. In claude.ai/code → environments → `standard-impl`, add the environment variables `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Never put the token in a file in this repository.
 
 ## 1. Before anything
 
