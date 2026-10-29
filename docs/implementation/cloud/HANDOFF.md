@@ -70,6 +70,20 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
+**Local run (owner decisions #244-#265, 2026-10-29).** The cloud routine is off. Every session follows [../local/GUIDE.md](../local/GUIDE.md): one role per session, databases and containers on the test server, the full `scripts/verify.sh --step <step>` (no `--cloud` deferrals). Do next, in this order; a step that waits on the owner makes room for the next one:
+
+1. **Setup** (GUIDE §3, role "setup"): the owner installs `sshfs`; `std-server`, the Docker tunnel, the read-only mount, the laptop `.env`; fetch the releases onto the server (§3.4); libpostal on the server, kept, image ID recorded here (#254). Record each result here.
+2. **Harness item #247** (GUIDE §4): a `TEST P0-S01` commit lets the harness publish and connect on the server's address (`STD_TEST_DOCKER_IP`, redacted as a secret) with a new P0-S01 test. A lead session runs `verify.sh --step P0-S01`; the live probe test is re-run once (#257). Container tests cannot pass before this.
+3. **P0-S10**: the test writer applies #259 to T06 (`counts.excluded` = empty plus link/wkdt/post rows; preferred wins); the implementer adapts; full verify on the server, recording peak disk and RAM (#256); red team; accept.
+4. **P0-S11**: the test writer adds the quoted CPE case and the PSL count keys to T06 (#263); the implementer checks its code against #263 (built on the recommendations, which #263 confirms); full verify; red team; accept.
+5. **P0-S09**: the test writer applies #258 (T06 with an ELF release, one name per ROR type, full ROR URL, `ACTIVE`-only parents, `0004_legal_form.sql`); then the implementer.
+6. **P0-S08 follow-ups**: `TEST`/`IMPL` for #260 (codes without a dot go to `isco08_onet`: 7,706/921) and #261 (a missing cross-authority parent fails; deferred while `isco08` is not active). #262 waits for the ESCO files (G-ESCO).
+7. **P0-S12**: the test writer applies #264 (T07 approval succeeds, T08 `esco_uri`, new T09 and T10); then the implementer. The Wikidata part waits for the QLever line (#214); the vocabulary part waits for the owner's handoff 03 (#223).
+8. **P0-S16**: the implementer (tests are in); then P0-S13 to P0-S15 by their dependencies, then P0-S17.
+9. The older items below (P0-S01 re-run, the P0-S04/P0-S05 verify retries, items 2-5) are done by these full verify runs; the checks in [LOCAL_VERIFY.md](LOCAL_VERIFY.md) are run as each step's releases arrive.
+
+Before phase 2 the lead asks the owner where the GPU models run (#255).
+
 Autonomy set to `off` by the owner on 2026-10-29: the hourly cloud routine stops (SUPERVISOR.md step 2 exits on it). The work moves to a local agent with databases on the owner's test server; its guide follows from main. The state below is kept as it was.
 
 Update 2026-10-29: P0-S11 has no clean verify (code and pending-line removal are committed). Its implementer started a verify run in a detached worktree (pids 5213, 5214, `scratchpad/wt`) that loads GeoNames through the still-pending P0-S10 tests and may fill the disk; the permission system denied killing it, so it is left for the owner: `kill 5214 5213`, then `git worktree remove --force <scratchpad>/wt`. Run 1 failed the secret check (P0-S07-T10 failure message printed the DB URL with its password into pytest.log): treat as a defect (#201), nothing from it is committed. Next after the P0-S10 disk decision: one `verify.sh --cloud --step P0-S11` on a clean tree, then red team. The local checkout's branch has diverged from origin (3412a92 vs 309ef5e, same content): `git pull --rebase`.
@@ -143,33 +157,9 @@ Usage (for #157): tick 18:10 UTC: lead plus 1 test writer (Opus: P0-S06, about 1
 
 ## Owner questions
 
-Opened by P0-S10 test writer (TEST 3e656c0). P0-S10 implementation waits for these:
+(none open)
 
-- **P0-S10-a.** Does `counts.excluded` count the link/wkdt/post rows as well as the empty names? T06 asserts only `excluded >= empty names`. Recommend: count both.
-- **P0-S10-b.** A row with preferred and short both set reaches the last rule, but the plan gives no kind. Recommend: preferred wins.
-
-Opened by P0-S11 test writer (TEST 92ae56e; progress.md Q9-Q13). P0-S11 implementation waits for these:
-
-- **P0-S11-a (Q9).** PSL "records the counts" names no keys; T06 only checks a non-empty object. Options: (a) `icann_rules` and `private_rules` (recommended); (b) one `rules` count; (c) leave as is.
-- **P0-S11-b (Q10).** CPE derived titles are compared as a set (equal titles merge); the version is the last whitespace-separated word of the title. Keep duplicates instead? Is that reading right?
-- **P0-S11-c (Q11).** Backslash-quoted CPE vendor/product: attributes and derived key hold the unescaped value? Recommend: yes, then T06 gets a quoted case.
-- **P0-S11-d (Q12).** Titles are derived from every title, deprecated and Japanese included. Confirm.
-- **P0-S11-e (Q13).** A cached `registered_domain` must key on `STD_DATA_DIR` (note for the implementer; no test varies it today).
-
-Opened by P0-S09 test writer (TEST f2b8051; lead read TESTS_FAIL.md: all six fail on the missing loader, accepted). P0-S09 implementation waits for these (P0-S09-a..e); the lead continues with P0-S10:
-
-- **P0-S09-a.** T06 generates only GLEIF and ROR releases, so `loaders/elf.py` mutants have no test and the mutation gate fails. Recommend: T06 also generates a small ELF release (plan change to 10-phase-0.md T06).
-- **P0-S09-b.** Real ROR v2 names can carry several types (`ror_display`, `label`). One name per type? Recommend yes.
-- **P0-S09-c.** ROR `external_id`: full URL or bare ID? Recommend the full URL.
-- **P0-S09-d.** Real `rr` file has `Relationship.RelationshipStatus` (ACTIVE/INACTIVE); do INACTIVE relationships become parents? Plan silent.
-- **P0-S09-e.** Plan names `stdref/0003_legal_form.sql` but `stdref/0003_lookup_read_only.sql` exists: which number?
-- Note: T01-T04 each do a full GLEIF load (3.5M records); parallel memory under `-n auto` not measured. ROR download gets HTTP 403 in the cloud (T01 ROR part deferred class).
-
-Opened by P0-S08 red team (round 1, `evidence/P0-S08/REDTEAM.md`, redteam/a_three_digit_codes.txt):
-
-- **28.** 8 of the 7,714 `esco_onet` rows in the real O*NET workbook carry 3-digit codes (213, 216, 311, 612, 622, 818, 821, 921), matching ISCO-08 minor groups. With an ESCO release lacking such codes the onet load is rejected with 8 unresolved codes, and T06's `no_esco` pre-check stops locally. Options: (a) route 1-4 digit ISCO codes to `isco08_onet` (921 rows, `esco_onet` 7,706; plan numbers change); (b) keep 7,714/913 and accept the rejection; (c) skip unresolved 3-digit rows with a count. Recommendation: (a). 
-- **29.** `iscoGroup` 9999 loads active although no such ISCO code exists; cross-authority parents are not checked and the plan is silent. Options: (a) check against active isco08 and stop; (b) leave. Recommendation: (a).
-- **30.** Skill-pillar file header and `ISCOGroups_<lang>.csv` header are not in the plan (loader finds `conceptUri`/`broaderUri` by header). Needs the real ESCO files (local) before judging.
+The questions of 2026-10-29 were answered the same day (#256-#265): the P0-S10 disk by the move to the server (#256), the P0-S01 live probe (#257), P0-S09-a to -e (#258), P0-S10-a/b (#259), P0-S08 red team 28-30 (#260-#262), P0-S11-a to -e (#263), P0-S12 13-15 (#264), and two process rules (#265), all "as recommended".
 
 Questions 1-12, 51-77, 200 and 201 were answered on 2026-10-28 (#202-#242): P0-S08 to P0-S11 with the assistant's picks (6b: getrusage instead of GNU time; 52: ISO 639-3 tests wait for the files), P0-S12 and P0-S16 as recommended (62: a `maps_to` target must exist), and "1a 2a 3a 200a 201a". Question 0 stays withdrawn.
 
@@ -179,6 +169,7 @@ Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Q
 
 ## Notifications
 
+- 2026-10-29 owner decisions #244-#265 merged: the run is local by docs/implementation/local/GUIDE.md; all open questions answered; order in the Next action.
 - 2026-10-29 owner: Autonomy off; the cloud routine stops; the run moves to a local agent (guide to follow on main).
 - 2026-10-29 [BLOCKED] P0-S10 verify needs more disk (about 25 GB per GeoNames load, 4 run in parallel); owner choice needed, see Next action.
 
