@@ -190,3 +190,18 @@ Done:
 - `pytest tests/contract/p0_s11 --runxfail -n 3`: 6 passed (112 s)
 
 Next: unit tests for the helpers, `verify.sh --cloud --step P0-S11` once, remove the pending line.
+
+Resumed after the container restart (2026-10-29): `.env` and the releases fetched again into a scratchpad
+`STD_DATA_DIR` (cpe, linguist, iso639_3, psl, the S07 set, onet, gleif, gleif_elf, geonames). Graphs
+(#164): not used (the code is mine and committed; nothing to look up).
+
+- `pytest tests/contract/p0_s11 tests/unit -n 3`: 328 passed (137 s).
+- First `verify.sh --cloud --step P0-S11` in the shared checkout: exit 1, not usable. Causes outside
+  P0-S11: P0-S10 is still in `tests/pending.txt` while its loader exists (T01/T06 `XPASS(strict)`,
+  and T06 sits in `[tool.mutmut]`, so the mutation stats run fails: "failed to collect stats");
+  the P0-S10 tests then ran a 13.5M-row GeoNames load, the test Postgres went into recovery mode
+  (T02-T04 "database system is in recovery mode"), and the failed connections wrote the generated
+  password into the raw `pytest.log` (conninfo in the traceback), so the secret scan failed. Its
+  evidence files are NOT committed (secret check failed).
+- Second run: in a throwaway `git worktree` (scratchpad, detached HEAD) with the P0-S10 line removed
+  from `tests/pending.txt` there only (never committed), so the other agent's tree is untouched.
