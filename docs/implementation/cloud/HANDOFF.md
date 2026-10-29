@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-29T03:52Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-29T01:47Z protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-29T01:47Z protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
 **Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01, P0-S02 accepted, P0-S02 follow-ups done; P0-S04, P0-S05, P0-S06 accepted, owner-review cleared (#179-#186); P0-S03 and P0-S07 in progress after the owner answers #175-#178 and #187-#198) · **Argilla in cloud:** yes (P0-S02: T07 passed in the lead's and the red team's `verify.sh --cloud` runs; #133)
 
@@ -67,6 +67,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+Tick 2026-10-29T05:26Z: [BLOCKED] P0-S10: loader done (8dd26e1), but its full verify cannot pass on this disk (about 39 GB usable): one GeoNames load is about 25 GB and takes about 25 min; `verify.sh` runs T02-T05 together, which fills the disk ("No space left on device"). Subset run of T01-T06 passes (1d0c0dc); not evidence for the step. Owner decision needed: bigger disk, one worker (`PYTEST_XDIST_AUTO_NUM_WORKERS=1`, hours), or a leaner staging design in `stage.py`. P0-S11: implementer was still running when this tick ended; WIP state is in evidence/P0-S11/progress.md, next tick continues it (verify, remove pending line, red team). Uncommitted, not discarded (B2): evidence files rewritten by verify runs; evidence/P0-S11/logs/pytest.log contains a generated DB password, never commit it. `stash@{0}` (autostash, evidence/P0-S11/progress.md conflict) left for the owner to drop. Graph use: none.
 
 Tick 2026-10-29T03:52Z: cloud_setup exit 0. P0-S11 implementer (Sonnet) finished code (fab1436, e64e2f6, 2b6a919): unit tests 328 passed, mutation gate passes, but no clean verify.json: P0-S10 (still running, same checkout) left its pending line and crashed the test Postgres (disk full during GeoNames COPY); the secret check failed (password in pytest.log). Uncommitted, NOT committed, NOT discarded (B2, #201): evidence/P0-S11/** from those runs, P0-S10/P0-S09/P0-S16 evidence JSON, P0-S03/P0-S05 sql files. Next: when P0-S10 IMPL is done, re-run verify for S11, then red team S10/S11. Owner question: P0-S11 test-writer Q9-Q13 have no decision-log row; implementer used the recommendations. Scratch worktree `wt` in the scratchpad and container e529c41fb11f await a yes to delete. Graph use: none.
 
