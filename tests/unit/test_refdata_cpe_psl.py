@@ -4,6 +4,7 @@ contract tests T01-T06 run the same code on the real and the generated releases.
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import tarfile
@@ -247,16 +248,14 @@ STD_WORK_URL=postgresql://a:x@127.0.0.1:1/stdwork
 """
 
 
-def app_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, data: Path | None) -> Path:
-    """tmp_path/app with a mode 600 .env naming `data` (or no STD_DATA_DIR), as the cwd."""
-    app = tmp_path / "app"
+def app_folder(tmp_path: Path, name: str, data: Path | None) -> Path:
+    """tmp_path/name with a mode 600 .env naming `data` (or no STD_DATA_DIR); the test runs its
+    call inside it, as the app reads `.env` from its working directory (02 §3.1)."""
+    app = tmp_path / name
     app.mkdir()
     text = ENV.format(data=data) if data else ENV.split("\n", 1)[1]
     (app / ".env").write_text(text, encoding="utf-8")
     (app / ".env").chmod(0o600)
-    monkeypatch.chdir(app)
-    for key in ("STD_DATA_DIR", "STD_ADMIN_URL", "STD_REF_URL", "STD_WORK_URL"):
-        monkeypatch.delenv(key, raising=False)
     return app
 
 
@@ -268,33 +267,29 @@ def psl_release(data: Path, version: str, rules: str, *, manifest: bool = True) 
         (folder / "MANIFEST.json").write_text("{}", encoding="utf-8")
 
 
-def test_registered_domain_follows_the_newest_release_with_a_manifest(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_registered_domain_follows_the_newest_release_with_a_manifest(tmp_path: Path) -> None:
     data = tmp_path / "data"
     psl_release(data, "2026-01-01", "uk")
     psl_release(data, "2026-02-01", "uk\nco.uk")
     psl_release(data, "2026-03-01", "uk", manifest=False)
-    app_folder(tmp_path, monkeypatch, data)
-    assert norm.registered_domain("https://www.example.co.uk/x") == "example.co.uk"
-    assert norm.registered_domain("http://localhost/") == ""  # no public suffix: empty
+    with contextlib.chdir(app_folder(tmp_path, "app", data)):
+        assert norm.registered_domain("https://www.example.co.uk/x") == "example.co.uk"
+        assert norm.registered_domain("http://localhost/") == ""  # no public suffix: empty
     # Another data folder in the same process gets its own list (the cache is keyed by the file).
     other = tmp_path / "other"
     psl_release(other, "2026-01-01", "uk")
-    app_folder_2 = tmp_path / "app2"
-    app_folder_2.mkdir()
-    (app_folder_2 / ".env").write_text(ENV.format(data=other), encoding="utf-8")
-    (app_folder_2 / ".env").chmod(0o600)
-    monkeypatch.chdir(app_folder_2)
-    assert norm.registered_domain("https://www.example.co.uk/x") == "co.uk"
+    with contextlib.chdir(app_folder(tmp_path, "app2", other)):
+        assert norm.registered_domain("https://www.example.co.uk/x") == "co.uk"
 
 
-def test_registered_domain_says_how_to_fix_a_missing_setting_or_release(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    app_folder(tmp_path, monkeypatch, None)
-    with pytest.raises(norm.PslError, match=r"STD_DATA_DIR is not set in .env. Fix: set it"):
+def test_registered_domain_says_how_to_fix_a_missing_setting_or_release(tmp_path: Path) -> None:
+    with (
+        contextlib.chdir(app_folder(tmp_path, "app", None)),
+        pytest.raises(norm.PslError, match=r"STD_DATA_DIR is not set in .env. Fix: set it"),
+    ):
         norm.registered_domain("https://example.com")
-    (tmp_path / "app" / ".env").write_text(ENV.format(data=tmp_path / "empty"), encoding="utf-8")
-    with pytest.raises(norm.PslError, match=r"no psl release in .*Fix: run `std refdata fetch"):
+    with (
+        contextlib.chdir(app_folder(tmp_path, "app2", tmp_path / "empty")),
+        pytest.raises(norm.PslError, match=r"no psl release in .*Fix: run `std refdata fetch"),
+    ):
         norm.registered_domain("https://example.com")
