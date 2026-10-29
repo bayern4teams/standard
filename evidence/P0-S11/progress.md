@@ -216,3 +216,21 @@ Resumed after the container restart (2026-10-29): `.env` and the releases fetche
 Next: a clean `verify.sh --cloud --step P0-S11` after P0-S10 is finished (its pending line removed and
 T02-T05 green). Open for the lead: scratch worktree `scratchpad/wt` (git worktree, detached) is left; remove
 with `git worktree remove --force <path>` after a yes.
+
+Continued after the container restart (2026-10-29): the scratch data folder was gone; recreated a
+git-ignored `.env` (mode 600; STD_DATA_DIR in the session scratchpad plus the three DB URLs of
+`.env.example`, which `Settings` needs for `std refdata fetch`) and fetched all 15 releases
+(cpe/linguist/psl `2026-10-29`; `esco` and `ror` not fetched: release gated). The P0-S10 agent
+fetched into the same folder at the same time; one release (isced2011) got a checksum mismatch from
+that race, so I moved it out of the folder (not deleted) and fetched it again; all 15 releases now
+pass `sha256sum -c`. First `verify.sh` run (5,605 s) failed for reasons outside P0-S11: that
+isced2011 mismatch (P0-S07-T10), the P0-S10 `pending.txt` line removed by the P0-S10 agent during
+the run (XPASS strict), and a pytest.log secret leak caused by P0-S07-T10's failure message that
+prints the ref URL. P0-S11's own tests passed in it. Not committed.
+
+A second run in a throwaway worktree (detached HEAD 024357c, scratchpad `wt`) was started and is useless
+with the P0-S10 pending line present (the P0-S10 tests load GeoNames, ~25 GB, on a disk with 21 GB
+free, as the lead's tick 05:26Z says). I tried to stop it (pids 5213/5214); the permission system denied
+the kill, so I did not work around it. No clean verify.json exists; nothing of the runs is committed.
+The earlier implementer's worktree finding stands: guards pass, all P0-S11 tests pass, mutation gate OK.
+Next: the lead decides (P0-S10 disk question), then one `verify.sh --cloud --step P0-S11`.
