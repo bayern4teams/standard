@@ -203,3 +203,35 @@ loads at once: `database or disk is full`, Postgres crash recovery, `No space le
 `stddata` (SHA256SUMS mismatch); refetch it if P0-S07 T10 or P0-S08 fail. `P0-S10` stays in
 `tests/pending.txt` (removed only in the last commit, after a green verify; I restored the line).
 Not done: the full `verify.sh --cloud --step P0-S10`; it cannot pass on this disk (see the second session).
+
+Fourth session (2026-10-29, after the lead's BLOCKED tick; open questions for the owner below):
+
+- Pushed 33f1bd9: `stage.activate_release` sets `enable_hashjoin` and `enable_mergejoin` off for its
+  transaction (`SET LOCAL`), so the join of the staging table with `ref.external_concept` is an index
+  nested loop. Reason: the T02 run died with `DiskFull ... pgsql_tmp` (a hash/merge join writes the
+  11 GB staging table to temp files). Not shown on the full release afterwards (no disk for a full
+  load; see question 1). The unit tests (322) and the P0-S07 contract tests pass with it.
+- `scripts/verify.sh --cloud --step P0-S10` in a scratch worktree (detached at 33f1bd9 plus a local
+  commit that removes the pending line; not pushed) with `STD_DATA_DIR` set to the 172,594-feature
+  subset plus copies of the other releases: exit 0; 8 guards pass; 401 passed, 27 xfailed, 5 deferred
+  (P0-S08 "release esco/1.2.1 missing"); lint passes; mutation gate: kill_rate 0.809, threshold
+  0.75, PASS. 14 min. NOT evidence for the step: P0-S10 T02-T05 ran on the subset. Nothing from this
+  run is committed (its evidence stays in the worktree).
+- Not done: the last commit (delete the P0-S10 line from tests/pending.txt) and the verify run on
+  the real release, because of question 1.
+
+Open questions (owner; A1, none guessed):
+
+1. **Disk.** One full GeoNames load needs about 11 GB (staging table) + 14 GB (final tables) = 25 GB
+   at its peak and takes about 25 min; the machine has about 39 GB usable. `verify.sh` runs T02-T05
+   at once (`-n auto`, 4 workers), each with its own load. Options: (a) a bigger disk (at least
+   4 x 25 GB = 100 GB, or fewer workers); (b) `PYTEST_XDIST_AUTO_NUM_WORKERS=1` for this step (a full
+   load per test, about 2 h, 25 GB at a time; `verify.sh` is locked, the variable is the caller's
+   choice); (c) a shared load for T02-T04 (test change; the test writer's question 6); (d) a leaner
+   design cannot fix it alone: the final tables alone are 14 GB per load, 56 GB for four. Recommended:
+   (b) in the cloud, or (a); (c) if the owner accepts a test change.
+2. **Assumptions in the loader** (plan silent, tests allow both): `counts.excluded` counts empty and
+   link/wkdt/post names (P0-S10-a); a row with preferred and short flags becomes
+   `geonames_alt_preferred` (P0-S10-b); a feature without an ADM hierarchy row gets the admin1 feature
+   of `<country>.<admin1 code>`, else the country, as parent; `population` is not stored (a
+   `ConceptRecord` has no slot for it and T02 forbids an attribute). Confirm or give the rule.
