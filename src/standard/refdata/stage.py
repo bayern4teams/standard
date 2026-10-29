@@ -19,7 +19,7 @@ import hashlib
 import importlib
 import json
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Generator, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
@@ -99,6 +99,12 @@ class Parsed:
     rows: int
     expected: int
     excluded: int = 0
+    # A loader whose records do not fit in memory (GeoNames: 13M) leaves `records` empty and sets
+    # `stream`. `create_stage` writes the records as it consumes the stream; `rows`, `expected`
+    # and `excluded` are filled in by the loader when the stream ends. `written` is the number
+    # of records `create_stage` wrote. `check_staged` validates such a release in the database.
+    stream: Generator[ConceptRecord] | None = None
+    written: int = 0
     aggregate_code: int = 0
     empty_code: int = 0  # crosswalk rows with no code: reported in the counts, not a failure
     counts: dict[str, int] = field(default_factory=dict)  # a loader's own counts (PSL rules)
@@ -113,6 +119,7 @@ LOADER_MODULES = {
     "cip2020": "cip",
     "iscedf2013": "iscedf",
     "isced2011": "isced",
+    "geonames": "geonames",
     "esco": "esco",
     "onet": "onet",
     "cpe": "cpe",
@@ -186,16 +193,34 @@ def parse_release(source: str, folder: Path) -> Parsed:
     module = importlib.import_module(f"standard.refdata.loaders.{LOADER_MODULES[source]}")
     parsers = cast(dict[str, Callable[[Path], Parsed]], module.PARSERS)
     try:
-        return parsers[source](folder)
+        parsed = parsers[source](folder)
     except LoaderError:
         raise
     except Exception as exc:  # ponytail: a parser meets untrusted files; any failure of the
         # libraries it uses (BadZipFile, XMLSyntaxError, ...) is a bad file, not a crash
-        raise LoaderError(
-            f"cannot read the files of {folder} ({type(exc).__name__}: {exc}). Fix: fetch the "
-            "release again as a new version; if it fails again, the publisher's file is damaged: "
-            "ask the owner"
-        ) from exc
+        raise bad_files(folder, exc) from exc
+    if parsed.stream is not None:
+        parsed.stream = guard_stream(parsed.stream, folder)
+    return parsed
+
+
+def bad_files(folder: Path, exc: Exception) -> LoaderError:
+    return LoaderError(
+        f"cannot read the files of {folder} ({type(exc).__name__}: {exc}). Fix: fetch the "
+        "release again as a new version; if it fails again, the publisher's file is damaged: "
+        "ask the owner"
+    )
+
+
+def guard_stream(stream: Generator[ConceptRecord], folder: Path) -> Generator[ConceptRecord]:
+    """A streaming loader reads its files while `create_stage` consumes it, so its library
+    failures need the same conversion as in `parse_release`."""
+    try:
+        yield from stream
+    except LoaderError:
+        raise
+    except Exception as exc:  # ponytail: as in parse_release
+        raise bad_files(folder, exc) from exc
 
 
 # --------------------------------------------------------------------------- validation
@@ -224,14 +249,39 @@ def check_records(parsed: Parsed) -> list[str]:
                 errors.append(f"parent {parent!r} of {r.external_id!r} ({r.authority}) not found")
         if r.replaced_by is not None and (r.authority, r.replaced_by) not in keys:
             errors.append(f"replaced_by {r.replaced_by!r} of {r.external_id!r} not found")
-        for name in r.names:
-            if not norm_value(name.text):
-                errors.append(f"blank {name.kind} name of {r.external_id!r} ({r.authority})")
-            if not known_kind(name.kind):
-                errors.append(
-                    f"unknown name kind {name.kind!r}: add it to the trust table after the "
-                    "owner's decision"
-                )
+        errors += name_errors(r)
+    return errors
+
+
+def name_errors(r: ConceptRecord) -> list[str]:
+    """Blank names and unknown kinds of one record."""
+    errors: list[str] = []
+    for name in r.names:
+        if not norm_value(name.text):
+            errors.append(f"blank {name.kind} name of {r.external_id!r} ({r.authority})")
+        if not known_kind(name.kind):
+            errors.append(
+                f"unknown name kind {name.kind!r}: add it to the trust table after the "
+                "owner's decision"
+            )
+    return errors
+
+
+def check_staged(admin: psycopg.Connection[Any], release_id: int, parsed: Parsed) -> list[str]:
+    """The record count and duplicate-id checks of `check_records` for a streamed release, run on
+    its staging table. Parents are not checked here: a streaming loader writes only parents it
+    has seen (ponytail: the loader owns that; a table check is the upgrade path)."""
+    stage, _ = stage_names(release_id)
+    errors: list[str] = []
+    if parsed.written != parsed.expected:
+        errors.append(
+            f"{parsed.written} records, but the file's {parsed.rows} data rows "
+            f"({parsed.excluded} excluded by documented rules) give {parsed.expected}"
+        )
+    for authority, external_id, n in admin.execute(
+        sql.SQL(STAGE_DUPLICATES_SQL).format(stage=stage), [MAX_LISTED]
+    ).fetchall():
+        errors.append(f"duplicate external_id {external_id!r} of {authority} ({n} times)")
     return errors
 
 
@@ -358,6 +408,10 @@ XW_DDL = (
     "CREATE UNLOGGED TABLE {} (source_code text NOT NULL, from_authority text NOT NULL, "
     "from_id text NOT NULL, to_authority text NOT NULL, to_id text NOT NULL, "
     "source_release_id int NOT NULL)"
+)
+STAGE_DUPLICATES_SQL = (
+    "SELECT authority, external_id, count(*) FROM {stage} GROUP BY authority, external_id "
+    "HAVING count(*) > 1 LIMIT %s"
 )
 STAGE_COPY = "COPY {} (authority, external_id, record, content_hash) FROM STDIN"
 XW_COPY = (
@@ -615,15 +669,27 @@ def drop_stage(admin: psycopg.Connection[Any], release_id: int) -> None:
     admin.execute(sql.SQL("DROP TABLE IF EXISTS {}, {}").format(stage, xw))
 
 
-def create_stage(admin: psycopg.Connection[Any], release_id: int, parsed: Parsed) -> None:
-    """Staging flow step 2: UNLOGGED tables, filled with COPY. std_app reads them at activation."""
+def create_stage(admin: psycopg.Connection[Any], release_id: int, parsed: Parsed) -> list[str]:
+    """Staging flow step 2: UNLOGGED tables, filled with COPY. std_app reads them at activation.
+    Returns the name errors of a streamed release (`check_records` finds those of the others)."""
     stage, xw = stage_names(release_id)
     admin.execute(sql.SQL(STAGE_DDL).format(stage))
     admin.execute(sql.SQL(XW_DDL).format(xw))
     admin.execute(sql.SQL("GRANT SELECT ON {}, {} TO std_app").format(stage, xw))
-    with admin.cursor() as cur, cur.copy(sql.SQL(STAGE_COPY).format(stage)) as copy:
-        for r in parsed.records:
-            copy.write_row((r.authority, r.external_id, canonical_json(r), content_hash(r)))
+    errors: list[str] = []
+    records = parsed.records if parsed.stream is None else parsed.stream
+    try:
+        with admin.cursor() as cur, cur.copy(sql.SQL(STAGE_COPY).format(stage)) as copy:
+            for r in records:
+                copy.write_row((r.authority, r.external_id, canonical_json(r), content_hash(r)))
+                if parsed.stream is not None:
+                    parsed.written += 1
+                    if len(errors) < MAX_LISTED:
+                        errors += name_errors(r)
+    finally:
+        if parsed.stream is not None:
+            parsed.stream.close()
+    return errors
 
 
 def stage_crosswalks(
@@ -656,7 +722,7 @@ def build_counts(
 ) -> dict[str, Any]:
     """`authority_release.counts` (Staging flow step 3)."""
     return {
-        "records": len(parsed.records),
+        "records": parsed.written if parsed.stream is not None else len(parsed.records),
         "rows": parsed.rows,
         "excluded": parsed.excluded,
         "aggregate_code": parsed.aggregate_code,
@@ -747,7 +813,7 @@ def run(
     label = f"{source} {version}"
     try:
         parsed = parse_release(source, folder)
-        create_stage(admin, release_id, parsed)
+        stream_errors = create_stage(admin, release_id, parsed)
     except LoaderError as exc:
         reject(ref, work, admin, staged, label, str(exc), exc)
     except psycopg.DataError as exc:  # e.g. a NUL byte: PostgreSQL text and jsonb cannot hold it
@@ -761,7 +827,13 @@ def run(
             "is damaged: ask the owner",
             exc,
         )  # fmt: skip
-    errors = check_records(parsed)
+    # ponytail: a streamed release is no crosswalk target (`local` stays empty); no crosswalk
+    # points to GeoNames. Upgrade path: classify against the staging table.
+    errors = (
+        check_records(parsed)
+        if parsed.stream is None
+        else stream_errors + check_staged(admin, release_id, parsed)
+    )
     local = ids_by_authority(parsed.records)
     active = active_ids(ref)
     try:
@@ -822,7 +894,7 @@ def run(
         return f"{label} validated: {PHASE3_MESSAGE}"
     drop_stage(admin, release_id)
     return (
-        f"{label} {status}: {len(parsed.records)} concepts, {len(found.resolved)} crosswalk rows, "
+        f"{label} {status}: {counts['records']} concepts, {len(found.resolved)} crosswalk rows, "
         f"{found.deferred} deferred, {len(reloaded)} deferred rows of other releases loaded"
     )
 

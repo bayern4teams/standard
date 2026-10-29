@@ -133,3 +133,32 @@ Earlier open questions (1-9; 1-7 and 9 answered by #204, #205, #207-#210 or need
 9. **T02 population** is read as: no attribute key containing `population` and no attribute value
    equal to the file's population. Where the content stores the population is not tested (the
    plan does not say).
+
+
+## Implementer
+
+Graphs (#164): not used. graphify holds the plan documents only; the code to change (`stage.py`, the
+loaders) was read directly after `get_file_outline`/`search_graph` were not needed for a 3-file change.
+(No graft/codebase-memory query was made; stated, not hidden.)
+
+Setup: new cloud container; git-ignored `.env` (mode 600) with `STD_DATA_DIR` in the scratchpad;
+`std refdata fetch --source geonames` gave `geonames/2026-10-29` (7 files, 632,311,747 bytes; the
+test writer's earlier fetch was `2026-10-28` with the same size). Another agent (P0-S11) works in
+the same checkout: I stage only my own hunks of `stage.py` and `tests/unit/test_refdata_stage.py`.
+
+Design:
+
+- `stage.Parsed.stream`: a loader whose records do not fit in memory (13.5M features) leaves
+  `records` empty and returns a generator; `create_stage` COPYs as it consumes it and
+  `check_staged` does the count and duplicate-id checks on the staging table. The other loaders
+  and their messages are unchanged (`check_records`, list path).
+- `loaders/geonames.py`: `COLUMNS` (checked against the release's `readme.txt` at load time),
+  alternate names staged in a temporary SQLite file (not sorted by feature), one record per
+  `allCountries` row, `existing()` pre-pass so a hierarchy row naming a missing feature is dropped.
+
+Assumptions (A1; the plan is silent, tests allow both; flagged in the report):
+
+- P0-S10-a: `counts.excluded` counts the empty names and the link/wkdt/post rows (recommended).
+- P0-S10-b: preferred and short together: `geonames_alt_preferred` (recommended).
+- `population` is not stored (a `ConceptRecord` has no content slot; T02 forbids an attribute).
+- Parent without an ADM row: the admin1 feature of `<country>.<admin1 code>`, else the country.
