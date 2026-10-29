@@ -492,6 +492,10 @@ def activate_release(ref: psycopg.Connection[Any], event_id: int, payload: dict[
         # event completes.
         return
     stage, xw = stage_names(release_id)
+    # A hash or merge join writes the whole staging table to temp files (11 GB for GeoNames, which
+    # filled the disk). Index nested loops read it once. Reset when the applier's transaction ends.
+    ref.execute("SET LOCAL enable_hashjoin = off")
+    ref.execute("SET LOCAL enable_mergejoin = off")
     ref.execute(sql.SQL(INSERT_CONCEPTS_SQL).format(stage=stage))
     ref.execute(sql.SQL(REPLACED_BY_SQL).format(stage=stage))
     ref.execute(sql.SQL(INSERT_VERSIONS_SQL).format(stage=stage), [release_id])
