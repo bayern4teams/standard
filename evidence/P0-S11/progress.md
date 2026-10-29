@@ -170,3 +170,23 @@ Open questions (owner; nothing chosen silently, A1):
     runs each case in its own process, so a per-process cache is allowed. T04 runs in the test
     process (M test), so a cache keyed by nothing would only matter there if another test in the
     same worker used another data folder (none does today).
+
+## Implementer
+
+Graphs (#164): not used. The test writer found graphify holds the plan documents only (no loader
+symbols), and no P0-S11 code existed; raw files read: `refdata/stage.py`, `loaders/__init__.py`,
+`loaders/{cip,iscedf}.py` (pattern), `norm.py`, `config.py`, `fetch.py`, tldextract 5.4.0 source.
+
+Open questions Q9-Q13 of the test writer have no explicit answer row in the decision log (#205,
+#211-#213 answer Q1-Q8). Built the test writer's recommendation for each and flagged it in the
+report: PSL counts `icann_rules` and `private_rules`; CPE titles as sets; unescaped vendor,
+product and key; titles of every CPE name; `registered_domain` cached by the PSL file path.
+
+Done:
+
+- `loaders/{cpe,linguist,iso639_3,psl}.py`, `norm.registered_domain`, `stage.py` (`LOADER_MODULES`
+  entries, `Parsed.counts` merged into `authority_release.counts`), `[tool.mutmut]` T04 and T06,
+  mypy override for `yaml`
+- `pytest tests/contract/p0_s11 --runxfail -n 3`: 6 passed (112 s)
+
+Next: unit tests for the helpers, `verify.sh --cloud --step P0-S11` once, remove the pending line.

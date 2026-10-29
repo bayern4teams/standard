@@ -71,11 +71,11 @@ select = ["E", "F", "I", "B", "UP", "S", "SIM"]
 [tool.mypy]
 strict = true
 
-# C5: reason=openpyxl and lxml ship no type stubs and the plan names them as the xlsx and SDMX
-# readers (02 §1.1); a stub package would be a new dependency (F7); approved=NOT YET (asked in
-# .handoff/P0-S07.impl.md); review=2027-04-27
+# C5: reason=openpyxl, lxml and pyyaml ship no type stubs and the plan names them as the xlsx, SDMX
+# and YAML readers (02 §1.1); a stub package would be a new dependency (F7); approved=NOT YET
+# (asked in .handoff/P0-S07.impl.md and .handoff/P0-S11.impl.md); review=2027-04-27
 [[tool.mypy.overrides]]
-module = ["openpyxl", "lxml", "lxml.*"]
+module = ["openpyxl", "lxml", "lxml.*", "yaml"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
@@ -104,6 +104,8 @@ pytest_add_cli_args_test_selection = [
   "tests/contract/p0_s07/test_p0_s07_staging.py::test_P0_S07_T06_duplicate_code_rejects_release",
   "tests/contract/p0_s07/test_p0_s07_staging.py::test_P0_S07_T07_checksum_mismatch_stops_before_parsing",
   "tests/contract/p0_s08/test_p0_s08_esco.py::test_P0_S08_T07_extra_unknown_column_stops_load",
+  "tests/contract/p0_s11/test_p0_s11_domain.py::test_P0_S11_T04_registered_domain_offline",
+  "tests/contract/p0_s11/test_p0_s11_generated.py::test_P0_S11_T06_generated_releases_cpe_linguist_psl_rules",
   "tests/unit",
   "tests/property",
 ]

@@ -101,6 +101,7 @@ class Parsed:
     excluded: int = 0
     aggregate_code: int = 0
     empty_code: int = 0  # crosswalk rows with no code: reported in the counts, not a failure
+    counts: dict[str, int] = field(default_factory=dict)  # a loader's own counts (PSL rules)
 
 
 # The loader modules of refdata/loaders/ by source code; each has `PARSERS[source](folder)`.
@@ -114,6 +115,10 @@ LOADER_MODULES = {
     "isced2011": "isced",
     "esco": "esco",
     "onet": "onet",
+    "cpe": "cpe",
+    "linguist": "linguist",
+    "iso639_3": "iso639_3",
+    "psl": "psl",
 }
 
 # The kinds of the trust table in 10-phase-0.md P0-S13 (#195). P0-S13 turns this constant into the
@@ -663,6 +668,7 @@ def build_counts(
         "unresolved_count": len(unresolved),
         "errors": listed(errors),
         "errors_count": len(errors),
+        **parsed.counts,
     }
 
 
