@@ -2,7 +2,7 @@
 
 The lead overwrites this file in every `LEAD` and `ACCEPT` commit. A fresh session reads it first, then [60-cloud-run.md](../60-cloud-run.md). Git is the memory; a session's context is not.
 
-**Lock:** 2026-10-29T00:51Z · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-29T00:12Z protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
+**Lock:** none · **Autonomy:** unattended-through-phase-3 · **Last heartbeat:** 2026-10-29T01:47Z protocol: a session sets `Lock: <ISO time>`, pushes it, and refreshes it in every commit; a lock older than 75 minutes is stale. `Autonomy` is `off`, `dryrun` (a tick only records what works, [SUPERVISOR.md](SUPERVISOR.md) step 1b) or `unattended-through-phase-3`. Only the owner changes it.
 
 **Branch:** `impl/phases-0-3` · **Current phase:** 0 (P0-S01, P0-S02 accepted, P0-S02 follow-ups done; P0-S04, P0-S05, P0-S06 accepted, owner-review cleared (#179-#186); P0-S03 and P0-S07 in progress after the owner answers #175-#178 and #187-#198) · **Argilla in cloud:** yes (P0-S02: T07 passed in the lead's and the red team's `verify.sh --cloud` runs; #133)
 
@@ -67,6 +67,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+Tick 2026-10-29T01:47Z: `cloud_setup.sh` exit 0. Started implementers (Sonnet) for P0-S10 and P0-S11; the container restarted mid-run and both agents were lost. Pushed WIP IMPL commits: P0-S11 ff746ae..25c8677 (pending line removed; full `verify.sh --cloud --step P0-S11` NOT finished, no clean verify.json), P0-S10 4e817ca..8dd26e1 (loader, T06 in [tool.mutmut]; verify not run). Next: continue both implementers from evidence/<step>/progress.md and the last WIP commit (#158), run each step's full verify once, then red team. P0-S03/S07/S08 are already cloud-accepted (the earlier 'S03, S07' next-action text is stale). Uncommitted, not discarded (B2): evidence files rewritten by the lost verify runs (P0-S10/P0-S11), secret check not confirmed. Graph use: none.
 
 Tick 2026-10-29T00:12Z: `TEST P0-S12` done (eda52cb, WIPs 231227c, 5f45534): T01-T08 all xfail on missing gate/query/loader/`vocab` commands after their own Givens pass; lead read TESTS_FAIL.md, reasons accepted. verify (test writer): 359 passed, 39 xfailed, 5 deferred (P0-S08 esco), exit 1 only from the mutation gate (implementer adds T03/T07 to `[tool.mutmut]`). P0-S12 stays `blocked-owner` on its open questions plus test-writer questions 13-15 in evidence/P0-S12/progress.md (T08 ESCO mapping, untested WDQS/maps_to/definition rules, T07 approval) - owner to read. Next: S16 tests are done; remaining TEST work is finished, so implementers for unblocked steps (S03, S07 per answers), then item 5. Uncommitted, not discarded (B2): evidence rewritten by verify runs; test writer left a git-ignored .env and /tmp stddata. Graph use: codebase-memory-mcp by the test writer.
 
