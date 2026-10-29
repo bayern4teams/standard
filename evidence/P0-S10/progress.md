@@ -200,5 +200,6 @@ Same findings from a second run: `tests/unit` 322 passed; one full GeoNames load
 `external_concept` 1.9 GB), so a single load fits this disk and two at once do not. Seen with 2-3
 loads at once: `database or disk is full`, Postgres crash recovery, `No space left on device` in
 `COPY stage`. A fetch race between two agents corrupted `isced2011/2011/ISCED11.xml` in the shared
-`stddata` (SHA256SUMS mismatch); refetch it if P0-S07 T10 or P0-S08 fail. `P0-S10` is removed from
-`tests/pending.txt` in the working tree, not yet committed.
+`stddata` (SHA256SUMS mismatch); refetch it if P0-S07 T10 or P0-S08 fail. `P0-S10` stays in
+`tests/pending.txt` (removed only in the last commit, after a green verify; I restored the line).
+Not done: the full `verify.sh --cloud --step P0-S10`; it cannot pass on this disk (see the second session).
