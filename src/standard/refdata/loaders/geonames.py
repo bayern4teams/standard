@@ -94,6 +94,12 @@ def alternate_kind(
     return "geonames_alt"
 
 
+def name_of(text: str, kind: str, lang: str | None = None) -> Name:
+    """ponytail: `model_construct` skips pydantic's validation, which costs 30 of the 70 us a record
+    takes (13.5M records); every value here is a str by construction. Upgrade path: validate."""
+    return Name.model_construct(text=text, lang=lang, kind=kind)
+
+
 def missing(path: Path) -> LoaderError:
     return LoaderError(
         f"{path.name} is missing from the release. Fix: run `std refdata fetch` again or ask the "
@@ -258,13 +264,13 @@ def records(folder: Path, parsed: Parsed) -> Generator[ConceptRecord]:
                 gid, name, ascii_name, cls, code, cc, a1 = (
                     row[0], row[1], row[2], row[6], row[7], row[8], row[10],
                 )  # fmt: skip
-                names = [Name(text=name, kind="geonames_name")]
-                names.append(Name(text=ascii_name, kind="geonames_ascii"))
+                names = [name_of(name, "geonames_name")]
+                names.append(name_of(ascii_name, "geonames_ascii"))
                 for kind, lang, text in db.execute(
                     "SELECT kind, lang, text FROM alt WHERE geonameid = ? ORDER BY rowid",
                     (int(gid),),
                 ):
-                    names.append(Name(text=text, lang=lang, kind=kind))
+                    names.append(name_of(text, kind, lang))
                 attributes: dict[str, str | list[str]] = {}
                 if cc:
                     attributes["country"] = cc
@@ -277,9 +283,9 @@ def records(folder: Path, parsed: Parsed) -> Generator[ConceptRecord]:
                     seen_countries.add(gid)
                     concept_type = "geonames_country"
                     attributes["iso_alpha2"], attributes["iso_alpha3"] = countries[gid]
-                    names += [Name(text=iso, kind="iso3166_code") for iso in countries[gid] if iso]
+                    names += [name_of(iso, "iso3166_code") for iso in countries[gid] if iso]
                 parents = adm.get(gid) or derived_parent(gid, cc, a1, admin1, country_of)
-                yield ConceptRecord(
+                yield ConceptRecord.model_construct(
                     authority=AUTHORITY,
                     external_id=gid,
                     concept_type=concept_type,

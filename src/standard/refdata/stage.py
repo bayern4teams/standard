@@ -337,7 +337,11 @@ def classify(
 
 def content_hash(record: ConceptRecord) -> str:
     """sha256 of the canonical JSON of a record (sorted keys, no spaces; 0001_core.sql)."""
-    return hashlib.sha256(canonical_json(record).encode()).hexdigest()
+    return hash_text(canonical_json(record))
+
+
+def hash_text(canonical: str) -> str:
+    return hashlib.sha256(canonical.encode()).hexdigest()
 
 
 def canonical_json(record: ConceptRecord) -> str:
@@ -681,7 +685,8 @@ def create_stage(admin: psycopg.Connection[Any], release_id: int, parsed: Parsed
     try:
         with admin.cursor() as cur, cur.copy(sql.SQL(STAGE_COPY).format(stage)) as copy:
             for r in records:
-                copy.write_row((r.authority, r.external_id, canonical_json(r), content_hash(r)))
+                text = canonical_json(r)
+                copy.write_row((r.authority, r.external_id, text, hash_text(text)))
                 if parsed.stream is not None:
                     parsed.written += 1
                     if len(errors) < MAX_LISTED:

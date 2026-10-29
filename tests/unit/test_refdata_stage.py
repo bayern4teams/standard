@@ -502,8 +502,9 @@ def test_load_says_how_to_fix_a_bad_request(
     assert "error: unknown source 'nope'. Fix: use one of " in unknown.stderr
     assert no_loader.returncode == 1
     assert no_loader.stderr.endswith(
-        "error: no loader for nace2 in this version. Fix: use one of cip2020, esco, isced2011, "
-        "iscedf2013, isco08, isic4, isic5, naics2022, onet\n"
+        "error: no loader for nace2 in this version. Fix: use one of cip2020, cpe, esco, "
+        "geonames, isced2011, iscedf2013, isco08, isic4, isic5, iso639_3, linguist, naics2022, "
+        "onet, psl\n"
     )
     assert no_sums.returncode == 1
     release = data / "releases" / "cip2020"
