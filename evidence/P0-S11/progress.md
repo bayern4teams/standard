@@ -205,3 +205,14 @@ Resumed after the container restart (2026-10-29): `.env` and the releases fetche
   evidence files are NOT committed (secret check failed).
 - Second run: in a throwaway `git worktree` (scratchpad, detached HEAD) with the P0-S10 line removed
   from `tests/pending.txt` there only (never committed), so the other agent's tree is untouched.
+
+- Worktree run (see above): guards pass, all P0-S11 tests pass, P0-S08 deferred (esco), only P0-S10 T02-T05
+  fail (test Postgres in recovery mode; S10's own notes: "No space left on device" in COPY stage). The one
+  mutation survivor (`norm.psl_file` message text) is killed by the pinned messages in the unit test (fab1436);
+  `mutation_gate.py --step P0-S11`: norm.py 1.0, cpe 0.945, linguist 0.951, psl 0.911, OK.
+- Secret check failed in both full runs (raw pytest.log held the password in a conninfo traceback of the
+  failed S10 connections); nothing of those runs is committed.
+
+Next: a clean `verify.sh --cloud --step P0-S11` after P0-S10 is finished (its pending line removed and
+T02-T05 green). Open for the lead: scratch worktree `scratchpad/wt` (git worktree, detached) is left; remove
+with `git worktree remove --force <path>` after a yes.
