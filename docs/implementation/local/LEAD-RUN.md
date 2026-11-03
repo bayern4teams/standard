@@ -51,6 +51,8 @@ A step that waits on the owner makes room for the next step that does not depend
 
 Check it **before every agent launch and after every agent returns**. An agent cannot check it itself, so keep each brief to one role of one step.
 
+**Headroom before a launch:** start an agent only if `percentUsed` plus the cost of that role stays below 85. The cost of a role is the percent a run of that role used earlier (from the percent the lead recorded around each agent run in HANDOFF, §2 step 5); take the largest measured value for that role. Until a role has a measured value, start it only if `percentUsed` is below 85. If there is no headroom, go to the stop list below instead of starting the agent.
+
 When the 5-hour window is at or above **85%**, or the weekly window is at or above **85%**:
 
 1. Do not start another agent. Let a running one finish only if it is nearly done; otherwise note its `WIP` commit.
