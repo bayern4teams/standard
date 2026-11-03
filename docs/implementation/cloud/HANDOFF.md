@@ -72,6 +72,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 **Local run (owner decisions #244-#265, 2026-10-29).** The cloud routine is off. Every session follows [../local/GUIDE.md](../local/GUIDE.md): one role per session, databases and containers on the test server, the full `scripts/verify.sh --step <step>` (no `--cloud` deferrals). Do next, in this order; a step that waits on the owner makes room for the next one:
 
+0. **Since 2026-11-03 (#266–#269):** one Opus lead session runs the roles as subagents under [../local/LEAD-RUN.md](../local/LEAD-RUN.md) (stops at 85% of the usage limits, reads this file only in parts). Setup state and open owner actions: LEAD-RUN §6.
+
 1. **Setup** (GUIDE §3, role "setup"): the owner installs `sshfs`; `std-server`, the Docker tunnel, the read-only mount, the laptop `.env`; fetch the releases onto the server (§3.4); libpostal on the server, kept, image ID recorded here (#254). Record each result here.
 2. **Harness item #247** (GUIDE §4): a `TEST P0-S01` commit lets the harness publish and connect on the server's address (`STD_TEST_DOCKER_IP`, redacted as a secret) with a new P0-S01 test. A lead session runs `verify.sh --step P0-S01`; the live probe test is re-run once (#257). Container tests cannot pass before this.
 3. **P0-S10**: the test writer applies #259 to T06 (`counts.excluded` = empty plus link/wkdt/post rows; preferred wins); the implementer adapts; full verify on the server, recording peak disk and RAM (#256); red team; accept.
