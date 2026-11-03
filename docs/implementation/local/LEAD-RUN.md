@@ -7,22 +7,22 @@ Status: v1.0, 2026-11-03. Decisions #266–#269. This file replaces the "one rol
 | Who | Model | Does | Never |
 |---|---|---|---|
 | Lead (this session) | Opus 5.5 | Orders steps, checks dependencies, checks the test commit, decides rounds, accepts, keeps `cloud/HANDOFF.md` current, watches the limits | Writes tests or implementation code, except the red-team round-2 takeover (60 §4 step 5) |
-| `std-test-writer` | the role card's model | TEST commit of one step | Implementation code |
-| `std-implementer` | the role card's model | IMPL commits of one step | Edits locked tests or guards |
-| `std-red-team` | the role card's model | Attacks one step, writes `REDTEAM.md` | Fixes code |
+| `std-test-writer` | Opus (role card) | TEST commit of one step | Implementation code |
+| `std-implementer` | Sonnet (role card) | IMPL commits of one step | Edits locked tests or guards |
+| `std-red-team` | Opus for P0-S05, P0-S15, P1-S04, P1-S09 to P1-S13, P3-S04 to P3-S07; Sonnet for every other step (60 §3, #160); the lead passes `model` on the call | Attacks one step, writes `REDTEAM.md` | Fixes code |
 | Haiku (`Agent`, `model: haiku`) | Haiku 5.5 | Reads a long log or file and returns the answer in at most 10 lines | Decides pass or fail (I4: the lead rechecks anything that decides it) |
 
-Models: the role cards pin test writer and red team to `opus` and the implementer to `sonnet`. The lead may pass `model` on a call to use a cheaper one only after the owner approved it in the decision log. Until then it uses the role cards.
+Models: as in the table (60 §3, #160). The lead may use a cheaper model than the table only after the owner approved it in the decision log.
 
 Start agents one at a time (#265, I3). Every brief names: the step, the branch, "GUIDE.md §4 command, no `--cloud`", the log folder `~/std-logs/`, "commit `WIP` often (#158)", and "reply in at most 10 lines". The lead pushes; agents do not.
 
 ## 2. One step
 
 1. **Lead:** dependencies of the step (60 §4 step 1). Read only that step's rows in HANDOFF and its section of the plan (§4 below).
-2. **Test writer** → TEST commit. Lead reads `TESTS_FAIL.md` only (60 §4 step 3). Rejected → test writer again.
-3. **Implementer** → IMPL commits until `verify.sh --step <step>` passes (full command, GUIDE §4).
+2. **Test writer** → TEST commit. Lead reads `TESTS_FAIL.md` only (60 §4 step 3). Rejected → test writer again, at most **2 rejections**; the next failure becomes an owner question (#270).
+3. **Implementer** → IMPL commits until `verify.sh --step <step>` passes (full command, GUIDE §4). At most **3 implementer runs** per step, not counting red-team fixes; each continues from `progress.md` and the last `WIP` commit. After the third, the step becomes an owner question (#270).
 4. **Red team round 1** → FAIL: implementer fix, round 2 → FAIL: lead takes over, round 3 (re-check only) → anything left: OWNER items go under "Owner questions", the step becomes `owner-review`, the run goes on (60 §4 step 5).
-5. **Lead accepts:** `ACCEPT <step>` commit, the HANDOFF row and Next action updated, GUIDE §7 push checks, `git push origin impl/phases-0-3`.
+5. **Lead accepts:** `ACCEPT <step>` commit, the HANDOFF row and Next action updated, and the 5-hour usage percent before and after the step recorded in the row (so the owner sees what a step costs), GUIDE §7 push checks, `git push origin impl/phases-0-3`.
 
 ## 3. Stops
 
@@ -55,21 +55,22 @@ When the 5-hour window is at or above **85%**, or the weekly window is at or abo
 
 1. Do not start another agent. Let a running one finish only if it is nearly done; otherwise note its `WIP` commit.
 2. Commit any uncommitted lead work. Write in HANDOFF "Next action" the exact next item, the step and role, the last `WIP` commit, and "Stopped for limit at <time>, window resets <resetsAt>". Commit as `LEAD:` and push `impl/phases-0-3`.
-3. 5-hour window: try a one-time wake-up at `resetsAt` plus 2 minutes with the prompt of §7 (tools `CronCreate` or `mcp__scheduled-tasks__create_scheduled_task`; load them with `ToolSearch`). Confirm it is listed (`CronList`). **This is untested** and works only while the app is open and the laptop is awake; say so to the owner and give the reset time and the start prompt.
+3. 5-hour window: try a one-time wake-up at `resetsAt` plus 2 minutes with the prompt of §7; a wake-up that finds the window not reset schedules the next check 1 hour later, at most **6 checks** in all, then stops and tells the owner (#270) (tools `CronCreate` or `mcp__scheduled-tasks__create_scheduled_task`; load them with `ToolSearch`). Confirm it is listed (`CronList`). **This is untested** and works only while the app is open and the laptop is awake; say so to the owner and give the reset time and the start prompt.
 4. Weekly window: no wake-up. Tell the owner the reset time and stop.
 5. Stop. Say nothing else.
 
 On a wake-up or a fresh start, check `get_usage` first: if the window has not reset, stop again.
 
-## 6. Setup state when this was written (2026-11-03, checked)
+## 6. Setup state (checked 2026-11-03)
 
-Not done (GUIDE §3 is still the procedure; the lead does what it can and lists the owner actions):
+Done: `~/.local/bin/std-server` (script of GUIDE §3.2), `.env` (mode 600, `STD_DATA_DIR=$HOME/mnt/std-refdata`), `~/std-logs/`, `~/mnt/std-refdata/`.
 
-- `~/.local/bin/std-server` does not exist yet; save the script of GUIDE §3.2 there.
-- `.env.ssh` is not in this checkout (it is git-ignored); the owner puts it in the repository root.
-- `sshfs` was **not found** at `/usr/bin` or `/usr/local/bin` or on the PATH of the session that wrote this, although the owner said it is installed. Check `command -v sshfs` first.
-- `~/mnt/std-refdata` and `~/std-logs/` do not exist yet; `.env` does not exist (copy `.env.example`, GUIDE §3.5).
-- Not started: the releases of GUIDE §3.4, libpostal (§3.6), the harness item #247 (§4).
+Owner actions still open (the lead checks them first and stops if they are not done):
+
+- `sshfs` is not installed on the laptop `kali` (`command -v sshfs` is empty): `sudo apt install sshfs`.
+- `.env.ssh` is not in the repository root (git-ignored): the owner creates it with `IP_ADDRESS=` and `USERNAME=` lines. The agent never reads it aloud.
+
+Not started: the releases of GUIDE §3.4, libpostal (§3.6), the harness item #247 (§4).
 
 ## 7. Start prompt (paste into a new Opus 5.5 session in this repository)
 
