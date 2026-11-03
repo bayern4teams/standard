@@ -63,19 +63,28 @@ When the 5-hour window is at or above **85%**, or the weekly window is at or abo
 
 On a wake-up or a fresh start, check `get_usage` first: if the window has not reset, stop again.
 
-## 6. Setup state (checked 2026-11-03)
+## 6. Local-only mode (#273–#276; the test server is down)
 
-Done: `~/.local/bin/std-server` (script of GUIDE §3.2), `.env` (mode 600, `STD_DATA_DIR=$HOME/mnt/std-refdata`), `~/std-logs/`, `~/mnt/std-refdata/`.
+This section overrides GUIDE §2, §3.2–3.4 and §4 while the server is unreachable. Everything else in GUIDE.md holds.
 
-Owner actions still open (the lead checks them first and stops if they are not done):
+- **Docker and databases:** this laptop's own Docker. Tests start their own throwaway containers labelled `std.test=1`; the default harness (`127.0.0.1`) is used, `STD_TEST_DOCKER_IP` stays unset, and the harness item #247 is **not done**. Never `DOCKER_HOST`, tunnel or `std-server docker-tunnel`. Other containers on this Docker (a GitLab runner, langfuse) are not this project's: never stop, change or remove them (B4).
+- **Releases:** `~/std-data` (outside the repo, H1); `.env` has `STD_DATA_DIR=$HOME/std-data`. `std refdata fetch` writes there directly; no mount. GLEIF's golden copy on the server is not reachable: fetch GLEIF through `std refdata fetch`. A release folder never changes after its `MANIFEST.json` (D24).
+- **Disk:** about 48 GB free on `/home` (checked 2026-11-03), shared with Docker. Check `df -h /home` before every release load and before every `verify.sh`; if free space is below the peak measured for that load (GeoNames: about 25 GB in the cloud run, #256), stop and ask the owner. Record peak disk and RAM of the first full P0-S10 run.
+- **One pytest worker:** every `verify.sh` runs with `PYTEST_XDIST_AUTO_NUM_WORKERS=1` (one load at a time; P0-S10 about 2 hours, a cloud estimate). Memory cap of 03 §11 still applies (G1).
+- **Live read-only checks** on `diffbot-pg` and `zoominfo-ch` (P0-S17, P1-S15) are deferred: the step runs without them and is marked `blocked-owner` for that part until the server is back.
+- **First lead item:** a full `verify.sh --step P0-S01` on this Docker (replaces the harness item). Then the order of the HANDOFF Next action from item 3 on.
+- **Full test command:**
 
-- `sshfs` is not installed on the laptop `kali` (`command -v sshfs` is empty): `sudo apt install sshfs`.
-- `.env.ssh` is not in the repository root (git-ignored): the owner creates it with `IP_ADDRESS=` and `USERNAME=` lines. The agent never reads it aloud.
+```bash
+PYTEST_XDIST_AUTO_NUM_WORKERS=1 scripts/verify.sh --step <step> > ~/std-logs/<step>-verify.log 2>&1
+```
 
-Not started: the releases of GUIDE §3.4, libpostal (§3.6), the harness item #247 (§4).
+- **Not available now:** `std-server` (kept for when the server returns), and the GPU question for phase 2 (#255) is still asked before P2-S02.
+
+Setup state (checked 2026-11-03): `sshfs` is installed (unused in local mode), `.env` exists, `~/std-logs/` exists. Not started: `~/std-data`, the releases of GUIDE §3.4 in dependency order, libpostal (GUIDE §3.6, built on the local Docker, never deleted, image ID recorded in HANDOFF).
 
 ## 7. Start prompt (paste into a new Opus 5.5 session in this repository)
 
 ```text
-Role: lead, following docs/implementation/local/LEAD-RUN.md and GUIDE.md on branch impl/phases-0-3. Start with the session-start steps of GUIDE §5 (fetch, checkout, pull --ff-only, std-server tunnel and mount), then check get_usage, then take the next item of the Next action in cloud/HANDOFF.md. Run roles as subagents, keep context small, run through the current phase, stop as LEAD-RUN §3 and §5 say.
+Role: lead, following docs/implementation/local/LEAD-RUN.md and GUIDE.md on branch impl/phases-0-3. Start with the session-start steps of GUIDE §5 (fetch, checkout, pull --ff-only; no tunnel or mount, see LEAD-RUN §6), then check get_usage, then take the next item of the Next action in cloud/HANDOFF.md. Run roles as subagents, keep context small, run through the current phase, stop as LEAD-RUN §3 and §5 say.
 ```
