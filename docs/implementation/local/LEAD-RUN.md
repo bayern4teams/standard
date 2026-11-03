@@ -43,7 +43,7 @@ A step that waits on the owner makes room for the next step that does not depend
 - **Code:** graphify, then `graft ask`, then codebase-memory (E1). Read files only for the lines you will cite or change.
 - **Command output** goes to `~/std-logs/<step>-<what>.log`. Read the last 30 lines and the failure blocks. For more, hand the log to a Haiku agent with one question.
 - **Agent replies** are at most 10 lines. Do not ask an agent to paste files.
-- After each step, check the context with `get_usage` (load it first: `ToolSearch` query `select:mcp__ccd_session_mgmt__get_usage`). When `context.percentUsed` is at or above **35** (the owner can change this number in this file), save state (§5 step list) and tell the owner to start a fresh lead session with the start prompt (§7). Do not carry history forward.
+- After each step, check the context with `get_usage` (load it first: `ToolSearch` query `select:mcp__ccd_session_mgmt__get_usage`). When `context.percentUsed` is at or above **20** (the owner can change this number in this file), save state (§5 step list) and tell the owner to start a fresh lead session with the start prompt (§7). Do not carry history forward.
 
 ## 5. Limits: save, stop, resume (#268)
 
