@@ -56,7 +56,8 @@ PY
     [ -n "$b" ] || continue
     n=$((n+1))
     echo "  rendering mermaid block from $b"
-    if ! "$mmdc" -i "$b" -o "$out/$(basename "$b" .mmd).svg" >/dev/null 2>&1; then
+    # MMDC_PUPPETEER_CONFIG: GitLab CI runs Chrome as root and passes a --no-sandbox config.
+    if ! "$mmdc" ${MMDC_PUPPETEER_CONFIG:+-p "$MMDC_PUPPETEER_CONFIG"} -i "$b" -o "$out/$(basename "$b" .mmd).svg" >/dev/null 2>&1; then
       echo "error: mermaid block in $b does not render (run mmdc -i <file> -o out.svg to see why)"
       rc=1
     fi

@@ -1,0 +1,91 @@
+# GitLab port of .github/workflows/docs.yml and rule-checks.yml (owner 2026-11-03: GitLab is the
+# default remote, both remotes mirror). The GitHub workflows stay as they are. Same checks, same
+# scripts, so CI and the local run (AGENTS.md section 5) check the same things.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # A branch with an open merge request already gets the merge request pipeline.
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api"
+
+default:
+  # The instance runner (git.n4t.com) is tag-gated: run_untagged is off, so every job
+  # must carry its tag or it stays pending forever (same as db-catalogue).
+  tags: [bayern]
+  image: node:22-bookworm
+
+variables:
+  GIT_DEPTH: "0"
+  LYCHEE_VERSION: "0.24.2"
+  VALE_VERSION: "3.24.0"
+
+.docs:
+  stage: test
+  rules:
+    - changes:
+        - "**/*.md"
+        - .vale.ini
+        - .markdownlint-cli2.jsonc
+        - .gitlab-ci.yml
+        - tools/package*.json
+  before_script:
+    - npm ci --prefix tools
+
+docs-markdownlint:
+  extends: .docs
+  script:
+    - bash scripts/check_docs.sh markdownlint
+
+# C5 exception: Vale is non-blocking, as in docs.yml (reason and approval are recorded there:
+# user, 2026-10-20 "1a"; review: until prompt 2 fixes the prose).
+docs-vale:
+  extends: .docs
+  allow_failure: true
+  script:
+    - base=https://github.com/vale-cli/vale/releases/download/v${VALE_VERSION}
+    - curl -sSfL -o /tmp/vale.tar.gz "$base/vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
+    - curl -sSfL -o /tmp/vale.sums "$base/vale_${VALE_VERSION}_checksums.txt"
+    - grep "vale_${VALE_VERSION}_Linux_64-bit.tar.gz\$" /tmp/vale.sums | sed 's|\*||' > /tmp/vale.sha256
+    - (cd /tmp && sha256sum -c vale.sha256)
+    - tar -xzf /tmp/vale.tar.gz -C /usr/local/bin vale
+    - bash scripts/check_docs.sh vale
+
+docs-mermaid:
+  extends: .docs
+  script:
+    # Headless Chrome (puppeteer) runs as root in the container, so it needs --no-sandbox.
+    - apt-get update -qq
+    - apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2 libpango-1.0-0 libcairo2 >/dev/null
+    - echo '{"args":["--no-sandbox"]}' > /tmp/puppeteer.json
+    - MMDC_PUPPETEER_CONFIG=/tmp/puppeteer.json bash scripts/check_docs.sh mermaid
+
+# The musl build is static: the node:22-bookworm image has glibc 2.36, the gnu build needs 2.39.
+docs-lychee:
+  extends: .docs
+  script:
+    - base=https://github.com/lycheeverse/lychee/releases/download/lychee-v${LYCHEE_VERSION}
+    - curl -sSfL -o /tmp/lychee-x86_64-unknown-linux-musl.tar.gz "$base/lychee-x86_64-unknown-linux-musl.tar.gz"
+    - curl -sSfL -o /tmp/lychee.tar.gz.sha256 "$base/lychee-x86_64-unknown-linux-musl.tar.gz.sha256"
+    - (cd /tmp && sha256sum -c lychee.tar.gz.sha256)
+    - tar -xzf /tmp/lychee-x86_64-unknown-linux-musl.tar.gz -C /usr/local/bin --strip-components=1 lychee-x86_64-unknown-linux-musl/lychee
+    - bash scripts/check_docs.sh lychee
+
+.rule-checks:
+  stage: test
+  before_script:
+    - base_branch="${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-main}"
+    - git fetch --quiet origin "+refs/heads/${base_branch}:refs/remotes/origin/${base_branch}"
+    - export BASE="origin/${base_branch}"
+
+no-new-todos:
+  extends: .rule-checks
+  script:
+    - bash scripts/check_new_todos.sh "$BASE"
+
+docs-line:
+  extends: .rule-checks
+  script:
+    - bash scripts/check_docs_line.sh "$BASE"
