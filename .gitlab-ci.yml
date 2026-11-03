@@ -41,16 +41,17 @@ docs-markdownlint:
 
 # C5 exception: Vale is non-blocking, as in docs.yml (reason and approval are recorded there:
 # user, 2026-10-20 "1a"; review: until prompt 2 fixes the prose).
+# The archive keeps the name the checksum file lists, or sha256sum -c cannot find it.
 docs-vale:
   extends: .docs
   allow_failure: true
   script:
     - base=https://github.com/vale-cli/vale/releases/download/v${VALE_VERSION}
-    - curl -sSfL -o /tmp/vale.tar.gz "$base/vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
+    - curl -sSfL -o "/tmp/vale_${VALE_VERSION}_Linux_64-bit.tar.gz" "$base/vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
     - curl -sSfL -o /tmp/vale.sums "$base/vale_${VALE_VERSION}_checksums.txt"
     - grep "vale_${VALE_VERSION}_Linux_64-bit.tar.gz\$" /tmp/vale.sums | sed 's|\*||' > /tmp/vale.sha256
     - (cd /tmp && sha256sum -c vale.sha256)
-    - tar -xzf /tmp/vale.tar.gz -C /usr/local/bin vale
+    - tar -xzf "/tmp/vale_${VALE_VERSION}_Linux_64-bit.tar.gz" -C /usr/local/bin vale
     - bash scripts/check_docs.sh vale
 
 docs-mermaid:
