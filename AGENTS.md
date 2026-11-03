@@ -185,3 +185,5 @@ python3 scripts/refresh_graphs.py   # strict graph refresh (E10)
 
 - Python tests: none yet (no code in the repo). When code lands, add the test job to CI and list its exact command here.
 - CI on GitHub Actions: `.github/workflows/docs.yml` (the four doc checks, on pushes and PRs touching Markdown) and `.github/workflows/rule-checks.yml` (the C4 TODO guard and the J13 `Docs:` line guard, on every push and PR).
+- CI on GitLab: `.gitlab-ci.yml` runs the same checks with the same scripts (runner tag `bayern`).
+- Remotes (owner, 2026-11-03): `origin` is GitLab (default), `github` is GitHub; both hold the same branches and tags. `origin` has two push URLs, so `git push` updates both. Check with `bash scripts/check_mirror.sh`.
