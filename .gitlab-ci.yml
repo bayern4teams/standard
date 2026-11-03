@@ -66,10 +66,10 @@ docs-lychee:
   extends: .docs
   script:
     - base=https://github.com/lycheeverse/lychee/releases/download/lychee-v${LYCHEE_VERSION}
-    - curl -sSfL -o /tmp/lychee.tar.gz "$base/lychee-x86_64-unknown-linux-gnu.tar.gz"
+    - curl -sSfL -o /tmp/lychee-x86_64-unknown-linux-gnu.tar.gz "$base/lychee-x86_64-unknown-linux-gnu.tar.gz"
     - curl -sSfL -o /tmp/lychee.tar.gz.sha256 "$base/lychee-x86_64-unknown-linux-gnu.tar.gz.sha256"
     - (cd /tmp && sha256sum -c lychee.tar.gz.sha256)
-    - tar -xzf /tmp/lychee.tar.gz -C /usr/local/bin --strip-components=1 lychee-x86_64-unknown-linux-gnu/lychee
+    - tar -xzf /tmp/lychee-x86_64-unknown-linux-gnu.tar.gz -C /usr/local/bin --strip-components=1 lychee-x86_64-unknown-linux-gnu/lychee
     - bash scripts/check_docs.sh lychee
 
 .rule-checks:
