@@ -72,6 +72,24 @@ Done (answers):
 
 Next: nothing; waiting for the lead's check and questions 10-11.
 
+### Test writer, 2026-11-05: owner decision #259 (answers questions 10 and 11)
+
+Graphs: codebase-memory-mcp hints only (symbol matches for `alternate_kind`); the files were read
+directly (two test files, the loader's `alternate_kind` read only).
+
+- Done: `p0_s10_refdata.alternate_kind` gives `geonames_alt_preferred` for both flags (#259); the
+  generator keeps both flags and has a new `_CASES` row `("1", "1", "", "")` on the first place; it
+  returns `both_flags`. T06 now asserts each both-flags row is one `geonames_alt_preferred` name and
+  `counts.excluded == excluded_empty + excluded_isolanguage` exactly (was `>= excluded_empty`).
+  Offline oracle check (no containers): seed 698985949, version 2026-03-04, 2 both-flags rows,
+  4 empty + 9 link/wkdt/post = 13 expected.
+- Blocked: the test server 10.10.9.41 does not answer (`ssh: ... No route to host`;
+  `std-server docker-tunnel` fails), so T06 has not run, neither against the current loader nor
+  against a broken one (L3). GUIDE §3 forbids the local Docker.
+- Next: when the tunnel is up, run T06 alone against the current loader, then against a temporary
+  local break of the loader (both flags -> short; excluded counting only empty names), revert,
+  append the dated section to TESTS_FAIL.md, and make the `TEST P0-S10:` commit.
+
 Open questions after the answers (new; A1, nothing chosen silently):
 
 10. **counts.excluded scope.** #210 counts the empty names in `counts.excluded`; the plan does not

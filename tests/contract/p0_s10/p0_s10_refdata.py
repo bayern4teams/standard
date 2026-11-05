@@ -261,7 +261,7 @@ def alternate_kind(
 ) -> str | None:
     """The kind of an alternateNamesV2 row by 10-phase-0.md P0-S10, the rules in their listed order,
     first match wins (#208); None = excluded. A row with both isPreferredName and isShortName that
-    reaches the last rule has no stated kind: the generator never makes one (progress.md)."""
+    reaches the last rule is `geonames_alt_preferred` (#259, preferred wins)."""
     if text == "":
         return None  # #210, counted in counts.excluded
     if lang in EXCLUDED_ISOLANGUAGE:
@@ -272,7 +272,6 @@ def alternate_kind(
         return "geonames_colloquial"
     if hist == "1":
         return "geonames_historic"
-    assert not (pref == "1" and short == "1"), "preferred and short together: no rule"
     if pref == "1":
         return "geonames_alt_preferred"
     if short == "1":
@@ -299,6 +298,7 @@ _CASES: list[tuple[str | None, str, tuple[str | None, str | None, str | None, st
     (None, "name", ("1", "", "", "")),
     (None, "name", ("", "1", "", "")),
     (None, "name", ("", "", "", "")),
+    (None, "name", ("1", "1", "", "")),  # both flags: preferred wins (#259)
 ]
 
 _UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -345,8 +345,10 @@ def write_geonames_release(data_dir: Path, version: str, r: Random) -> dict[str,
     feature and a few populated places. Every case of `_CASES` occurs on the first place, the other
     features get random cases; one row is repeated with a new alternateNameId (duplicates kept,
     #208). Returns {"country": geonameid, "iso": (alpha2, alpha3), "concepts": {geonameid:
-    concept_type}, "names": {geonameid: Counter((text, kind))}, "excluded_empty": n,
-    "excluded_isolanguage": n} by the plan's rules (`alternate_kind`), the test's own oracle."""
+    concept_type}, "names": {geonameid: Counter((text, kind))}, "both_flags": [(geonameid, text)]
+    of the rows with both isPreferredName and isShortName that reach the last rule (#259),
+    "excluded_empty": n, "excluded_isolanguage": n} by the plan's rules (`alternate_kind`), the
+    test's own oracle."""
     folder = data_dir / "releases" / SOURCE / version
     folder.mkdir(parents=True)
     country = r.choice(list(pycountry.countries))
@@ -360,14 +362,13 @@ def write_geonames_release(data_dir: Path, version: str, r: Random) -> dict[str,
     alt_rows: list[list[str]] = []
     names: dict[str, Counter[tuple[str, str]]] = {}
     excluded = Counter[str]()
+    both_flags: list[tuple[str, str]] = []
     alt_id = r.randint(1, 1_000_000)
     for i, (gid, *_rest) in enumerate(features):
         cases = list(_CASES) if i == 3 else [r.choice(_CASES) for _ in range(r.randint(2, 8))]
         for lang, maker, forced in cases:
             lang = lang if lang is not None else r.choice(_PLAIN_LANGS)
             pref, short, colloq, hist = (_flag(r, f) for f in forced)
-            if pref == "1" and short == "1" and colloq != "1" and hist != "1":
-                short = ""  # no stated kind for both (alternate_kind)
             text = _text(r, maker, cc)
             frm, to = (str(r.randint(1500, 1900)), str(r.randint(1901, 2000))) if hist else ("", "")
             alt_id += r.randint(1, 50)
@@ -389,6 +390,8 @@ def write_geonames_release(data_dir: Path, version: str, r: Random) -> dict[str,
                 excluded["excluded_empty" if x[3] == "" else "excluded_isolanguage"] += 1
             else:
                 found[(x[3], kind)] += 1
+                if kind == "geonames_alt_preferred" and x[5] == "1":
+                    both_flags.append((str(gid), x[3]))
         if gid == c_gid:
             found[(cc, "iso3166_code")] += 1
             found[(cc3, "iso3166_code")] += 1
@@ -463,5 +466,6 @@ def write_geonames_release(data_dir: Path, version: str, r: Random) -> dict[str,
         "iso": (cc, cc3),
         "concepts": concept_types,
         "names": names,
+        "both_flags": both_flags,
         **{k: excluded[k] for k in ("excluded_empty", "excluded_isolanguage")},
     }

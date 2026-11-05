@@ -5,7 +5,7 @@ loader's `COLUMNS` (#209). T02-T05 load with `std refdata load` into a fresh std
 (`p0_s07_refdata.fresh_stdref`) and compare the outcome, read with the test's own SQL, with what the
 test reads from the same files. Facts named by the plan are checked against the file first, so the
 oracle itself is proven (L2). T06 (M, #205) loads a generated small release in GeoNames' format and
-checks the alternate-name rules in their order (#208, #210).
+checks the alternate-name rules in their order and counts.excluded (#208, #210, #259).
 """
 
 from __future__ import annotations
@@ -428,6 +428,7 @@ def test_P0_S10_T06_generated_release_alternate_name_rules_in_order(
             "kinds_stored": dict(kinds_got),
             "excluded_empty": gen["excluded_empty"],
             "excluded_isolanguage": gen["excluded_isolanguage"],
+            "both_flags": gen["both_flags"],
             "counts_excluded": counts.get("excluded"),
         },
     )
@@ -436,12 +437,22 @@ def test_P0_S10_T06_generated_release_alternate_name_rules_in_order(
         f"but not expected, expected but not stored; seed {SEED}): {wrong}"
     )
     assert kinds_got == kinds_want, f"name kinds stored {kinds_got}, expected {kinds_want}"
-    # #210: the empty alternate names are counted in counts.excluded. Whether the link/wkdt/post
-    # rows are counted there too is not stated (progress.md, open question), so only the lower
-    # bound is asserted.
+    # #259: a row with both isPreferredName and isShortName that reaches the last rule is one
+    # name of kind geonames_alt_preferred (preferred wins). The first place carries such a row.
+    assert gen["both_flags"], "the generated release has no row with both flags (generator bug)"
+    both_got = Counter(
+        (gid, kind) for gid, text in gen["both_flags"] for t, kind in names(got[gid]) if t == text
+    )
+    both_want = Counter((gid, "geonames_alt_preferred") for gid, _ in gen["both_flags"])
+    assert both_got == both_want, (
+        f"rows with both isPreferredName and isShortName stored as {sorted(both_got.items())}, "
+        f"expected one geonames_alt_preferred name each {sorted(both_want.items())} (#259)"
+    )
+    # #210, #259: counts.excluded = the empty alternate names plus the link/wkdt/post rows.
     excluded = counts.get("excluded")
-    assert isinstance(excluded, int) and excluded >= gen["excluded_empty"], (
+    want_excluded = gen["excluded_empty"] + gen["excluded_isolanguage"]
+    assert excluded == want_excluded, (
         f"authority_release.counts.excluded is {excluded!r}; the release has "
-        f"{gen['excluded_empty']} empty alternate names, a documented exclusion counted there "
-        "(#210)"
+        f"{gen['excluded_empty']} empty alternate names and {gen['excluded_isolanguage']} "
+        f"link/wkdt/post rows, {want_excluded} in all (#210, #259)"
     )
