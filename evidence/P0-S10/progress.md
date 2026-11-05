@@ -83,12 +83,11 @@ directly (two test files, the loader's `alternate_kind` read only).
   `counts.excluded == excluded_empty + excluded_isolanguage` exactly (was `>= excluded_empty`).
   Offline oracle check (no containers): seed 698985949, version 2026-03-04, 2 both-flags rows,
   4 empty + 9 link/wkdt/post = 13 expected.
-- Blocked: the test server 10.10.9.41 does not answer (`ssh: ... No route to host`;
-  `std-server docker-tunnel` fails), so T06 has not run, neither against the current loader nor
-  against a broken one (L3). GUIDE §3 forbids the local Docker.
-- Next: when the tunnel is up, run T06 alone against the current loader, then against a temporary
-  local break of the loader (both flags -> short; excluded counting only empty names), revert,
-  append the dated section to TESTS_FAIL.md, and make the `TEST P0-S10:` commit.
+- The test server was down; the lead switched the run to local-only mode (LEAD-RUN §6, #273).
+  On this laptop's Docker T06 passes on the current loader (seed 622563926) and fails on two
+  temporary, reverted loader breaks (both flags -> short; excluded counting only empty names).
+  TESTS_FAIL.md has the dated section; `TEST P0-S10:` commit made.
+- Next: nothing for the test writer.
 
 Open questions after the answers (new; A1, nothing chosen silently):
 

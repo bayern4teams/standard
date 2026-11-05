@@ -23,3 +23,20 @@ does not select the M tests P0-S10-T06` (the implementer adds it, as in P0-S08 a
 | T04 `test_P0_S10_T04_every_country_info_row_has_a_country_concept` | `AssertionError: std refdata load --source geonames ... exited 1: error: no loader for geonames in this version` | missing loader (the pycountry check now accepts CS, AN as historic and XK as the named exception, #207) |
 | T05 `test_P0_S10_T05_geonames_load_peak_rss_below_2_gb` | `AssertionError: std refdata load --source geonames exited 1: error: no loader for geonames in this version` (the #204 wrapper worked: `MAXRSS_KB=55152` for the failing run) | missing loader |
 | T06 `test_P0_S10_T06_generated_release_alternate_name_rules_in_order` | `AssertionError: std refdata load --source geonames --version 2026-07-05 exited 1: error: no loader for geonames in this version` (generated release; version from the run seed) | missing loader (M test, #205) |
+
+## 2026-11-05: T06 after owner decision #259 (local-only mode, #273)
+
+T06 now asserts that a row with both `isPreferredName` and `isShortName` that reaches the last rule
+is one `geonames_alt_preferred` name, and that `counts.excluded` equals the empty names plus the
+link/wkdt/post rows exactly (it was `>= empty names`). The generator always writes a both-flags row.
+Run alone on this laptop's Docker (LEAD-RUN §6), `PYTEST_XDIST_AUTO_NUM_WORKERS=1`, `--runxfail`,
+`STD_TEST_SEED=622563926` (4 both-flags rows, 4 empty and 12 link/wkdt/post rows, 16 expected).
+The loader of 8dd26e1 already implements #259, so the failures below come from temporary local
+edits of `src/standard/refdata/loaders/geonames.py`, each reverted at once and never committed
+(`git diff` on the file is empty afterwards).
+
+| Loader | Result (exception and message excerpt) | Reason class |
+|---|---|---|
+| current (8dd26e1) | `1 passed` | #259 already implemented |
+| break A: `alternate_kind` checks `isShortName` before `isPreferredName` | `AssertionError: 4 generated GeoNames concepts differ from the rules ...: [('7412354', 'names', [((..., 'geonames_alt_short'), 1)], [((..., 'geonames_alt_preferred'), 1)]), ...]` | both flags not preferred (#259); caught by the per-concept name check before the explicit both-flags assertion |
+| break B: `stage_alternates` counts only empty names in `excluded` | `AssertionError: authority_release.counts.excluded is 4; the release has 4 empty alternate names and 12 link/wkdt/post rows, 16 in all (#210, #259)` | link/wkdt/post rows not counted (#259) |
