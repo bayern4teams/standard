@@ -44,3 +44,19 @@ Update 2026-11-05, owner answer ESCO-1 (a) ("a", HANDOFF.md, Owner questions) ap
 | P0-S08-T05 | PASSED | — | — |
 | P0-S08-T06 | FAILED | file oracle stop, not ESCO-1 (question for the lead) | `AssertionError: occupations_en.csv: codes on more than one occupation ['1324.3.1.6.23', '2422.12.11', '5246.1', '5312.1']`: each is one conceptUri on two rows that differ only in `modifiedDate` (3,043 rows, 3,039 distinct occupations, the same 4 in every language file) |
 | P0-S08-T07 | PASSED | — | — |
+
+Update 2026-11-05, owner answer ESCO-2 ("One occupation, latest wins", HANDOFF.md, Owner questions): rows with the same conceptUri are one concept, the row with the latest `modifiedDate` is kept. Changed: `p0_s08_refdata.py::latest_rows` (the rule, `datetime.fromisoformat`; two different rows with the same latest date stop with "cannot choose"), used by `esco_row` (T02, T03), T01's file half, T04's count and T06's code map (a duplicate code now means one code on two conceptUris); `concept_count`. T01's load half asserts each concept found on more than one row is stored once, with its latest rows' `code` and names (per language). T07 gains a second generated release: no extra column, one occupation on two rows in random order, the earlier row (older `modifiedDate`) with other labels and code; it must load and store that occupation once with the later row's names and `esco_code`.
+
+- Current loader, `PYTEST_XDIST_AUTO_NUM_WORKERS=1 uv run pytest tests/contract/p0_s08` (log `~/std-logs/P0-S08-esco2-tests.log`): `6 failed, 1 passed` (T05). T01-T04 as in the ESCO-1 table (header with `naceCode` rejected). T07 fails in its first half when the random extra column lands in `skills_en.csv`: the loader rejects `occupations_en.csv` on the `naceCode` header first, so the message does not name the column (missing behaviour; the same since 589e631). T06 now passes `_esco_codes` and stops later: `ESCO_to_ONET-SOC.xlsx: 46 ESCO codes that no ESCO occupation has ... e.g. ['1120.2', '1120.2.1', '1213.1', '213', ...]: stop and ask` (question in progress.md).
+- Dry run A, never committed: a scratch copy of `src/standard` on `PYTHONPATH` whose `esco.HEADERS` only gains `naceCode` (log `~/std-logs/P0-S08-esco2-dryA.log`): T01-T04 fail on `esco 1.2.1 rejected: occupations_ar.csv lists http://data.europa.eu/esco/occupation/4d27152a-... twice`, T07's first half passes and its second half fails on `esco 1.2.1-d... rejected: occupations_en.csv lists <uri> twice`: the duplicate rule bites.
+- Dry run B, never committed: the same copy plus latest-wins in `esco.parse` (log `~/std-logs/P0-S08-esco2-dryB.log`): T07 passes (both halves, so its fixtures and oracle are sound). T01-T04 then fail on the real release at `broaderRelationsSkillPillar_ar.csv: http://data.europa.eu/esco/isced-f/00 is not a concept of the release` (question in progress.md), so T01's new load-half assertions are not reached on real data.
+
+| Test | Outcome (current loader) | Class | Reason (exception and message excerpt) |
+|---|---|---|---|
+| P0-S08-T01 | FAILED | missing behaviour | `esco 1.2.1 rejected: occupations_ar.csv has header [..., 'naceCode'] ...` (dry A: `... lists <uri> twice`) |
+| P0-S08-T02 | FAILED | missing behaviour | the same |
+| P0-S08-T03 | FAILED | missing behaviour | the same |
+| P0-S08-T04 | FAILED | missing behaviour | the same |
+| P0-S08-T05 | PASSED | — | — |
+| P0-S08-T06 | FAILED | file oracle stop (question for the lead) | `46 ESCO codes that no ESCO occupation has (the plan resolves them through esco_code) ... stop and ask` |
+| P0-S08-T07 | FAILED (seed-dependent half) | missing behaviour | first half: extra column not named because `occupations_en.csv` is rejected on `naceCode` first; dry A: second half `... occupations_en.csv lists <uri> twice` |

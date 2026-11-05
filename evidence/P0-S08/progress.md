@@ -176,3 +176,27 @@ occupations twice (same conceptUri, `code` and `naceCode`, only `modifiedDate` d
 oracle stops on "codes on more than one occupation". Options: (a) the test and loader treat rows
 with the same conceptUri as one concept (latest `modifiedDate`), T06 checks unique code per
 conceptUri; (b) keep the stop (the release is rejected). Recommendation: (a).
+
+### Test writer, ESCO-2 (2026-11-05)
+
+Graphs (#164): not used; read in full the loader `esco.py`, `csv_dicts`, `support/cli.py::child_env`
+(PYTHONPATH passes through, used for the dry runs). Done: `latest_rows` applied to T01, T02/T03
+(`esco_row`), T04, T06; T01 checks duplicated concepts stored once with the latest rows' data; T07
+second generated release with a duplicate pair. Runs and dry runs in TESTS_FAIL.md. Not changed:
+`tests/pending.txt`, the plan. T07's second half widens a test whose ID names only the extra column
+(the lead's suggestion); confirm or move it.
+
+Open questions (lead/owner):
+
+1. **T06 against #260.** T06 still asserts the #202 numbers (`ESCO_ROWS` 7,714, `ISCO_ROWS` 913,
+   `XWALK_ISCO_CODE` 4 digits); #260 (10-29) makes every code without a dot an ISCO-08 code
+   (`esco_onet` 7,706, `isco08_onet` 921). Not changed here (outside ESCO-1/ESCO-2).
+2. **Crosswalk codes missing in v1.2.1.** The workbook says it used ESCO v1.1.0. Against v1.2.1,
+   46 codes (148 rows) do not resolve: 8 without a dot (`213`, `216`, `311`, `612`, `622`, `818`,
+   `821`, `921`, ISCO-08 by #260) and 38 ESCO codes (140 rows) that no v1.2.1 occupation has. The plan
+   says "any other unresolved code fails". Options: (a) report them like the empty code (a count),
+   the release loads; (b) keep the rule, the onet load fails while esco is v1.2.1; (c) map through
+   an ESCO v1.1.0 to v1.2.1 change list (not checked that one exists). Recommendation: (a).
+3. **Skill pillar targets outside the skills files.** With naceCode and latest-wins in a scratch
+   loader, the real load stops at `broaderRelationsSkillPillar_ar.csv: http://data.europa.eu/esco/
+   isced-f/00 is not a concept of the release` (implementer's question 2 of 2026-10-28). Not counted.
