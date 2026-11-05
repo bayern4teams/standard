@@ -200,3 +200,24 @@ Open questions (lead/owner):
 3. **Skill pillar targets outside the skills files.** With naceCode and latest-wins in a scratch
    loader, the real load stops at `broaderRelationsSkillPillar_ar.csv: http://data.europa.eu/esco/
    isced-f/00 is not a concept of the release` (implementer's question 2 of 2026-10-28). Not counted.
+
+### Test writer, #260 and #261 (2026-11-05)
+
+Graphs (#164): not used; read in full T06, T07, `onet.py` (crosswalk split), the validate block of
+`stage.py`, `esco.parse`. Done: T06 to #260 (`XWALK_ISCO_CODE` 1-4 digits; 7,706 / 921 rows; the
+#202 facts 913 / 344 kept as the 4-digit subset); T07 gains a #261 half (missing isco08 parent:
+deferred while isco08 is inactive, rejected and named when it is active). Runs and dry runs in
+TESTS_FAIL.md. Not changed: `tests/pending.txt`, the plan, HANDOFF.md.
+
+Open questions (lead/owner):
+
+1. **#261 placement.** No contract row names #261, so its half went into T07 (the M test, which the
+   mutation gate runs; the ESCO-2 half went there too). T07 now reads the real `isco08` release
+   (marked `refdata`). Confirm, or give it its own row (T08) in the plan.
+2. **#261 "loaded when it activates".** The parent link is stored in the ESCO ConceptRecord's
+   `relations`; there is no separate table, so it is unclear what changes when `isco08` activates
+   after `esco`, and what happens if the target is missing then (fail isco08's activation, as a
+   deferred crosswalk row would, #192?). Not asserted; only "esco loads while isco08 is inactive".
+3. **"Naming it" in counts.** T07 asserts the missing code is in `authority_release.counts` (Staging
+   flow step 3: validation results go to counts) and in the load's message. Confirm.
+4. T06 still stops on the 38 ESCO codes (ESCO-3, queued; behaviour unchanged).
