@@ -38,7 +38,9 @@ VERSIONS = {"esco": "1.2.1", "onet": "31.0", "isco08": "08-2021"}
 
 # --------------------------------------------------------------------------- ESCO
 
-# 10-phase-0.md P0-S08: the expected headers, "UNVERIFIED until the files exist" (T01 checks them).
+# 10-phase-0.md P0-S08: the expected headers, "UNVERIFIED until the files exist" (T01 checks them),
+# plus `naceCode` after `code` in occupations: owner answer ESCO-1 (a), 2026-11-05 (HANDOFF.md,
+# "Owner questions"): accept v1.2.1; the column is read but not stored (a NACE link is G-NACE).
 ESCO_HEADERS: dict[str, list[str]] = {
     "occupations": [
         "conceptType",
@@ -55,6 +57,7 @@ ESCO_HEADERS: dict[str, list[str]] = {
         "inScheme",
         "description",
         "code",
+        "naceCode",
     ],
     "skills": [
         "conceptType",

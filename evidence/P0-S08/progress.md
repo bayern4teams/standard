@@ -161,3 +161,18 @@ on `evidence/P0-S08/redteam/attacks.py` (82 findings, the red team's file; `ruff
 Round 2 (red team, 2026-10-28): F1-F3 re-checked at 1d07115, all PASS (`REDTEAM.md`). Attack script
 renamed to `redteam/attacks.py.txt` (ruff), round 1 moved to `redteam/rounds.md`. The two OWNER
 items and the DEFERRED (local) items of round 1 stay with the lead. No `verify.sh` run this round.
+
+### Test writer, ESCO-1 (a) (2026-11-05)
+
+Graphs (#164): not used; the change is one header constant and one T01 block, read in full. Done:
+`naceCode` added to `ESCO_HEADERS["occupations"]`; T01 compares occupations and skills languages
+only (ISCOGroups own list); T01 asserts no `naceCode` value is stored. Run (local, one worker): 5
+failed, 2 passed; T01-T04 fail on the loader's header rejection naming `naceCode` (expected); the
+strict header check still stops on a renamed column (scratch copy). Details in TESTS_FAIL.md.
+Not changed: `tests/pending.txt` (P0-S08 not listed), the plan text (header still marked UNVERIFIED).
+
+Open question (lead/owner): **T06 duplicate rows.** Every `occupations_<lang>.csv` holds 4
+occupations twice (same conceptUri, `code` and `naceCode`, only `modifiedDate` differs), so T06's
+oracle stops on "codes on more than one occupation". Options: (a) the test and loader treat rows
+with the same conceptUri as one concept (latest `modifiedDate`), T06 checks unique code per
+conceptUri; (b) keep the stop (the release is rejected). Recommendation: (a).

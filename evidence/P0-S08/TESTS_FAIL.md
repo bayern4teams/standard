@@ -27,3 +27,20 @@ Update 2026-10-28, owner answers #202-#203 applied to T01 and T06 (the other row
 | P0-S08-T05 | XFAIL | missing loader | `AssertionError: std refdata load --source onet --version 31.0 exited 1: error: no loader for onet in this version. Fix: use one of cip2020, isced2011, iscedf2013, isco08, isic4, isic5, naics2022` (after the file oracle passed) |
 | P0-S08-T06 | XFAIL | release gated (esco) | `Failed: release esco/1.2.1 missing ...` (dry run, #202: file oracle passes on the real workbook, then `std refdata load --source esco --version 1.2.1 exited 1: error: no loader for esco in this version`) |
 | P0-S08-T07 | XFAIL | missing loader | `AssertionError: load of an ESCO release whose occupations_en.csv has the extra column 'extraColumnea1d02b4' did not name it (exit 1): error: no loader for esco in this version` |
+
+Update 2026-11-05, owner answer ESCO-1 (a) ("a", HANDOFF.md, Owner questions) applied in local-only mode (#273-#276; this laptop's Docker, `~/std-data`, one worker). Changed: `p0_s08_refdata.py::ESCO_HEADERS["occupations"]` gains `naceCode` after `code` (shared by T01, T04 and T07's generated release); T01 compares the languages of `occupations` and `skills` only, `ISCOGroups` keeps its own list (listed in `esco_files.json`); T01's load half also asserts no occupation's `naceCode` value appears in its stored ConceptRecord (read, not stored). Every other header and T01 check is unchanged. P0-S08 is not in `tests/pending.txt` (removed by the implementer earlier), so the failures below are plain failures, not xfails.
+
+- `PYTEST_XDIST_AUTO_NUM_WORKERS=1 uv run pytest tests/contract/p0_s08` (log `~/std-logs/P0-S08-esco1-tests.log`): `5 failed, 2 passed`. T05 and T07 pass (they do not read the real ESCO files; T07's generated release now has the v1.2.1 header).
+- T01's file half passes on the real v1.2.1 files (languages: occupations 28, skills 28, ISCOGroups 27; `iscoGroup` form `code` in all 85,204 occupation rows; 421 other files listed). `evidence/P0-S08/esco_files.json` was rewritten by this run (left uncommitted with the other run evidence).
+- Strict part still catches a different header: a scratch release (outside the repository and `~/std-data`) with the real `skills_en.csv`, the real `isco08/08-2021` and a copy of `occupations_en.csv` whose `code` column is renamed `escoCode`; `STD_DATA_DIR=<scratch> pytest ... -k T01` (log `~/std-logs/P0-S08-esco1-strict.log`): fails in the file half, `occupations_en.csv header [..., 'escoCode', 'naceCode'] != the plan's [..., 'code', 'naceCode']`, before any load.
+- Not shown failing: the new "naceCode not stored" assertion is reached only after the esco load succeeds, which needs the implementer's change.
+
+| Test | Outcome | Class | Reason (exception and message excerpt) |
+|---|---|---|---|
+| P0-S08-T01 | FAILED | missing behaviour (loader rejects v1.2.1) | file half passes; `AssertionError: std refdata load --source esco --version 1.2.1 exited 1: error: esco 1.2.1 rejected: occupations_ar.csv has header [..., 'code', 'naceCode'], not the verified [..., 'code']. Fix: stop and ask the owner; the file format changed` |
+| P0-S08-T02 | FAILED | missing behaviour | the same `esco 1.2.1 rejected: occupations_ar.csv has header [..., 'naceCode'] ...` |
+| P0-S08-T03 | FAILED | missing behaviour | the same |
+| P0-S08-T04 | FAILED | missing behaviour | the same (its file half asserts the new header first and passes) |
+| P0-S08-T05 | PASSED | — | — |
+| P0-S08-T06 | FAILED | file oracle stop, not ESCO-1 (question for the lead) | `AssertionError: occupations_en.csv: codes on more than one occupation ['1324.3.1.6.23', '2422.12.11', '5246.1', '5312.1']`: each is one conceptUri on two rows that differ only in `modifiedDate` (3,043 rows, 3,039 distinct occupations, the same 4 in every language file) |
+| P0-S08-T07 | PASSED | — | — |

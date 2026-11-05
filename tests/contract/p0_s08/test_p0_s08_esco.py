@@ -13,6 +13,7 @@ T07 (M) writes a generated English-only ESCO release with one extra unknown colu
 
 from __future__ import annotations
 
+import json
 from collections import defaultdict
 from pathlib import Path
 from random import Random
@@ -84,9 +85,10 @@ def test_P0_S08_T01_esco_headers_status_values_and_relation_files(
     langs = {kind: sorted(files) for kind, files in per_kind.items()}
     if "en" not in langs["occupations"] or "en" not in langs["skills"]:
         problems.append(f"no occupations_en.csv or skills_en.csv; languages per file: {langs}")
-    if not langs["occupations"] == langs["skills"] == langs["ISCOGroups"]:
+    # ISCOGroups has its own language list (ESCO-1 (a): v1.2.1 has no ISCOGroups_ar.csv).
+    if langs["occupations"] != langs["skills"]:
         problems.append(
-            "the languages differ between the expected files per language "
+            "the languages differ between occupations_<lang>.csv and skills_<lang>.csv "
             f"(reference-data-setup §4.1): {langs}"
         )
 
@@ -96,6 +98,8 @@ def test_P0_S08_T01_esco_headers_status_values_and_relation_files(
     # `released` -> active) and, per occupation, the (form, 4-digit code) of its iscoGroup.
     uris: set[str] = set()
     isco_of: dict[str, set[tuple[str, str] | None]] = defaultdict(set)
+    # naceCode values per occupation: read, never stored (ESCO-1 (a)).
+    nace_of: dict[str, set[str]] = defaultdict(set)
     for kind in ESCO_HEADERS:
         for path in sorted(per_kind[kind].values()):
             header, rows = read_csv(path)
@@ -109,6 +113,8 @@ def test_P0_S08_T01_esco_headers_status_values_and_relation_files(
                     found = _isco_of(row["iscoGroup"])
                     isco_forms[found[0] if found else "neither code nor URI"] += 1
                     isco_of[row["conceptUri"]].add(found)
+                    if row["naceCode"].strip():
+                        nace_of[row["conceptUri"]].add(row["naceCode"].strip())
 
     other_status = {name: sorted(v - {"released"}) for name, v in statuses.items()}
     other_status = {name: v for name, v in other_status.items() if v}
@@ -174,6 +180,17 @@ def test_P0_S08_T01_esco_headers_status_values_and_relation_files(
         f"{len(wrong)} of {len(isco_of)} ESCO occupations whose attributes.isco_group is not "
         f"iscoGroup in the form found ({form!r}); (uri, stored, (form, code) of the file): "
         f"{wrong[:5]}"
+    )
+    stored_nace = sorted(
+        (uri, nace)
+        for uri, values in nace_of.items()
+        for nace in values
+        if nace in json.dumps(stored[uri]["content"], ensure_ascii=False)
+    )
+    assert not stored_nace, (
+        f"{len(stored_nace)} naceCode values stored in an ESCO ConceptRecord; ESCO-1 (a): read, "
+        f"not stored (a NACE link is a separate decision, G-NACE); (uri, naceCode): "
+        f"{stored_nace[:5]}"
     )
 
 
