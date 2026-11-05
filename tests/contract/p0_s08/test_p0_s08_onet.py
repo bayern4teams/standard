@@ -1,15 +1,16 @@
 """P0-S08 contract tests T05-T06: the O*NET loader and the crosswalks `esco_onet` and
-`isco08_onet` (10-phase-0.md P0-S08; 03 §9, #116, #202).
+`isco08_onet` (10-phase-0.md P0-S08; 03 §9, #116, #202, #260).
 
 T05 loads the real O*NET 31.0 release alone. Its crosswalk rows then point to an authority with no
 active release (`esco`), so they are deferred, not unresolved, and the release still activates
 (P0-S07 Staging flow step 3, #192).
 
 T06 loads `isco08`, `esco` and then `onet`, so the ESCO side of the crosswalk can resolve through
-the `esco_code` attribute and the 4-digit ISCO-08 codes through the `isco08` concepts (#202), and
+the `esco_code` attribute and the codes without a dot (ISCO-08, 1-4 digits) through the `isco08`
+concepts (#202, #260), and
 compares `ref.concept_crosswalk` with the pairs the test reads from `ESCO_to_ONET-SOC.xlsx` with
 openpyxl: ESCO occupation codes mapped to ESCO URIs through the `code` column of
-`occupations_en.csv` (`esco_onet`), 4-digit codes checked against `ISCO-08 EN.csv`
+`occupations_en.csv` (`esco_onet`), codes without a dot checked against `ISCO-08 EN.csv`
 (`isco08_onet`). Its negative half adds one generated row with an ESCO code that no ESCO
 occupation has (03 §9).
 """
@@ -116,11 +117,12 @@ CROSSWALK_SQL = (
     "JOIN ref.authority ta ON ta.authority_id = t.authority_id "
     "WHERE x.source_code = %s"
 )
-# 10-phase-0.md P0-S08 crosswalk (re-checked 2026-10-28, #202) and T06.
+# 10-phase-0.md P0-S08 crosswalk (re-checked 2026-10-28, #202; split by the dot, #260) and T06.
 CODED_ROWS = 8627  # rows with an ESCO/ISCO code
-ESCO_ROWS = 7714  # rows with an ESCO occupation code: crosswalk esco_onet
-ISCO_ROWS = 913  # rows with a 4-digit ISCO-08 code: crosswalk isco08_onet
-ISCO_CODES = 344  # distinct ISCO-08 codes of those rows
+ESCO_ROWS = 7706  # rows with an ESCO occupation code (with a dot): crosswalk esco_onet (#260)
+ISCO_ROWS = 921  # rows with an ISCO-08 code (no dot, 1-4 digits): crosswalk isco08_onet (#260)
+ISCO4_ROWS = 913  # of those, rows with a 4-digit code (#202)
+ISCO4_CODES = 344  # distinct 4-digit codes of those rows (#202)
 EMPTY_CODE_ROWS = 1  # the trailer note, reported in counts.unresolved_empty_code
 DISTINCT_CODES = 3349  # distinct ESCO/ISCO codes (3,350 with the empty cell)
 DISTINCT_ONET = 958  # distinct O*NET codes (959 with the empty cell)
@@ -176,11 +178,14 @@ def test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code(
     coded = [p for p in pairs if p[0]]
     isco_rows = [p for p in coded if XWALK_ISCO_CODE.match(p[0])]
     esco_rows = [p for p in coded if not XWALK_ISCO_CODE.match(p[0])]
+    isco4 = [c for c, _ in isco_rows if len(c) == 4]
     found = {
         "coded rows": len(coded),
         "ESCO code rows": len(esco_rows),
+        "ESCO code rows without a dot": sum("." not in c for c, _ in esco_rows),
         "ISCO code rows": len(isco_rows),
-        "distinct ISCO codes": len({c for c, _ in isco_rows}),
+        "4-digit ISCO code rows": len(isco4),
+        "distinct 4-digit ISCO codes": len(set(isco4)),
         "empty code rows": len(empty),
         "distinct ESCO/ISCO codes": len({c for c, _ in coded}),
         "distinct O*NET codes": len({o for _, o in coded}),
@@ -188,8 +193,10 @@ def test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code(
     plan = {
         "coded rows": CODED_ROWS,
         "ESCO code rows": ESCO_ROWS,
+        "ESCO code rows without a dot": 0,  # #260: ESCO occupation codes always have a dot
         "ISCO code rows": ISCO_ROWS,
-        "distinct ISCO codes": ISCO_CODES,
+        "4-digit ISCO code rows": ISCO4_ROWS,
+        "distinct 4-digit ISCO codes": ISCO4_CODES,
         "empty code rows": EMPTY_CODE_ROWS,
         "distinct ESCO/ISCO codes": DISTINCT_CODES,
         "distinct O*NET codes": DISTINCT_ONET,
@@ -202,7 +209,7 @@ def test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code(
     )
     no_isco = sorted({c for c, _ in isco_rows if c not in isco_codes})
     assert not no_isco, (
-        f"{ONET_XWALK_FILE}: 4-digit codes that are not ISCO-08 codes of the isco08 release, "
+        f"{ONET_XWALK_FILE}: codes without a dot that are not ISCO-08 codes of the isco08 release, "
         f"e.g. {no_isco[:20]}: stop and ask"
     )
     no_onet = sorted({o for _, o in coded if o not in onet_codes})

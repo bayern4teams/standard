@@ -9,7 +9,8 @@ stored ConceptRecords with what the test reads from the same files with `csv`.
 the file first, so the oracle itself is proven (L2).
 
 T07 (M) writes a generated English-only ESCO release with one extra unknown column (03 §9), then
-one with an occupation on two rows (ESCO-2, the later row wins).
+one with an occupation on two rows (ESCO-2, the later row wins), then one with an `iscoGroup` that
+the real `isco08` release does not have (#261).
 """
 
 from __future__ import annotations
@@ -44,8 +45,10 @@ from p0_s08_refdata import (
     esco_row,
     esco_row_names,
     esco_rows,
+    isco08_codes,
     label_lines,
     latest_rows,
+    link_release,
     read_csv,
     write_esco_release,
 )
@@ -356,6 +359,7 @@ def test_P0_S08_T04_distinct_names_equal_the_files(
 # --------------------------------------------------------------------------- T07
 
 
+@pytest.mark.refdata
 def test_P0_S08_T07_extra_unknown_column_stops_load(
     refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
 ) -> None:
@@ -424,4 +428,45 @@ def test_P0_S08_T07_extra_unknown_column_stops_load(
     got_code = attributes.get("esco_code") if isinstance(attributes, dict) else None
     assert got_code == later["code"], (
         f"{uri}: attributes.esco_code {got_code!r} != the later row's {later['code']!r} (ESCO-2)"
+    )
+
+    # #261 (owner, 2026-10-29): a parent in another authority. A generated release whose
+    # occupations have 4-digit ISCO-08 codes of the real isco08 release as iscoGroup, except one
+    # with a 4-digit code that release does not have (the test reads `ISCO-08 EN.csv`). While
+    # isco08 has no active release the parent link is deferred and esco loads; with isco08 active
+    # the load fails validation naming the code. What "loaded when it activates" stores is not
+    # asserted here (lead question in progress.md).
+    isco_folder = release_dir("isco08", VERSIONS["isco08"])
+    known = isco08_codes(isco_folder)
+    groups = sorted(c for c in known if len(c) == 4)
+    missing = f"{rng.randrange(10000):04d}"
+    while missing in known:
+        missing = f"{rng.randrange(10000):04d}"
+    rows = {kind: esco_rows(rng, kind, groups) for kind in ESCO_HEADERS}
+    orphan = rng.choice(rows["occupations"])
+    orphan["iscoGroup"] = missing
+    version = f"1.2.1-p{rng.getrandbits(32):08x}"
+    data_dir = tmp_path / "data-parent"
+    link_release(isco_folder, data_dir, "isco08", VERSIONS["isco08"])
+    write_esco_release(data_dir, version, {k: list(h) for k, h in ESCO_HEADERS.items()}, rows)
+
+    with fresh_stdref(refdb, work_db, tmp_path / "env-deferred", data_dir) as (env, ref_url):
+        load_first(env, ref_url, "esco", version)  # isco08 not active: deferred, not a failure
+
+    with fresh_stdref(refdb, work_db, tmp_path / "env-parent", data_dir) as (env, ref_url):
+        load_first(env, ref_url, "isco08", VERSIONS["isco08"])
+        r = load(env, "esco", version)
+        row = release_row(ref_url, "esco", version)
+
+    assert row is not None, f"no esco release row after the load:\n{out(r)[-2000:]}"
+    assert row["status"] == "rejected", (
+        f"esco with occupation {orphan['conceptUri']} whose iscoGroup {missing} is not in the "
+        f"active isco08 release ended {row['status']!r}, not 'rejected' (#261):\n{out(r)[-2000:]}"
+    )
+    assert missing in json.dumps(row["counts"]), (
+        f"authority_release.counts of the rejected esco release does not name {missing}: "
+        f"{json.dumps(row['counts'])[:2000]}"
+    )
+    assert missing in out(r), (
+        f"the load's message does not name the missing isco08 parent {missing}:\n{out(r)[-2000:]}"
     )

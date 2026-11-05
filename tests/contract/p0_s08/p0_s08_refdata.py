@@ -286,9 +286,10 @@ ONET_XWALK_HEADER = (
     "O*NET-SOC 2019 Title",
 )
 ONET_XWALK_HEADER_ROW = 4
-# 10-phase-0.md P0-S08 crosswalk (#202): the ESCO/ISCO column holds ESCO occupation codes
-# (`0110.10`) or 4-digit ISCO-08 codes; the latter become crosswalk `isco08_onet`.
-XWALK_ISCO_CODE = re.compile(r"^\d{4}$")
+# 10-phase-0.md P0-S08 crosswalk (#202, #260): the ESCO/ISCO column holds ESCO occupation codes
+# (`0110.10`, always with a dot) or ISCO-08 codes without a dot (1-4 digits); the latter become
+# crosswalk `isco08_onet`.
+XWALK_ISCO_CODE = re.compile(r"^\d{1,4}$")
 ISCO_FILE = "ISCO-08 EN.csv"  # 10-phase-0.md P0-S07, ISCO-08 rule
 
 
