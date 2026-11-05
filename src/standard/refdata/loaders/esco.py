@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import re
+from datetime import datetime
 from pathlib import Path
 
 from standard.refdata.loaders import LoaderError, columns, csv_dicts, csv_text_rows, read_text
@@ -27,6 +28,7 @@ HEADERS = {  # file prefix -> header, "per ESCO's published CSV format" (the pla
         "inScheme",
         "description",
         "code",
+        "naceCode",  # read, never stored: a NACE link is a separate decision (ESCO-1, G-NACE)
     ],
     "skills": [
         "conceptType",
@@ -73,6 +75,36 @@ def isco_code(value: str, uri: str) -> str:
     return m.group(1)
 
 
+def modified(row: dict[str, str], name: str) -> datetime:
+    try:
+        return datetime.fromisoformat(row["modifiedDate"].strip())
+    except ValueError:
+        raise LoaderError(
+            f"{name}: modifiedDate {row['modifiedDate']!r} of {row['conceptUri']} is not an ISO "
+            "8601 time, so the latest row cannot be chosen. Fix: stop and ask the owner"
+        ) from None
+
+
+def latest_rows(data: list[dict[str, str]], name: str) -> list[dict[str, str]]:
+    """One row per conceptUri (ESCO-2, owner 2026-11-05: rows with the same conceptUri are one
+    concept, the row with the latest `modifiedDate` wins). Two different rows with the same time
+    cannot be ordered: the load stops."""
+    kept: dict[str, dict[str, str]] = {}
+    for row in data:
+        old = kept.setdefault(row["conceptUri"], row)
+        if old is row:
+            continue
+        a, b = modified(old, name), modified(row, name)
+        if a == b and old != row:
+            raise LoaderError(
+                f"{name}: {row['conceptUri']} is on two different rows with the same "
+                f"modifiedDate {row['modifiedDate']!r}. Fix: stop and ask the owner"
+            )
+        if b > a:
+            kept[row["conceptUri"]] = row
+    return list(kept.values())
+
+
 def same(seen: dict[str, str], uri: str, name: str, value: str) -> None:
     """Attributes are the same in every language file; a difference means the file changed."""
     if seen.setdefault(uri, value) != value:
@@ -98,12 +130,8 @@ def parse(folder: Path) -> Parsed:
         for lang, path in files.items():
             data = csv_dicts(path, ENCODING, header)
             rows += len(data)
-            seen: set[str] = set()
-            for row in data:
+            for row in latest_rows(data, path.name):
                 uri = row["conceptUri"]
-                if uri in seen:
-                    raise LoaderError(f"{path.name} lists {uri} twice. Fix: stop and ask the owner")
-                seen.add(uri)
                 if row["status"] != "released":
                     raise LoaderError(
                         f"{path.name}: {uri} has status {row['status']!r}, not 'released'. Fix: "

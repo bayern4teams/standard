@@ -42,7 +42,7 @@ OCCUPATION_NAMES = (
 )
 CROSSWALK_FILE = "ESCO_to_ONET-SOC.xlsx"
 CROSSWALK_HEADER_ROW = 4  # rows 1-2 are titles
-ISCO_CODE = re.compile(r"^\d{4}$")
+ISCO_CODE = re.compile(r"^[0-9]{1,4}$")  # no dot: ISCO-08 (#260); not \d (full-width digits)
 
 
 def read_zip(folder: Path) -> dict[str, list[dict[str, str]]]:
@@ -111,8 +111,8 @@ def software(files: dict[str, list[dict[str, str]]]) -> list[ConceptRecord]:
 
 def crosswalks(folder: Path) -> tuple[list[XRow], int]:
     """The crosswalk rows of `ESCO_to_ONET-SOC.xlsx` and the number of rows with no code (the
-    trailer note, reported). A 4-digit code is an ISCO-08 group, any other an ESCO occupation
-    `code` (#202). The match type stays NULL: the file has no such column."""
+    trailer note, reported). A code without a dot (1-4 digits) is an ISCO-08 code, any other an ESCO
+    occupation `code` (#202, #260). The match type stays NULL: the file has no such column."""
     rows = xlsx_rows(folder / CROSSWALK_FILE)
     if len(rows) < CROSSWALK_HEADER_ROW:
         raise LoaderError(

@@ -30,7 +30,7 @@ from support.containers import PgServer, WorkDb
 from standard import events
 from standard.refdata import stage
 from standard.refdata.loaders import LoaderError, isco
-from standard.refdata.stage import ConceptRecord, Name, Parsed, XRow
+from standard.refdata.stage import ConceptRecord, Name, Parsed, Rel, XRow
 
 # --------------------------------------------------------------------------- pure rules
 
@@ -75,6 +75,22 @@ def test_parents_must_exist_in_the_same_authority() -> None:
         "parent '9' of '12' (a) not found",
         "parent '1' of '21' (b) not found",
     ]
+
+
+def test_parent_relations_to_another_authority_need_the_target_unless_it_is_deferred() -> None:
+    def child(code: str, authority: str = "isco08", kind: str = "parent") -> ConceptRecord:
+        r = rec("esco", code)
+        r.relations = [Rel(type=kind, target_authority=authority, target_external_id=code)]  # type: ignore[arg-type]
+        return r
+
+    records = [child("2512"), child("9999"), child("0000", kind="crosswalk"), child("7", "esco")]
+    # isco08 active (or staged in the same release) without 9999: the load fails naming it
+    for local, active in (({}, {"isco08": {"2512"}}), ({"isco08": {"2512"}}, {})):
+        assert stage.check_relation_parents(records, local, active) == [
+            "parent isco08:9999 of '9999' (esco) not found"
+        ]
+    # isco08 has no active release: every link is deferred
+    assert stage.check_relation_parents(records, {}, {}) == []
 
 
 def test_replaced_by_must_exist() -> None:

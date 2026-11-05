@@ -127,9 +127,44 @@ def test_esco_stops_on_other_status_bad_group_or_changed_group(tmp_path: Path) -
     assert "iscoGroup of http://data.europa.eu/esco/occupation/a is '2512' in one" in parse_with(
         [occ_row(OCC + "a")], fr=[occ_row(OCC + "a", iscoGroup="2513")]
     )
-    assert "lists http://data.europa.eu/esco/occupation/a twice" in parse_with(
-        [occ_row(OCC + "a"), occ_row(OCC + "a")]
+    same_time = {"modifiedDate": "2024-01-01T00:00:00Z"}
+    assert "two different rows with the same modifiedDate" in parse_with(
+        [occ_row(OCC + "a", **same_time), occ_row(OCC + "a", preferredLabel="x", **same_time)]
     )
+    assert "modifiedDate 'soon' of http://data.europa.eu/esco/occupation/a is not" in parse_with(
+        [occ_row(OCC + "a", modifiedDate="soon"), occ_row(OCC + "a", modifiedDate="2024-01-01")]
+    )
+
+
+def test_esco_a_concept_on_two_rows_is_one_with_the_latest_row(tmp_path: Path) -> None:
+    old = {"modifiedDate": "2024-07-31T09:38:59.122Z"}
+    new = {"modifiedDate": "2025-11-26T10:02:16.164Z"}
+    folder = esco_folder(
+        tmp_path,
+        [
+            occ_row(OCC + "a", preferredLabel="new", code="2512.2", **new),
+            occ_row(OCC + "a", preferredLabel="old", altLabels="gone", code="2512.1", **old),
+            occ_row(OCC + "b", **old),
+            occ_row(OCC + "b", **old),  # the same row twice is one row
+        ],
+        [],
+    )
+    parsed = esco.parse(folder)
+    records = {r.external_id: r for r in parsed.records}
+    assert sorted(records) == [OCC + "a", OCC + "b"]
+    assert parsed.expected == 2
+    assert {(n.lang, n.kind, n.text) for n in records[OCC + "a"].names} == {
+        ("en", "esco_preferred", "new"),
+        ("fr", "esco_preferred", "new"),
+    }
+    assert records[OCC + "a"].attributes["esco_code"] == "2512.2"
+
+
+def test_esco_reads_nace_code_but_does_not_store_it(tmp_path: Path) -> None:
+    folder = esco_folder(tmp_path, [occ_row(OCC + "a", naceCode="J62.01")], [])
+    (record,) = esco.parse(folder).records
+    assert "J62.01" not in record.model_dump_json()
+    assert esco.HEADERS["occupations"][-1] == "naceCode"
 
 
 def test_esco_names_the_extra_column_and_the_missing_files(tmp_path: Path) -> None:
@@ -253,6 +288,8 @@ def test_onet_crosswalk_rows_by_kind_of_code(tmp_path: Path) -> None:
             ["0110.10", "t", "11-1011.00", "t"],
             ["0110.10", "t", "11-1011.00", "t"],  # a repeated row is one row
             [1111, "t", "15-1252.00", "t"],  # a number cell is an ISCO code too
+            ["213", "t", "15-1252.00", "t"],  # no dot, 3 digits: ISCO-08 (#260)
+            ["２１３", "t", "15-1252.00", "t"],  # full-width digits are not an ISCO code
             [None, "This publication uses ESCO v1.1.0", None, None],  # the trailer note
             [None, None, None, None],  # blank rows are not data
         ],
@@ -261,6 +298,8 @@ def test_onet_crosswalk_rows_by_kind_of_code(tmp_path: Path) -> None:
     assert parsed.crosswalks == [
         XRow("esco_onet", "esco", "0110.10", "onet", "11-1011.00", from_by="esco_code"),
         XRow("isco08_onet", "isco08", "1111", "onet", "15-1252.00"),
+        XRow("isco08_onet", "isco08", "213", "onet", "15-1252.00"),
+        XRow("esco_onet", "esco", "２１３", "onet", "15-1252.00", from_by="esco_code"),
     ]
     assert parsed.empty_code == 1
 

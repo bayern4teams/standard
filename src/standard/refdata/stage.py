@@ -253,6 +253,28 @@ def check_records(parsed: Parsed) -> list[str]:
     return errors
 
 
+def check_relation_parents(
+    records: list[ConceptRecord], local: dict[str, set[str]], active: dict[str, set[str]]
+) -> list[str]:
+    """#261: a `parent` relation to another authority needs its target in that authority's staged
+    release or active release; the error names it. While the authority has neither the link is
+    deferred: it stays in the record and is not checked now. ponytail: it is not checked again when
+    that authority activates; upgrade path: re-read the active releases as `reload_deferred` does."""
+    errors: list[str] = []
+    for r in records:
+        for rel in r.relations:
+            if rel.type != "parent" or rel.target_authority == r.authority:
+                continue
+            authority = rel.target_authority
+            ids = local[authority] if authority in local else active.get(authority)
+            if ids is not None and rel.target_external_id not in ids:
+                errors.append(
+                    f"parent {authority}:{rel.target_external_id} of {r.external_id!r} "
+                    f"({r.authority}) not found"
+                )
+    return errors
+
+
 def name_errors(r: ConceptRecord) -> list[str]:
     """Blank names and unknown kinds of one record."""
     errors: list[str] = []
@@ -845,6 +867,7 @@ def run(
     )
     local = ids_by_authority(parsed.records)
     active = active_ids(ref)
+    errors += check_relation_parents(parsed.records, local, active)
     try:
         aliases = aliases_of(ref, parsed.crosswalks, parsed.records, local)
     except LoadError as exc:
