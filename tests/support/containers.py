@@ -57,7 +57,9 @@ IMAGES: dict[str, tuple[str, str]] = {
     ),
 }
 LIBPOSTAL_IMAGE = "normalization-libpostal:latest"
-LIBPOSTAL_IMAGE_ID = "99103e2b82da"  # 02 §1.2, #104: local only, never rebuilt, retagged or deleted
+# Owner accepted 2026-11-05 (docs/implementation/cloud/HANDOFF.md Next action item 0; was
+# 99103e2b82da per 02 §1.2, #104): local only, never rebuilt, retagged or deleted.
+LIBPOSTAL_IMAGE_ID = "673d476e6c91"
 
 # ponytail: memory limits are fixed starting values for the 15 GB cloud machine (60-cloud-run.md §1)
 # and the owner's host; libpostal's 3g is from P0-S02. Raise them here if a fixture is OOM-killed.

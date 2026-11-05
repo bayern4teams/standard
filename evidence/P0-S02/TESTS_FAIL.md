@@ -46,3 +46,16 @@ The "must fail first" proof (L3): each setting below was changed alone in the wo
 | libpostal `pull_policy: never` removed | `libpostal: pull_policy is None, expected never` |
 
 What `docker compose config --format json` emits (Docker Compose v5.6.1, checked on copies with `.env.example` as `.env`): `shm_size` `"1073741824"` and `mem_limit` `"3221225472"` (bytes, as strings; `1g` and `3g` are binary units), `HF_HUB_*` as `"1"`, and the init mount as `{"type": "bind", "source": "<copy>/init", "target": "/docker-entrypoint-initdb.d", "read_only": true}`. The interpolated output merges `env_file: .env` into `environment`, and `.env` has both password keys, so a removed `environment:` block is not visible there. T08 therefore reads the block from a second `config --format json --no-interpolate` run, which keeps `env_file` apart and shows `${STD_APP_PASSWORD?set STD_APP_PASSWORD in .env}`.
+
+## 2026-11-05: libpostal image ID re-pinned to 673d476e6c91 (local run)
+
+Owner 2026-11-05: "Use normalization's" (recorded in `docs/implementation/cloud/HANDOFF.md`, Next action item 0). The image was built locally from `~/Projects/normalization/services/libpostal/Dockerfile`. `docker image inspect normalization-libpostal:latest` gives ID `sha256:673d476e6c91ce20ccd177be48be31bfb1d6336ca7d2ddfa2324d6e6314dd7eb`, tags `[normalization-libpostal:latest]`, created `2026-11-05T03:41:51-05:00`. So `LIBPOSTAL_IMAGE` resolves to this image. Nothing was retagged, rebuilt or deleted.
+
+Change: `tests/support/containers.py::LIBPOSTAL_IMAGE_ID` from `99103e2b82da` to `673d476e6c91`; its comment cites the owner acceptance. Command: `PYTEST_XDIST_AUTO_NUM_WORKERS=1 uv run pytest tests/contract/p0_s02 -k T06`.
+
+| Run | Result | Failure line |
+|---|---|---|
+| before (pin `99103e2b82da`) | `1 failed, 13 deselected` | `AssertionError: normalization-libpostal:latest: image ID sha256:673d476e6c91ce20ccd177be48be31bfb1d6336ca7d2ddfa2324d6e6314dd7eb is not 99103e2b82da: image changed, ask owner (#104)` |
+| after (pin `673d476e6c91`) | `1 passed, 13 deselected` | none |
+
+The only failing assertion before the change was the image ID check; health and parse ran only after it, and they pass with the new pin.
