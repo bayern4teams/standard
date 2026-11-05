@@ -23,7 +23,8 @@ import shutil
 import unicodedata
 import uuid
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
+from datetime import datetime
 from pathlib import Path
 from random import Random
 from typing import Any
@@ -136,12 +137,41 @@ def esco_row_names(row: dict[str, str]) -> set[tuple[str, str]]:
     return found
 
 
+def _modified(row: dict[str, str], name: str) -> datetime:
+    try:
+        return datetime.fromisoformat(row["modifiedDate"].strip())
+    except ValueError:
+        raise AssertionError(
+            f"{name}: modifiedDate {row['modifiedDate']!r} of {row['conceptUri']} is not an ISO "
+            "8601 time, so 'latest wins' (ESCO-2) cannot choose: stop and ask the owner"
+        ) from None
+
+
+def latest_rows(rows: Iterable[dict[str, str]], name: str) -> list[dict[str, str]]:
+    """One row per conceptUri, in file order: rows with the same conceptUri are one concept and the
+    row with the latest `modifiedDate` is kept (owner answer ESCO-2, 2026-11-05: "One occupation,
+    latest wins"; HANDOFF.md, Owner questions)."""
+    kept: dict[str, dict[str, str]] = {}
+    for row in rows:
+        old = kept.setdefault(row["conceptUri"], row)
+        if old is row:
+            continue
+        a, b = _modified(old, name), _modified(row, name)
+        assert a != b or old == row, (
+            f"{name}: {row['conceptUri']} on two different rows with the same modifiedDate "
+            f"{row['modifiedDate']!r}: 'latest wins' (ESCO-2) cannot choose; stop and ask the owner"
+        )
+        if b > a:
+            kept[row["conceptUri"]] = row
+    return list(kept.values())
+
+
 def esco_row(folder: Path, kind: str, lang: str, uri: str) -> dict[str, str]:
-    """The one row of `<kind>_<lang>.csv` whose conceptUri is `uri`."""
+    """The row of `<kind>_<lang>.csv` the concept `uri` keeps (`latest_rows`)."""
     path = folder / f"{kind}_{lang}.csv"
     assert path.is_file(), f"{path.name} is not in the ESCO release {folder}"
     _, rows = read_csv(path)
-    hits = [r for r in rows if r["conceptUri"] == uri]
+    hits = [r for r in latest_rows(rows, path.name) if r["conceptUri"] == uri]
     assert len(hits) == 1, f"{path.name}: {len(hits)} rows with conceptUri {uri}"
     return hits[0]
 
@@ -360,6 +390,20 @@ def concept_names(
 def concept_type_counts(ref_url: str, source: str, release_id: int) -> dict[str, int]:
     with psycopg.connect(ref_url, autocommit=True) as conn:
         return {r[0]: r[1] for r in conn.execute(CONCEPT_TYPES_SQL, [source, release_id])}
+
+
+def concept_count(ref_url: str, source: str, release_id: int, external_id: str) -> int:
+    """The number of `ref.external_concept` rows of one external_id in a release."""
+    query = (
+        "SELECT count(*) FROM ref.external_concept ec "
+        "JOIN ref.authority a ON a.authority_id = ec.authority_id "
+        "JOIN ref.external_concept_version v ON v.concept_id = ec.concept_id "
+        "WHERE a.code = %s AND v.release_id = %s AND ec.external_id = %s"
+    )
+    with psycopg.connect(ref_url, autocommit=True) as conn:
+        row = conn.execute(query, [source, release_id, external_id]).fetchone()
+    assert row is not None
+    return int(row[0])
 
 
 def content(ref_url: str, source: str, release_id: int, external_id: str) -> dict[str, Any] | None:

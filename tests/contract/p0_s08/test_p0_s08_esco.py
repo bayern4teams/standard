@@ -8,13 +8,14 @@ stored ConceptRecords with what the test reads from the same files with `csv`.
 (`Rel(type='parent', target_authority='isco08', ...)`). Facts named by the plan are checked against
 the file first, so the oracle itself is proven (L2).
 
-T07 (M) writes a generated English-only ESCO release with one extra unknown column (03 §9).
+T07 (M) writes a generated English-only ESCO release with one extra unknown column (03 §9), then
+one with an occupation on two rows (ESCO-2, the later row wins).
 """
 
 from __future__ import annotations
 
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from random import Random
 
@@ -36,6 +37,7 @@ from p0_s08_refdata import (
     ISCO_URI,
     SKILL_PILLAR_FILE,
     VERSIONS,
+    concept_count,
     concept_names,
     content,
     esco_files,
@@ -43,6 +45,7 @@ from p0_s08_refdata import (
     esco_row_names,
     esco_rows,
     label_lines,
+    latest_rows,
     read_csv,
     write_esco_release,
 )
@@ -100,13 +103,23 @@ def test_P0_S08_T01_esco_headers_status_values_and_relation_files(
     isco_of: dict[str, set[tuple[str, str] | None]] = defaultdict(set)
     # naceCode values per occupation: read, never stored (ESCO-1 (a)).
     nace_of: dict[str, set[str]] = defaultdict(set)
+    # Concepts on more than one row of a file (ESCO-2: one concept, the latest row wins): the
+    # kept row's code and names per language, for the load half.
+    duplicated: set[str] = set()
+    code_of: dict[str, set[str]] = defaultdict(set)
+    names_of: dict[str, set[tuple[str, str, str]]] = defaultdict(set)
     for kind in ESCO_HEADERS:
-        for path in sorted(per_kind[kind].values()):
+        for lang, path in sorted(per_kind[kind].items()):
             header, rows = read_csv(path)
             if header != ESCO_HEADERS[kind]:
                 problems.append(f"{path.name} header {header} != the plan's {ESCO_HEADERS[kind]}")
                 continue
-            for row in rows:
+            all_rows = list(rows)
+            per_uri = Counter(row["conceptUri"] for row in all_rows)
+            duplicated.update(u for u, n in per_uri.items() if n > 1)
+            for row in latest_rows(all_rows, path.name):
+                code_of[row["conceptUri"]].add(row.get("code", "").strip())
+                names_of[row["conceptUri"]].update((lang, k, t) for k, t in esco_row_names(row))
                 statuses[path.name].add(row["status"])
                 uris.add(row["conceptUri"])
                 if kind == "occupations":
@@ -142,7 +155,12 @@ def test_P0_S08_T01_esco_headers_status_values_and_relation_files(
     # and counts only, B6).
     save_json(
         "esco_files",
-        {"languages": langs, "relation_files": others, "isco_group_forms": dict(isco_forms)},
+        {
+            "languages": langs,
+            "relation_files": others,
+            "isco_group_forms": dict(isco_forms),
+            "concepts_on_more_than_one_row": len(duplicated),
+        },
     )
     assert not problems, (
         "ESCO v1.2.1 differs from 10-phase-0.md P0-S08: stop and ask the owner; the loader is "
@@ -157,6 +175,16 @@ def test_P0_S08_T01_esco_headers_status_values_and_relation_files(
     with fresh_stdref(refdb, work_db, tmp_path / "env", folder.parents[2]) as (env, ref_url):
         release_id = _load_esco(env, ref_url)
         stored = records(ref_url, "esco", release_id)
+        dup_stored = {
+            uri: (
+                concept_count(ref_url, "esco", release_id, uri),
+                {
+                    (lang, kind, text)
+                    for _, _, lang, kind, text in concept_names(ref_url, "esco", release_id, uri)
+                },
+            )
+            for uri in sorted(duplicated)
+        }
 
     missing = sorted(uris - set(stored))
     assert not missing, (
@@ -181,6 +209,22 @@ def test_P0_S08_T01_esco_headers_status_values_and_relation_files(
         f"iscoGroup in the form found ({form!r}); (uri, stored, (form, code) of the file): "
         f"{wrong[:5]}"
     )
+    # ESCO-2: a concept on two rows is stored once, with the latest row's code and names.
+    for uri, (count, got_names) in dup_stored.items():
+        assert count == 1, f"{uri} (on more than one row of a file) stored {count} times, not once"
+        assert len(code_of[uri]) == 1, f"{uri}: code differs between language files {code_of[uri]}"
+        (want_code,) = code_of[uri]
+        attributes = stored[uri]["content"].get("attributes")
+        got_code = attributes.get("esco_code") if isinstance(attributes, dict) else None
+        if stored[uri]["concept_type"] == "esco_occupation":
+            assert got_code == want_code, (
+                f"{uri}: attributes.esco_code {got_code!r} != {want_code!r} of its latest row"
+            )
+        assert got_names == names_of[uri], (
+            f"{uri}: stored names differ from its latest rows (ESCO-2); only stored: "
+            f"{sorted(got_names - names_of[uri])[:5]}, missing: "
+            f"{sorted(names_of[uri] - got_names)[:5]}"
+        )
     stored_nace = sorted(
         (uri, nace)
         for uri, values in nace_of.items()
@@ -291,7 +335,7 @@ def test_P0_S08_T04_distinct_names_equal_the_files(
                 continue
             header, rows = read_csv(path)
             assert header == ESCO_HEADERS[kind], f"{path.name} header {header}: see T01"
-            for row in rows:
+            for row in latest_rows(rows, path.name):
                 seen.update((row["conceptUri"], k, t) for k, t in esco_row_names(row))
         per_lang[lang] = len(seen)
         expected += len(seen)
@@ -342,4 +386,42 @@ def test_P0_S08_T07_extra_unknown_column_stops_load(
     assert after["external_concept"] == [], (
         f"{len(after['external_concept'])} rows inserted into ref.external_concept although the "
         "load stopped"
+    )
+
+    # ESCO-2 (owner, 2026-11-05: "One occupation, latest wins"): a generated release without the
+    # extra column, one occupation on two rows in random order; the later row differs in its
+    # labels and code. It loads, and the occupation is stored once with the later row's data.
+    rows = {kind: esco_rows(rng, kind, isco) for kind in ESCO_HEADERS}
+    later = rng.choice(rows["occupations"])
+    later["modifiedDate"] = "2025-11-26T10:02:16.164Z"
+    earlier = dict(
+        later,
+        modifiedDate="2025-07-31T09:38:59.122Z",
+        preferredLabel=rand_name(rng),
+        altLabels=rand_name(rng),
+        hiddenLabels=rand_name(rng),
+        code=f"{later['code']}.{rng.randint(1, 9)}",
+    )
+    rows["occupations"].insert(rng.randint(0, len(rows["occupations"])), earlier)
+    version = f"1.2.1-d{rng.getrandbits(32):08x}"
+    write_esco_release(data_dir, version, {k: list(h) for k, h in ESCO_HEADERS.items()}, rows)
+    uri = later["conceptUri"]
+
+    with fresh_stdref(refdb, work_db, tmp_path / "env-dup", data_dir) as (env, ref_url):
+        release_id = load_first(env, ref_url, "esco", version)
+        count = concept_count(ref_url, "esco", release_id, uri)
+        found = concept_names(ref_url, "esco", release_id, uri)
+        record = content(ref_url, "esco", release_id, uri)
+
+    assert count == 1, f"{uri} (on two rows) stored {count} times, not once"
+    want = {("en", kind, text) for kind, text in esco_row_names(later)}
+    got = {(lang, kind, text) for _, _, lang, kind, text in found}
+    assert got == want, (
+        f"{uri}: stored names {sorted(got)} != the later row's {sorted(want)} (ESCO-2: the row "
+        "with the latest modifiedDate wins)"
+    )
+    attributes = record.get("attributes") if record else None
+    got_code = attributes.get("esco_code") if isinstance(attributes, dict) else None
+    assert got_code == later["code"], (
+        f"{uri}: attributes.esco_code {got_code!r} != the later row's {later['code']!r} (ESCO-2)"
     )

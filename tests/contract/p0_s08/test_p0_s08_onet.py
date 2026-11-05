@@ -40,6 +40,7 @@ from p0_s08_refdata import (
     concept_names,
     concept_type_counts,
     isco08_codes,
+    latest_rows,
     link_release,
     onet_crosswalk,
     onet_csv,
@@ -131,11 +132,12 @@ def _crosswalk(ref_url: str, source_code: str) -> list[tuple[str, str, str, str]
 
 
 def _esco_codes(esco: Path) -> dict[str, str]:
-    """ESCO occupation `code` -> conceptUri, from occupations_en.csv (the `esco_code` attribute)."""
+    """ESCO occupation `code` -> conceptUri, from occupations_en.csv (the `esco_code` attribute),
+    one row per occupation (`latest_rows`, ESCO-2)."""
     _, rows = read_csv(esco / "occupations_en.csv")
     found: dict[str, str] = {}
     dup: set[str] = set()
-    for row in rows:
+    for row in latest_rows(rows, "occupations_en.csv"):
         code = row["code"].strip()
         if code in found:
             dup.add(code)
