@@ -71,7 +71,10 @@ Graphs (#164): codebase-memory-mcp hook pointed to `tests/support/containers.py:
 Done:
 - #247: `DOCKER_IP` in `tests/support/containers.py`, T15, T09's Ryuk binding; L3 in `TESTS_FAIL.md` (section "Owner item #247").
 
-Next: LIBPOSTAL-2 (TEST P0-S02), then the #139 change (nested `verify.sh` on a small fixed set, T11).
+- LIBPOSTAL-2: committed as `TEST P0-S02` (see `evidence/P0-S02/progress.md`).
+- #139 change: `verify.sh` nested run on `NESTED_PATHS`, T11 checks it; L3 "before" in `TESTS_FAIL.md` (section "Owner change of #139").
+
+Next: none for this task. T11's "after" needs the lead's full `verify.sh` (final stage).
 
 Open questions (for the lead):
 - T15 cannot pass on the server yet: a TCP connect from this machine to a port Docker publishes on the server's address times out (port 22 answers). A firewall on the server or the network path; the owner's call.

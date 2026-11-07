@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 import tomllib
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -249,12 +250,18 @@ def test_P0_S01_T09_mutation_gate_step_without_modules(tmp_path: Path) -> None:
     }
 
 
+NESTED_LOGS = ["guards.log", "lint.log", "pytest.log", "junit.xml"]
+NESTED_TESTS = ["test_P0_S01_T01", "test_P0_S01_T02", "test_P0_S01_T03", "test_P0_S01_T10"]
+
+
 @pytest.mark.full_verify
 def test_P0_S01_T11_verify_no_gpu_writes_evidence() -> None:
     started = time.time()
     # Marker full_verify: only verify.sh's final stage runs this test, with STD_VERIFY_NESTED=1, so
-    # the nested run below skips that stage (03 §11, #139).
+    # the nested run below skips that stage (03 §11, #139). Set here too: the nested run's pytest
+    # stage runs only a small fixed set of fast tests (owner 2026-11-07, supersedes #139).
     env = {k: v for k, v in os.environ.items() if not k.startswith("PYTEST_")}
+    env["STD_VERIFY_NESTED"] = "1"
     r = subprocess.run(
         ["bash", str(REPO / "scripts" / "verify.sh"), "--no-gpu"],
         cwd=REPO,
@@ -273,6 +280,16 @@ def test_P0_S01_T11_verify_no_gpu_writes_evidence() -> None:
     assert verify["no_gpu"] is True
     assert verify["totals"]["skipped"] == 0
     assert all(s["skipped"] == 0 for s in verify["suites"].values() if s is not None)
+
+    # the evidence logs come from this run, and its pytest stage ran exactly the small set:
+    # tests/contract/p0_s01/test_p0_s01_config.py, which holds T01, T02, T03 and T10 (10-phase-0.md)
+    logs = REPO / "evidence" / "full" / "logs"
+    stale = [
+        n for n in NESTED_LOGS if not (logs / n).is_file() or (logs / n).stat().st_mtime < started
+    ]
+    assert stale == [], f"evidence/full/logs not written by this run: {stale}"
+    ran = sorted(c.get("name", "") for c in ET.parse(logs / "junit.xml").getroot().iter("testcase"))
+    assert [n[: len("test_P0_S01_T01")] for n in ran] == NESTED_TESTS, ran
 
 
 # T14 (#201): a scratch repository in which the real verify.sh, its guards and its helpers run. Its

@@ -20,7 +20,10 @@
 #   5. --acceptance: pytest tests/acceptance -m acceptance
 #   6. only without --no-gpu and --cloud, and only when STD_VERIFY_NESTED is unset:
 #      pytest -m full_verify with STD_VERIFY_NESTED=1 (these tests run verify.sh themselves; the
-#      nested run skips this stage, #139), with the same contract-test check for -m full_verify
+#      nested run skips this stage, #139), with the same contract-test check for -m full_verify.
+#      The nested run's pytest stage runs only NESTED_PATHS, a small fixed set of fast tests, and
+#      skips the contract-test check: the outer run checks the whole suite (owner 2026-11-07,
+#      supersedes #139)
 #   7. evidence/<ID or "full">/verify.json, and the logs in evidence/<ID or "full">/logs/ with every
 #      value in secrets.txt replaced by *** (#201)
 #
@@ -162,6 +165,8 @@ case "$MODE" in
     if grep -qE '\*\*Argilla in cloud:\*\* no\b' docs/implementation/cloud/HANDOFF.md; then EXPR="$EXPR and not review and not review_browser"; fi ;;
 esac
 PATHS=(); for d in tests/contract tests/unit tests/property; do [ -d "$d" ] && PATHS+=("$d"); done
+NESTED_PATHS=(tests/contract/p0_s01/test_p0_s01_config.py)
+[ -z "${STD_VERIFY_NESTED:-}" ] || PATHS=("${NESTED_PATHS[@]}")
 HALF_KB="$(awk '/MemTotal/ {print int($2/2)}' /proc/meminfo)"
 # capped LOG CMD...: run CMD under the memory cap (G1), tee its output to $RUN_DIR/LOG; sets PRC.
 capped() {
@@ -192,9 +197,10 @@ else
     then DEFERRAL=pass; else DEFERRAL=fail; FAILED=1; fi
     cat "$RUN_DIR/deferral.log"
   fi
-  if contract_ran "$RUN_DIR/junit.xml" "$EXPR" "$([ "$MODE" = cloud ] && echo "$RUN_DIR/deferred.json")"
+  if [ -n "${STD_VERIFY_NESTED:-}" ]; then CONTRACT="skipped (nested run)"
+  elif contract_ran "$RUN_DIR/junit.xml" "$EXPR" "$([ "$MODE" = cloud ] && echo "$RUN_DIR/deferred.json")"
   then CONTRACT=pass; else CONTRACT=fail; FAILED=1; fi
-  cat "$RUN_DIR/contract_ran.log"
+  [ ! -f "$RUN_DIR/contract_ran.log" ] || cat "$RUN_DIR/contract_ran.log"
 fi
 
 # skipped must be 0 (03 §8); an xfail of a pending step is not a skip
