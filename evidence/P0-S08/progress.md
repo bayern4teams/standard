@@ -221,3 +221,30 @@ Open questions (lead/owner):
 3. **"Naming it" in counts.** T07 asserts the missing code is in `authority_release.counts` (Staging
    flow step 3: validation results go to counts) and in the load's message. Confirm.
 4. T06 still stops on the 38 ESCO codes (ESCO-3, queued; behaviour unchanged).
+
+### Implementer, ESCO-1, ESCO-2, #260, #261 (2026-11-07)
+
+Graphs (#164): codebase-memory-mcp indexed (no new symbols needed); graphify and graft not used.
+Raw files read in full: `esco.py`, `onet.py`, `stage.py` (validate/classify/run), the P0-S08 tests.
+Local-only mode (#273-#276), one worker. A reboot on 11-05 lost no work (WIP 33bd709 intact).
+
+Done:
+
+- `esco.py`: `naceCode` is the 15th occupation column, read by the strict header check and never
+  stored; `latest_rows` keeps one row per conceptUri (latest `modifiedDate`; two different rows with
+  the same time, or an unparsable date, stop the load); ISCOGroups files are not read (own list).
+- `onet.py`: a crosswalk code of 1-4 ASCII digits (no dot) goes to `isco08_onet` (#260).
+- `stage.py::check_relation_parents` (called in `run`): a `parent` relation to another authority
+  whose target is missing from that authority's staged or active release is an error naming it;
+  with neither the link is deferred (#261). ponytail: not re-checked when that authority activates
+  later (the lead's open question: should isco08's activation fail?).
+- Unit tests (tests/unit): latest wins, tie, bad date, naceCode not stored, 3-digit and full-width
+  crosswalk codes, `check_relation_parents`. 49 pass in the two touched files; ruff and mypy clean.
+
+Contract run, real data (`pytest tests/contract/p0_s08 --runxfail`): T05 and T07 pass. T01-T04 stop
+only at ESCO-4: `broaderRelationsSkillPillar_ar.csv: .../isced-f/00 is not a concept of the release`.
+Proof they stop nowhere else: a scratch `STD_DATA_DIR` (hard links, new SHA256SUMS, outside the repo)
+with the real ESCO minus the `broaderRelationsSkillPillar*` files: T01-T04 4 passed. T06 stops at its
+own oracle before any load: 38 ESCO codes that no v1.2.1 occupation has (ESCO-3). Checked by hand:
+all 921 dotless crosswalk codes are ISCO-08 codes of the isco08 release, so nothing else is open.
+Not run: full verify.sh and the mutation gate (the lead runs them).
