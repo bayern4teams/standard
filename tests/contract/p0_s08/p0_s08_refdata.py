@@ -22,6 +22,7 @@ import re
 import shutil
 import unicodedata
 import uuid
+import xml.etree.ElementTree as ET
 import zipfile
 from collections.abc import Iterable, Iterator
 from datetime import datetime
@@ -313,6 +314,44 @@ def isco08_codes(folder: Path) -> set[str]:
         for col, width in levels
         if r[col].strip()
     }
+
+
+# --------------------------------------------------------------------------- ISCED-F 2013 (ESCO-4)
+
+ISCEDF_FILE = "ISCEDF13.xml"
+SDMX = {
+    "s": "http://www.sdmx.org/resources/sdmxml/schemas/v2_1/structure",
+    "c": "http://www.sdmx.org/resources/sdmxml/schemas/v2_1/common",
+}
+XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
+
+
+# ponytail: the same reader and rule as `tests/contract/p0_s07/test_p0_s07_loaders.py::
+# _iscedf_codes` and `::_aggregate`, copied because that module imports `p0_s07_refdata` by its
+# folder path and cannot be imported from here; upgrade path: move both into p0_s07_refdata.py.
+def iscedf_codes(path: Path) -> list[tuple[str, list[str]]]:
+    """(id, English names) of every `s:Code` element of ISCEDF13.xml, read with xml.etree."""
+    root = ET.parse(path).getroot()
+    return [
+        (
+            code.get("id", ""),
+            [n.text or "" for n in code.findall("c:Name", SDMX) if n.get(XML_LANG) == "en"],
+        )
+        for code in root.iter(f"{{{SDMX['s']}}}Code")
+    ]
+
+
+def iscedf_aggregate(code: str, english: list[str]) -> bool:
+    """The P0-S07 ISCED-F exclusion rule (reference-data-setup §4.5, #189): TOTAL, combined codes
+    (`_`), codes ending in NFD/nfd, "not further defined" in the English name, and UNK, OTH, NSP,
+    NRP. These are not loaded as iscedf2013 concepts."""
+    return (
+        code == "TOTAL"
+        or code in ("UNK", "OTH", "NSP", "NRP")
+        or "_" in code
+        or code.endswith(("NFD", "nfd"))
+        or any("not further defined" in n.lower() for n in english)
+    )
 
 
 def spec_norm(s: str) -> str:

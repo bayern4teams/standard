@@ -248,3 +248,36 @@ with the real ESCO minus the `broaderRelationsSkillPillar*` files: T01-T04 4 pas
 own oracle before any load: 38 ESCO codes that no v1.2.1 occupation has (ESCO-3). Checked by hand:
 all 921 dotless crosswalk codes are ISCO-08 codes of the isco08 release, so nothing else is open.
 Not run: full verify.sh and the mutation gate (the lead runs them).
+
+### Test writer, ESCO-3 and ESCO-4 (2026-11-07)
+
+Graphs (#164): not used; read in full `esco.py`, `stage.py::classify`, `::check_relation_parents`,
+`::build_counts`, `iscedf.py`, the P0-S08 tests. Done: T06 to ESCO-3 (38 codes / 140 rows as file
+facts, 7,566 `esco_onet` rows, codes named in `counts`; generated ESCO code counted and loads; new
+generated dotless code not in isco08 rejected); T03 real isced-f link (`F0613`, deferred); T07
+ESCO-4 half (resolved with iscedf2013 active; a lost code rejected and named). ISCED-F reader copied
+into `p0_s08_refdata.py` (the P0-S07 module cannot be imported, `ponytail:` note). Runs and dry runs
+in TESTS_FAIL.md. Scratch data dir `~/std-scratch-s08-tw` (hard links, not used in the end; not
+deleted). Not changed: `tests/pending.txt`, the plan, HANDOFF.md.
+
+Open questions (lead/owner):
+
+1. **Skill groups (new).** `broaderRelationsSkillPillar_<lang>.csv` (20,819 rows per language) also
+   has 10,578 skill -> SkillGroup rows and 416 SkillGroup -> SkillGroup rows (`skill/...` URIs in
+   `skillGroups_<lang>.csv`, which the loader does not read), and 220 rows whose child is an isced-f
+   node (208 isced-f -> isced-f, 12 isced-f -> SkillGroup). ESCO-4 covers only isced-f parents of
+   skills, so the real load stops next on these. Options: (a) skip rows whose child or parent is
+   not a skill of the release and count them (rec.; dry X: T01, T02, T04 pass then); (b) load
+   `skillGroups_<lang>.csv` as concepts; (c) stop and keep failing.
+2. **NFD codes and #261.** 2 of the 112 isced-f codes that are skill parents, `0410` and `0710`
+   ("... not further defined"), are aggregate codes iscedf2013 does not load (#189). With iscedf2013
+   active, the #261 rule rejects the real ESCO release. So T03 checks the real link deferred
+   (iscedf2013 not loaded), and T07 checks resolution on generated data. Options: (a) count them
+   like ESCO-3 and load (rec.); (b) link them to the parent field (`F041`, `F071`); (c) fail.
+3. **`F` + digits.** ESCO `isced-f/0613` -> iscedf2013 `F0613` is the test's reading: 211 of 220
+   isced-f labels equal the `F` code's English name (case-folded), 5 differ only by "(icts)",
+   4 (`0228`, `99`, `999`, `9999`) have no `F` code (none is a skill parent). Confirm.
+4. **ESCO-3 key.** T06 finds the 38 codes anywhere in `counts` and keeps `counts.unresolved` empty
+   (the existing assertion); the key name is the implementer's. T06's earlier generated half
+   ("unresolved ESCO code -> rejected") now expects counted-and-loaded (ESCO-3), and "any other
+   unresolved code fails" moved to a generated dotless code not in isco08. Confirm.

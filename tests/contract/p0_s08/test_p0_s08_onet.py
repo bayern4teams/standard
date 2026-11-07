@@ -21,6 +21,7 @@ is not an ISCO-08 code of the active isco08 release fails ("any other unresolved
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from pathlib import Path
 from random import Random
@@ -155,6 +156,12 @@ def _esco_codes(esco: Path) -> dict[str, str]:
     return found
 
 
+def _names_code(text: str, code: str) -> bool:
+    """`code` occurs in `text` as a whole code: `1120.2` is not found inside `1120.2.1` or
+    `21120.2`."""
+    return re.search(rf"(?<![\d.]){re.escape(code)}(?!\d|\.\d)", text) is not None
+
+
 def _empty_code_count(value: object) -> int | None:
     """The number of rows that `counts.unresolved_empty_code` reports: the plan names the key, not
     its form, so a count and a list of the rows are both read."""
@@ -261,10 +268,9 @@ def test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code(
         f"{EMPTY_CODE_ROWS} row"
     )
     assert not counts.get("unresolved"), f"unresolved codes listed: {counts.get('unresolved')}"
-    # ESCO-3: every ESCO code that no occupation has is named in the counts (as a JSON string, so
-    # `1120.2` is not found inside `1120.2.1`).
+    # ESCO-3: every ESCO code that no occupation has is named in the counts.
     named = json.dumps(counts, ensure_ascii=False)
-    not_named = sorted(c for c in unmatched if json.dumps(c) not in named)
+    not_named = sorted(c for c in unmatched if not _names_code(named, c))
     assert not not_named, (
         f"{len(not_named)} of the {len(unmatched)} ESCO codes that no ESCO occupation has are not "
         f"named in authority_release.counts of onet (ESCO-3: counted like the empty code), e.g. "
@@ -293,7 +299,7 @@ def test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code(
 
     assert row2 is not None
     counts2 = row2["counts"] if isinstance(row2["counts"], dict) else {}
-    assert json.dumps(bad) in json.dumps(counts2, ensure_ascii=False), (
+    assert _names_code(json.dumps(counts2, ensure_ascii=False), bad), (
         f"authority_release.counts of onet does not name the generated ESCO code {bad} that no "
         f"ESCO occupation has (ESCO-3): {json.dumps(counts2)[:2000]}"
     )

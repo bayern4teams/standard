@@ -33,12 +33,12 @@ from contract.p0_s07.p0_s07_refdata import (
     release_row,
     write_sums_and_manifest,
 )
-from contract.p0_s07.test_p0_s07_loaders import ISCEDF_FILE, _aggregate, _iscedf_codes
 from p0_s08_refdata import (
     DISTINCT_NAMES_SQL,
     ESCO_CONCEPT_TYPES,
     ESCO_HEADERS,
     ISCED_F_URI,
+    ISCEDF_FILE,
     ISCO_CODE,
     ISCO_URI,
     SKILL_PILLAR_FILE,
@@ -50,6 +50,8 @@ from p0_s08_refdata import (
     esco_row,
     esco_row_names,
     esco_rows,
+    iscedf_aggregate,
+    iscedf_codes,
     isco08_codes,
     label_lines,
     latest_rows,
@@ -310,7 +312,7 @@ def test_P0_S08_T03_python_skill_english_preferred_name(
     # of that code in ISCEDF13.xml. iscedf2013 is not loaded, so the links are deferred and stay
     # in the record (#261 rule).
     iscedf = release_dir("iscedf2013", VERSIONS["iscedf2013"])
-    iscedf_en = {code: en for code, en in _iscedf_codes(iscedf / ISCEDF_FILE)}
+    iscedf_en = {code: en for code, en in iscedf_codes(iscedf / ISCEDF_FILE)}
     header, pillar = read_csv(folder / "broaderRelationsSkillPillar_en.csv")
     assert {"conceptUri", "broaderUri", "broaderLabel"} <= set(header), (
         f"broaderRelationsSkillPillar_en.csv header {header}: stop and ask"
@@ -521,8 +523,8 @@ def test_P0_S08_T07_extra_unknown_column_stops_load(
     # with iscedf2013 active the load fails validation naming it. The deferred case (iscedf2013
     # not active) is T03 on the real release.
     iscedf_folder = release_dir("iscedf2013", VERSIONS["iscedf2013"])
-    iscedf = _iscedf_codes(iscedf_folder / ISCEDF_FILE)
-    fields = sorted(c for c, en in iscedf if not _aggregate(c, en))
+    iscedf = iscedf_codes(iscedf_folder / ISCEDF_FILE)
+    fields = sorted(c for c, en in iscedf if not iscedf_aggregate(c, en))
     pillar_header, _ = read_csv(
         release_dir("esco", VERSIONS["esco"]) / "broaderRelationsSkillPillar_en.csv"
     )
