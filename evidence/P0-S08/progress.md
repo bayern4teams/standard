@@ -294,3 +294,37 @@ rows whose child is an isced-f node (the file types them `SkillGroup`). The ESCO
 accepted as a number or list equal to the 11,214 distinct pairs or the 313,992 rows, under any key;
 ESCO-6 codes must be named (`F0410` or the isced-f URI) in `counts`. Not changed: `tests/pending.txt`,
 the plan. Scratch data dir `~/std-scratch-s08-tw` (hard links) still there, not deleted.
+
+### Implementer, ESCO-3 to ESCO-7 (2026-11-07)
+
+Graphs (#164): codebase-memory-mcp used for symbol lookups (hook output); graphify and graft not
+used. Raw files read: `esco.py`, `onet.py`, `iscedf.py`, `stage.py` (validate/classify/run/reload),
+the P0-S08 tests and the test writer's sections above. Local-only mode, one worker.
+
+Done:
+
+- ESCO-5/4/7 `esco.py::skill_parents`: skill -> skill is a `parent`; skill -> `isced-f/<2-4 digits>`
+  is `Rel(parent, iscedf2013, F<digits>)`; every other row (child not a skill, parent neither a
+  skill nor isced-f) is skipped and counted: `counts.skill_pillar_skipped` (distinct pairs) and
+  `skill_pillar_skipped_rows`. The old "pillar is not a concept" stop is gone (ESCO-5 replaces it).
+- ESCO-6 `stage.py::check_relation_parents` returns (errors, excluded targets). A missing target
+  that the target authority's active release lists in `counts.aggregate_codes` is not an error; it
+  is named in `counts.excluded_parents` (`iscedf2013:F0410`). `iscedf.py` now writes
+  `counts.aggregate_codes` (the 53 codes it already excluded); `stage.excluded_codes` reads them
+  from active releases (`EXCLUDED_CODES_SQL`). A code in neither list is still the #261 error.
+  Change outside the step's two loaders (P0-S07 `iscedf.py`, `stage.py`): lead to confirm.
+- ESCO-3 `stage.classify`: a `from_by` value (ESCO `code`) that no concept has goes to
+  `Classified.unmatched` (counts `unmatched`, `unmatched_count`, naming `esco:<code> (esco_onet)`),
+  the load succeeds; if any other side of the row is missing the row is unresolved and fails.
+  `reload_deferred` returns the unmatched too (3-tuple).
+- Unit tests: pillar parents/isced-f/skipped, classify unmatched, check_relation_parents excluded,
+  build_counts keys, iscedf `aggregate_codes`. Three existing unit assertions changed to the new
+  behaviour (pillar "gone" stop, classify unknown, check_relation_parents return value).
+
+Run: `uv run pytest tests/unit` 326 passed (log `~/std-logs/P0-S08-impl-unit.log`); ruff and
+`mypy --strict src` clean; `pytest tests/contract/p0_s08` (one worker, real releases) 7 passed in
+155 s (log `~/std-logs/P0-S08-impl-contract.log`). Mutation gate: see the report. Not run: full
+verify.sh. Docs: TECHNICAL_IMPLEMENTATION.md does not exist yet (named as missing).
+Open question: `ponytail:` the ESCO-6 exclusion trusts the active iscedf2013 release's counts; an
+iscedf2013 release loaded before this change has no `aggregate_codes`, so its NFD links would
+fail as lost codes until it is loaded again.
