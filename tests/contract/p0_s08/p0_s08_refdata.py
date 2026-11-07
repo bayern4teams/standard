@@ -183,6 +183,37 @@ def esco_row(folder: Path, kind: str, lang: str, uri: str) -> dict[str, str]:
     return hits[0]
 
 
+def skill_pillar(
+    folder: Path, skills: set[str]
+) -> tuple[set[tuple[str, str]], set[tuple[str, str]], set[tuple[str, str]], int, list[str]]:
+    """The test's reading of every `broaderRelationsSkillPillar[_<lang>].csv` of the release:
+    (skill -> skill pairs, skill -> isced-f code pairs (`F` + digits, ESCO-7), distinct skipped
+    pairs, skipped rows over all files, problems). A row is skipped and counted when its child is
+    not a skill of the release, or its parent is neither a skill nor an isced-f URI (ESCO-5,
+    owner 2026-11-07: "Skip and count"); such a row must name a SkillGroup in `conceptType` or
+    `broaderType`, else it is a problem (stop and ask)."""
+    kept: set[tuple[str, str]] = set()
+    isced: set[tuple[str, str]] = set()
+    skipped: set[tuple[str, str]] = set()
+    skipped_rows = 0
+    problems: list[str] = []
+    for path in sorted(p for p in folder.iterdir() if SKILL_PILLAR_FILE.match(p.name)):
+        _, rows = read_csv(path)
+        for row in rows:
+            child, parent = row["conceptUri"], row["broaderUri"]
+            m = ISCED_F_URI.match(parent)
+            if child in skills and parent in skills:
+                kept.add((child, parent))
+            elif child in skills and m:
+                isced.add((child, f"F{m.group(1)}"))
+            elif "SkillGroup" in (row["conceptType"], row["broaderType"]):
+                skipped.add((child, parent))
+                skipped_rows += 1
+            else:
+                problems.append(f"{path.name}: {child} -> {parent} is no skill, isced-f or group")
+    return kept, isced, skipped, skipped_rows, problems
+
+
 # --------------------------------------------------------------------------- generated ESCO (T07)
 
 
