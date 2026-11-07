@@ -1,13 +1,16 @@
 {
-  "excluded_rows": 1983234,
+  "excluded_rows": {
+    "excluded_empty": 6,
+    "excluded_isolanguage": 1983398
+  },
   "excluded_sampled": 2000,
   "excluded_sampled_checked": 2000,
-  "expected_geonames_colloquial": 5171,
+  "expected_geonames_colloquial": 5181,
   "isColloquial_rows": {
     "code": 21,
-    "colloquial": 5171,
-    "excluded": 32
+    "colloquial": 5181,
+    "excluded_isolanguage": 32
   },
-  "seed": 3917667664,
-  "version": "2026-10-28"
+  "seed": 1818734637,
+  "version": "2026-11-05"
 }

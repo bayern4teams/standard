@@ -1,10 +1,10 @@
 {
   "field_counts": {
     "allCountries": {
-      "19": 13483421
+      "19": 13483617
     },
     "alternateNamesV2": {
-      "10": 19252613
+      "10": 19253365
     }
   },
   "readme_columns": {
@@ -42,5 +42,5 @@
       "to"
     ]
   },
-  "version": "2026-10-28"
+  "version": "2026-11-05"
 }

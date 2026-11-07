@@ -1,7 +1,7 @@
 {
-  "cpe_names": 1864201,
-  "distinct_vendor_product": 153260,
+  "cpe_names": 1867872,
+  "distinct_vendor_product": 153304,
   "json_members": 18,
-  "version": "2026-10-28",
-  "with_deprecatedBy": 102206
+  "version": "2026-11-04",
+  "with_deprecatedBy": 102400
 }

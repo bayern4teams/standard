@@ -1,51 +1,334 @@
-warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
 ============================= test session starts ==============================
-platform linux -- Python 3.13.17, pytest-9.1.1, pluggy-1.7.0
-std test seed: STD_TEST_SEED=3343444079 (set it to reproduce this run)
-rootdir: /home/user/standard
+platform linux -- Python 3.13.15, pytest-9.1.1, pluggy-1.7.0
+std test seed: STD_TEST_SEED=3355927915 (set it to reproduce this run)
+rootdir: /home/bayern/Projects/standard
 configfile: pyproject.toml
 plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
 timeout: 3600.0s
 timeout method: signal
 timeout func_only: False
-created: 4/4 workers
-4 workers [384 items]
+created: 1/1 worker
+1 worker [434 items]
 
-.........x.x..xxx.xxxxxxxxxxxx..x.FFxFFFFFx...xxxxxxxxx................. [ 18%]
-........................................................................ [ 37%]
-......................................................................x. [ 56%]
-...x............x....................................................... [ 75%]
-...........................................................xxx.xxx.x.... [ 93%]
-.......x..x.............                                                 [100%]
+.................................................................FFFF..F [ 16%]
+xxxxxxxxxxxF......xxxxxxxxxxxxxxxxxxxxx................................. [ 33%]
+........................................................................ [ 49%]
+........................................................................ [ 66%]
+........................................................................ [ 82%]
+........................................................................ [ 99%]
+..                                                                       [100%]Exception ignored in atexit callback <function _stop_ryuk at 0x7fdf72aa5580>:
+Traceback (most recent call last):
+  File "/home/bayern/Projects/standard/tests/support/containers.py", line 245, in _stop_ryuk
+    c.stop()  # Ryuk waits RYUK_RECONNECTION_TIMEOUT after the close, so it is still there
+  File "/home/bayern/Projects/standard/.venv/lib/python3.13/site-packages/testcontainers/core/container.py", line 294, in stop
+    self._container.remove(force=force, v=delete_volume)
+  File "/home/bayern/Projects/standard/.venv/lib/python3.13/site-packages/docker/models/containers.py", line 368, in remove
+    return self.client.api.remove_container(self.id, **kwargs)
+  File "/home/bayern/Projects/standard/.venv/lib/python3.13/site-packages/docker/utils/decorators.py", line 19, in wrapped
+    return f(self, resource_id, *args, **kwargs)
+  File "/home/bayern/Projects/standard/.venv/lib/python3.13/site-packages/docker/api/container.py", line 1037, in remove_container
+    self._raise_for_status(res)
+  File "/home/bayern/Projects/standard/.venv/lib/python3.13/site-packages/docker/api/client.py", line 277, in _raise_for_status
+    raise create_api_error_from_http_exception(e) from e
+  File "/home/bayern/Projects/standard/.venv/lib/python3.13/site-packages/docker/errors.py", line 39, in create_api_error_from_http_exception
+    raise cls(e, response=response, explanation=explanation) from e
+docker.errors.NotFound: 404 Client Error for http+docker://localhost/v1.51/containers/cc7d2060b7b5a2c8eac94db65cbffe71c8a7564c54d8e5e7d89fdfaa413f3e5c?v=True&link=False&force=True: Not Found ("No such container: cc7d2060b7b5a2c8eac94db65cbffe71c8a7564c54d8e5e7d89fdfaa413f3e5c")
+
 =================================== FAILURES ===================================
-______________ test_P0_S07_T09_isic4_isic5_crosswalk_rows_resolve ______________
-[gw2] linux -- Python 3.13.17 /home/user/standard/.venv/bin/python
-release isic4/4 missing (STD_DATA_DIR is not set): run `std refdata fetch --source isic4` (or the manual ESCO download, 90-owner-actions.md §2)
-____________ test_P0_S07_T10_release_events_and_applied_activation _____________
-[gw2] linux -- Python 3.13.17 /home/user/standard/.venv/bin/python
-release isco08/08-2021 missing (STD_DATA_DIR is not set): run `std refdata fetch --source isco08` (or the manual ESCO download, 90-owner-actions.md §2)
-_______________ test_P0_S07_T01_isco08_groups_names_and_parents ________________
-[gw2] linux -- Python 3.13.17 /home/user/standard/.venv/bin/python
-release isco08/08-2021 missing (STD_DATA_DIR is not set): run `std refdata fetch --source isco08` (or the manual ESCO download, 90-owner-actions.md §2)
-_______________ test_P0_S07_T02_isic5_group_621_and_its_parents ________________
-[gw2] linux -- Python 3.13.17 /home/user/standard/.venv/bin/python
-release isic5/5 missing (STD_DATA_DIR is not set): run `std refdata fetch --source isic5` (or the manual ESCO download, 90-owner-actions.md §2)
-__________ test_P0_S07_T03_cip2020_title_parents_and_no_excel_quotes ___________
-[gw2] linux -- Python 3.13.17 /home/user/standard/.venv/bin/python
-release cip2020/2020 missing (STD_DATA_DIR is not set): run `std refdata fetch --source cip2020` (or the manual ESCO download, 90-owner-actions.md §2)
-_____________ test_P0_S07_T04_iscedf_aggregates_flagged_not_loaded _____________
-[gw2] linux -- Python 3.13.17 /home/user/standard/.venv/bin/python
-release iscedf2013/2013-v2.3 missing (STD_DATA_DIR is not set): run `std refdata fetch --source iscedf2013` (or the manual ESCO download, 90-owner-actions.md §2)
-___________________ test_P0_S07_T05_naics2022_index_entries ____________________
-[gw2] linux -- Python 3.13.17 /home/user/standard/.venv/bin/python
-release naics2022/2022 missing (STD_DATA_DIR is not set): run `std refdata fetch --source naics2022` (or the manual ESCO download, 90-owner-actions.md §2)
-------------- generated xml file: /tmp/std-verify.R6dd7Y/junit.xml -------------
+________ test_P0_S08_T01_esco_headers_status_values_and_relation_files _________
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=32777)
+work_db = WorkDb(name='stdwork_fa9f6fd19932', server=PgServer(role='refdb', host='127.0.0.1', port=32777))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-26/popen-gw0/test_P0_S08_T01_esco_headers_s0')
+
+    @pytest.mark.refdata
+    def test_P0_S08_T01_esco_headers_status_values_and_relation_files(
+        refdb: PgServer, work_db: WorkDb, tmp_path: Path
+    ) -> None:
+        release_dir("isco08", VERSIONS["isco08"])
+        folder = release_dir("esco", VERSIONS["esco"])
+        per_kind, others = esco_files(folder)
+        problems: list[str] = []
+    
+        langs = {kind: sorted(files) for kind, files in per_kind.items()}
+        if "en" not in langs["occupations"] or "en" not in langs["skills"]:
+            problems.append(f"no occupations_en.csv or skills_en.csv; languages per file: {langs}")
+        if not langs["occupations"] == langs["skills"] == langs["ISCOGroups"]:
+            problems.append(
+                "the languages differ between the expected files per language "
+                f"(reference-data-setup §4.1): {langs}"
+            )
+    
+        statuses: dict[str, set[str]] = defaultdict(set)
+        isco_forms: dict[str, int] = defaultdict(int)
+        # What the rules derive from the files, for the load half: every conceptUri (status
+        # `released` -> active) and, per occupation, the (form, 4-digit code) of its iscoGroup.
+        uris: set[str] = set()
+        isco_of: dict[str, set[tuple[str, str] | None]] = defaultdict(set)
+        for kind in ESCO_HEADERS:
+            for path in sorted(per_kind[kind].values()):
+                header, rows = read_csv(path)
+                if header != ESCO_HEADERS[kind]:
+                    problems.append(f"{path.name} header {header} != the plan's {ESCO_HEADERS[kind]}")
+                    continue
+                for row in rows:
+                    statuses[path.name].add(row["status"])
+                    uris.add(row["conceptUri"])
+                    if kind == "occupations":
+                        found = _isco_of(row["iscoGroup"])
+                        isco_forms[found[0] if found else "neither code nor URI"] += 1
+                        isco_of[row["conceptUri"]].add(found)
+    
+        other_status = {name: sorted(v - {"released"}) for name, v in statuses.items()}
+        other_status = {name: v for name, v in other_status.items() if v}
+        if other_status:
+            problems.append(f"status values other than 'released': {other_status}")
+        if len(isco_forms) != 1 or "neither code nor URI" in isco_forms:
+            problems.append(
+                "iscoGroup is not one form, a 4-digit code or http://data.europa.eu/esco/isco/C + 4 "
+                f"digits: {dict(isco_forms)}"
+            )
+        differing = sorted(u for u, v in isco_of.items() if len(v) != 1)
+        if differing:
+            problems.append(
+                f"{len(differing)} occupations with a different iscoGroup between the language files, "
+                f"e.g. {differing[:5]}"
+            )
+        pillar = [n for n in others if n.startswith("broaderRelationsSkillPillar")]
+        if any(not SKILL_PILLAR_FILE.match(n) for n in pillar):
+            problems.append(
+                f"skill-pillar relation files {pillar}, the plan names broaderRelationsSkillPillar.csv "
+                "or broaderRelationsSkillPillar_<lang>.csv"
+            )
+    
+        # T01 lists the relation files present, the languages and the iscoGroup form (file names
+        # and counts only, B6).
+        save_json(
+            "esco_files",
+            {"languages": langs, "relation_files": others, "isco_group_forms": dict(isco_forms)},
+        )
+>       assert not problems, (
+            "ESCO v1.2.1 differs from 10-phase-0.md P0-S08: stop and ask the owner; the loader is "
+            "never adapted by guessing.\n"
+            + "\n".join(f"- {p}" for p in problems)
+            + f"\nrelation files present: {others}"
+        )
+E       AssertionError: ESCO v1.2.1 differs from 10-phase-0.md P0-S08: stop and ask the owner; the loader is never adapted by guessing.
+E         - the languages differ between the expected files per language (reference-data-setup §4.1): {'occupations': ['ar', 'bg', 'cs', 'da', 'de', 'el', 'en', 'es', 'et', 'fi', 'fr', 'ga', 'hr', 'hu', 'is', 'it', 'lt', 'lv', 'mt', 'nl', 'no', 'pl', 'pt', 'ro', 'sk', 'sl', 'sv', 'uk'], 'skills': ['ar', 'bg', 'cs', 'da', 'de', 'el', 'en', 'es', 'et', 'fi', 'fr', 'ga', 'hr', 'hu', 'is', 'it', 'lt', 'lv', 'mt', 'nl', 'no', 'pl', 'pt', 'ro', 'sk', 'sl', 'sv', 'uk'], 'ISCOGroups': ['bg', 'cs', 'da', 'de', 'el', 'en', 'es', 'et', 'fi', 'fr', 'ga', 'hr', 'hu', 'is', 'it', 'lt', 'lv', 'mt', 'nl', 'no', 'pl', 'pt', 'ro', 'sk', 'sl', 'sv', 'uk']}
+E         - occupations_ar.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_bg.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_cs.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_da.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_de.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_el.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_en.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_es.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_et.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_fi.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_fr.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_ga.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_hr.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_hu.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_is.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_it.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_lt.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_lv.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_mt.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_nl.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_no.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_pl.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_pt.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_ro.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_sk.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_sl.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_sv.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - occupations_uk.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'] != the plan's ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']
+E         - iscoGroup is not one form, a 4-digit code or http://data.europa.eu/esco/isco/C + 4 digits: {}
+E         relation files present: ['broaderRelationsOccPillar_ar.csv', 'broaderRelationsOccPillar_bg.csv', 'broaderRelationsOccPillar_cs.csv', 'broaderRelationsOccPillar_da.csv', 'broaderRelationsOccPillar_de.csv', 'broaderRelationsOccPillar_el.csv', 'broaderRelationsOccPillar_en.csv', 'broaderRelationsOccPillar_es.csv', 'broaderRelationsOccPillar_et.csv', 'broaderRelationsOccPillar_fi.csv', 'broaderRelationsOccPillar_fr.csv', 'broaderRelationsOccPillar_ga.csv', 'broaderRelationsOccPillar_hr.csv', 'broaderRelationsOccPillar_hu.csv', 'broaderRelationsOccPillar_is.csv', 'broaderRelationsOccPillar_it.csv', 'broaderRelationsOccPillar_lt.csv', 'broaderRelationsOccPillar_lv.csv', 'broaderRelationsOccPillar_mt.csv', 'broaderRelationsOccPillar_nl.csv', 'broaderRelationsOccPillar_no.csv', 'broaderRelationsOccPillar_pl.csv', 'broaderRelationsOccPillar_pt.csv', 'broaderRelationsOccPillar_ro.csv', 'broaderRelationsOccPillar_sk.csv', 'broaderRelationsOccPillar_sl.csv', 'broaderRelationsOccPillar_sv.csv', 'broaderRelationsOccPillar_uk.csv', 'broaderRelationsSkillPillar_ar.csv', 'broaderRelationsSkillPillar_bg.csv', 'broaderRelationsSkillPillar_cs.csv', 'broaderRelationsSkillPillar_da.csv', 'broaderRelationsSkillPillar_de.csv', 'broaderRelationsSkillPillar_el.csv', 'broaderRelationsSkillPillar_en.csv', 'broaderRelationsSkillPillar_es.csv', 'broaderRelationsSkillPillar_et.csv', 'broaderRelationsSkillPillar_fi.csv', 'broaderRelationsSkillPillar_fr.csv', 'broaderRelationsSkillPillar_ga.csv', 'broaderRelationsSkillPillar_hr.csv', 'broaderRelationsSkillPillar_hu.csv', 'broaderRelationsSkillPillar_is.csv', 'broaderRelationsSkillPillar_it.csv', 'broaderRelationsSkillPillar_lt.csv', 'broaderRelationsSkillPillar_lv.csv', 'broaderRelationsSkillPillar_mt.csv', 'broaderRelationsSkillPillar_nl.csv', 'broaderRelationsSkillPillar_no.csv', 'broaderRelationsSkillPillar_pl.csv', 'broaderRelationsSkillPillar_pt.csv', 'broaderRelationsSkillPillar_ro.csv', 'broaderRelationsSkillPillar_sk.csv', 'broaderRelationsSkillPillar_sl.csv', 'broaderRelationsSkillPillar_sv.csv', 'broaderRelationsSkillPillar_uk.csv', 'conceptSchemes_en.csv', 'dictionary_ar.csv', 'dictionary_bg.csv', 'dictionary_cs.csv', 'dictionary_da.csv', 'dictionary_de.csv', 'dictionary_el.csv', 'dictionary_en.csv', 'dictionary_es.csv', 'dictionary_et.csv', 'dictionary_fi.csv', 'dictionary_fr.csv', 'dictionary_ga.csv', 'dictionary_hr.csv', 'dictionary_hu.csv', 'dictionary_is.csv', 'dictionary_it.csv', 'dictionary_lt.csv', 'dictionary_lv.csv', 'dictionary_mt.csv', 'dictionary_nl.csv', 'dictionary_no.csv', 'dictionary_pl.csv', 'dictionary_pt.csv', 'dictionary_ro.csv', 'dictionary_sk.csv', 'dictionary_sl.csv', 'dictionary_sv.csv', 'dictionary_uk.csv', 'digCompSkillsCollection_ar.csv', 'digCompSkillsCollection_bg.csv', 'digCompSkillsCollection_cs.csv', 'digCompSkillsCollection_da.csv', 'digCompSkillsCollection_de.csv', 'digCompSkillsCollection_el.csv', 'digCompSkillsCollection_en.csv', 'digCompSkillsCollection_es.csv', 'digCompSkillsCollection_et.csv', 'digCompSkillsCollection_fi.csv', 'digCompSkillsCollection_fr.csv', 'digCompSkillsCollection_ga.csv', 'digCompSkillsCollection_hr.csv', 'digCompSkillsCollection_hu.csv', 'digCompSkillsCollection_is.csv', 'digCompSkillsCollection_it.csv', 'digCompSkillsCollection_lt.csv', 'digCompSkillsCollection_lv.csv', 'digCompSkillsCollection_mt.csv', 'digCompSkillsCollection_nl.csv', 'digCompSkillsCollection_no.csv', 'digCompSkillsCollection_pl.csv', 'digCompSkillsCollection_pt.csv', 'digCompSkillsCollection_ro.csv', 'digCompSkillsCollection_sk.csv', 'digCompSkillsCollection_sl.csv', 'digCompSkillsCollection_sv.csv', 'digCompSkillsCollection_uk.csv', 'digitalSkillsCollection_ar.csv', 'digitalSkillsCollection_bg.csv', 'digitalSkillsCollection_cs.csv', 'digitalSkillsCollection_da.csv', 'digitalSkillsCollection_de.csv', 'digitalSkillsCollection_el.csv', 'digitalSkillsCollection_en.csv', 'digitalSkillsCollection_es.csv', 'digitalSkillsCollection_et.csv', 'digitalSkillsCollection_fi.csv', 'digitalSkillsCollection_fr.csv', 'digitalSkillsCollection_ga.csv', 'digitalSkillsCollection_hr.csv', 'digitalSkillsCollection_hu.csv', 'digitalSkillsCollection_is.csv', 'digitalSkillsCollection_it.csv', 'digitalSkillsCollection_lt.csv', 'digitalSkillsCollection_lv.csv', 'digitalSkillsCollection_mt.csv', 'digitalSkillsCollection_nl.csv', 'digitalSkillsCollection_no.csv', 'digitalSkillsCollection_pl.csv', 'digitalSkillsCollection_pt.csv', 'digitalSkillsCollection_ro.csv', 'digitalSkillsCollection_sk.csv', 'digitalSkillsCollection_sl.csv', 'digitalSkillsCollection_sv.csv', 'digitalSkillsCollection_uk.csv', 'greenShareOcc_ar.csv', 'greenShareOcc_bg.csv', 'greenShareOcc_cs.csv', 'greenShareOcc_da.csv', 'greenShareOcc_de.csv', 'greenShareOcc_el.csv', 'greenShareOcc_en.csv', 'greenShareOcc_es.csv', 'greenShareOcc_et.csv', 'greenShareOcc_fi.csv', 'greenShareOcc_fr.csv', 'greenShareOcc_ga.csv', 'greenShareOcc_hr.csv', 'greenShareOcc_hu.csv', 'greenShareOcc_is.csv', 'greenShareOcc_it.csv', 'greenShareOcc_lt.csv', 'greenShareOcc_lv.csv', 'greenShareOcc_mt.csv', 'greenShareOcc_nl.csv', 'greenShareOcc_no.csv', 'greenShareOcc_pl.csv', 'greenShareOcc_pt.csv', 'greenShareOcc_ro.csv', 'greenShareOcc_sk.csv', 'greenShareOcc_sl.csv', 'greenShareOcc_sv.csv', 'greenShareOcc_uk.csv', 'greenSkillsCollection_ar.csv', 'greenSkillsCollection_bg.csv', 'greenSkillsCollection_cs.csv', 'greenSkillsCollection_da.csv', 'greenSkillsCollection_de.csv', 'greenSkillsCollection_el.csv', 'greenSkillsCollection_en.csv', 'greenSkillsCollection_es.csv', 'greenSkillsCollection_et.csv', 'greenSkillsCollection_fi.csv', 'greenSkillsCollection_fr.csv', 'greenSkillsCollection_ga.csv', 'greenSkillsCollection_hr.csv', 'greenSkillsCollection_hu.csv', 'greenSkillsCollection_is.csv', 'greenSkillsCollection_it.csv', 'greenSkillsCollection_lt.csv', 'greenSkillsCollection_lv.csv', 'greenSkillsCollection_mt.csv', 'greenSkillsCollection_nl.csv', 'greenSkillsCollection_no.csv', 'greenSkillsCollection_pl.csv', 'greenSkillsCollection_pt.csv', 'greenSkillsCollection_ro.csv', 'greenSkillsCollection_sk.csv', 'greenSkillsCollection_sl.csv', 'greenSkillsCollection_sv.csv', 'greenSkillsCollection_uk.csv', 'languageSkillsCollection_ar.csv', 'languageSkillsCollection_bg.csv', 'languageSkillsCollection_cs.csv', 'languageSkillsCollection_da.csv', 'languageSkillsCollection_de.csv', 'languageSkillsCollection_el.csv', 'languageSkillsCollection_en.csv', 'languageSkillsCollection_es.csv', 'languageSkillsCollection_et.csv', 'languageSkillsCollection_fi.csv', 'languageSkillsCollection_fr.csv', 'languageSkillsCollection_ga.csv', 'languageSkillsCollection_hr.csv', 'languageSkillsCollection_hu.csv', 'languageSkillsCollection_is.csv', 'languageSkillsCollection_it.csv', 'languageSkillsCollection_lt.csv', 'languageSkillsCollection_lv.csv', 'languageSkillsCollection_mt.csv', 'languageSkillsCollection_nl.csv', 'languageSkillsCollection_no.csv', 'languageSkillsCollection_pl.csv', 'languageSkillsCollection_pt.csv', 'languageSkillsCollection_ro.csv', 'languageSkillsCollection_sk.csv', 'languageSkillsCollection_sl.csv', 'languageSkillsCollection_sv.csv', 'languageSkillsCollection_uk.csv', 'occupationSkillRelations_ar.csv', 'occupationSkillRelations_bg.csv', 'occupationSkillRelations_cs.csv', 'occupationSkillRelations_da.csv', 'occupationSkillRelations_de.csv', 'occupationSkillRelations_el.csv', 'occupationSkillRelations_en.csv', 'occupationSkillRelations_es.csv', 'occupationSkillRelations_et.csv', 'occupationSkillRelations_fi.csv', 'occupationSkillRelations_fr.csv', 'occupationSkillRelations_ga.csv', 'occupationSkillRelations_hr.csv', 'occupationSkillRelations_hu.csv', 'occupationSkillRelations_is.csv', 'occupationSkillRelations_it.csv', 'occupationSkillRelations_lt.csv', 'occupationSkillRelations_lv.csv', 'occupationSkillRelations_mt.csv', 'occupationSkillRelations_nl.csv', 'occupationSkillRelations_no.csv', 'occupationSkillRelations_pl.csv', 'occupationSkillRelations_pt.csv', 'occupationSkillRelations_ro.csv', 'occupationSkillRelations_sk.csv', 'occupationSkillRelations_sl.csv', 'occupationSkillRelations_sv.csv', 'occupationSkillRelations_uk.csv', 'researchOccupationsCollection_ar.csv', 'researchOccupationsCollection_bg.csv', 'researchOccupationsCollection_cs.csv', 'researchOccupationsCollection_da.csv', 'researchOccupationsCollection_de.csv', 'researchOccupationsCollection_el.csv', 'researchOccupationsCollection_en.csv', 'researchOccupationsCollection_es.csv', 'researchOccupationsCollection_et.csv', 'researchOccupationsCollection_fi.csv', 'researchOccupationsCollection_fr.csv', 'researchOccupationsCollection_ga.csv', 'researchOccupationsCollection_hr.csv', 'researchOccupationsCollection_hu.csv', 'researchOccupationsCollection_is.csv', 'researchOccupationsCollection_it.csv', 'researchOccupationsCollection_lt.csv', 'researchOccupationsCollection_lv.csv', 'researchOccupationsCollection_mt.csv', 'researchOccupationsCollection_nl.csv', 'researchOccupationsCollection_no.csv', 'researchOccupationsCollection_pl.csv', 'researchOccupationsCollection_pt.csv', 'researchOccupationsCollection_ro.csv', 'researchOccupationsCollection_sk.csv', 'researchOccupationsCollection_sl.csv', 'researchOccupationsCollection_sv.csv', 'researchOccupationsCollection_uk.csv', 'researchSkillsCollection_ar.csv', 'researchSkillsCollection_bg.csv', 'researchSkillsCollection_cs.csv', 'researchSkillsCollection_da.csv', 'researchSkillsCollection_de.csv', 'researchSkillsCollection_el.csv', 'researchSkillsCollection_en.csv', 'researchSkillsCollection_es.csv', 'researchSkillsCollection_et.csv', 'researchSkillsCollection_fi.csv', 'researchSkillsCollection_fr.csv', 'researchSkillsCollection_ga.csv', 'researchSkillsCollection_hr.csv', 'researchSkillsCollection_hu.csv', 'researchSkillsCollection_is.csv', 'researchSkillsCollection_it.csv', 'researchSkillsCollection_lt.csv', 'researchSkillsCollection_lv.csv', 'researchSkillsCollection_mt.csv', 'researchSkillsCollection_nl.csv', 'researchSkillsCollection_no.csv', 'researchSkillsCollection_pl.csv', 'researchSkillsCollection_pt.csv', 'researchSkillsCollection_ro.csv', 'researchSkillsCollection_sk.csv', 'researchSkillsCollection_sl.csv', 'researchSkillsCollection_sv.csv', 'researchSkillsCollection_uk.csv', 'skillGroups_ar.csv', 'skillGroups_bg.csv', 'skillGroups_cs.csv', 'skillGroups_da.csv', 'skillGroups_de.csv', 'skillGroups_el.csv', 'skillGroups_en.csv', 'skillGroups_es.csv', 'skillGroups_et.csv', 'skillGroups_fi.csv', 'skillGroups_fr.csv', 'skillGroups_ga.csv', 'skillGroups_hr.csv', 'skillGroups_hu.csv', 'skillGroups_is.csv', 'skillGroups_it.csv', 'skillGroups_lt.csv', 'skillGroups_lv.csv', 'skillGroups_mt.csv', 'skillGroups_nl.csv', 'skillGroups_no.csv', 'skillGroups_pl.csv', 'skillGroups_pt.csv', 'skillGroups_ro.csv', 'skillGroups_sk.csv', 'skillGroups_sl.csv', 'skillGroups_sv.csv', 'skillGroups_uk.csv', 'skillSkillRelations_ar.csv', 'skillSkillRelations_bg.csv', 'skillSkillRelations_cs.csv', 'skillSkillRelations_da.csv', 'skillSkillRelations_de.csv', 'skillSkillRelations_el.csv', 'skillSkillRelations_en.csv', 'skillSkillRelations_es.csv', 'skillSkillRelations_et.csv', 'skillSkillRelations_fi.csv', 'skillSkillRelations_fr.csv', 'skillSkillRelations_ga.csv', 'skillSkillRelations_hr.csv', 'skillSkillRelations_hu.csv', 'skillSkillRelations_is.csv', 'skillSkillRelations_it.csv', 'skillSkillRelations_lt.csv', 'skillSkillRelations_lv.csv', 'skillSkillRelations_mt.csv', 'skillSkillRelations_nl.csv', 'skillSkillRelations_no.csv', 'skillSkillRelations_pl.csv', 'skillSkillRelations_pt.csv', 'skillSkillRelations_ro.csv', 'skillSkillRelations_sk.csv', 'skillSkillRelations_sl.csv', 'skillSkillRelations_sv.csv', 'skillSkillRelations_uk.csv', 'skillsHierarchy_ar.csv', 'skillsHierarchy_bg.csv', 'skillsHierarchy_cs.csv', 'skillsHierarchy_da.csv', 'skillsHierarchy_de.csv', 'skillsHierarchy_el.csv', 'skillsHierarchy_en.csv', 'skillsHierarchy_es.csv', 'skillsHierarchy_et.csv', 'skillsHierarchy_fi.csv', 'skillsHierarchy_fr.csv', 'skillsHierarchy_ga.csv', 'skillsHierarchy_hr.csv', 'skillsHierarchy_hu.csv', 'skillsHierarchy_is.csv', 'skillsHierarchy_it.csv', 'skillsHierarchy_lt.csv', 'skillsHierarchy_lv.csv', 'skillsHierarchy_mt.csv', 'skillsHierarchy_nl.csv', 'skillsHierarchy_no.csv', 'skillsHierarchy_pl.csv', 'skillsHierarchy_pt.csv', 'skillsHierarchy_ro.csv', 'skillsHierarchy_sk.csv', 'skillsHierarchy_sl.csv', 'skillsHierarchy_sv.csv', 'skillsHierarchy_uk.csv', 'transversalSkillsCollection_ar.csv', 'transversalSkillsCollection_bg.csv', 'transversalSkillsCollection_cs.csv', 'transversalSkillsCollection_da.csv', 'transversalSkillsCollection_de.csv', 'transversalSkillsCollection_el.csv', 'transversalSkillsCollection_en.csv', 'transversalSkillsCollection_es.csv', 'transversalSkillsCollection_et.csv', 'transversalSkillsCollection_fi.csv', 'transversalSkillsCollection_fr.csv', 'transversalSkillsCollection_ga.csv', 'transversalSkillsCollection_hr.csv', 'transversalSkillsCollection_hu.csv', 'transversalSkillsCollection_is.csv', 'transversalSkillsCollection_it.csv', 'transversalSkillsCollection_lt.csv', 'transversalSkillsCollection_lv.csv', 'transversalSkillsCollection_mt.csv', 'transversalSkillsCollection_nl.csv', 'transversalSkillsCollection_no.csv', 'transversalSkillsCollection_pl.csv', 'transversalSkillsCollection_pt.csv', 'transversalSkillsCollection_ro.csv', 'transversalSkillsCollection_sk.csv', 'transversalSkillsCollection_sl.csv', 'transversalSkillsCollection_sv.csv', 'transversalSkillsCollection_uk.csv']
+E       assert not ["the languages differ between the expected files per language (reference-data-setup §4.1): {'occupations': ['ar', 'bg...tatus', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']", ...]
+
+tests/contract/p0_s08/test_p0_s08_esco.py:141: AssertionError
+___________ test_P0_S08_T02_software_developer_names_and_isco_parent ___________
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=32777)
+work_db = WorkDb(name='stdwork_76be96c1aeb5', server=PgServer(role='refdb', host='127.0.0.1', port=32777))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-26/popen-gw0/test_P0_S08_T02_software_devel0')
+
+    @pytest.mark.refdata
+    def test_P0_S08_T02_software_developer_names_and_isco_parent(
+        refdb: PgServer, work_db: WorkDb, tmp_path: Path
+    ) -> None:
+        release_dir("isco08", VERSIONS["isco08"])
+        folder = release_dir("esco", VERSIONS["esco"])
+        row = esco_row(folder, "occupations", "en", OCC_URI)
+        assert row["preferredLabel"].strip() == "software developer", row["preferredLabel"]
+        assert "software engineer" in label_lines(row["altLabels"]), (
+            f"occupations_en.csv: 'software engineer' is not an altLabels line of {OCC_URI}"
+        )
+        isco = _isco_of(row["iscoGroup"])
+        assert isco is not None and isco[1] == "2512", f"iscoGroup of {OCC_URI} is {row['iscoGroup']}"
+    
+        with fresh_stdref(refdb, work_db, tmp_path / "env", folder.parents[2]) as (env, ref_url):
+>           release_id = _load_esco(env, ref_url)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/contract/p0_s08/test_p0_s08_esco.py:198: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/contract/p0_s08/test_p0_s08_esco.py:60: in _load_esco
+    return load_first(env, ref_url, "esco", VERSIONS["esco"])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-26/popen-gw0/test_P0_S08_T02_software_devel0/env/.env')
+ref_url = 'postgresql://std_admin:***@127.0.0.1:32777/stdref_t532f2ab10c9a'
+source = 'esco', version = '1.2.1'
+
+    def load_first(env: Path, ref_url: str, source: str, version: str) -> int:
+        """`std refdata load` of a first release of `source`: exits 0 and leaves it `active`
+        (Staging flow step 4). Returns its release_id."""
+        r = load(env, source, version)
+>       assert r.returncode == 0, (
+               ^^^^^^^^^^^^^^^^^
+            f"`std refdata load --source {source} --version {version}` exited {r.returncode}:\n"
+            f"{out(r)[-3000:]}"
+        )
+E       AssertionError: `std refdata load --source esco --version 1.2.1` exited 1:
+E       error: esco 1.2.1 rejected: occupations_ar.csv has header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'], not the verified ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']. Fix: stop and ask the owner; the file format changed
+
+tests/contract/p0_s07/p0_s07_refdata.py:98: AssertionError
+_____________ test_P0_S08_T03_python_skill_english_preferred_name ______________
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=32777)
+work_db = WorkDb(name='stdwork_cdafcfa1f3a2', server=PgServer(role='refdb', host='127.0.0.1', port=32777))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-26/popen-gw0/test_P0_S08_T03_python_skill_e0')
+
+    @pytest.mark.refdata
+    def test_P0_S08_T03_python_skill_english_preferred_name(
+        refdb: PgServer, work_db: WorkDb, tmp_path: Path
+    ) -> None:
+        release_dir("isco08", VERSIONS["isco08"])
+        folder = release_dir("esco", VERSIONS["esco"])
+        row = esco_row(folder, "skills", "en", SKILL_URI)
+        want = "Python (computer programming)"
+        assert row["preferredLabel"].strip() == want, row["preferredLabel"]
+    
+        with fresh_stdref(refdb, work_db, tmp_path / "env", folder.parents[2]) as (env, ref_url):
+>           release_id = _load_esco(env, ref_url)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/contract/p0_s08/test_p0_s08_esco.py:240: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/contract/p0_s08/test_p0_s08_esco.py:60: in _load_esco
+    return load_first(env, ref_url, "esco", VERSIONS["esco"])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-26/popen-gw0/test_P0_S08_T03_python_skill_e0/env/.env')
+ref_url = 'postgresql://std_admin:***@127.0.0.1:32777/stdref_ted7d4e9d3dfd'
+source = 'esco', version = '1.2.1'
+
+    def load_first(env: Path, ref_url: str, source: str, version: str) -> int:
+        """`std refdata load` of a first release of `source`: exits 0 and leaves it `active`
+        (Staging flow step 4). Returns its release_id."""
+        r = load(env, source, version)
+>       assert r.returncode == 0, (
+               ^^^^^^^^^^^^^^^^^
+            f"`std refdata load --source {source} --version {version}` exited {r.returncode}:\n"
+            f"{out(r)[-3000:]}"
+        )
+E       AssertionError: `std refdata load --source esco --version 1.2.1` exited 1:
+E       error: esco 1.2.1 rejected: occupations_ar.csv has header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode'], not the verified ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code']. Fix: stop and ask the owner; the file format changed
+
+tests/contract/p0_s07/p0_s07_refdata.py:98: AssertionError
+________________ test_P0_S08_T04_distinct_names_equal_the_files ________________
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=32777)
+work_db = WorkDb(name='stdwork_7fb9750241e8', server=PgServer(role='refdb', host='127.0.0.1', port=32777))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-26/popen-gw0/test_P0_S08_T04_distinct_names0')
+
+    @pytest.mark.refdata
+    def test_P0_S08_T04_distinct_names_equal_the_files(
+        refdb: PgServer, work_db: WorkDb, tmp_path: Path
+    ) -> None:
+        import psycopg
+    
+        release_dir("isco08", VERSIONS["isco08"])
+        folder = release_dir("esco", VERSIONS["esco"])
+        per_kind, _ = esco_files(folder)
+        # The test's count: distinct (conceptUri, lang, kind, text) over every occupations_<lang>.csv
+        # and skills_<lang>.csv, lang from the file name, alt and hidden labels split on newlines by
+        # the test. Tuples of different languages never coincide, so the count is summed per language.
+        expected = 0
+        per_lang: dict[str, int] = {}
+        for lang in sorted(set(per_kind["occupations"]) | set(per_kind["skills"])):
+            seen: set[tuple[str, str, str]] = set()
+            for kind in ESCO_CONCEPT_TYPES:
+                path = per_kind[kind].get(lang)
+                if path is None:
+                    continue
+                header, rows = read_csv(path)
+>               assert header == ESCO_HEADERS[kind], f"{path.name} header {header}: see T01"
+E               AssertionError: occupations_ar.csv header ['conceptType', 'conceptUri', 'iscoGroup', 'preferredLabel', 'altLabels', 'hiddenLabels', 'status', 'modifiedDate', 'regulatedProfessionNote', 'scopeNote', 'definition', 'inScheme', 'description', 'code', 'naceCode']: see T01
+E               assert ['conceptType...nLabels', ...] == ['conceptType...nLabels', ...]
+E                 
+E                 Left contains one more item: 'naceCode'
+E                 Use -v to get more diff
+
+tests/contract/p0_s08/test_p0_s08_esco.py:276: AssertionError
+___________ test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code ____________
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=32777)
+work_db = WorkDb(name='stdwork_5d2a5fb6f655', server=PgServer(role='refdb', host='127.0.0.1', port=32777))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-26/popen-gw0/test_P0_S08_T06_esco_onet_cros0')
+rng = <random.Random object at 0x2ae97b70>
+
+    @pytest.mark.refdata
+    def test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code(
+        refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+    ) -> None:
+        import openpyxl
+    
+        isco = release_dir("isco08", VERSIONS["isco08"])
+        esco = release_dir("esco", VERSIONS["esco"])
+        onet = release_dir("onet", VERSIONS["onet"])
+    
+>       code_to_uri = _esco_codes(esco)
+                      ^^^^^^^^^^^^^^^^^
+
+tests/contract/p0_s08/test_p0_s08_onet.py:169: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+esco = PosixPath('/home/bayern/std-data/releases/esco/1.2.1')
+
+    def _esco_codes(esco: Path) -> dict[str, str]:
+        """ESCO occupation `code` -> conceptUri, from occupations_en.csv (the `esco_code` attribute)."""
+        _, rows = read_csv(esco / "occupations_en.csv")
+        found: dict[str, str] = {}
+        dup: set[str] = set()
+        for row in rows:
+            code = row["code"].strip()
+            if code in found:
+                dup.add(code)
+            found[code] = row["conceptUri"]
+>       assert not dup, f"occupations_en.csv: codes on more than one occupation {sorted(dup)[:20]}"
+E       AssertionError: occupations_en.csv: codes on more than one occupation ['1324.3.1.6.23', '2422.12.11', '5246.1', '5312.1']
+E       assert not {'1324.3.1.6.23', '2422.12.11', '5246.1', '5312.1'}
+
+tests/contract/p0_s08/test_p0_s08_onet.py:143: AssertionError
+_______ test_P0_S10_T06_generated_release_alternate_name_rules_in_order ________
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+[XPASS(strict)] pending step
+------- generated xml file: /home/bayern/tmp/std-verify.k2Ntwn/junit.xml -------
 =========================== short test summary info ============================
-FAILED tests/contract/p0_s07/test_p0_s07_crosswalk_events.py::test_P0_S07_T09_isic4_isic5_crosswalk_rows_resolve
-FAILED tests/contract/p0_s07/test_p0_s07_crosswalk_events.py::test_P0_S07_T10_release_events_and_applied_activation
-FAILED tests/contract/p0_s07/test_p0_s07_loaders.py::test_P0_S07_T01_isco08_groups_names_and_parents
-FAILED tests/contract/p0_s07/test_p0_s07_loaders.py::test_P0_S07_T02_isic5_group_621_and_its_parents
-FAILED tests/contract/p0_s07/test_p0_s07_loaders.py::test_P0_S07_T03_cip2020_title_parents_and_no_excel_quotes
-FAILED tests/contract/p0_s07/test_p0_s07_loaders.py::test_P0_S07_T04_iscedf_aggregates_flagged_not_loaded
-FAILED tests/contract/p0_s07/test_p0_s07_loaders.py::test_P0_S07_T05_naics2022_index_entries
-============ 7 failed, 336 passed, 41 xfailed in 191.59s (0:03:11) =============
+FAILED tests/contract/p0_s08/test_p0_s08_esco.py::test_P0_S08_T01_esco_headers_status_values_and_relation_files
+FAILED tests/contract/p0_s08/test_p0_s08_esco.py::test_P0_S08_T02_software_developer_names_and_isco_parent
+FAILED tests/contract/p0_s08/test_p0_s08_esco.py::test_P0_S08_T03_python_skill_english_preferred_name
+FAILED tests/contract/p0_s08/test_p0_s08_esco.py::test_P0_S08_T04_distinct_names_equal_the_files
+FAILED tests/contract/p0_s08/test_p0_s08_onet.py::test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code
+FAILED tests/contract/p0_s10/test_p0_s10_geonames.py::test_P0_S10_T06_generated_release_alternate_name_rules_in_order
+============ 6 failed, 396 passed, 32 xfailed in 374.48s (0:06:14) =============

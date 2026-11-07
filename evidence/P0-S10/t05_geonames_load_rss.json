@@ -1,5 +1,5 @@
 {
-  "exit": 1,
+  "exit": 0,
   "limit_bytes": 2000000000,
-  "max_rss_kbytes": 54996
+  "max_rss_kbytes": 372796
 }

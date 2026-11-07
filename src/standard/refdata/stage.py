@@ -258,8 +258,9 @@ def check_relation_parents(
 ) -> list[str]:
     """#261: a `parent` relation to another authority needs its target in that authority's staged
     release or active release; the error names it. While the authority has neither the link is
-    deferred: it stays in the record and is not checked now. ponytail: it is not checked again when
-    that authority activates; upgrade path: re-read the active releases as `reload_deferred` does."""
+    deferred: it stays in the record and is not checked now. ponytail: it is not checked again
+    when that authority activates; upgrade path: re-read the active releases like
+    `reload_deferred`."""
     errors: list[str] = []
     for r in records:
         for rel in r.relations:
