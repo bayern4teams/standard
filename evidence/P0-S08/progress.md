@@ -328,3 +328,10 @@ verify.sh. Docs: TECHNICAL_IMPLEMENTATION.md does not exist yet (named as missin
 Open question: `ponytail:` the ESCO-6 exclusion trusts the active iscedf2013 release's counts; an
 iscedf2013 release loaded before this change has no `aggregate_codes`, so its NFD links would
 fail as lost codes until it is loaded again.
+
+Mutation gate (`scripts/mutation_gate.py --step P0-S08`, log `~/std-logs/P0-S08-impl-mutation.log`):
+NOT run to a result on this laptop. mutmut's stats run collects the P0-S06 M tests, and
+`P0-S06-T06` fails there with `PermissionError: /proc/<pid>/root/data` (dockerd runs as root, the
+test reads the container's root through /proc as the user); "failed to collect stats", exit 1. It
+is not caused by this change (the same test is outside P0-S08). Not worked around (B7). The lead
+runs the gate where that test can pass.
