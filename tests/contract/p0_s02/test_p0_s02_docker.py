@@ -36,6 +36,7 @@ from support.containers import (
     LOOPBACK,
     START_TIMEOUT_S,
     PgServer,
+    image_config_digest,
 )
 from support.evidence import REPO, save_sql
 
@@ -437,16 +438,10 @@ def _parse_labels(response: Any, addresses: list[str]) -> list[str]:
 
 @pytest.mark.libpostal
 def test_P0_S02_T06_libpostal_health_and_parse(libpostal_stack: ComposeStack) -> None:
-    r = subprocess.run(
-        ["docker", "image", "inspect", LIBPOSTAL_IMAGE, "--format", "{{.Id}}"],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    image_id = r.stdout.strip()
-    assert r.returncode == 0 and image_id.removeprefix("sha256:").startswith(LIBPOSTAL_IMAGE_ID), (
-        f"{LIBPOSTAL_IMAGE}: image ID {image_id or 'missing'} is not {LIBPOSTAL_IMAGE_ID}: "
+    # the config digest, the same on the classic and the containerd image store (LIBPOSTAL-2)
+    digest = image_config_digest(LIBPOSTAL_IMAGE)
+    assert digest.removeprefix("sha256:").startswith(LIBPOSTAL_IMAGE_ID), (
+        f"{LIBPOSTAL_IMAGE}: config digest {digest or 'missing'} is not {LIBPOSTAL_IMAGE_ID}: "
         "image changed, ask owner (#104)"
     )
 

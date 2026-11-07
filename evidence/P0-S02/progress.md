@@ -99,3 +99,12 @@ Red team round 2 (Sonnet, `6c11eb6`): RT-OWN-02 closed (a missing `STD_APP_PASSW
 
 
 Implementer (#173 follow-up): added a 2-line comment to `docker/refdb/compose.yml` next to the `environment:` block: the refdb role passwords come from `docker/refdb/.env` through compose interpolation, so an exported shell variable of the same name overrides `.env`, as for `REFDB_PORT`. No other change. Graphs (#164): not used (one YAML comment). Docs: none, compose comment only.
+
+## Test writer (LIBPOSTAL-2, 2026-11-07)
+
+Graphs (#164): codebase-memory-mcp hook pointed to `tests/support/containers.py::LIBPOSTAL_IMAGE_ID`; then raw files. graphify and graft not used.
+
+Done: `image_config_digest` in `tests/support/containers.py`, used by the `libpostal` fixture and T06; L3 in `TESTS_FAIL.md` (section "2026-11-07").
+
+Open questions (for the lead):
+- On a remote Docker, T03-T06 bring up `docker/*/compose.yml`, which publish on `127.0.0.1` (#105) and so are unreachable from this machine; the harness's `STD_TEST_DOCKER_IP` (#247) does not reach compose files. Needs an owner decision (for example a compose port-address variable, an implementer change).

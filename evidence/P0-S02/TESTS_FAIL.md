@@ -59,3 +59,14 @@ Change: `tests/support/containers.py::LIBPOSTAL_IMAGE_ID` from `99103e2b82da` to
 | after (pin `673d476e6c91`) | `1 passed, 13 deselected` | none |
 
 The only failing assertion before the change was the image ID check; health and parse ran only after it, and they pass with the new pin.
+
+## 2026-11-07: libpostal image checked by config digest (LIBPOSTAL-2)
+
+Owner 2026-11-07: "Check the config digest (Recommended)" (`docs/implementation/cloud/HANDOFF.md`, LIBPOSTAL-2). The server's Docker 29.2.0 uses the containerd image store, where `docker image inspect .Id` is the manifest digest `sha256:46bd74b69bcd…`; the config digest in that manifest is `sha256:673d476e6c91…dd7eb`, the laptop's classic-store ID. Change: `tests/support/containers.py::image_config_digest` returns the image ID when `inspect` has no `Descriptor` (classic store), else the `config.digest` of the manifest blob read from the `docker save` stream (stopped at that blob; on the server about 113 MB and 1 s before it). The `libpostal` fixture and T06 compare its value with `LIBPOSTAL_IMAGE_ID` (`673d476e6c91`); the fixture still starts the container by the inspected ID. Helper by hand: `sha256:673d476e6c91ce20ccd177be48be31bfb1d6336ca7d2ddfa2324d6e6314dd7eb` on both the laptop's store and the server's.
+
+L3 on the server's Docker. Command: `uv run --frozen pytest tests/contract/p0_s02 -k T06 -p no:cacheprovider` with the server's `DOCKER_HOST` and `STD_TEST_DOCKER_IP`; logs outside the repository.
+
+| Run | Result | Failure line |
+|---|---|---|
+| before (`625a057`) | `1 failed, 13 deselected` | `AssertionError: normalization-libpostal:latest: image ID sha256:46bd74b69bcd515c676c1fb8cc84a5f0d4322dfb94b1108922382a078f7c487e is not 673d476e6c91: image changed, ask owner (#104)` |
+| after | `1 failed, 13 deselected` | the config-digest assertion passes; the next one fails: `AssertionError: GET /health returned 0`, while the container's own log shows `"GET /health HTTP/1.1" 200 OK`. `docker/libpostal/compose.yml` publishes on `127.0.0.1` (#105), which on a remote Docker is the server's loopback, not this machine's (owner question; the compose file is the implementer's). |

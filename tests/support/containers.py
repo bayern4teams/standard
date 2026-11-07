@@ -26,6 +26,7 @@ import os
 import shutil
 import socket
 import subprocess
+import tarfile
 import time
 import uuid
 from collections.abc import Iterator
@@ -64,7 +65,8 @@ IMAGES: dict[str, tuple[str, str]] = {
 }
 LIBPOSTAL_IMAGE = "normalization-libpostal:latest"
 # Owner accepted 2026-11-05 (docs/implementation/cloud/HANDOFF.md Next action item 0; was
-# 99103e2b82da per 02 §1.2, #104): local only, never rebuilt, retagged or deleted.
+# 99103e2b82da per 02 §1.2, #104): local only, never rebuilt, retagged or deleted. The prefix of the
+# image's config digest (owner, LIBPOSTAL-2, 2026-11-07), compared by image_config_digest.
 LIBPOSTAL_IMAGE_ID = "673d476e6c91"
 
 # ponytail: memory limits are fixed starting values for the 15 GB cloud machine (60-cloud-run.md §1)
@@ -787,9 +789,42 @@ def argilla(tmp_path_factory: pytest.TempPathFactory) -> Iterator[HttpService]:
         subprocess.run([*base, "down", "-v"], capture_output=True, timeout=300, check=False)
 
 
+def image_config_digest(image: str) -> str:
+    """The config digest of a local image, or "" if Docker has no such image (LIBPOSTAL-2).
+
+    The classic image store gives it as the image ID. The containerd image store gives the
+    manifest digest as the ID (`Descriptor`); the config digest is in that manifest, which this
+    reads from the `docker save` stream and then stops it (blobs come sorted by digest).
+    """
+    r = subprocess.run(
+        ["docker", "image", "inspect", image],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    if r.returncode != 0:
+        return ""
+    info = json.loads(r.stdout)[0]
+    manifest = (info.get("Descriptor") or {}).get("digest", "")
+    if not manifest:
+        return str(info["Id"])
+    save = subprocess.Popen(["docker", "save", image], stdout=subprocess.PIPE)
+    try:
+        with tarfile.open(fileobj=save.stdout, mode="r|") as tar:
+            for member in tar:
+                if member.name == "blobs/sha256/" + manifest.removeprefix("sha256:"):
+                    blob = tar.extractfile(member)
+                    return str(json.load(blob).get("config", {}).get("digest", "")) if blob else ""
+    finally:
+        save.kill()
+        save.wait()
+    return ""
+
+
 @pytest.fixture(scope="session")
 def libpostal() -> Iterator[HttpService]:
-    """normalization-libpostal (local image, #104), checked by image ID; marker `libpostal`."""
+    """normalization-libpostal (local image, #104), checked by config digest; marker `libpostal`."""
     r = subprocess.run(
         ["docker", "image", "inspect", LIBPOSTAL_IMAGE, "--format", "{{.Id}}"],
         capture_output=True,
@@ -798,9 +833,10 @@ def libpostal() -> Iterator[HttpService]:
         check=False,
     )
     image_id = r.stdout.strip()
-    if r.returncode != 0 or not image_id.removeprefix("sha256:").startswith(LIBPOSTAL_IMAGE_ID):
+    digest = image_config_digest(LIBPOSTAL_IMAGE)
+    if r.returncode != 0 or not digest.removeprefix("sha256:").startswith(LIBPOSTAL_IMAGE_ID):
         pytest.fail(
-            f"{LIBPOSTAL_IMAGE}: image ID {image_id or 'missing'} is not {LIBPOSTAL_IMAGE_ID}: "
+            f"{LIBPOSTAL_IMAGE}: config digest {digest or 'missing'} is not {LIBPOSTAL_IMAGE_ID}: "
             "image changed, ask owner (#104)",
             pytrace=False,
         )
