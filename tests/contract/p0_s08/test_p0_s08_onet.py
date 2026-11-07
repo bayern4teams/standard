@@ -11,8 +11,11 @@ concepts (#202, #260), and
 compares `ref.concept_crosswalk` with the pairs the test reads from `ESCO_to_ONET-SOC.xlsx` with
 openpyxl: ESCO occupation codes mapped to ESCO URIs through the `code` column of
 `occupations_en.csv` (`esco_onet`), codes without a dot checked against `ISCO-08 EN.csv`
-(`isco08_onet`). Its negative half adds one generated row with an ESCO code that no ESCO
-occupation has (03 §9).
+(`isco08_onet`). ESCO codes that no ESCO v1.2.1 occupation has are counted in the onet
+release counts like the empty code and the load succeeds (owner answer ESCO-3, 2026-11-07: "Count
+them, load"; HANDOFF.md, Owner questions). Its generated halves (03 §9): one row with an ESCO code
+that no ESCO occupation has is counted and loads (ESCO-3); one row with a code without a dot that
+is not an ISCO-08 code of the active isco08 release fails ("any other unresolved code fails").
 """
 
 from __future__ import annotations
@@ -126,6 +129,10 @@ ISCO4_CODES = 344  # distinct 4-digit codes of those rows (#202)
 EMPTY_CODE_ROWS = 1  # the trailer note, reported in counts.unresolved_empty_code
 DISTINCT_CODES = 3349  # distinct ESCO/ISCO codes (3,350 with the empty cell)
 DISTINCT_ONET = 958  # distinct O*NET codes (959 with the empty cell)
+# ESCO-3 (HANDOFF.md, Owner questions): ESCO codes of the crosswalk (made with ESCO v1.1.0) that no
+# v1.2.1 occupation has; counted like the empty code, the load succeeds (answer 2026-11-07).
+UNMATCHED_ESCO_CODES = 38
+UNMATCHED_ESCO_ROWS = 140
 
 
 def _crosswalk(ref_url: str, source_code: str) -> list[tuple[str, str, str, str]]:
@@ -202,10 +209,12 @@ def test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code(
         "distinct O*NET codes": DISTINCT_ONET,
     }
     assert found == plan, f"{ONET_XWALK_FILE}: {found}, not the plan's {plan}: stop and ask"
-    no_esco = sorted({c for c, _ in esco_rows if c not in code_to_uri})
-    assert not no_esco, (
-        f"{ONET_XWALK_FILE}: {len(no_esco)} ESCO codes that no ESCO occupation has (the plan "
-        f"resolves them through esco_code), e.g. {no_esco[:20]}: stop and ask"
+    unmatched = Counter(c for c, _ in esco_rows if c not in code_to_uri)
+    found_unmatched = {"codes": len(unmatched), "rows": sum(unmatched.values())}
+    plan_unmatched = {"codes": UNMATCHED_ESCO_CODES, "rows": UNMATCHED_ESCO_ROWS}
+    assert found_unmatched == plan_unmatched, (
+        f"{ONET_XWALK_FILE}: ESCO codes that no ESCO occupation has {found_unmatched}, not the "
+        f"{plan_unmatched} of ESCO-3: stop and ask; codes {sorted(unmatched)[:20]}"
     )
     no_isco = sorted({c for c, _ in isco_rows if c not in isco_codes})
     assert not no_isco, (
@@ -215,16 +224,17 @@ def test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code(
     no_onet = sorted({o for _, o in coded if o not in onet_codes})
     assert not no_onet, f"{ONET_XWALK_FILE}: O*NET codes not in occupation_data.csv {no_onet[:20]}"
     want = {
-        "esco_onet": Counter((code_to_uri[c], o) for c, o in esco_rows),
+        "esco_onet": Counter((code_to_uri[c], o) for c, o in esco_rows if c in code_to_uri),
         "isco08_onet": Counter(isco_rows),
     }
     sides = {"esco_onet": ("esco", "onet"), "isco08_onet": ("isco08", "onet")}
-    plan_rows = {"esco_onet": ESCO_ROWS, "isco08_onet": ISCO_ROWS}
+    plan_rows = {"esco_onet": ESCO_ROWS - UNMATCHED_ESCO_ROWS, "isco08_onet": ISCO_ROWS}
 
     with fresh_stdref(refdb, work_db, tmp_path / "env", onet.parents[2]) as (env, ref_url):
         load_first(env, ref_url, "isco08", VERSIONS["isco08"])
         load_first(env, ref_url, "esco", VERSIONS["esco"])
-        load_first(env, ref_url, "onet", VERSIONS["onet"])  # active: empty codes do not fail
+        # active: the empty code and the ESCO-3 codes are counted, they do not fail
+        load_first(env, ref_url, "onet", VERSIONS["onet"])
         rows = {code: _crosswalk(ref_url, code) for code in sides}
         row = release_row(ref_url, "onet", VERSIONS["onet"])
 
@@ -251,11 +261,20 @@ def test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code(
         f"{EMPTY_CODE_ROWS} row"
     )
     assert not counts.get("unresolved"), f"unresolved codes listed: {counts.get('unresolved')}"
+    # ESCO-3: every ESCO code that no occupation has is named in the counts (as a JSON string, so
+    # `1120.2` is not found inside `1120.2.1`).
+    named = json.dumps(counts, ensure_ascii=False)
+    not_named = sorted(c for c in unmatched if json.dumps(c) not in named)
+    assert not not_named, (
+        f"{len(not_named)} of the {len(unmatched)} ESCO codes that no ESCO occupation has are not "
+        f"named in authority_release.counts of onet (ESCO-3: counted like the empty code), e.g. "
+        f"{not_named[:10]}; counts: {named[:2000]}"
+    )
 
-    # Negative half: any other unresolved code fails. One generated row whose ESCO code no ESCO
-    # occupation has; the other releases are linked, only the onet folder is changed.
+    # Generated half, ESCO-3: one more row whose ESCO code no ESCO occupation has; it is counted
+    # and the load succeeds. The other releases are linked, only the onet folder is changed.
     bad = f"{rng.randrange(10000):04d}.{rng.randrange(1, 100)}"
-    while bad in code_to_uri:
+    while bad in code_to_uri or bad in unmatched:
         bad = f"{rng.randrange(10000):04d}.{rng.randrange(1, 100)}"
     data2 = tmp_path / "data2"
     link_release(isco, data2, "isco08", VERSIONS["isco08"])
@@ -269,16 +288,49 @@ def test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code(
     with fresh_stdref(refdb, work_db, tmp_path / "env2", data2) as (env2, ref2):
         load_first(env2, ref2, "isco08", VERSIONS["isco08"])
         load_first(env2, ref2, "esco", VERSIONS["esco"])
-        r = load(env2, "onet", VERSIONS["onet"])
+        load_first(env2, ref2, "onet", VERSIONS["onet"])  # ESCO-3: counted, not failed
         row2 = release_row(ref2, "onet", VERSIONS["onet"])
 
-    assert row2 is not None, f"no onet release row after the load:\n{out(r)[-2000:]}"
-    assert row2["status"] == "rejected", (
-        f"onet with the unresolved ESCO code {bad} ended {row2['status']!r}, not 'rejected':\n"
-        f"{out(r)[-2000:]}"
+    assert row2 is not None
+    counts2 = row2["counts"] if isinstance(row2["counts"], dict) else {}
+    assert json.dumps(bad) in json.dumps(counts2, ensure_ascii=False), (
+        f"authority_release.counts of onet does not name the generated ESCO code {bad} that no "
+        f"ESCO occupation has (ESCO-3): {json.dumps(counts2)[:2000]}"
     )
-    unresolved = row2["counts"].get("unresolved") if isinstance(row2["counts"], dict) else None
-    assert unresolved and bad in json.dumps(unresolved), (
-        f"counts.unresolved does not list {bad}: {unresolved}"
+    assert not counts2.get("unresolved"), (
+        f"unresolved codes listed although ESCO-3 counts them: {counts2.get('unresolved')}"
     )
-    assert bad in out(r), f"the load's message does not name the unresolved code {bad}:\n{out(r)}"
+
+    # Generated half, "any other unresolved code fails": one row with a code without a dot (an
+    # ISCO-08 code, #260) that `ISCO-08 EN.csv` does not have, with isco08 active. esco is not
+    # loaded, so the ESCO rows are deferred (#192) and only this code is unresolved.
+    bad_isco = f"{rng.randrange(1000, 10000)}"
+    while bad_isco in isco_codes:
+        bad_isco = f"{rng.randrange(1000, 10000)}"
+    data3 = tmp_path / "data3"
+    link_release(isco, data3, "isco08", VERSIONS["isco08"])
+    c = copy_release(onet, data3, "onet", VERSIONS["onet"])
+    wb = openpyxl.load_workbook(c / ONET_XWALK_FILE)
+    wb.worksheets[0].append(
+        [bad_isco, "generated row", rng.choice(sorted(onet_codes)), "generated row"]
+    )
+    wb.save(c / ONET_XWALK_FILE)
+    write_sums_and_manifest(c, "onet", VERSIONS["onet"])
+
+    with fresh_stdref(refdb, work_db, tmp_path / "env3", data3) as (env3, ref3):
+        load_first(env3, ref3, "isco08", VERSIONS["isco08"])
+        r = load(env3, "onet", VERSIONS["onet"])
+        row3 = release_row(ref3, "onet", VERSIONS["onet"])
+
+    assert row3 is not None, f"no onet release row after the load:\n{out(r)[-2000:]}"
+    assert row3["status"] == "rejected", (
+        f"onet with the unresolved ISCO-08 code {bad_isco} ended {row3['status']!r}, not "
+        f"'rejected':\n{out(r)[-2000:]}"
+    )
+    unresolved = row3["counts"].get("unresolved") if isinstance(row3["counts"], dict) else None
+    assert unresolved and bad_isco in json.dumps(unresolved), (
+        f"counts.unresolved does not list {bad_isco}: {unresolved}"
+    )
+    assert bad_isco in out(r), (
+        f"the load's message does not name the unresolved code {bad_isco}:\n{out(r)[-3000:]}"
+    )

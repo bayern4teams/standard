@@ -34,8 +34,9 @@ from contract.p0_s07.p0_s07_refdata import write_sums_and_manifest
 from support.gen import rand_name
 
 # The release folders: ESCO v1.2.1 (90-owner-actions.md §2, `releases/esco/1.2.1/`), O*NET 31.0
-# (reference-data-setup.md §4.2, `dl onet 31.0`), ISCO-08 (the P0-S07 version folder).
-VERSIONS = {"esco": "1.2.1", "onet": "31.0", "isco08": "08-2021"}
+# (reference-data-setup.md §4.2, `dl onet 31.0`), ISCO-08 and ISCED-F 2013 (the P0-S07 version
+# folders).
+VERSIONS = {"esco": "1.2.1", "onet": "31.0", "isco08": "08-2021", "iscedf2013": "2013-v2.3"}
 
 # --------------------------------------------------------------------------- ESCO
 
@@ -83,6 +84,11 @@ ESCO_LANG_FILE = re.compile(r"^(occupations|skills|ISCOGroups)_([^_]+)\.csv$")
 # The only relation file the loader may use (P0-S08 skill hierarchy rule):
 # `broaderRelationsSkillPillar.csv` or `broaderRelationsSkillPillar_<lang>.csv` (#202).
 SKILL_PILLAR_FILE = re.compile(r"^broaderRelationsSkillPillar(_[^_]+)?\.csv$")
+# ESCO-4 (owner, 2026-11-07: "Link to iscedf2013"): a skill-pillar parent
+# `http://data.europa.eu/esco/isced-f/<digits>` is a parent in the `iscedf2013` release. That
+# release's codes are `F` + 2-4 digits (P0-S07 ISCED-F rule); `F` + the URI's digits is the test's
+# reading, checked against the English names of both files where it is used.
+ISCED_F_URI = re.compile(r"^http://data\.europa\.eu/esco/isced-f/(\d{2,4})$")
 # The two forms the plan allows for `iscoGroup`: "a 4-digit code or
 # `http://data.europa.eu/esco/isco/C` + 4 digits; T01 checks which" (#202).
 ISCO_CODE = re.compile(r"^(\d{4})$")

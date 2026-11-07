@@ -10,7 +10,9 @@ the file first, so the oracle itself is proven (L2).
 
 T07 (M) writes a generated English-only ESCO release with one extra unknown column (03 §9), then
 one with an occupation on two rows (ESCO-2, the later row wins), then one with an `iscoGroup` that
-the real `isco08` release does not have (#261).
+the real `isco08` release does not have (#261), then two with isced-f skill parents, resolved in
+the real `iscedf2013` release or missing from it (ESCO-4). T03 also checks the real Python skill's
+isced-f parent link (ESCO-4).
 """
 
 from __future__ import annotations
@@ -29,11 +31,14 @@ from contract.p0_s07.p0_s07_refdata import (
     out,
     records,
     release_row,
+    write_sums_and_manifest,
 )
+from contract.p0_s07.test_p0_s07_loaders import ISCEDF_FILE, _aggregate, _iscedf_codes
 from p0_s08_refdata import (
     DISTINCT_NAMES_SQL,
     ESCO_CONCEPT_TYPES,
     ESCO_HEADERS,
+    ISCED_F_URI,
     ISCO_CODE,
     ISCO_URI,
     SKILL_PILLAR_FILE,
@@ -50,6 +55,7 @@ from p0_s08_refdata import (
     latest_rows,
     link_release,
     read_csv,
+    write_esco_csv,
     write_esco_release,
 )
 from support.containers import PgServer, WorkDb, release_dir
@@ -299,10 +305,34 @@ def test_P0_S08_T03_python_skill_english_preferred_name(
     row = esco_row(folder, "skills", "en", SKILL_URI)
     want = "Python (computer programming)"
     assert row["preferredLabel"].strip() == want, row["preferredLabel"]
+    # ESCO-4 (owner, 2026-11-07): the skill's isced-f parents in broaderRelationsSkillPillar_en.csv
+    # become parents in iscedf2013, code `F` + the URI's digits, checked here by the English name
+    # of that code in ISCEDF13.xml. iscedf2013 is not loaded, so the links are deferred and stay
+    # in the record (#261 rule).
+    iscedf = release_dir("iscedf2013", VERSIONS["iscedf2013"])
+    iscedf_en = {code: en for code, en in _iscedf_codes(iscedf / ISCEDF_FILE)}
+    header, pillar = read_csv(folder / "broaderRelationsSkillPillar_en.csv")
+    assert {"conceptUri", "broaderUri", "broaderLabel"} <= set(header), (
+        f"broaderRelationsSkillPillar_en.csv header {header}: stop and ask"
+    )
+    want_isced: set[str] = set()
+    for r in pillar:
+        m = ISCED_F_URI.match(r["broaderUri"])
+        if r["conceptUri"] != SKILL_URI or m is None:
+            continue
+        code = f"F{m.group(1)}"
+        label = r["broaderLabel"].strip().casefold()
+        assert label in {n.strip().casefold() for n in iscedf_en.get(code, [])}, (
+            f"{r['broaderUri']} ({r['broaderLabel']!r}) is not {code} of {ISCEDF_FILE} "
+            f"({iscedf_en.get(code)}): the isced-f to iscedf2013 code reading fails, stop and ask"
+        )
+        want_isced.add(code)
+    assert want_isced, f"{SKILL_URI} has no isced-f parent in broaderRelationsSkillPillar_en.csv"
 
     with fresh_stdref(refdb, work_db, tmp_path / "env", folder.parents[2]) as (env, ref_url):
         release_id = _load_esco(env, ref_url)
         found = concept_names(ref_url, "esco", release_id, SKILL_URI)
+        record = content(ref_url, "esco", release_id, SKILL_URI)
 
     assert found, f"ESCO skill {SKILL_URI} not loaded"
     assert {t for _, t, _, _, _ in found} == {"esco_skill"}, found[:1]
@@ -310,6 +340,18 @@ def test_P0_S08_T03_python_skill_english_preferred_name(
     assert ("en", "esco_preferred", want) in names, (
         f"{SKILL_URI} has no English esco_preferred name {want!r}: "
         f"{sorted(n for n in names if n[1] == 'esco_preferred')[:40]}"
+    )
+    relations = record.get("relations") if record else None
+    assert isinstance(relations, list), f"ConceptRecord without relations: {record}"
+    isced_parents = {
+        r.get("target_external_id")
+        for r in relations
+        if r.get("type") == "parent" and r.get("target_authority") == "iscedf2013"
+    }
+    assert isced_parents == want_isced, (
+        f"{SKILL_URI} parent relations to iscedf2013 {sorted(isced_parents, key=str)} != "
+        f"{sorted(want_isced)} of broaderRelationsSkillPillar_en.csv (ESCO-4); relations: "
+        f"{relations}"
     )
 
 
@@ -469,4 +511,89 @@ def test_P0_S08_T07_extra_unknown_column_stops_load(
     )
     assert missing in out(r), (
         f"the load's message does not name the missing isco08 parent {missing}:\n{out(r)[-2000:]}"
+    )
+
+    # ESCO-4 (owner, 2026-11-07: "Link to iscedf2013") with the #261 rule. A generated release
+    # whose skills have isced-f parents (`broaderRelationsSkillPillar_en.csv`, header read from the
+    # real release, #262) with field codes of the real ISCEDF13.xml (not aggregate codes, #189):
+    # with iscedf2013 active it loads and stores each link as a parent in iscedf2013 (`F` + the
+    # digits). A second release gives one skill an isced-f code that ISCEDF13.xml does not have:
+    # with iscedf2013 active the load fails validation naming it. The deferred case (iscedf2013
+    # not active) is T03 on the real release.
+    iscedf_folder = release_dir("iscedf2013", VERSIONS["iscedf2013"])
+    iscedf = _iscedf_codes(iscedf_folder / ISCEDF_FILE)
+    fields = sorted(c for c, en in iscedf if not _aggregate(c, en))
+    pillar_header, _ = read_csv(
+        release_dir("esco", VERSIONS["esco"]) / "broaderRelationsSkillPillar_en.csv"
+    )
+    lost = f"{rng.randrange(10000):04d}"
+    while f"F{lost}" in {c for c, _ in iscedf}:
+        lost = f"{rng.randrange(10000):04d}"
+    rows = {kind: esco_rows(rng, kind, isco) for kind in ESCO_HEADERS}
+    linked = {s["conceptUri"]: rng.choice(fields) for s in rows["skills"]}
+    data_dir = tmp_path / "data-isced"
+    link_release(iscedf_folder, data_dir, "iscedf2013", VERSIONS["iscedf2013"])
+
+    def isced_release(version: str, codes: dict[str, str]) -> None:
+        folder = write_esco_release(
+            data_dir, version, {k: list(h) for k, h in ESCO_HEADERS.items()}, rows
+        )
+        pairs = [
+            {
+                "conceptType": "KnowledgeSkillCompetence",
+                "conceptUri": uri,
+                "broaderType": "SkillGroup",
+                "broaderUri": f"http://data.europa.eu/esco/isced-f/{code[1:]}",
+                "broaderLabel": rand_name(rng),
+            }
+            for uri, code in codes.items()
+        ]
+        write_esco_csv(folder / "broaderRelationsSkillPillar_en.csv", pillar_header, pairs)
+        write_sums_and_manifest(folder, "esco", version)
+
+    good = f"1.2.1-i{rng.getrandbits(32):08x}"
+    isced_release(good, linked)
+    orphan_uri = rng.choice(sorted(linked))
+    broken = f"1.2.1-j{rng.getrandbits(32):08x}"
+    isced_release(broken, {**linked, orphan_uri: f"F{lost}"})
+
+    with fresh_stdref(refdb, work_db, tmp_path / "env-isced", data_dir) as (env, ref_url):
+        load_first(env, ref_url, "iscedf2013", VERSIONS["iscedf2013"])
+        release_id = load_first(env, ref_url, "esco", good)
+        stored = records(ref_url, "esco", release_id)
+
+    wrong_links = []
+    for uri, code in sorted(linked.items()):
+        relations = stored[uri]["content"].get("relations") if uri in stored else None
+        got_links = sorted(
+            str(r.get("target_external_id"))
+            for r in (relations if isinstance(relations, list) else [])
+            if r.get("type") == "parent" and r.get("target_authority") == "iscedf2013"
+        )
+        if got_links != [code]:
+            wrong_links.append((uri, got_links, code))
+    assert not wrong_links, (
+        f"{len(wrong_links)} generated skills whose iscedf2013 parent relations are not their "
+        f"isced-f parent (ESCO-4); (uri, stored, expected): {wrong_links[:5]}"
+    )
+
+    with fresh_stdref(refdb, work_db, tmp_path / "env-isced-lost", data_dir) as (env, ref_url):
+        load_first(env, ref_url, "iscedf2013", VERSIONS["iscedf2013"])
+        r = load(env, "esco", broken)
+        row = release_row(ref_url, "esco", broken)
+
+    names_of_lost = (f"F{lost}", f"http://data.europa.eu/esco/isced-f/{lost}")
+    assert row is not None, f"no esco release row after the load:\n{out(r)[-2000:]}"
+    assert row["status"] == "rejected", (
+        f"esco with skill {orphan_uri} whose isced-f parent {lost} is not in the active "
+        f"iscedf2013 release ended {row['status']!r}, not 'rejected' (ESCO-4, #261):\n"
+        f"{out(r)[-2000:]}"
+    )
+    assert any(n in json.dumps(row["counts"]) for n in names_of_lost), (
+        f"authority_release.counts of the rejected esco release names neither of {names_of_lost}: "
+        f"{json.dumps(row['counts'])[:2000]}"
+    )
+    assert any(n in out(r) for n in names_of_lost), (
+        f"the load's message names neither of {names_of_lost} (the missing iscedf2013 parent):\n"
+        f"{out(r)[-2000:]}"
     )
