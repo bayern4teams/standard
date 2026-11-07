@@ -4,13 +4,15 @@ Rules enforced here (03 §3):
 
 - every image is started by its pinned digest (02 §1.2), and the running image digest is checked
   and recorded as a run fact (verify.sh puts it into verify.json);
-- ports bind to 127.0.0.1 only, and the binding is checked after start. That includes
-  testcontainers' Ryuk reaper, which `_ryuk` starts here (RT-OWN-21);
+- ports bind to one address only, and the binding is checked after start: 127.0.0.1, or
+  STD_TEST_DOCKER_IP for a remote Docker (its LAN address, #247), which the fixtures also connect
+  to. That includes testcontainers' Ryuk reaper, which `_ryuk` starts here (RT-OWN-21);
 - containers carry the label `std.test=1` and a memory limit; each fixture removes only the
   containers it started. The cached `std-test-refdb-<manifest_sha8>` volume is kept (B4);
 - `refdb_loaded` checks free disk first (G2).
 
-Every password is drawn by `gen.secret()`, so verify.sh can scan the logs for it.
+Every password is drawn by `gen.secret()`, so verify.sh can scan the logs for it; so is
+STD_TEST_DOCKER_IP (#201).
 Fixtures fail (never skip) with a message that names the fix (J11).
 """
 
@@ -36,9 +38,13 @@ import pytest
 
 from support import gen
 from support.cli import run_std
-from support.evidence import REPO, record_fact
+from support.evidence import REPO, record_fact, register_secret
 
 LOOPBACK = "127.0.0.1"
+# #247: the Docker host's address for published ports. Set per command, never in a file.
+DOCKER_IP = os.environ.get("STD_TEST_DOCKER_IP") or LOOPBACK
+if DOCKER_IP != LOOPBACK:
+    register_secret(DOCKER_IP)
 LABELS = {"std.test": "1"}
 
 # 02 §1.2. Pinned by digest.
@@ -197,7 +203,7 @@ _REAPER: list[socket.socket] = []  # this process's connection to its Ryuk (at m
 
 def _ryuk() -> None:
     """Start testcontainers' Ryuk reaper once per process: the pinned image of
-    RYUK_CONTAINER_IMAGE (tests/conftest.py, #142), port 8080 on 127.0.0.1 only (03 §3, RT-OWN-21).
+    RYUK_CONTAINER_IMAGE (tests/conftest.py, #142), port 8080 on DOCKER_IP only (03 §3, RT-OWN-21).
 
     It does what testcontainers' own Reaper does, which tests/conftest.py disables because that one
     publishes 8080 on every interface: Ryuk removes the containers labelled with this session's ID
@@ -209,13 +215,20 @@ def _ryuk() -> None:
     from testcontainers.core.config import testcontainers_config as tc
     from testcontainers.core.labels import LABEL_SESSION_ID, SESSION_ID
 
+    # The daemon's socket on its own host. tc.ryuk_docker_socket is the local end of DOCKER_HOST,
+    # which on a remote Docker is the tunnel's path on this machine.
+    # shortcut: a remote Docker is assumed to listen on /var/run/docker.sock (the tunnel's far
+    # end, GUIDE §3.3); set TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE if a remote one does not.
+    socket_path = tc.ryuk_docker_socket
+    if DOCKER_IP != LOOPBACK and not os.environ.get("TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE"):
+        socket_path = "/var/run/docker.sock"
     c = _start(
         "ryuk",
         tc.ryuk_image,
         port=8080,
         env={"RYUK_RECONNECTION_TIMEOUT": tc.ryuk_reconnection_timeout},
         digest=tc.ryuk_image.partition("@")[2] or None,
-        volumes=[(tc.ryuk_docker_socket, "/var/run/docker.sock", "rw")],
+        volumes=[(socket_path, "/var/run/docker.sock", "rw")],
         extra={"privileged": tc.ryuk_privileged, "auto_remove": True},
         name=f"testcontainers-ryuk-{SESSION_ID}",
     )
@@ -224,7 +237,7 @@ def _ryuk() -> None:
         s = socket.socket()
         s.settimeout(1)
         try:
-            s.connect((LOOPBACK, port))
+            s.connect((DOCKER_IP, port))
         except OSError as e:
             s.close()
             error = e
@@ -235,7 +248,7 @@ def _ryuk() -> None:
         atexit.register(_stop_ryuk, c, os.getpid())
         return
     c.stop()
-    pytest.fail(f"ryuk: no connection to 127.0.0.1:{port} ({error}); logs:\n{_logs_tail(c)}")
+    pytest.fail(f"ryuk: no connection to DOCKER_IP port {port} ({error}); logs:\n{_logs_tail(c)}")
 
 
 def _stop_ryuk(c: Any, pid: int) -> None:
@@ -262,9 +275,9 @@ def _start(
         _ryuk()
     c = DockerContainer(image, name=name)
     c.with_envs(**env)
-    # docker-py takes (host_ip, host_port); None picks a free port. Loopback only (03 §3, #105).
+    # docker-py takes (host_ip, host_port); None picks a free port. One address only (03 §3, #105).
     ports: dict[str, Any] = c.ports
-    ports[f"{port}/tcp"] = (LOOPBACK, None)
+    ports[f"{port}/tcp"] = (DOCKER_IP, None)
     for host, target, mode in volumes or []:
         c.with_volume_mapping(host, target, mode)
     c.with_kwargs(labels=dict(LABELS), mem_limit=MEM_LIMIT.get(role), **(extra or {}))
@@ -282,8 +295,10 @@ def _check_started(c: Any, role: str, image: str, port: int, digest: str | None)
     wrapped.reload()
     bindings = wrapped.attrs["NetworkSettings"]["Ports"].get(f"{port}/tcp") or []
     ips = {b.get("HostIp") for b in bindings}
-    if ips != {LOOPBACK}:
-        pytest.fail(f"{role}: port {port} is bound to {sorted(ips)}, not only {LOOPBACK} (03 §3)")
+    if ips != {DOCKER_IP}:  # the message never prints DOCKER_IP, a secret (#201)
+        pytest.fail(
+            f"{role}: port {port} is bound to {sorted(ips - {DOCKER_IP})}, not only DOCKER_IP"
+        )
     running = c.get_docker_client().client.images.get(wrapped.attrs["Image"])
     if digest is not None:
         repo_digests = running.attrs.get("RepoDigests") or []
@@ -460,7 +475,7 @@ def _start_refdb(volume: str | None) -> PgServer:
         _wait_pg(c, "refdb", "std_admin", "postgres")
         srv = PgServer(
             "refdb",
-            LOOPBACK,
+            DOCKER_IP,
             _host_port(c, 5432),
             "std_admin",
             admin_pw,
@@ -683,7 +698,7 @@ def src_pg() -> Iterator[PgServer]:
     c = _start("src_pg", f"{image}@{digest}", port=5432, env=env, digest=digest)
     try:
         _wait_pg(c, "src_pg", "src_admin", "src")
-        srv = PgServer("src_pg", LOOPBACK, _host_port(c, 5432), "src_admin", pw, "src", c)
+        srv = PgServer("src_pg", DOCKER_IP, _host_port(c, 5432), "src_admin", pw, "src", c)
         _connect_check(srv.admin_url("src"), "src_pg")
         yield srv
     finally:
@@ -691,8 +706,8 @@ def src_pg() -> Iterator[PgServer]:
 
 
 def _http_ok(port: int, path: str, headers: dict[str, str] | None = None) -> int:
-    """HTTP status of GET http://127.0.0.1:<port><path>, or 0 when nothing answers."""
-    conn = http.client.HTTPConnection(LOOPBACK, port, timeout=5)
+    """HTTP status of GET http://<DOCKER_IP>:<port><path>, or 0 when nothing answers."""
+    conn = http.client.HTTPConnection(DOCKER_IP, port, timeout=5)
     try:
         conn.request("GET", path, headers=headers or {})
         return conn.getresponse().status
@@ -715,7 +730,7 @@ def src_ch() -> Iterator[ChServer]:
     }
     c = _start("src_ch", f"{image}@{digest}", port=8123, env=env, digest=digest)
     try:
-        srv = ChServer(LOOPBACK, _host_port(c, 8123), "src_admin", pw, "src", c)
+        srv = ChServer(DOCKER_IP, _host_port(c, 8123), "src_admin", pw, "src", c)
         headers = {"X-ClickHouse-User": srv.user, "X-ClickHouse-Key": pw}
         deadline = time.monotonic() + START_TIMEOUT_S
         while _http_ok(srv.port, "/?query=SELECT%201", headers) != 200:
@@ -792,7 +807,7 @@ def libpostal() -> Iterator[HttpService]:
     c = _start("libpostal", image_id, port=8081, env={}, digest=None)
     try:
         port = _host_port(c, 8081)
-        url = f"http://{LOOPBACK}:{port}"
+        url = f"http://{DOCKER_IP}:{port}"
         deadline = time.monotonic() + 300
         while _http_ok(port, "/health") != 200:
             if time.monotonic() > deadline:

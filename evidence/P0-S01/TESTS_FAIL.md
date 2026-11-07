@@ -423,3 +423,14 @@ L3 (2026-10-28, #138: `verify.sh` and its test land in the same commit). Command
 | Test | Before (`10340d1`) | After |
 |---|---|---|
 | T14 | FAIL: `AssertionError: evidence logs that hold the secret: ['junit.xml', 'pytest.log']` (`assert ['junit.xml', 'pytest.log'] == []`); the Given held (both run logs contain the value); `1 failed, 3 deselected` | `1 passed, 3 deselected` |
+
+## Owner item #247: containers on a remote Docker (T09, T15), 2026-11-07
+
+Change (docs/implementation/local/GUIDE.md §4): `tests/support/containers.py::DOCKER_IP` is `STD_TEST_DOCKER_IP` when set, else `127.0.0.1`; `_start` publishes ports on it and `_check_started` requires exactly it; `_ryuk`, `refdb`, `src_pg`, `src_ch`, `_http_ok` and `libpostal` connect to it (`pg_isready` inside the container and the Argilla compose stack keep `127.0.0.1`). A set address is registered as a secret at import (#201); no failure message prints it. On a remote Docker, Ryuk mounts the daemon host's `/var/run/docker.sock` (the tunnel's far end, GUIDE §3.3) instead of the local tunnel path, unless `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE` is set. New test `test_P0_S01_T15_fixtures_use_std_test_docker_ip`: a child interpreter resolves `127.0.0.1` with nothing registered when the variable is unset, and `192.0.2.7` (TEST-NET-1) registered in `secrets.txt` when set to it; then, for this run's address, `src_pg.host` equals it, `src_pg` and its Ryuk bind only it, and `SELECT 1` through the fixture's URL returns 1. T09's Ryuk binding assertion expects this run's address instead of the literal `127.0.0.1` (same exact-set check).
+
+L3, against the server's Docker (`DOCKER_HOST` tunnel, `STD_TEST_DOCKER_IP` from `.env.ssh`, never printed; logs outside the repository, the address absent from them). Command: `uv run --frozen pytest tests/contract/p0_s01/test_p0_s01_harness.py -k T15 -p no:cacheprovider`.
+
+| Run | Result | Failure |
+|---|---|---|
+| before (harness of `1b98500`) | `1 error` at setup of T15 | `Failed: ryuk: port 8080 is bound to [], not only 127.0.0.1 (03 §3)`: Ryuk bound the server's loopback and mounted the laptop's tunnel path, which does not exist on the server, so it exited. The child-process check alone, run on the `1b98500` harness: `ImportError: cannot import name 'DOCKER_IP' from 'support.containers'` |
+| after | `1 error` at setup of T15, after 65 s | the binding check passes (Ryuk published on the address and ran: `Docker daemon is available!`, `Started!`); the TCP connect from this machine to the address and the published port times out until Ryuk's 60 s connection timeout ends it. Port 22 on the same address accepts. Blocked by the network path to the server's published ports, not by the harness (owner question). The child-process check alone passes. |

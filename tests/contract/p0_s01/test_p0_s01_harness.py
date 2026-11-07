@@ -1,4 +1,5 @@
-"""P0-S01 contract tests T09, T11 and T14: the mutation spike and the proof command (03 §6, §11)."""
+"""P0-S01 contract tests T09, T11, T14 and T15: the mutation spike, the proof command (03 §6, §11)
+and the fixtures' Docker address (#247)."""
 
 from __future__ import annotations
 
@@ -20,6 +21,12 @@ from support.evidence import REPO
 
 def tail(text: str, n: int = 40) -> str:
     return "\n".join(text.splitlines()[-n:])
+
+
+def docker_ip() -> str:
+    """The address fixtures publish ports on (#247, GUIDE §4): STD_TEST_DOCKER_IP, else 127.0.0.1.
+    A secret (#201): messages never print it."""
+    return os.environ.get("STD_TEST_DOCKER_IP") or "127.0.0.1"
 
 
 # A scratch repository for `mutation_gate.py --step P9-S99` (#147): one module, an M test that
@@ -72,7 +79,8 @@ def test_P0_S01_T09_mutation_probe_kills_every_mutant_without_hang(
     from testcontainers.core.labels import SESSION_ID
 
     # The reaper of this session (testcontainers names it after the session) publishes its port on
-    # loopback only, like every fixture port (03 §3, RT-OWN-21); src_pg started it.
+    # loopback only, like every fixture port (03 §3, RT-OWN-21), or on STD_TEST_DOCKER_IP for a
+    # remote Docker (#247); src_pg started it.
     ryuk = subprocess.run(
         ["docker", "inspect", "--format", "{{json .NetworkSettings.Ports}}"]
         + [f"testcontainers-ryuk-{SESSION_ID}"],
@@ -83,7 +91,7 @@ def test_P0_S01_T09_mutation_probe_kills_every_mutant_without_hang(
     )
     assert ryuk.returncode == 0, ryuk.stderr
     ryuk_ips = {b["HostIp"] for bs in json.loads(ryuk.stdout).values() for b in bs or []}
-    assert ryuk_ips == {"127.0.0.1"}, f"Ryuk binds {sorted(ryuk_ips)}"
+    assert ryuk_ips == {docker_ip()}, f"Ryuk binds {sorted(ryuk_ips - {docker_ip()})}, not only it"
 
     # Hypothesis profiles of 03 §7; `ci` is loaded unless --hypothesis-profile names another
     # (RT-ALL-02). The red team re-runs the gate with `deep`.
@@ -375,3 +383,64 @@ def test_P0_S01_T14_verify_redacts_secrets_in_evidence_logs(tmp_path: Path) -> N
     assert "verify.sh: a test secret appears in a log or in evidence/" in r.stdout, output
     verify = json.loads((repo / "evidence" / "P9-S99" / "verify.json").read_text("utf-8"))
     assert verify["stages"]["secrets"] == "fail", verify["stages"]
+
+
+# T15 (#247, docs/implementation/local/GUIDE.md §4): the fixtures publish container ports on, and
+# connect to, STD_TEST_DOCKER_IP when it is set (a remote Docker's LAN address), else 127.0.0.1.
+# The address is a secret (#201): no message below prints this run's value.
+TEST_NET_IP = "192.0.2.7"  # TEST-NET-1 (RFC 5737): documentation only, no host has it
+
+
+def child_docker_ip(run_dir: Path, value: str | None) -> tuple[str, list[str]]:
+    """support.containers.DOCKER_IP in a fresh interpreter with STD_TEST_DOCKER_IP unset or set to
+    value, and the secrets that import registered in run_dir/secrets.txt."""
+    run_dir.mkdir()
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("PYTEST_", "STD_TEST_DOCKER_IP", "STD_TEST_RUN_DIR"))
+    }
+    env["STD_TEST_RUN_DIR"] = str(run_dir)
+    if value is not None:
+        env["STD_TEST_DOCKER_IP"] = value
+    r = subprocess.run(
+        [sys.executable, "-c", "from support.containers import DOCKER_IP; print(DOCKER_IP)"],
+        cwd=REPO / "tests",
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    assert r.returncode == 0, tail(r.stderr)
+    secrets = run_dir / "secrets.txt"
+    lines = secrets.read_text(encoding="utf-8").splitlines() if secrets.is_file() else []
+    return r.stdout.strip(), lines
+
+
+def test_P0_S01_T15_fixtures_use_std_test_docker_ip(src_pg: PgServer, tmp_path: Path) -> None:
+    import psycopg
+    from testcontainers.core.labels import SESSION_ID
+
+    # unset: 127.0.0.1, and nothing is registered; set: that address, registered as a secret
+    assert child_docker_ip(tmp_path / "unset", None) == ("127.0.0.1", [])
+    assert child_docker_ip(tmp_path / "set", TEST_NET_IP) == (TEST_NET_IP, [TEST_NET_IP])
+
+    # this run: src_pg and its Ryuk publish their ports on this run's address only, and the
+    # fixture connects to it
+    expected = docker_ip()
+    assert src_pg.host == expected, "src_pg.host is not this run's Docker address"
+    ryuk = f"testcontainers-ryuk-{SESSION_ID}"
+    for name in (src_pg.container.get_wrapped_container().name, ryuk):
+        r = subprocess.run(
+            ["docker", "inspect", "--format", "{{json .NetworkSettings.Ports}}", name],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        assert r.returncode == 0, r.stderr
+        ips = {b["HostIp"] for bs in json.loads(r.stdout).values() for b in bs or []}
+        assert ips == {expected}, f"{name}: binds {sorted(ips - {expected})}, not only the address"
+    with psycopg.connect(src_pg.admin_url("src"), connect_timeout=10) as conn:
+        assert conn.execute("SELECT 1").fetchone() == (1,)

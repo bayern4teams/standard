@@ -63,3 +63,16 @@ Next: none for this task. The lead re-runs `verify.sh --cloud --step P0-S01` and
 Open questions (for the lead):
 - `src/standard/cli.py::redact` also replaces secrets in text (CLI output). `verify.sh` does not reuse it: the harness must not depend on product code under test, and its job (bytes of log files, values from `secrets.txt`) differs. Say if F5 should be read otherwise.
 - `verify.sh` matches the values as written in `secrets.txt`; a value with `&`, `<` or `>` would appear escaped in `junit.xml` and be neither found by the scan nor replaced. `gen.secret()` draws letters and digits only, so no current value is affected.
+
+## Test writer (owner item #247, LIBPOSTAL-2 and the #139 change, 2026-11-07)
+
+Graphs (#164): codebase-memory-mcp hook pointed to `tests/support/containers.py::LIBPOSTAL_IMAGE_ID`; containers.py, verify.sh and the harness tests were then read as raw files. graphify and graft not used.
+
+Done:
+- #247: `DOCKER_IP` in `tests/support/containers.py`, T15, T09's Ryuk binding; L3 in `TESTS_FAIL.md` (section "Owner item #247").
+
+Next: LIBPOSTAL-2 (TEST P0-S02), then the #139 change (nested `verify.sh` on a small fixed set, T11).
+
+Open questions (for the lead):
+- T15 cannot pass on the server yet: a TCP connect from this machine to a port Docker publishes on the server's address times out (port 22 answers). A firewall on the server or the network path; the owner's call.
+- Ryuk's first server run (before the change) bind-mounted this machine's tunnel path `$HOME/.std-docker.sock` on the server; Docker may have created that path as an empty directory there. Not checked (a read-only check container was refused by the permission system).
