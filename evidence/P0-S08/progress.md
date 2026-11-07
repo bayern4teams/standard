@@ -281,3 +281,16 @@ Open questions (lead/owner):
    (the existing assertion); the key name is the implementer's. T06's earlier generated half
    ("unresolved ESCO code -> rejected") now expects counted-and-loaded (ESCO-3), and "any other
    unresolved code fails" moved to a generated dotless code not in isco08. Confirm.
+
+### Test writer, ESCO-5, ESCO-6, ESCO-7 (2026-11-07)
+
+Graphs (#164): not used (same files as the previous section, read in full). Done: T01-T04 load
+`iscedf2013` before `esco`; T01 checks the skill pillar against the files (ESCO-5 count, ESCO-6
+codes named, stored parents and iscedf2013 parents); T03's `F0613` resolves; T07 adds an aggregate
+code (counted, loads) and a deferred load. Runs and dry runs in TESTS_FAIL.md (full dry loader: 7
+passed). Reading applied to ESCO-5: a row is skipped when its child is not a skill of the release
+or its parent is neither a skill nor an isced-f URI (option (a) as asked); this includes the 220
+rows whose child is an isced-f node (the file types them `SkillGroup`). The ESCO-5 count is
+accepted as a number or list equal to the 11,214 distinct pairs or the 313,992 rows, under any key;
+ESCO-6 codes must be named (`F0410` or the isced-f URI) in `counts`. Not changed: `tests/pending.txt`,
+the plan. Scratch data dir `~/std-scratch-s08-tw` (hard links) still there, not deleted.

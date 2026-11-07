@@ -87,3 +87,18 @@ Update 2026-11-07, owner answers ESCO-3 ("Count them, load") and ESCO-4 ("Link t
 | P0-S08-T05 | PASSED | — | — |
 | P0-S08-T06 | FAILED | missing behaviour (ESCO-4 in its esco load; ESCO-3 behind it) | same as T01; dry X: `onet 31.0 rejected: esco:1120.2 (esco_onet); ...` |
 | P0-S08-T07 | FAILED | missing behaviour (ESCO-4) | `esco 1.2.1-i138f2337 rejected: ... broader concept .../isced-f/0799 ... is not a concept of the release` |
+
+Update 2026-11-07 (second batch), owner answers ESCO-5 ("Skip and count"), ESCO-6 ("Count them"), ESCO-7 ("Yes, F<digits>"), HANDOFF.md Owner questions; lead accepted the ESCO-3 key and the flipped T06 half. Local-only, one worker, seed 3753294746. Changed: `_load_esco` loads `isco08`, `iscedf2013`, then `esco` (T01-T04), so the real release must activate with iscedf2013 active. New helper `p0_s08_refdata.py::skill_pillar` (the test's reading of the 28 pillar files: 6,460 skill -> skill pairs, 3,145 skill -> isced-f pairs, 11,214 distinct skipped pairs with a SkillGroup in 313,992 rows, no other row). T01 adds: no isced-f skill parent outside `ISCEDF13.xml` (file fact), the not-loaded aggregate codes (`F0410`, `F0710`) named in `counts`, a count of the skipped pairs or rows (number or list) somewhere in `counts`, and every skill's stored `parents` and iscedf2013 parents equal the file pairs (aggregate codes left out of the comparison). T03: the `F0613` link now resolves with iscedf2013 active. T07: the generated release also gives one skill an aggregate field code (`F` + digits, e.g. `F0410`): it must load (and first load without iscedf2013, deferred), with that code named in `counts`; the lost code still rejects.
+
+- Current loader (log `~/std-logs/P0-S08-esco567-tests.log`): `6 failed, 1 passed` (T05). T01-T04, T06: `esco 1.2.1 rejected: broaderRelationsSkillPillar_ar.csv: .../isced-f/00 is not a concept of the release`; T07: `esco 1.2.1-iafbcc817 rejected: ... the broader concept .../isced-f/0531 ... is not a concept of the release` (deferred load).
+- Dry runs, never committed (scratch `src/standard` copies via `PYTHONPATH`): link-only (isced-f -> `Rel(parent, iscedf2013, F<digits>)`, other rows skipped uncounted, ESCO-3 not done; `...-esco567-dry-link.log`): T01-T04 `rejected: parent iscedf2013:F0710 of ... not found`, T07 `rejected: parent iscedf2013:F0730 ... not found`, T06 `onet 31.0 rejected: esco:1120.2 ...` (ESCO-6 and ESCO-3 missing). Skip-only, T01 alone (`...-dry-skip.log`): `counts of esco has no count of the 11214 distinct skill-pillar pairs (313992 rows)` (ESCO-5 missing). Full (link + skipped rows counted + aggregate codes counted and named + ESCO-3 counted; `...-dry-w.log`): 7 passed.
+
+| Test | Outcome (current loader) | Class | Reason (exception and message excerpt) |
+|---|---|---|---|
+| P0-S08-T01 | FAILED | missing behaviour (ESCO-4/5/6) | `esco 1.2.1 rejected: ... isced-f/00 is not a concept of the release`; dry skip-only: no count of the 11214 skipped pairs |
+| P0-S08-T02 | FAILED | missing behaviour (ESCO-4/5/6) | same; dry link-only: `parent iscedf2013:F0710 ... not found` |
+| P0-S08-T03 | FAILED | missing behaviour (ESCO-4/5/6) | same |
+| P0-S08-T04 | FAILED | missing behaviour (ESCO-4/5/6) | same |
+| P0-S08-T05 | PASSED | — | — |
+| P0-S08-T06 | FAILED | missing behaviour (ESCO-4 in its esco load, ESCO-3) | same; dry link-only: `onet 31.0 rejected: esco:1120.2 (esco_onet) ...` |
+| P0-S08-T07 | FAILED | missing behaviour (ESCO-4/6) | `esco 1.2.1-iafbcc817 rejected: ... isced-f/0531 ... is not a concept of the release`; dry link-only: `parent iscedf2013:F0730 ... not found` |
