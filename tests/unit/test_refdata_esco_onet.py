@@ -192,11 +192,34 @@ def test_esco_skill_pillar_pairs_become_parents(tmp_path: Path) -> None:
     records = {r.external_id: r for r in esco.parse(folder).records}
     assert records[SKILL + "b"].parents == [SKILL + "a"]  # both files give one parent
     assert records[SKILL + "a"].parents == []
-    (folder / "broaderRelationsSkillPillar_fr.csv").write_text(
-        csv_text(header, [["x", SKILL + "b", "x", SKILL + "gone"]]), encoding="utf-8"
-    )
-    with pytest.raises(LoaderError, match=r"broader concept .*gone of .*b is not a concept"):
-        esco.parse(folder)
+    assert esco.parse(folder).counts == {}  # nothing skipped
+
+
+def test_esco_skill_pillar_isced_f_parents_and_skipped_rows(tmp_path: Path) -> None:
+    """ESCO-4/5/7: isced-f/<digits> is a parent in iscedf2013 (F<digits>); a child that is no
+    skill, or a parent that is neither a skill nor isced-f, is skipped and counted."""
+    folder = esco_folder(tmp_path, [], [skill_row(SKILL + "a"), skill_row(SKILL + "b")])
+    isced = "http://data.europa.eu/esco/isced-f/"
+    pairs = [
+        ["x", SKILL + "b", "x", isced + "0613"],
+        ["x", SKILL + "b", "x", isced + "0613"],  # same pair again: stored once
+        ["x", SKILL + "b", "x", isced + "9"],  # not 2-4 digits: skipped
+        ["x", SKILL + "b", "x", SKILL + "gone"],  # parent is no concept: skipped
+        ["x", SKILL + "gone", "x", SKILL + "a"],  # child is no skill: skipped
+        ["x", isced + "0613", "x", isced + "061"],  # child is isced-f: skipped
+    ]
+    header = ["conceptType", "conceptUri", "broaderType", "broaderUri"]
+    for lang in ("en", "fr"):
+        (folder / f"broaderRelationsSkillPillar_{lang}.csv").write_text(
+            csv_text(header, pairs), encoding="utf-8"
+        )
+    parsed = esco.parse(folder)
+    records = {r.external_id: r for r in parsed.records}
+    assert [
+        (r.type, r.target_authority, r.target_external_id) for r in records[SKILL + "b"].relations
+    ] == [("parent", "iscedf2013", "F0613")]
+    assert records[SKILL + "b"].parents == []
+    assert parsed.counts == {"skill_pillar_skipped": 4, "skill_pillar_skipped_rows": 8}
 
 
 # --------------------------------------------------------------------------- O*NET

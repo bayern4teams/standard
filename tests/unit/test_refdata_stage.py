@@ -86,11 +86,16 @@ def test_parent_relations_to_another_authority_need_the_target_unless_it_is_defe
     records = [child("2512"), child("9999"), child("0000", kind="crosswalk"), child("7", "esco")]
     # isco08 active (or staged in the same release) without 9999: the load fails naming it
     for local, active in (({}, {"isco08": {"2512"}}), ({"isco08": {"2512"}}, {})):
-        assert stage.check_relation_parents(records, local, active) == [
-            "parent isco08:9999 of '9999' (esco) not found"
-        ]
+        assert stage.check_relation_parents(records, local, active) == (
+            ["parent isco08:9999 of '9999' (esco) not found"],
+            [],
+        )
     # isco08 has no active release: every link is deferred
-    assert stage.check_relation_parents(records, {}, {}) == []
+    assert stage.check_relation_parents(records, {}, {}) == ([], [])
+    # ESCO-6: a target the active release excluded is counted, named, and not an error
+    assert stage.check_relation_parents(
+        records, {}, {"isco08": {"2512"}}, {"isco08": {"9999", "5"}}
+    ) == ([], ["isco08:9999"])
 
 
 def test_replaced_by_must_exist() -> None:
@@ -179,7 +184,11 @@ def test_classify_finds_the_from_concept_by_its_attribute() -> None:
     found = stage.classify([row], local, active, aliases)
     assert found.resolved == [XRow("s", "p", "u1", "q", "9")]  # from_by is spent
     unknown = XRow("s", "p", "c3", "q", "9", from_by="code")
-    assert stage.classify([unknown], local, active, aliases).unresolved == ["p:c3 (s)"]
+    found = stage.classify([unknown], local, active, aliases)  # ESCO-3: counted, not unresolved
+    assert (found.unresolved, found.unmatched, found.resolved) == ([], ["p:c3 (s)"], [])
+    bad_other_side = XRow("s", "p", "c3", "q", "8", from_by="code")  # any other missing code fails
+    found = stage.classify([bad_other_side], local, active, aliases)
+    assert (found.unresolved, found.unmatched) == (["p:c3 (s)", "q:8 (s)"], [])
     assert stage.classify([row], {}, {"q": {"9"}}, aliases).deferred == 1  # p is not active
 
 
@@ -246,6 +255,11 @@ def test_build_counts_names_every_key() -> None:
         "unresolved_empty_code": 1, "deferred": 5, "reloaded": 7,
         "unresolved": ["u1", "u2"], "unresolved_count": 2, "errors": ["e"], "errors_count": 1,
     }  # fmt: skip
+    found.unmatched = ["p:c3 (s)"]
+    p.counts = {"excluded_parents": ["q:1"]}
+    counts = stage.build_counts(p, found, [], 0, [])
+    assert counts["unmatched"] == ["p:c3 (s)"] and counts["unmatched_count"] == 1
+    assert counts["excluded_parents"] == ["q:1"]
 
 
 def test_ids_by_authority_groups_external_ids() -> None:

@@ -107,7 +107,7 @@ class Parsed:
     written: int = 0
     aggregate_code: int = 0
     empty_code: int = 0  # crosswalk rows with no code: reported in the counts, not a failure
-    counts: dict[str, int] = field(default_factory=dict)  # a loader's own counts (PSL rules)
+    counts: dict[str, Any] = field(default_factory=dict)  # a loader's own counts (PSL, ESCO)
 
 
 # The loader modules of refdata/loaders/ by source code; each has `PARSERS[source](folder)`.
@@ -254,26 +254,36 @@ def check_records(parsed: Parsed) -> list[str]:
 
 
 def check_relation_parents(
-    records: list[ConceptRecord], local: dict[str, set[str]], active: dict[str, set[str]]
-) -> list[str]:
+    records: list[ConceptRecord],
+    local: dict[str, set[str]],
+    active: dict[str, set[str]],
+    excluded: dict[str, set[str]] | None = None,
+) -> tuple[list[str], list[str]]:
     """#261: a `parent` relation to another authority needs its target in that authority's staged
     release or active release; the error names it. While the authority has neither the link is
-    deferred: it stays in the record and is not checked now. ponytail: it is not checked again
+    deferred: it stays in the record and is not checked now. A target the authority's active
+    release names in `excluded` (its aggregate codes, ESCO-6) is not an error; it is returned,
+    named, to be counted. Returns (errors, excluded targets). ponytail: it is not checked again
     when that authority activates; upgrade path: re-read the active releases like
     `reload_deferred`."""
     errors: list[str] = []
+    counted: dict[str, None] = {}
     for r in records:
         for rel in r.relations:
             if rel.type != "parent" or rel.target_authority == r.authority:
                 continue
             authority = rel.target_authority
             ids = local[authority] if authority in local else active.get(authority)
-            if ids is not None and rel.target_external_id not in ids:
+            if ids is None or rel.target_external_id in ids:
+                continue
+            if rel.target_external_id in (excluded or {}).get(authority, ()):
+                counted[f"{authority}:{rel.target_external_id}"] = None
+            else:
                 errors.append(
                     f"parent {authority}:{rel.target_external_id} of {r.external_id!r} "
                     f"({r.authority}) not found"
                 )
-    return errors
+    return errors, list(counted)
 
 
 def name_errors(r: ConceptRecord) -> list[str]:
@@ -313,6 +323,7 @@ class Classified:
     resolved: list[XRow] = field(default_factory=list)
     deferred: int = 0
     unresolved: list[str] = field(default_factory=list)
+    unmatched: list[str] = field(default_factory=list)  # `from_by` values no concept has (ESCO-3)
 
 
 Aliases = dict[tuple[str, str], dict[str, str]]  # (authority, attribute) -> {value: external_id}
@@ -329,11 +340,13 @@ def classify(
     authority is in neither is **deferred**: it loads when that authority activates. A row with a
     side whose authority is known but lacks the code is **unresolved**, whatever the other side.
     A row with `from_by` finds its from-concept through `aliases` and comes out with its
-    external_id."""
+    external_id; a `from_by` value that no concept has is **unmatched**: counted, not a failure
+    (ESCO-3), unless another side of the row is unresolved."""
     out = Classified()
     for row in rows:
         known = True
         missing: list[str] = []
+        unmatched: list[str] = []
         from_id = row.from_id
         for authority, external_id, by in (
             (row.from_authority, row.from_id, row.from_by),
@@ -344,13 +357,15 @@ def classify(
                 known = False
             elif by is not None:
                 if (found := (aliases or {}).get((authority, by), {}).get(external_id)) is None:
-                    missing.append(f"{authority}:{external_id} ({row.source_code})")
+                    unmatched.append(f"{authority}:{external_id} ({row.source_code})")
                 else:
                     from_id = found
             elif external_id not in ids:
                 missing.append(f"{authority}:{external_id} ({row.source_code})")
         if missing:
-            out.unresolved += missing
+            out.unresolved += unmatched + missing
+        elif unmatched:
+            out.unmatched += unmatched
         elif known:
             out.resolved.append(replace(row, from_id=from_id, from_by=None) if row.from_by else row)
         else:
@@ -407,6 +422,13 @@ ACTIVE_IDS_SQL = (
     "JOIN ref.authority a ON a.authority_id = c.authority_id "
     "WHERE c.authority_id IN (SELECT authority_id FROM ref.authority_release "
     "WHERE status = 'active')"
+)
+# The aggregate codes (named in `counts.aggregate_codes`) that every active release did not load.
+EXCLUDED_CODES_SQL = (
+    "SELECT a.code, e FROM ref.authority_release r "
+    "JOIN ref.authority a ON a.authority_id = r.authority_id, "
+    "jsonb_array_elements_text(CASE WHEN jsonb_typeof(r.counts->'aggregate_codes') = 'array' "
+    "THEN r.counts->'aggregate_codes' ELSE '[]'::jsonb END) AS e WHERE r.status = 'active'"
 )
 # The value of one attribute of every concept of an authority's active release, to resolve the rows
 # that name a concept by that attribute (`XRow.from_by`).
@@ -618,13 +640,14 @@ def reload_deferred(
     records: list[ConceptRecord],
     local: dict[str, set[str]],
     active: dict[str, set[str]],
-) -> tuple[list[tuple[XRow, int]], list[str]]:
+) -> tuple[list[tuple[XRow, int]], list[str], list[str]]:
     """#192: crosswalk rows of other active releases that point to the authority being activated
     were deferred at their load. Read them again from those releases' stored files (checksums
     verified, D24), classify them by the same rule, and return the resolved ones with the release
-    that carries them, and the unresolved ones."""
+    that carries them, the unresolved ones and the unmatched ones (ESCO-3)."""
     resolved: list[tuple[XRow, int]] = []
     unresolved: list[str] = []
+    unmatched: list[str] = []
     for release_id, code, path in ref.execute(OTHER_ACTIVE_SQL, [authority_id]).fetchall():
         if code not in LOADER_MODULES:
             continue
@@ -638,7 +661,8 @@ def reload_deferred(
         found = classify(rows, local, active, aliases_of(ref, rows, records, local))
         resolved += [(r, release_id) for r in found.resolved]
         unresolved += found.unresolved
-    return resolved, unresolved
+        unmatched += found.unmatched
+    return resolved, unresolved, unmatched
 
 
 @dataclass
@@ -749,6 +773,13 @@ def active_ids(ref: psycopg.Connection[Any]) -> dict[str, set[str]]:
     return out
 
 
+def excluded_codes(ref: psycopg.Connection[Any]) -> dict[str, set[str]]:
+    out: dict[str, set[str]] = {}
+    for code, external_id in ref.execute(EXCLUDED_CODES_SQL).fetchall():
+        out.setdefault(code, set()).add(external_id)
+    return out
+
+
 def build_counts(
     parsed: Parsed, found: Classified, errors: list[str], reloaded: int, unresolved: list[str]
 ) -> dict[str, Any]:
@@ -764,6 +795,11 @@ def build_counts(
         "reloaded": reloaded,
         "unresolved": listed(unresolved),
         "unresolved_count": len(unresolved),
+        **(
+            {"unmatched": listed(found.unmatched), "unmatched_count": len(found.unmatched)}
+            if found.unmatched
+            else {}
+        ),
         "errors": listed(errors),
         "errors_count": len(errors),
         **parsed.counts,
@@ -868,7 +904,12 @@ def run(
     )
     local = ids_by_authority(parsed.records)
     active = active_ids(ref)
-    errors += check_relation_parents(parsed.records, local, active)
+    relation_errors, excluded_targets = check_relation_parents(
+        parsed.records, local, active, excluded_codes(ref)
+    )
+    errors += relation_errors
+    if excluded_targets:  # ESCO-6: counted and named, the load succeeds
+        parsed.counts["excluded_parents"] = excluded_targets
     try:
         aliases = aliases_of(ref, parsed.crosswalks, parsed.records, local)
     except LoadError as exc:
@@ -879,13 +920,14 @@ def run(
     reloaded: list[tuple[XRow, int]] = []
     if staged.first_load:
         try:
-            reloaded, more = reload_deferred(
+            reloaded, more, found_unmatched = reload_deferred(
                 ref, staged.authority_id, parsed.records, local, active
             )
         except (LoadError, LoaderError) as exc:
             errors.append(str(exc))
         else:
             unresolved += more
+            found.unmatched += found_unmatched
     counts = build_counts(parsed, found, errors, len(reloaded), unresolved)
     # The validation result is an event either way (D35); a failure is then a second one.
     events.record(

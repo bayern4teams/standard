@@ -438,6 +438,9 @@ def test_iscedf_flags_aggregates_and_derives_parents(tmp_path: Path) -> None:
         "F06": [], "F061": ["F06"], "F0613": ["F061"], "F0999": ["F099"],
     }  # fmt: skip
     assert (parsed.rows, parsed.aggregate_code, parsed.excluded, parsed.expected) == (13, 9, 9, 4)
+    assert (
+        len(parsed.counts["aggregate_codes"]) == 9 and "TOTAL" in parsed.counts["aggregate_codes"]
+    )
     assert {r.authority for r in parsed.records} == {"iscedf2013"}
     assert parsed.crosswalks == []
     assert found["F06"].concept_type == "iscedf_field"

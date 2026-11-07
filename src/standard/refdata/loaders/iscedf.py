@@ -60,10 +60,10 @@ def parent_of(code: str) -> str | None:
 def parse(folder: Path) -> Parsed:
     codes = read_codelist(folder / FILE)
     records: list[ConceptRecord] = []
-    aggregates = 0
+    aggregates: list[str] = []
     for code, names in codes:
         if is_aggregate(code, names):
-            aggregates += 1
+            aggregates.append(code)
             continue
         if not FIELD.match(code):
             raise LoaderError(
@@ -85,9 +85,12 @@ def parse(folder: Path) -> Parsed:
         records=records,
         crosswalks=[],
         rows=len(codes),
-        expected=len(codes) - aggregates,
-        excluded=aggregates,
-        aggregate_code=aggregates,
+        expected=len(codes) - len(aggregates),
+        excluded=len(aggregates),
+        aggregate_code=len(aggregates),
+        # named, so a link to one of them from another authority (ESCO skills, ESCO-6) is counted
+        # there instead of failing as a lost code (#261)
+        counts={"aggregate_codes": aggregates},
     )
 
 

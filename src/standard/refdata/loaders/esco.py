@@ -51,6 +51,7 @@ LABEL_KINDS = (("altLabels", "esco_alt"), ("hiddenLabels", "esco_hidden"))
 ISCO_GROUP = re.compile(
     r"^(?:http://data\.europa\.eu/esco/isco/C)?([0-9]{4})$"
 )  # not \d: that takes full-width digits
+ISCED_F = re.compile(r"^http://data\.europa\.eu/esco/isced-f/([0-9]{2,4})$")
 PILLAR_FILE = re.compile(r"^broaderRelationsSkillPillar(_[^_]+)?\.csv$")
 
 
@@ -170,26 +171,45 @@ def parse(folder: Path) -> Parsed:
                     target_external_id=isco_code(isco_group[uri], uri),
                 )
             ]
-    skill_parents(folder, records)
-    return Parsed(records=list(records.values()), crosswalks=[], rows=rows, expected=len(records))
+    counts = skill_parents(folder, records)
+    return Parsed(
+        records=list(records.values()),
+        crosswalks=[],
+        rows=rows,
+        expected=len(records),
+        counts=counts,
+    )
 
 
-def skill_parents(folder: Path, records: dict[str, ConceptRecord]) -> None:
-    """The pairs of `broaderRelationsSkillPillar[_<lang>].csv` become parents, if the file exists.
-    ponytail: the plan does not give this file's header (UNVERIFIED), so the columns are found by
-    the names `conceptUri` and `broaderUri`; a pillar that is not a concept of this release stops
-    the load, as a parent must exist (P0-S07 step 3)."""
+def skill_parents(folder: Path, records: dict[str, ConceptRecord]) -> dict[str, int]:
+    """The pairs of `broaderRelationsSkillPillar[_<lang>].csv`, if the file exists: skill -> skill
+    is a parent; skill -> `isced-f/<digits>` is a parent in iscedf2013, `F<digits>` (ESCO-4, -7);
+    any other row (a child that is no skill, a parent that is neither a skill nor isced-f: skill
+    groups) is skipped and counted (ESCO-5): the returned counts are the distinct skipped pairs and
+    the skipped rows. ponytail: the plan does not give this file's header (UNVERIFIED), so the
+    columns are found by the names `conceptUri` and `broaderUri`."""
+    skipped: set[tuple[str, str]] = set()
+    skipped_rows = 0
     for path in sorted(p for p in folder.iterdir() if PILLAR_FILE.match(p.name)):
         for child, parent in pillar_pairs(path):
-            if child not in records:
-                raise LoaderError(f"{path.name}: {child} is not a concept of the release")
-            if parent not in records:
-                raise LoaderError(
-                    f"{path.name}: the broader concept {parent} of {child} is not a concept of "
-                    "the release. Fix: stop and ask the owner; the plan names no file for it"
+            if (c := records.get(child)) is None or c.concept_type != "esco_skill":
+                skipped.add((child, parent))
+                skipped_rows += 1
+            elif (p := records.get(parent)) is not None and p.concept_type == "esco_skill":
+                if parent not in c.parents:
+                    c.parents.append(parent)
+            elif m := ISCED_F.match(parent):
+                rel = Rel(
+                    type="parent", target_authority="iscedf2013", target_external_id="F" + m[1]
                 )
-            if parent not in records[child].parents:
-                records[child].parents.append(parent)
+                if rel not in c.relations:
+                    c.relations.append(rel)
+            else:
+                skipped.add((child, parent))
+                skipped_rows += 1
+    if not skipped_rows:
+        return {}
+    return {"skill_pillar_skipped": len(skipped), "skill_pillar_skipped_rows": skipped_rows}
 
 
 def pillar_pairs(path: Path) -> list[tuple[str, str]]:
