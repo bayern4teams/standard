@@ -1,4 +1,5 @@
-"""P0-S15 red-team findings F1-F5 (evidence/P0-S15/REDTEAM.md; lead default P0-S15-RT (a)).
+"""P0-S15 red-team findings F1-F5, N2-N5 (evidence/P0-S15/REDTEAM.md; lead defaults P0-S15-RT (a),
+P0-S15-RT2 (a)).
 
 New checks, not part of the plan's T01-T04. Same setup as the contract file: the session `stdref`
 (fixture `refdb`), reads as `stdref_reader`, catalog checks as `std_admin`.
@@ -7,12 +8,18 @@ New checks, not part of the plan's T01-T04. Same setup as the contract file: the
 from __future__ import annotations
 
 import secrets
+import shutil
+import threading
+from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import psycopg
 import pytest
-from psycopg import errors
-from support.containers import PgServer
+from psycopg import errors, sql
+from support.containers import PgServer, _start_refdb
+
+from standard.db.migrate import MigrationError, migrate, migrations_dir
 
 # F2: functions that create, write or delete large objects (PostgreSQL 17 names).
 LO_FUNCTIONS = (
@@ -198,3 +205,133 @@ def test_P0_S15_F5_reader_cannot_connect_to_postgres_or_template1(
     for db in ("postgres", "template1"):
         with pytest.raises(psycopg.OperationalError, match="permission denied for database"):
             _reader(refdb, db)
+
+
+# --------------------------------------------------------------------------- round 3 (N2-N5, F5)
+
+
+def _reachable(srv: PgServer) -> list[str]:
+    """Databases (that allow connections) where `stdref_reader` can log in."""
+    with _admin(srv, "postgres") as admin:
+        names = [r[0] for r in admin.execute("SELECT datname FROM pg_database WHERE datallowconn")]
+    open_ = []
+    for name in sorted(names):
+        try:
+            _reader(srv, name).close()
+        except psycopg.OperationalError as exc:
+            if "permission denied for database" not in str(exc):
+                raise
+        else:
+            open_.append(name)
+    return open_
+
+
+@pytest.fixture(scope="module")
+def old_refdb() -> Iterator[tuple[PgServer, dict[str, list[str]]]]:
+    """A new refdb after docker/refdb/init only, then made to look like a data dir from before
+    the round-3 migration: a LOGIN role `std_api_owner` already exists and PUBLIC may connect to
+    every database. Then `std db migrate` code (`migrate`) runs on stdref. Yields the server and
+    what the reader could reach `after_init`, `before_migrate` (the old ACL) ."""
+    srv = _start_refdb(volume=None)
+    try:
+        seen = {"after_init": _reachable(srv)}
+        with _admin(srv, "postgres") as admin:
+            admin.execute("CREATE ROLE std_api_owner LOGIN")
+            for (name,) in admin.execute("SELECT datname FROM pg_database").fetchall():
+                admin.execute(
+                    sql.SQL("GRANT CONNECT, TEMPORARY ON DATABASE {} TO PUBLIC").format(
+                        sql.Identifier(name)
+                    )
+                )
+        seen["before_migrate"] = _reachable(srv)
+        migrate("stdref", srv.admin_url("stdref"), migrations_dir())
+        yield srv, seen
+    finally:
+        srv.container.stop()
+
+
+def test_P0_S15_F5_session_refdb_reader_reaches_only_stdref(request: pytest.FixtureRequest) -> None:
+    """Every database of the server, `std` (POSTGRES_DB) included, not only postgres/template1."""
+    refdb: PgServer = request.getfixturevalue("refdb")
+    assert _reachable(refdb) == ["stdref"]
+
+
+def test_P0_S15_F5_init_closes_every_database(
+    old_refdb: tuple[PgServer, dict[str, list[str]]],
+) -> None:
+    _, seen = old_refdb
+    assert seen["after_init"] == ["stdref"]
+
+
+def test_P0_S15_N5_migration_closes_databases_of_an_old_data_dir(
+    old_refdb: tuple[PgServer, dict[str, list[str]]],
+) -> None:
+    srv, seen = old_refdb
+    # The old ACL really was open (else the check below proves nothing).
+    assert {"postgres", "std", "stdref", "stdwork", "template1"} <= set(seen["before_migrate"])
+    assert _reachable(srv) == ["stdref"]
+    # The roles that need a database still connect: std_app to stdref and stdwork.
+    for db in ("stdref", "stdwork"):
+        psycopg.connect(srv.app_url(db)).close()
+
+
+def test_P0_S15_N4_migration_makes_the_owner_role_nologin(
+    old_refdb: tuple[PgServer, dict[str, list[str]]],
+) -> None:
+    srv, _ = old_refdb
+    with _admin(srv) as admin:
+        assert admin.execute(
+            "SELECT rolcanlogin FROM pg_roles WHERE rolname = 'std_api_owner'"
+        ).fetchone() == (False,)
+
+
+def test_P0_S15_N2_reader_idle_transaction_timeout(request: pytest.FixtureRequest) -> None:
+    refdb: PgServer = request.getfixturevalue("refdb")
+    with _reader(refdb) as reader:
+        # 60 s is shown by PostgreSQL as 1min.
+        assert reader.execute("SHOW idle_in_transaction_session_timeout").fetchone() == ("1min",)
+
+
+def test_P0_S15_N3_reader_resource_limits(request: pytest.FixtureRequest) -> None:
+    refdb: PgServer = request.getfixturevalue("refdb")
+    with _reader(refdb) as reader:
+        assert reader.execute("SHOW temp_file_limit").fetchone() == ("1GB",)
+    with _admin(refdb) as admin:
+        assert admin.execute(
+            "SELECT rolconnlimit FROM pg_roles WHERE rolname = 'stdref_reader'"
+        ).fetchone() == (20,)
+
+
+def test_P0_S15_N2_migrate_fails_fast_behind_an_open_reader_transaction(
+    old_refdb: tuple[PgServer, dict[str, list[str]]], tmp_path: Path
+) -> None:
+    srv, _ = old_refdb
+    root = tmp_path / "migrations"
+    shutil.copytree(migrations_dir() / "stdref", root / "stdref")
+    # A pending migration that needs ACCESS EXCLUSIVE on a table the reader's view reads.
+    (root / "stdref" / "0099_probe.sql").write_text(
+        "LOCK TABLE ref.entity_redirect IN ACCESS EXCLUSIVE MODE;\n", encoding="utf-8"
+    )
+    outcome: dict[str, BaseException | int] = {}
+
+    def run() -> None:
+        try:
+            outcome["applied"] = migrate("stdref", srv.admin_url("stdref"), root)
+        except BaseException as exc:  # reported by the assertions below
+            outcome["error"] = exc
+
+    with psycopg.connect(srv.reader_url("stdref"), application_name="p0s15-notebook") as reader:
+        reader.execute("SELECT count(*) FROM public_api.redirect")  # the transaction stays open
+        pid = reader.info.backend_pid
+        worker = threading.Thread(target=run)
+        worker.start()
+        worker.join(60)
+        hung = worker.is_alive()
+        reader.rollback()  # lets a hung migrate end
+    worker.join(30)
+    assert not hung, "migrate was still waiting after 60 s behind the reader's open transaction"
+    error = outcome.get("error")
+    assert isinstance(error, MigrationError), f"expected a MigrationError, got {outcome}"
+    message = str(error)
+    for part in (f"pid {pid}", "stdref_reader", "p0s15-notebook", "lock", "Fix:"):
+        assert part in message, f"{part!r} missing from: {message}"
