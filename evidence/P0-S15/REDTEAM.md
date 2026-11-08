@@ -59,3 +59,53 @@ views. T01 checks every `ref` table and every write privilege. T03 runs under a 
 and nothing is skipped. No test covers the error-message leak (F1) or large objects (F2). The plan
 does not ask for either, so this is not a test FAIL. T02 and T03 are marked M with no mutmut module
 (P0-S15-Q (2), the lead's question).
+
+## Round 2
+
+Verdict: **FAIL** (1 fail: F5 is incomplete). F1, F2, F3 and F4 hold. The `std` database is still
+open to `stdref_reader`. That database is `POSTGRES_DB` in `docker/refdb/.env.example` and in the
+test fixture. Through it the reader can still create large objects, so the F2 disk-fill route
+reopens outside `stdref`. Also 1 new OWNER item (N2) and 2 LIMITs.
+
+Commit under test: `4f32b23` (TEST 697102b, IMPL 6170bf7 and 33d1320). Server clone C, synced
+fast-forward. Every run used the fresh session `refdb` fixture (`_start_refdb(volume=None)`: new data
+dir, init scripts, `std db migrate`). The cached `std-test-refdb-*` volumes were not used or touched.
+Graphs: not used (SQL only; read the diffs, the migration runner and the container fixtures).
+All runs were under `flock /tmp/std-heavy.lock`, and no `std.test` container was left afterwards.
+
+- `pytest --runxfail tests/contract/p0_s15 tests/contract/p0_s04 tests/unit`: **389 passed in 76.97s**
+  (`~/std-run/c-s15-rt2.log`).
+- Loads and seed under the revokes: `pytest --runxfail tests/contract/p0_s07 tests/contract/p0_s13/test_p0_s13_seed.py`
+  gave **18 passed in 55.50s** (`~/std-run/c-s15-rt2-load.log`). These tests load as `std_app` into a
+  second stdref made by `fresh_stdref`, which runs `std db migrate` again on the same cluster. That
+  run also exercises the `IF NOT EXISTS` guard on `std_api_owner`.
+- Attack scripts `~/std-run/rt-s15/test_rt15b.py` and `test_rt15c.py` (scratch, seed 1515). Their
+  output is in `~/std-run/c-s15-atk2.log` and `c-s15-atk2c.log`. The applied migrations were
+  `[(1,'core'),(2,'authorities'),(3,'lookup_read_only'),(4,'legal_form'),(5,'public_api_v1'),(6,'revoke_public_functions')]`.
+- `verify.sh` was not run (lead brief, SPEED-1).
+
+| # | Round 1 | Round 2 | Evidence (excerpt) |
+|---|---|---|---|
+| F1 | FAIL | **PASS** | `entity_name`, `entity_relation` and `external_id` have `['security_barrier=true']`. The plan puts the reader's filter above the view (`Subquery Scan on external_id / Filter: ((external_id.external_id)::integer = 1) / -> Hash Join`). Cast errors name only the one visible ID: `F1-visible-ext ['p0s15-566780682']`, and the error shows `"p0s15-566780682"`. Oracles on hidden rows raise no error: `F1-oracle-hidden-concept OK []`, `F1-retired-oracle OK [(0,)]` for the retired `p0s15-948477922`, `F1-divzero-oracle OK [(1,)]`, `F1-retired-name-oracle OK [(5,)]`. The JOIN and LATERAL variants show only the visible ID. |
+| F2 | OWNER | **PASS** in stdref | `lo_from_bytea`, `lo_create`, `lo_creat`, `lo_import` (both forms), `lo_put`, `lo_open`, `lowrite`, `lo_unlink`, `lo_truncate` and `lo_export` all give `permission denied for function …`. The reader, `std_app` and `std_api_owner` can still run only the read-side calls (`lo_close`, `loread`, `lo_lseek*`, `lo_tell*`, `lo_get`), which do nothing without an open object. `pg_largeobject_metadata` count is 0. This route is reopened in another database, see F5. |
+| F3 | OWNER | **PASS** (advisory route) | `F3-adv-fns-exec`: the reader, `std_app` and `std_api_owner` can each run 0 of the 21 advisory functions. Each call is denied: the 1-arg and 2-arg forms, shared, try, xact and `pg_advisory_unlock_all`. `FOR SHARE`, `FOR KEY SHARE`, and `LOCK … ACCESS EXCLUSIVE / SHARE ROW EXCLUSIVE` on the views give `permission denied for view`. The admin still takes the lock: the hardening test passes, and `std db migrate` ran. The reader can still block migrate in another way, see N2. |
+| F4 | OWNER | **PASS** | The role `std_api_owner` is not super, inherit=True, not createrole, createdb, login, replication or bypassrls, and has no password. Nobody is a member of it, and it is a member of nothing. `SET ROLE` and `SET SESSION AUTHORIZATION` to it are denied for the reader and `std_app`. Inside the container (hba `trust`), `psql -U std_api_owner` gives `role "std_api_owner" is not permitted to log in`. It owns only `public_api.resolve(bigint)`. Its only table right is `[('ref.entity_redirect', True, False)]`, and it has no right in stdwork. The function shows `('std_api_owner', True, ['search_path=pg_catalog'], ['std_api_owner=X/std_api_owner','stdref_reader=X/std_api_owner'], 's')`. With `search_path = pg_temp, public, public_api`, `resolve(b)` gives 3. Residual (OWNER, lead bookkeeping): the deviation from the plan SQL (SECURITY DEFINER, owner role, security_barrier) still has no `docs/decision-log.md` row, and `10-phase-0.md` P0-S15 still shows the old text (P1). |
+| F5 | OWNER | **FAIL** | On a fresh data dir, `postgres`, `template1` and `stdwork` give `permission denied for database`. But `F5-datacl` shows `('std', None)`, the default ACL, so PUBLIC keeps CONNECT and TEMP. As the reader: `F5-connect std OK`, `F2-lo_from_bytea-in-std OK [(18644,)]`, `F5-temp-in-std OK`, `F3-advisory-in-std OK [(True,)]`. The REVOKE in `docker/refdb/init/01-databases.sql.in` names `postgres` and `template1` but not the `POSTGRES_DB` database (`std` in `.env.example` and in `tests/support/containers.py::_start_refdb`). Fix in the same file: revoke on `:"POSTGRES_DB"` too (00-vars.sh would pass it), or on every database the entrypoint created. **Test gap (FAIL):** `test_P0_S15_F5_reader_cannot_connect_to_postgres_or_template1` checks only those two names, so it passes on this incomplete fix. |
+
+New in round 2:
+
+| # | Severity | Status | Finding | Evidence |
+|---|---|---|---|---|
+| N1 | medium | FAIL | This is F5 above. The `std` database lets the reader write large objects and temp tables, and take advisory locks. The large objects are disk-fill, the F2 risk again. The advisory locks are per database, so they cannot block migrate on stdref. | see F5 |
+| N2 | low/med | OWNER | `std db migrate` waits forever behind a reader that left an ordinary transaction open, for example a notebook or psql without autocommit. A plain `SELECT` through a view holds ACCESS SHARE on `ref.*`. `src/` sets no `lock_timeout`, and the reader has no `idle_in_transaction_session_timeout` (`rolconfig None`). This is an accidental trigger, but closing it needs a design choice: a `lock_timeout` in migrate with a J11 message, a role-level idle timeout, or both. So it is OWNER (#154). | `F3-locks-held-by-reader [('public_api.redirect','AccessShareLock'),('ref.entity_redirect','AccessShareLock'),…]`; `F3-migrate-behind-idle-reader TIMEOUT after 20 s`; `F3-waiting [('std_admin','Lock','relation','ALTER TABLE ref.entity_redirect ADD COLUMN rt15 int;')]`. After the reader's ROLLBACK, the next run gave `rc=0 'stdref: 0 applied'`. This is consistent with the timed-out run's backend finishing once the lock was free; I did not check that separately. The real migrations re-run gave `0 applied, stdwork: 0 applied`. |
+| N3 | low | LIMIT | Other resource use by the reader is unbounded, as for any SQL login, and the step's diff does not touch it. `temp_file_limit=-1`, `statement_timeout=0`, `rolconnlimit=-1` with `max_connections=100`, and `pg_notify` is allowed. A sort spills to disk: `Sort Method: external merge  Disk: 3568kB`. Possible fix: role settings or limits for `stdref_reader`. | `RES-temp-file-limit [('-1','0','0')]`, `RES-temp-spill …external merge Disk: 3568kB`, `RES-notify OK` |
+| N4 | info | LIMIT | The `std_api_owner` guard in v1.sql is `IF NOT EXISTS … CREATE ROLE`. A role of that name created earlier, for example with LOGIN, is reused unchanged. Only a superuser or CREATEROLE role can create one first, and no std role has CREATEROLE. Possible fix: an `ALTER ROLE std_api_owner NOLOGIN` after the guard. | read from `sql/public_api/v1.sql` |
+| N5 | info | OWNER | F5 holds only on a new data dir (progress.md says so). An existing deployment keeps the old database ACLs, and no migration covers `postgres`, `template1` or `std`. | `01-databases.sql.in` runs on first init only |
+
+Tests checked: the 6 hardening tests compute their expectations from the catalog and the findings,
+not from the code's output. F2 checks `std_app` too. F4 checks the owner's memberships but not who is
+a member of the owner (`pg_auth_members.roleid`). The live state is clean (`F4-members-of-owner []`),
+so this is noted, not failed. F5 is the gap above.
+
+Round 2 overall: **FAIL**, 4 pass (F1-F4), 1 fail (F5/N1 and its test), 2 owner (N2, N5, plus the
+F4 decision-log residual), 2 limit (N3, N4), 0 deferred.
