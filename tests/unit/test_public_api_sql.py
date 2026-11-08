@@ -16,7 +16,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 def test_migration_is_a_copy_of_the_contract_file() -> None:
     contract = (REPO / "sql" / "public_api" / "v1.sql").read_bytes()
-    migration = REPO / "src" / "standard" / "migrations" / "stdref" / "0008_public_api_v1.sql"
+    migration = REPO / "src" / "standard" / "migrations" / "stdref" / "0005_public_api_v1.sql"
     assert migration.read_bytes() == contract, "copy sql/public_api/v1.sql over the migration"
 
 

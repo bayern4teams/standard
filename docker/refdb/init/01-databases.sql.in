@@ -3,7 +3,7 @@ CREATE ROLE std_app LOGIN PASSWORD :'std_app_password';
 CREATE ROLE stdref_reader LOGIN PASSWORD :'stdref_reader_password';
 CREATE DATABASE stdref OWNER std_admin;
 CREATE DATABASE stdwork OWNER std_admin;
-REVOKE ALL ON DATABASE stdref, stdwork FROM PUBLIC;
+REVOKE ALL ON DATABASE stdref, stdwork, postgres, template1 FROM PUBLIC;
 GRANT CONNECT, TEMPORARY ON DATABASE stdref, stdwork TO std_app;
 GRANT CONNECT ON DATABASE stdref TO stdref_reader;
 \c stdref
