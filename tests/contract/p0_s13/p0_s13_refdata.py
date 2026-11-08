@@ -327,7 +327,7 @@ def oriented_crosswalks(ref_url: str, start_type: str) -> dict[str, set[tuple[in
 @dataclass
 class World:
     env: Path
-    ref_url: str
+    ref_url: str = field(repr=False)  # holds the admin password: never in a traceback
     work: WorkDb
     data_dir: Path
     first_seed: subprocess.CompletedProcess[str]
