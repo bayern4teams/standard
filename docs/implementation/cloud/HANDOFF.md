@@ -197,6 +197,8 @@ Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Q
 
 - **P0-S11 #263 TEST done (2026-11-08):** TEST 0915799 (quoted CPE pairs, PSL `icann_rules`/`private_rules` counts in T06). The new assertions pass on the current code (server: 1 passed), so no natural L3 red; the test writer showed they fail on two mutations of the server clone's src (unquote returns its input; PSL private count doubled), then restored it. **DEFAULT (lead):** accept that mutation proof as L3 and skip the implementer run for P0-S11; the full verify and red team follow. Other options: ask the owner for an L3 exception record; run the implementer anyway.
 
+- **P0-S09-Q (asked 2026-11-08 in chat; 10-minute default applies).** TEST 18e59ac applied #258 (L3: T06 fails at `schema_migrations version 4 ... 0004_legal_form.sql`, then `no loader for gleif`). Plan and #258 are silent on: (1) `ref.legal_form` columns: rec. ISO code columns for country and lang, both abbreviation columns merged into one array, `ACTV`/`INAC` mapped to active/inactive, empty values NULL, then exact asserts; (2) where a non-parent GLEIF relationship is kept: rec. on the child record, attribute key `rr_<type>`, a list; (3) parents: rec. `relations` as `Rel(parent, target_authority=<source>)` per the plan text, not `parents`.
+
 ## Notifications
 
 - 2026-11-08 owner rule (chat): "if you have any questions ask me if you see i didn't answer it in less than 10 minute use your recommendation and continue but record them so when i ask you, you should tell me what decision you made and what our other options." The lead keeps both agent slots busy and records each such default under Owner questions as "DEFAULT (no answer in 10 min)" with the other options.
