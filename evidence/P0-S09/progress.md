@@ -172,3 +172,7 @@ Unit tests (lead request): `tests/unit/test_refdata_stage.py::test_parse_release
 and `::test_load_says_how_to_fix_a_bad_request` failed only because the loader list grew by the plan's
 new sources `gleif`, `gleif_elf`, `ror` (10-phase-0.md P0-S09). Expected set and the sorted "Fix: use one
 of ..." list updated from the plan's source names, not from the code's output (L2); nothing else changed.
+
+Server run (clone ~/std-run/standard, real gleif 2026-11-08, gleif_elf 1.6, ror 2.14 in a scratch data
+dir outside data/public): `pytest --runxfail tests/contract/p0_s09`: 6 passed in 914 s (T01-T06,
+including the T04 RSS check). `P0-S09` removed from tests/pending.txt. `verify.sh` not run (the lead does).
