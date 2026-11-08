@@ -1,0 +1,10 @@
+# Mutation gate input for P0-S13 (03-test-strategy.md §6). LOCKED.
+# Modules: `refdata/crosswalk.py`, the pure attach algorithm (10-phase-0.md P0-S13, "Attach
+# algorithm"; a core module, 02 §2). T01 is the only M test of the step: it runs the algorithm on
+# generated graphs without a database. `refdata/seed.py` is not listed: it runs only inside `std
+# refdata seed` against real containers (T02-T10 are not M: full loads and a loaded world), so no
+# fast test reaches it, as `stage.py` was not listed for P0-S07 and S09. The `std refdata seed`
+# wiring in cli.py is not listed either.
+# Tests: the M test of the step's contract table (T01).
+module src/standard/refdata/crosswalk.py
+test P0-S13-T01
