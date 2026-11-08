@@ -39,3 +39,11 @@ def test_chain_attach_follows_one_to_one_hops_only() -> None:
     assert crosswalk.one_to_one(first) == {("n1", "i1")}
     assert crosswalk.chain_attach([first, second]) == {"n1": "s1"}
     assert crosswalk.chain_attach([[("a", "b")], []]) == {}
+
+
+def test_slices_cover_the_rows_exactly_once() -> None:
+    # 7 rows in slices of 3, counted from 1: 1-3, 4-6, 7-7
+    assert seed.slices(7, 3, first=1) == [(1, 3), (4, 6), (7, 7)]
+    assert seed.slices(6, 3) == [(0, 2), (3, 5)]
+    assert seed.slices(0, 3) == []
+    assert seed.slices(2, 250_000, first=1) == [(1, 2)]

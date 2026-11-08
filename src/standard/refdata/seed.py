@@ -31,6 +31,11 @@ from standard.refdata import crosswalk
 ACTOR = events.Actor(name="std refdata seed", type="system")
 ID_CHUNK = 1_000_000  # entity IDs allocated per call, so that 13M GeoNames features fit in memory
 BATCH = 2000  # concepts whose names are written per COPY
+# Concepts per INSERT statement. PostgreSQL queues one foreign-key check per inserted row and
+# foreign key until the end of the statement, in the backend's memory: one INSERT for the 3.5M
+# GLEIF concepts took 3.9 GB and the 4 GB refdb container was killed (P0-S17). The event stays one
+# transaction; its statements run in slices of this size.
+STATEMENT_ROWS = 250_000
 
 # --------------------------------------------------------------------------- trust table
 
@@ -249,22 +254,25 @@ INSERT_ENTITY_SQL = (
     "JOIN ref.external_concept c ON c.concept_id = t.concept_id "
     "JOIN ref.external_concept_version v ON v.concept_id = t.concept_id AND v.release_id = %s "
     "JOIN unnest(%s::text[], %s::text[], %s::text[], %s::text[]) "
-    "AS s(concept_type, entity_type, subtype, subtype_attr) ON s.concept_type = c.concept_type"
+    "AS s(concept_type, entity_type, subtype, subtype_attr) ON s.concept_type = c.concept_type "
+    "WHERE t.rn BETWEEN %s AND %s"
 )
 # Every concept this event covers, with its entity: its own (new) one, or the one it attaches to.
+# `b` is the slice of STATEMENT_ROWS rows that the INSERT statements below take one at a time.
 MAP_SQL = (
     "CREATE TEMP TABLE seed_map ON COMMIT DROP AS "
+    "SELECT u.*, (row_number() OVER (ORDER BY u.concept_id) - 1) / %s AS b FROM ("
     "SELECT t.concept_id, i.id AS entity_id, true AS own, 'seed' AS via "
     "FROM seed_todo t JOIN seed_ids i USING (rn) "
     "UNION ALL "
     "SELECT a.concept_id, m.entity_id, false, a.via "
     "FROM unnest(%s::bigint[], %s::bigint[], %s::text[]) AS a(concept_id, end_concept, via) "
     "JOIN ref.entity_external_map m ON m.concept_id = a.end_concept "
-    "AND m.valid_to IS NULL AND m.match_type = 'exact'"
+    "AND m.valid_to IS NULL AND m.match_type = 'exact') u"
 )
 INSERT_MAP_SQL = (
     "INSERT INTO ref.entity_external_map (entity_id, concept_id, match_type, via, event_id) "
-    "SELECT entity_id, concept_id, 'exact', via, %s FROM seed_map"
+    "SELECT entity_id, concept_id, 'exact', via, %s FROM seed_map WHERE b = %s"
 )
 NAMES_SQL = (
     "SELECT m.entity_id, e.entity_type, m.concept_id, v.content->'names' FROM seed_map m "
@@ -284,7 +292,7 @@ INSERT_ATTRIBUTES_SQL = (
     "ELSE jsonb_build_array(a.value) END) AS value "
     "FROM seed_map m JOIN ref.external_concept_version v ON v.concept_id = m.concept_id "
     "AND v.release_id = %s CROSS JOIN LATERAL jsonb_each(v.content->'attributes') AS a(key, value) "
-    "WHERE a.key = ANY(%s)) q WHERE q.value <> ''"
+    "WHERE m.b = %s AND a.key = ANY(%s)) q WHERE q.value <> ''"
 )
 # `parent` links of the concepts that got their own entity: the concept's `parents` (same
 # authority) and its `parent` relations to other authorities (Attach algorithm step 8).
@@ -293,13 +301,14 @@ INSERT_PARENTS_SQL = (
     "SELECT m.entity_id, c.authority_id, p AS target FROM seed_map m "
     "JOIN ref.external_concept c ON c.concept_id = m.concept_id "
     "JOIN ref.external_concept_version v ON v.concept_id = m.concept_id AND v.release_id = %s "
-    "CROSS JOIN LATERAL jsonb_array_elements_text(v.content->'parents') AS p WHERE m.own "
+    "CROSS JOIN LATERAL jsonb_array_elements_text(v.content->'parents') AS p "
+    "WHERE m.own AND m.b = %s "
     "UNION ALL "
     "SELECT m.entity_id, ra.authority_id, rel->>'target_external_id' FROM seed_map m "
     "JOIN ref.external_concept_version v ON v.concept_id = m.concept_id AND v.release_id = %s "
     "CROSS JOIN LATERAL jsonb_array_elements(v.content->'relations') AS rel "
     "JOIN ref.authority ra ON ra.code = rel->>'target_authority' "
-    "WHERE m.own AND rel->>'type' = 'parent') "
+    "WHERE m.own AND m.b = %s AND rel->>'type' = 'parent') "
     "INSERT INTO ref.entity_relation (subject_id, relation_type, object_id, source_release_id, "
     "event_id) "
     "SELECT DISTINCT l.entity_id, 'parent', pm.entity_id, %s, %s FROM links l "
@@ -324,7 +333,7 @@ INSERT_LINKS_SQL = (
     "JOIN ref.external_concept c ON c.concept_id = m.concept_id AND c.concept_type = ANY(%s) "
     "JOIN pairs p ON p.a = m.concept_id "
     "JOIN ref.entity_external_map mb ON mb.concept_id = p.b AND mb.valid_to IS NULL "
-    "AND mb.match_type = 'exact' WHERE m.own AND mb.entity_id <> m.entity_id) "
+    "AND mb.match_type = 'exact' WHERE m.own AND m.b = %s AND mb.entity_id <> m.entity_id) "
     "INSERT INTO ref.entity_relation (subject_id, relation_type, object_id, match_type, "
     "source_code, source_release_id, event_id) "
     "SELECT DISTINCT q.s, 'crosswalk', q.o, NULL, q.source_code, q.source_release_id, %s FROM ("
@@ -392,6 +401,11 @@ def allocate(ref: psycopg.Connection[Any], n: int) -> list[list[int]]:
     return ranges
 
 
+def slices(n: int, size: int, first: int = 0) -> list[tuple[int, int]]:
+    """The inclusive `(first, last)` runs of `size` that cover `first .. first + n - 1`."""
+    return [(i, min(i + size - 1, first + n - 1)) for i in range(first, first + n, size)]
+
+
 def seed_types(only: str | None) -> list[str]:
     return [t for t, row in SEED.items() if only in (None, row[0])]
 
@@ -415,25 +429,39 @@ def seed_release(ref: psycopg.Connection[Any], event_id: int, payload: dict[str,
             f"{release_id} have no entity. Fix: run `std refdata seed` again; do not edit events"
         )
     rows = list(SEED.items())
+    for first, last in slices(todo, STATEMENT_ROWS, first=1):
+        ref.execute(
+            INSERT_ENTITY_SQL,
+            [
+                event_id,
+                release_id,
+                [t for t, _ in rows],
+                [r[0] for _, r in rows],
+                [r[1] for _, r in rows],
+                [r[2] for _, r in rows],
+                first,
+                last,
+            ],
+        )
     ref.execute(
-        INSERT_ENTITY_SQL,
+        MAP_SQL,
         [
-            event_id,
-            release_id,
-            [t for t, _ in rows],
-            [r[0] for _, r in rows],
-            [r[1] for _, r in rows],
-            [r[2] for _, r in rows],
+            STATEMENT_ROWS,
+            list(attach),
+            [e for e, _ in attach.values()],
+            [v for _, v in attach.values()],
         ],
     )
-    ref.execute(
-        MAP_SQL, [list(attach), [e for e, _ in attach.values()], [v for _, v in attach.values()]]
-    )
-    ref.execute(INSERT_MAP_SQL, [event_id])
+    pieces = range(-(-(todo + len(attach)) // STATEMENT_ROWS))
+    for b in pieces:
+        ref.execute(INSERT_MAP_SQL, [event_id, b])
     write_names(ref, event_id, release_id)
-    ref.execute(INSERT_ATTRIBUTES_SQL, [release_id, ATTRIBUTE_KEYS])
-    ref.execute(INSERT_PARENTS_SQL, [release_id, release_id, release_id, event_id])
-    ref.execute(INSERT_LINKS_SQL, [LINKED, event_id])
+    for b in pieces:
+        ref.execute(INSERT_ATTRIBUTES_SQL, [release_id, b, ATTRIBUTE_KEYS])
+    for b in pieces:
+        ref.execute(INSERT_PARENTS_SQL, [release_id, b, release_id, b, release_id, event_id])
+    for b in pieces:
+        ref.execute(INSERT_LINKS_SQL, [LINKED, b, event_id])
 
 
 def write_names(ref: psycopg.Connection[Any], event_id: int, release_id: int) -> None:
