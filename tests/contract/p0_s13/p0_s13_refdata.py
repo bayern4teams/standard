@@ -239,7 +239,9 @@ CROSSWALK_SQL = (
 
 def query(ref_url: str, text: str, params: list[Any] | None = None) -> list[tuple[Any, ...]]:
     with psycopg.connect(ref_url, autocommit=True) as conn:
-        return conn.execute(text, params or []).fetchall()
+        return conn.execute(
+            text, params
+        ).fetchall()  # params None: a bare % (LIKE) is not a placeholder
 
 
 def table_counts(ref_url: str) -> dict[str, int]:
