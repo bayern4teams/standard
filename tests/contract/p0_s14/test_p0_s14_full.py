@@ -239,14 +239,14 @@ def test_P0_S14_T05_cip_proposals_trace_to_statcan_or_are_the_top_name_similarit
 # --------------------------------------------------------------------------- T06
 
 SKILL_TECH_SQL = r"""
-WITH sk AS (
+WITH sk AS MATERIALIZED (
   SELECT DISTINCT n.entity_id AS skill,
     btrim(regexp_replace(lower(regexp_replace(n.name, '\s*\([^()]*\)\s*$', '')),
                          '\s+', ' ', 'g')) AS key
   FROM ref.entity_name n
   WHERE n.entity_type = 'skill' AND n.trusted AND n.lang = 'en' AND n.valid_to IS NULL
     AND n.scope_binding_id IS NULL AND n.name ~ '^[ -~]*$'),
-tech AS (
+tech AS MATERIALIZED (
   SELECT n.norm_name AS key, min(n.entity_id) AS tech FROM ref.entity_name n
   WHERE n.entity_type = 'technology' AND n.trusted AND n.valid_to IS NULL
     AND n.scope_binding_id IS NULL
