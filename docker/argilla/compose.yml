@@ -1,6 +1,7 @@
 # Argilla v2.8.0 with Elasticsearch, a queue and its own PostgreSQL. A copy of the official file
 # https://raw.githubusercontent.com/argilla-io/argilla/v2.8.0/examples/deployments/docker/docker-compose.yaml
 # Changes (02 section 1.2): every image pinned by digest; the port bound to 127.0.0.1 (#105);
+# the host port reads ARGILLA_PORT, default 6900 (ARGILLA-PORT, so tests can use a free port);
 # USERNAME, PASSWORD, API_KEY, WORKSPACE and the database password read from .env, nothing
 # hard-coded; telemetry off and offline mode on (D4); the Elasticsearch memlock ulimit removed
 # (#133): the official file sets it but not bootstrap.memory_lock, so it has no effect, and the
@@ -18,7 +19,7 @@ services:
     image: argilla/argilla-server:v2.8.0@sha256:6f4af8fcf4b809d25aa88a6a4f8838dbacab9296c83b055a9a58f1db7526431a
     restart: unless-stopped
     ports:
-      - "127.0.0.1:6900:6900"
+      - "127.0.0.1:${ARGILLA_PORT:-6900}:6900"
     environment:
       <<: *common-variables
       USERNAME: ${USERNAME}
