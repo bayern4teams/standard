@@ -43,3 +43,16 @@ Choices the plan leaves open (small, decided here; the lead may override):
    `--no-gpu`): the nested run's pytest stage is the small fixed set, not the whole suite.
 5. T02 seeds all entity types (`std refdata seed`) before the report: without it every entity
    and name count would be 0.
+
+## Run 1 (server, 17:26 UTC, tests T01 T02 T04, volume std-test-refdb-9a68c020 reused, already loaded)
+
+- The full load was already on the server: the manifest hash of the fixture equals the volume
+  `std-test-refdb-9a68c020` (ESCO 1.2.1 was there for P0-S13). So no fresh load ran in this step.
+- T04 fails with the G-SRC message; T01 fails with the open-gate listing (G-NACE: nace2, nace21;
+  handoff-02 terms (#214): wikidata) after checking 17 sources (active release, sha256 of
+  SHA256SUMS); T02 errors in its fixture: `std refdata seed` lost the connection after 49 min.
+- Cause (kernel log): the refdb container (memory limit 4g, `tests/support/containers.py`
+  MEM_LIMIT) was OOM-killed; the postgres backend held 3.9 GB anon RSS. It was running
+  `INSERT INTO ref.entity_attribute ... SELECT DISTINCT` of `seed.py` (INSERT_ATTRIBUTES_SQL)
+  for one of the big authorities (organization and location types were still at 0 entities;
+  gleif has 3.49M concepts, geonames 13.48M). `seed.run` seeds a whole release in one event.

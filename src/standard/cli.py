@@ -61,6 +61,11 @@ REFDATA_BUILT = {
 def add_refdata_arguments(leaf: argparse.ArgumentParser, command: str) -> None:
     """The options of `std refdata check|fetch|register-manual|load|status` (02 §4)."""
     if command == "status":
+        leaf.add_argument(
+            "--report",
+            action="store_true",
+            help="also write the phase-0 size report to evidence/P0-S17/refdata.json",
+        )
         return
     if command == "seed":
         leaf.add_argument("--type", help="seed only this entity type, e.g. occupation (02 §4)")
@@ -233,7 +238,7 @@ def refdata_command(settings: Settings, args: argparse.Namespace) -> int:
     from standard.refdata import fetch, stage
 
     if args.command == "status":
-        return status_command(settings)
+        return status_command(settings, args.report)
     if args.command == "seed":
         return seed_command(settings, args.type)
     if args.command == "suggest":
@@ -383,12 +388,16 @@ def vocab_command(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
-def status_command(settings: Settings) -> int:
-    """`std refdata status`: the releases of every source with their status."""
+def status_command(settings: Settings, report: bool = False) -> int:
+    """`std refdata status [--report]`: the releases of every source with their status, and with
+    --report the size report of P0-S17."""
+    from standard.refdata import report as size_report
     from standard.refdata import stage
 
     try:
         print("\n".join(stage.status_lines(settings)))
+        if report:
+            print(f"report written to {size_report.write(settings)}")
     except psycopg.Error as exc:
         print(
             "error: std refdata status failed. Fix: start docker/refdb, run `std db migrate`, and "
