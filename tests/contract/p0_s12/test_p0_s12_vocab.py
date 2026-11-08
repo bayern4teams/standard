@@ -205,6 +205,7 @@ def test_P0_S12_T09_maps_to_target_not_loaded_fails_naming_it(
         load_first(env, ref_url, "cip2020", cip_version)
         approve_or_fail(env, work_db, bad, _sha256(bad), _actor(rng))
         r = vocab_load(env, bad)
+        after_bad = concepts_of(ref_url, VOCAB_AUTHORITY)
         assert r.returncode != 0, (
             f"`std vocab load` of a file whose maps_to target cip2020/{absent} is not a loaded "
             f"concept exited 0 (#222):\n{out(r)[-2000:]}"
@@ -212,6 +213,11 @@ def test_P0_S12_T09_maps_to_target_not_loaded_fails_naming_it(
         assert absent in out(r), (
             f"`std vocab load` did not name the missing maps_to target {absent!r} (#222):\n"
             f"{out(r)[-2000:]}"
+        )
+        # Lead default 2026-11-08 (P0-S12-Q 2): a failed load is all-or-nothing, like T07.
+        assert after_bad == [], (
+            f"{len(after_bad)} std_vocab concepts loaded from a file with the missing maps_to "
+            f"target {absent} (exit {r.returncode}):\n{out(r)[-2000:]}"
         )
 
         # The same items with only loaded targets load (the failure is the missing target's).
