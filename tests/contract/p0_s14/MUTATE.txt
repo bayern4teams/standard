@@ -1,0 +1,4 @@
+# Mutation gate input for P0-S14 (03-test-strategy.md §6). LOCKED.
+# The step's contract table (10-phase-0.md P0-S14) marks no test M: every test needs a loaded or
+# planted stdref and stdwork behind `std refdata suggest`, which no fast test reaches. As for P0-S10
+# and P0-S13's `seed.py`, `refdata/merge_suggest.py` is not listed: no module, no M test.

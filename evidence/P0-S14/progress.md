@@ -1,0 +1,37 @@
+# P0-S14 progress (PROCESS-1: one agent writes the tests, then implements)
+
+Graph use: graphify/graft/codebase-memory were consulted lightly (codebase-memory hits only
+confirmed symbols); the code was read directly from `src/standard` (events.py, refdata/seed.py,
+crosswalk.py, cli.py, loaders) because the plan names the files.
+
+## Test writer (in progress)
+
+- Tests: `tests/contract/p0_s14/` (T01, T03-T06 on `refdb_loaded` in `test_p0_s14_full.py`; T02 and
+  the other rules on a planted world in `test_p0_s14_planted.py`; helpers in `p0_s14_refdata.py`).
+- Extra tests with no table ID (the plan's rules the full data cannot show): authority, trust,
+  Wikidata link, D7 ambiguity, event counts. They are named for what they check.
+- No test is M in the plan's table: `MUTATE.txt` lists no module (the gate passes without mutmut).
+
+## Open choices (the plan is silent; report to the lead)
+
+1. **Command.** The plan names no CLI command for the suggestions (02 §4 table has none). Tests
+   drive `std refdata suggest` (one constant `SUGGEST` in `p0_s14_refdata.py`). Options: a new
+   `std refdata suggest` (recommended: wired, same style as `seed`); run it at the end of `std
+   refdata seed` (then T04's "second run" is a second seed); a Python-only function (orphan, F6).
+2. **Migration number.** The plan says `stdwork/0002_merge_suggestion.sql`, but `0002_lookup_read_only`
+   exists (#179). Same case as #258 for P0-S09: take the next free number, `0003_merge_suggestion.sql`.
+   P1-S01's planned `0003_bindings_values.sql` then needs `0004`.
+3. **StatCan branch.** Neither the `cip2010_cip2020` / `statcan_cip_iscedf` loaders (#239: deferred) nor
+   their files exist (no release under STD_DATA_DIR), and `ref.concept_crosswalk` has no column for
+   the `partial` flag. So no `statcan_cip_iscedf` proposal can be made; every CIP 2020 code gets its
+   `name_similarity` proposal, as the rule gives for "codes with no StatCan row". T05 checks the
+   StatCan clause on whatever rows exist (none today). Needs: loaders and a home for `partial`.
+4. **Code names.** Names of `name_type = 'code'` (ISIC "62", NAICS "62") are not compared for identical
+   names or CIP similarity: they would suggest unrelated industries. The plan says "trusted
+   norm_name". Locked in the planted test; change it if the owner wants codes compared.
+5. **Wikidata links.** The attributes read: lei -> gleif, ror -> ror (`https://ror.org/<id>`), geonames_id,
+   isco, isic4, nace2, naics (naics2022), cip. Not read: esco_uri (the ESCO external_id is a URI with
+   a skill or occupation path), website, ticker (not identifiers of one concept).
+6. **Event.** One `merge.suggest` event per run (also a run that adds nothing), subject_kind `run`,
+   payload `{"counts": {reason: rows added}}`.
+7. **Authority of an entity** = the authority of its seed concept. No status filter.
