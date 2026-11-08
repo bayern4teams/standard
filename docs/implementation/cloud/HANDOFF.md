@@ -199,6 +199,8 @@ Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Q
 
 - **P0-S09-Q (asked 2026-11-08 in chat; 10-minute default applies).** TEST 18e59ac applied #258 (L3: T06 fails at `schema_migrations version 4 ... 0004_legal_form.sql`, then `no loader for gleif`). Plan and #258 are silent on: (1) `ref.legal_form` columns: rec. ISO code columns for country and lang, both abbreviation columns merged into one array, `ACTV`/`INAC` mapped to active/inactive, empty values NULL, then exact asserts; (2) where a non-parent GLEIF relationship is kept: rec. on the child record, attribute key `rr_<type>`, a list; (3) parents: rec. `relations` as `Rel(parent, target_authority=<source>)` per the plan text, not `parents`.
 
+- **P0-S08 #260/#261 (2026-11-08):** the test writer found both already covered, no commit: #260 and ESCO-3 by `test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code` (7,706/921, dotless rows 0, unmatched counted); #261, ESCO-4 and TEST-261c by `test_P0_S08_T07_extra_unknown_column_stops_load`. Not asserted: "loaded when it activates" for a deferred parent (nothing observable tells it apart); open, low priority.
+
 ## Notifications
 
 - 2026-11-08 owner rule (chat): "if you have any questions ask me if you see i didn't answer it in less than 10 minute use your recommendation and continue but record them so when i ask you, you should tell me what decision you made and what our other options." The lead keeps both agent slots busy and records each such default under Owner questions as "DEFAULT (no answer in 10 min)" with the other options.
