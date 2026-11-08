@@ -719,3 +719,24 @@ def test_cli_exits_1_for_a_bad_version_and_for_an_empty_sha256sums(
     capsys.readouterr()
     assert run_main(env, *base, "--version", "1") == 1
     assert "release exists with different content" in capsys.readouterr().err
+
+
+def test_gleif_version_is_the_publish_date_without_the_time() -> None:
+    """GLEIF-VERSION: the API's `publish_date` carries a time; the version (folder name) is the date."""
+    from standard.refdata.fetch import gleif_latest, resolve
+    from standard.refdata.sources import GLEIF_API, SOURCES
+
+    answer = {
+        "data": {
+            "publish_date": "2026-11-08 00:00:00",
+            "lei2": {"full_file": {"csv": {"url": "https://x/lei2.zip"}}},
+            "rr": {"full_file": {"csv": {"url": "https://x/rr.zip"}}},
+        }
+    }
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, json=answer))
+    with httpx.Client(transport=transport) as client:
+        assert gleif_latest(client, GLEIF_API) == (
+            "2026-11-08",
+            ["https://x/lei2.zip", "https://x/rr.zip"],
+        )
+        assert resolve(SOURCES["gleif"], client)[0] == "2026-11-08"

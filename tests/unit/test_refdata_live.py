@@ -204,7 +204,7 @@ def test_gleif_latest_reads_the_version_and_the_two_csv_files() -> None:
     with new_client() as client:
         version, urls = gleif_latest(client, GLEIF_API)
 
-    assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d", version)  # §4.6 publish_date
+    assert re.fullmatch(r"\d{4}-\d\d-\d\d", version)  # §4.6 publish_date
     assert len(urls) == 2
     assert "lei2-golden-copy.csv.zip" in urls[0]
     assert "rr-golden-copy.csv.zip" in urls[1]
@@ -217,7 +217,7 @@ def test_resolve_gleif_uses_publish_date_as_the_version() -> None:
     with new_client() as client:
         version, urls = resolve(SOURCES["gleif"], client)
 
-    assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d", version)
+    assert re.fullmatch(r"\d{4}-\d\d-\d\d", version)
     assert all(u.startswith("https://goldencopy.gleif.org/") for u in urls)
 
 
@@ -280,7 +280,7 @@ def test_gleif_probe_compares_publish_date_with_the_local_version(tmp_path: Path
     from standard.refdata.fetch import check
 
     first = check(tmp_path, "gleif")[0][0]
-    assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d", first.latest_remote)
+    assert re.fullmatch(r"\d{4}-\d\d-\d\d", first.latest_remote)
     assert first.changed is True
 
     write_manifest(tmp_path, "gleif", first.latest_remote, [])
