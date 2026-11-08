@@ -55,7 +55,8 @@ DELIMITERS = (",", ";", "|")  # 10-phase-0.md P0-S16 step 3, delimiter_candidate
 PROFILE_SQL = (
     "SELECT schema_name, table_name, column_name, data_type, row_count, row_count_exact, "
     "distinct_count, null_count, blank_count, json_array_share, delimiter_candidates, "
-    "languages, suspect_invalid_share FROM work.profile_column WHERE run_id = %s"
+    "languages, suspect_invalid_share, length_p50, length_p95, length_max "
+    "FROM work.profile_column WHERE run_id = %s"
 )
 LATEST_RUN_SQL = (
     "SELECT r.run_id, r.status, r.finished_at, r.error FROM work.profile_run r "

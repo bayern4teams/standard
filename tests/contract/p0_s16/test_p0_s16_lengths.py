@@ -243,7 +243,7 @@ def suspect_rows(r: random.Random, ordinary: list[str], flagged: list[str]) -> l
 # (table name, column name) -> does the name match an entity type of the P1-S03 table?
 SUSPECT_COLUMNS: list[tuple[str, str, bool]] = [
     ("t_names", "job_title", True),  # column name: title, job
-    ("t_names", "Company", True),  # column name, other case: company
+    ("t_other", "Company", True),  # column name, other case: company
     ("t_names", "c_note", False),  # no name matches
     ("t_employer", "c_note", True),  # table name: employer
     ("t_plain", "c_note", False),
