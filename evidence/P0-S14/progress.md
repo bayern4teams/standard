@@ -4,7 +4,7 @@ Graph use: graphify/graft/codebase-memory were consulted lightly (codebase-memor
 confirmed symbols); the code was read directly from `src/standard` (events.py, refdata/seed.py,
 crosswalk.py, cli.py, loaders) because the plan names the files.
 
-## Test writer (in progress)
+## Test writer (done: TEST commits)
 
 - Tests: `tests/contract/p0_s14/` (T01, T03-T06 on `refdb_loaded` in `test_p0_s14_full.py`; T02 and
   the other rules on a planted world in `test_p0_s14_planted.py`; helpers in `p0_s14_refdata.py`).
@@ -43,3 +43,16 @@ pairs; the planted world holds a third legitimate one (`go_tech_1` linguist, `go
 trusted `gox`, different authorities), planted for the D7 ambiguity case. The plan's rule suggests it,
 so the expected set was wrong, not the code. The pair was added to the expected set (a stronger test:
 nothing was removed or loosened). No plan test (T01-T06) changed.
+
+## Implementer (done)
+
+- Built: `refdata/merge_suggest.py`, `migrations/stdwork/0003_merge_suggestion.sql`, `std refdata
+  suggest` in `cli.py`, unit tests `tests/unit/test_refdata_merge_suggest.py`.
+- Server run (`~/std-run/standard`, full data cached): `tests/contract/p0_s14 tests/unit`: 384 passed
+  in 160 s. A first run was killed after 25 min: the T06 oracle query in the test planned a join
+  badly on the CPE-sized technology names; fixed with `MATERIALIZED` in the test's own SQL (test
+  commit 12b8e72), not a change of expectation.
+- `tests/unit/test_migrate.py` throwaway migration number: lead's order, separate TEST commit 40886fd.
+- `scripts/verify.sh` was not run (the lead's brief).
+- Docs: TECHNICAL_IMPLEMENTATION.md, ARCHITECTURE.md do not exist yet; `docs/implementation/02`
+  (locked) lacks the `std refdata suggest` row.
