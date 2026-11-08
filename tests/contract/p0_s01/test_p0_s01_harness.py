@@ -461,3 +461,31 @@ def test_P0_S01_T15_fixtures_use_std_test_docker_ip(src_pg: PgServer, tmp_path: 
         assert ips == {expected}, f"{name}: binds {sorted(ips - {expected})}, not only the address"
     with psycopg.connect(src_pg.admin_url("src"), connect_timeout=10) as conn:
         assert conn.execute("SELECT 1").fetchone() == (1,)
+
+
+def test_P0_S01_refdb_cache_key_includes_migrations(tmp_path: Path) -> None:
+    """REFDB-CACHE: the refdb_loaded volume name changes when a migration file changes its bytes
+    or its name, and stays equal for equal inputs (a reused volume must not hold an old schema)."""
+    from support import containers
+
+    key = getattr(containers, "refdb_cache_key", None)
+    assert key is not None, "support.containers has no refdb_cache_key(data_dir, migrations_dir)"
+
+    data_dir = tmp_path / "data"
+    manifest = data_dir / "releases" / "src" / "v1" / "MANIFEST.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text('{"retrieved_at": "2026-01-01"}')
+    mig = tmp_path / "migrations"
+    (mig / "stdref").mkdir(parents=True)
+    (mig / "stdref" / "0001_core.sql").write_text("create table a (x int);\n")
+
+    base = key(data_dir, mig)
+    assert re.fullmatch(r"[0-9a-f]{8}", base)
+    assert key(data_dir, mig) == base
+
+    (mig / "stdref" / "0001_core.sql").write_text("create table a (x bigint);\n")
+    changed_bytes = key(data_dir, mig)
+    assert changed_bytes != base, "a changed migration must give a new volume name"
+
+    (mig / "stdref" / "0001_core.sql").rename(mig / "stdref" / "0001_core_v2.sql")
+    assert key(data_dir, mig) not in {base, changed_bytes}, "a renamed migration must too"

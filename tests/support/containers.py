@@ -8,7 +8,7 @@ Rules enforced here (03 §3):
   STD_TEST_DOCKER_IP for a remote Docker (its LAN address, #247), which the fixtures also connect
   to. That includes testcontainers' Ryuk reaper, which `_ryuk` starts here (RT-OWN-21);
 - containers carry the label `std.test=1` and a memory limit; each fixture removes only the
-  containers it started. The cached `std-test-refdb-<manifest_sha8>` volume is kept (B4);
+  containers it started. The cached `std-test-refdb-<key>` volume is kept (B4);
 - `refdb_loaded` checks free disk first (G2).
 
 Every password is drawn by `gen.secret()`, so verify.sh can scan the logs for it; so is
@@ -71,6 +71,7 @@ LIBPOSTAL_IMAGE_ID = "673d476e6c91"
 
 # ponytail: memory limits are fixed starting values for the 15 GB cloud machine (60-cloud-run.md §1)
 # and the owner's host; libpostal's 3g is from P0-S02. Raise them here if a fixture is OOM-killed.
+MIGRATIONS = REPO / "src" / "standard" / "migrations"
 MEM_LIMIT = {"refdb": "4g", "src_pg": "1g", "src_ch": "2g", "libpostal": "3g"}
 
 START_TIMEOUT_S = 180
@@ -535,6 +536,17 @@ def _manifests(data_dir: Path) -> list[Path]:
     return sorted((data_dir / "releases").glob("*/*/MANIFEST.json"))
 
 
+def refdb_cache_key(data_dir: Path, migrations_dir: Path = MIGRATIONS) -> str:
+    """The 8 hex digits of the cached volume name: the release manifests and every migration
+    file (relative path + bytes), so a changed or renamed migration never reuses one."""
+    h = hashlib.sha256()
+    for m in _manifests(data_dir):
+        h.update(str(m.relative_to(data_dir)).encode() + b"\0" + m.read_bytes() + b"\0")
+    for f in sorted(p for p in migrations_dir.rglob("*") if p.is_file()):
+        h.update(str(f.relative_to(migrations_dir)).encode() + b"\0" + f.read_bytes() + b"\0")
+    return h.hexdigest()[:8]
+
+
 def _active_releases(manifests: list[Path]) -> list[tuple[str, str]]:
     """Per source, the release with the newest MANIFEST `retrieved_at` (P0-S06 manifest format)."""
     newest: dict[str, tuple[str, str]] = {}
@@ -564,9 +576,10 @@ def _docker_root() -> Path:
 
 @pytest.fixture(scope="session")
 def refdb_loaded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[PgServer]:
-    """refdb on the named volume std-test-refdb-<manifest_sha8>, with every active release loaded.
+    """refdb on the named volume std-test-refdb-<key>, with every active release loaded.
 
-    Reused across sessions while the manifest hash is unchanged; a new hash gives a new volume.
+    The key hashes the release manifests and the migration files (`refdb_cache_key`). Reused across
+    sessions while it is unchanged; a new key gives a new volume.
     Old volumes are never deleted here (B2, B4).
     """
     data_dir = std_data_dir()
@@ -583,10 +596,7 @@ def refdb_loaded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[PgServer]
             "`std refdata fetch --source <source>`",
             pytrace=False,
         )
-    h = hashlib.sha256()
-    for m in manifests:
-        h.update(str(m.relative_to(data_dir)).encode() + b"\0" + m.read_bytes() + b"\0")
-    volume = f"std-test-refdb-{h.hexdigest()[:8]}"
+    volume = f"std-test-refdb-{refdb_cache_key(data_dir)}"
 
     needed = 3 * _folder_bytes(data_dir / "releases")
     free = shutil.disk_usage(_docker_root()).free
