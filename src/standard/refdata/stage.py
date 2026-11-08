@@ -37,6 +37,7 @@ from standard.db.ident import pg_ident
 from standard.norm import norm_value
 from standard.refdata import fetch
 from standard.refdata.loaders import LoaderError
+from standard.refdata.sources import SOURCES
 
 PHASE3_MESSAGE = "diff/apply arrives in Phase 3; only first loads are supported now"
 ACTOR = events.Actor(name="std refdata load", type="system")
@@ -132,6 +133,8 @@ LOADER_MODULES = {
     "gleif": "gleif",
     "gleif_elf": "elf",
     "ror": "ror",
+    "wikidata": "wikidata",
+    "std_vocab": "vocab",  # no download: `std vocab load` writes its release folder
 }
 LEGAL_FORM_SOURCE = "gleif_elf"  # its activation fills ref.legal_form
 
@@ -586,7 +589,10 @@ def insert_legal_forms(ref: psycopg.Connection[Any], release_id: int) -> None:
 
 def register() -> None:
     """Register the `release.activate` handler (`std refdata load`, `std events apply`)."""
+    from standard import vocab  # lazy: vocab imports this module
+
     events.register_handler("release.activate", activate_release)
+    vocab.register()
 
 
 def verify(folder: Path) -> None:
@@ -890,8 +896,13 @@ def load(settings: Settings, data_dir: Path, source: str, version: str) -> str:
     if src.code not in LOADER_MODULES:
         raise LoadError(
             f"no loader for {source} in this version. Fix: use one of "
-            f"{', '.join(sorted(LOADER_MODULES))}"
+            f"{', '.join(sorted(LOADER_MODULES.keys() & SOURCES.keys()))}"
         )
+    return load_folder(settings, src.authority_code, version, folder)
+
+
+def load_folder(settings: Settings, authority: str, version: str, folder: Path) -> str:
+    """Verify, stage and activate the release in `folder` (`load`, and `std vocab load`)."""
     verify(folder)
     register()
     ref_url = settings.std_ref_url.get_secret_value()
@@ -901,7 +912,7 @@ def load(settings: Settings, data_dir: Path, source: str, version: str) -> str:
         psycopg.connect(settings.std_work_url.get_secret_value()) as work,
         psycopg.connect(admin_url, autocommit=True) as admin,
     ):
-        return run(ref, work, admin, src.authority_code, version, folder)
+        return run(ref, work, admin, authority, version, folder)
 
 
 def run(

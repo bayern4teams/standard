@@ -280,7 +280,7 @@ def test_parse_release_runs_the_loader_of_the_source(tmp_path: Path) -> None:
     assert set(stage.LOADER_MODULES) == {
         "isco08", "isic4", "isic5", "naics2022", "cip2020", "iscedf2013", "isced2011",
         "esco", "onet", "geonames", "cpe", "linguist", "iso639_3", "psl",
-        "gleif", "gleif_elf", "ror",
+        "gleif", "gleif_elf", "ror", "wikidata", "std_vocab",
     }  # fmt: skip
 
 
@@ -535,7 +535,7 @@ def test_load_says_how_to_fix_a_bad_request(
     assert no_loader.stderr.endswith(
         "error: no loader for nace2 in this version. Fix: use one of cip2020, cpe, esco, "
         "geonames, gleif, gleif_elf, isced2011, iscedf2013, isco08, isic4, isic5, iso639_3, "
-        "linguist, naics2022, onet, psl, ror\n"
+        "linguist, naics2022, onet, psl, ror, wikidata\n"
     )
     assert no_sums.returncode == 1
     release = data / "releases" / "cip2020"

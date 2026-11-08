@@ -36,7 +36,7 @@ PLANNED: dict[str, tuple[str, ...]] = {
     "writeback": ("plan", "apply", "undo"),
     "review": ("push", "pull"),
     "audit": ("draw", "pull", "report", "resume"),
-    "vocab": ("load",),
+    "vocab": ("load", "approve"),
     "bench": ("run", "report"),
     "policy": ("approve",),
     "release": ("daily", "impact", "apply"),
@@ -89,6 +89,11 @@ def build_parser() -> argparse.ArgumentParser:
                     )
                 if group == "refdata" and command in REFDATA_BUILT:
                     add_refdata_arguments(leaf, command)
+                if group == "vocab":
+                    leaf.add_argument("--file", type=Path, help="the vocabulary YAML file")
+                if (group, command) == ("vocab", "approve"):
+                    leaf.add_argument("--actor", help="the owner's name")
+                    leaf.add_argument("--actor-type", help="must be human (owner-only command)")
                 if (group, command) == ("profile", "run"):
                     leaf.add_argument("--db", help="NAME of the SRC_<NAME>_* block in .env")
                     leaf.add_argument("--schema", help="profile only this schema")
@@ -292,6 +297,37 @@ def profile_command(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def vocab_command(settings: Settings, args: argparse.Namespace) -> int:
+    """`std vocab approve` (owner-only, exit 3 without a terminal) and `std vocab load` (P0-S12)."""
+    from standard import vocab  # lazy: it loads httpx through the registry
+    from standard.refdata import stage
+
+    if args.file is None:
+        print(f"error: std vocab {args.command} needs --file", file=sys.stderr)
+        return 2
+    try:
+        if args.command == "approve":
+            line = vocab.approve(settings, args.file, args.actor, args.actor_type)
+        else:
+            line = vocab.load(settings, args.file)
+    except vocab.OwnerOnlyError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return vocab.EXIT_OWNER_ONLY
+    except (vocab.VocabError, stage.LoadError) as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return 1
+    except psycopg.Error as exc:
+        print(
+            f"error: std vocab {args.command} failed. Fix: start docker/refdb, run `std db "
+            "migrate`, and check STD_REF_URL, STD_WORK_URL and STD_ADMIN_URL in .env. Detail: "
+            f"{redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"std vocab {args.command}: {line}")
+    return 0
+
+
 def status_command(settings: Settings) -> int:
     """`std refdata status`: the releases of every source with their status."""
     from standard.refdata import stage
@@ -313,7 +349,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     # ponytail: leaves of unbuilt steps accept any arguments until their step defines them.
     args, rest = parser.parse_known_args(argv)
     command = getattr(args, "command", None)
-    if args.group not in ("db", "events", "refdata", "profile") or (
+    if args.group not in ("db", "events", "refdata", "profile", "vocab") or (
         args.group == "refdata" and command not in REFDATA_BUILT
     ):
         print(f"std {args.group} {command or ''}".rstrip() + ": not implemented in this version")
@@ -329,6 +365,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return refdata_command(settings, args)
     if args.group == "profile":
         return profile_command(settings, args)
+    if args.group == "vocab":
+        return vocab_command(settings, args)
     return events_command(settings) if args.group == "events" else db_command(settings, args)
 
 

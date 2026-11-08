@@ -38,6 +38,11 @@ _SUMS_LINE = re.compile(r"^([0-9a-f]{64}) [ *](.+)$")  # `sha256sum` output form
 # colons stay (the GLEIF version is `2026-10-25 16:00:00`).
 _SAFE_VERSION = re.compile(r"(?!\.{1,2}$)[^/\\\x00-\x1f\x7f]+")
 RELEASE_FILES = ("SHA256SUMS", "MANIFEST.json")  # written by write_release, never data files
+# The Wikidata gate (10-phase-0.md P0-S12, #214): handoff 02 records the QLever terms as the line
+# `QLever terms: verified <date>, <URL>` in §4.11. The prose that quotes the template has `<date>`.
+SETUP_DOC = Path(__file__).resolve().parents[3] / "docs" / "reference-data-setup.md"
+QLEVER_SECTION = re.compile(r"^### 4\.11 .*?(?=^##)", re.MULTILINE | re.DOTALL)
+QLEVER_RECORD = re.compile(r"QLever terms: verified (?!<date>)\S")
 MANIFEST_KEYS = ("source", "version", "files", "retrieved_at", "license", "attribution")
 
 log = logging.getLogger("standard.refdata.fetch")
@@ -332,11 +337,26 @@ def check_existing(folder: Path, label: str) -> str | None:
     return f"{label}: already present in {folder}"
 
 
+def check_qlever_gate() -> None:
+    """The Wikidata extract runs only after the QLever terms are recorded as verified."""
+    try:
+        section = QLEVER_SECTION.search(SETUP_DOC.read_text(encoding="utf-8"))
+    except OSError:  # no docs next to the code: the record cannot be found
+        section = None
+    if section is None or not QLEVER_RECORD.search(section.group(0)):
+        raise RefdataError(
+            "wikidata: QLever terms unverified. Fix: the owner runs handoff 02, which adds the "
+            f"line `QLever terms: verified <date>, <URL>` to section 4.11 of {SETUP_DOC.name}"
+        )
+
+
 def fetch(
     source_code: str, data_dir: Path, version: str | None = None, client: httpx.Client | None = None
 ) -> str:
     """`std refdata fetch --source S [--version V]`; returns the summary line."""
     source = get_source(source_code)
+    if source.code == "wikidata":
+        check_qlever_gate()
     with client or new_client() as http:
         try:
             version, urls = resolve(source, http, version)

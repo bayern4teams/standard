@@ -1,0 +1,11 @@
+# ticker: every item with P249, with its labels and aliases in all languages.
+# Run by the Wikidata extract (reference-data-setup.md section 4.11); the result is P249.tsv.
+PREFIX wdt:  <http://www.wikidata.org/prop/direct/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?item ?id ?name (LANG(?name) AS ?lang) ?src WHERE {
+  ?item wdt:P249 ?id .
+  { ?item rdfs:label ?name . BIND("label" AS ?src) }
+  UNION
+  { ?item skos:altLabel ?name . BIND("alias" AS ?src) }
+}
