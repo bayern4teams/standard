@@ -313,14 +313,21 @@ def check_staged(admin: psycopg.Connection[Any], release_id: int, parsed: Parsed
     has seen (ponytail: the loader owns that; a table check is the upgrade path)."""
     stage, _ = stage_names(release_id)
     errors: list[str] = []
-    if parsed.written != parsed.expected:
-        errors.append(
-            f"{parsed.written} records, but the file's {parsed.rows} data rows "
-            f"({parsed.excluded} excluded by documented rules) give {parsed.expected}"
-        )
-    for authority, external_id, n in admin.execute(
-        sql.SQL(STAGE_DUPLICATES_SQL).format(stage=stage), [MAX_LISTED]
-    ).fetchall():
+    try:
+        ((stored,),) = admin.execute(sql.SQL("SELECT count(*) FROM {}").format(stage)).fetchall()
+        duplicates = admin.execute(
+            sql.SQL(STAGE_DUPLICATES_SQL).format(stage=stage), [MAX_LISTED]
+        ).fetchall()
+    except psycopg.errors.UndefinedTable as exc:  # a second load of this version restaged it
+        raise LoadError(
+            f"the staging table of release {release_id} is gone: another load of the same "
+            "version is running. Fix: wait for it to finish, then check `std refdata status`"
+        ) from exc
+    # The row count of the table is the independent check; the loader's own `rows`/`expected`
+    # come from the same stream as `written` and cannot differ from it.
+    if stored != parsed.written:
+        errors.append(f"{parsed.written} records written, but the staging table holds {stored}")
+    for authority, external_id, n in duplicates:
         errors.append(f"duplicate external_id {external_id!r} of {authority} ({n} times)")
     return errors
 

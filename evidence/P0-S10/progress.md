@@ -252,3 +252,14 @@ Open questions (owner; A1, none guessed):
    `geonames_alt_preferred` (P0-S10-b); a feature without an ADM hierarchy row gets the admin1 feature
    of `<country>.<admin1 code>`, else the country, as parent; `population` is not stored (a
    `ConceptRecord` has no slot for it and T02 forbids an attribute). Confirm or give the rule.
+
+## Red team round 1 fixes (F1, F4, F5; Low)
+
+- F1: `geonames.records` keeps each ADM parent once, in file order. The plan (10-phase-0.md P0-S10)
+  says nothing about a hierarchy cycle (A->B, B->A), so none is detected or handled; the real file
+  has 0 two-cycles. Not invented (A1).
+- F4: `stage.check_staged` no longer compares `written` with `expected` (both from one stream).
+  It compares `written` with `SELECT count(*)` of the staging table, which is independent.
+- F5: `check_staged` turns `UndefinedTable` (a second load of the same version dropped the stage
+  table) into a `LoadError`: "another load of the same version is running. Fix: wait ...".
+- Not run on the laptop (server mode). Server run: see the lead's report.

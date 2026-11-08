@@ -242,8 +242,8 @@ def records(folder: Path, parsed: Parsed) -> Generator[ConceptRecord]:
     admin1 = {row[0]: row[3] for row in text_rows(folder / "admin1CodesASCII.txt")}
     adm: dict[str, list[str]] = {}  # child -> parents, hierarchy rows of type ADM
     for parent, child, kind in zip_rows(folder, "hierarchy.zip", "hierarchy.txt", 3):
-        if kind == "ADM" and parent != child:
-            adm.setdefault(child, []).append(parent)
+        if kind == "ADM" and parent != child and parent not in adm.get(child, ()):
+            adm.setdefault(child, []).append(parent)  # a repeated pair counts once (red team F1)
     # ponytail: hierarchy rows whose parent or child is not a feature of allCountries are dropped
     # (the 2026-10 dump has some); an unknown parent would reject the whole release.
     wanted = set(adm) | {p for ps in adm.values() for p in ps} | set(admin1.values())
