@@ -422,6 +422,10 @@ def seed_release(ref: psycopg.Connection[Any], event_id: int, payload: dict[str,
     ranges = payload["id_ranges"]
     ref.execute(TODO_SQL, [release_id, types, list(attach)])
     ref.execute(IDS_SQL, [[r[0] for r in ranges], [r[1] for r in ranges]])
+    # Temp tables have no statistics (autovacuum never sees them): without ANALYZE the planner
+    # joins them with the wrong plan, and one 250,000-row slice of the parent links took 8 minutes.
+    ref.execute("ANALYZE seed_todo")
+    ref.execute("ANALYZE seed_ids")
     ((todo, ids),) = ref.execute(COUNT_SQL).fetchall()
     if todo != ids:
         raise ValueError(
@@ -452,6 +456,7 @@ def seed_release(ref: psycopg.Connection[Any], event_id: int, payload: dict[str,
             [v for _, v in attach.values()],
         ],
     )
+    ref.execute("ANALYZE seed_map")
     pieces = range(-(-(todo + len(attach)) // STATEMENT_ROWS))
     for b in pieces:
         ref.execute(INSERT_MAP_SQL, [event_id, b])
