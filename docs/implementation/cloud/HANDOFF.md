@@ -219,7 +219,7 @@ Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Q
 
 - **DEFAULT (no answer in 10 min), RELEASES-1, 2026-11-08 06:36, lead:** gleif_elf 1.6 (756 KB) and ror 2.14 (37 MB) copied from `~/std-run/scratch-data/releases` into the server's data/public releases folder (both folders new, no-clobber copy, SHA256SUMS ok after the copy). **Held back:** gleif, because its version folder is named `2026-11-08 00:00:00` (a date plus a time with a space), unlike every other release; the lead does not guess whether that is the right version name (GLEIF-VERSION below). Other option: leave all three in scratch. **Lead mistake (owner to decide):** a write-access probe (`touch`) created an empty file `.wtest` (0 bytes, 2026-11-08 11:35 server time) in that releases folder. Nothing else was changed. It is not deleted without the owner's yes (B2).
 - **GLEIF-VERSION (asked 06:36; 10-minute default).** The fetched GLEIF golden copy got the version `2026-11-08 00:00:00`. rec. the version is the date only (`2026-11-08`), the implementer fixes how the version is formed, then the release is refetched or renamed in scratch and copied; other: keep the full timestamp as the version (it would be a folder name with a space).
-- **REMOVE-WTEST (asked 06:36; no default, B2):** may the lead remove the empty `.wtest` it created by mistake in the releases folder? Options: yes, remove it (rec.); leave it.
+- **REMOVE-WTEST (answered 2026-11-08, owner: "Yes, remove it"):** the empty `.wtest` was removed (checked: 0 bytes before, gone after); nothing else under data/public touched.
 
 ## Notifications
 
