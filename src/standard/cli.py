@@ -27,7 +27,7 @@ EXIT_NOT_IMPLEMENTED = 2
 PLANNED: dict[str, tuple[str, ...]] = {
     "db": ("migrate", "status"),
     "events": ("apply",),
-    "refdata": ("check", "fetch", "register-manual", "load", "seed", "status"),
+    "refdata": ("check", "fetch", "register-manual", "load", "seed", "suggest", "status"),
     "profile": ("run",),
     "bindings": ("suggest", "list", "confirm", "reject", "set-context"),
     "writemode": ("detect", "confirm"),
@@ -53,6 +53,7 @@ REFDATA_BUILT = {
     "register-manual": ("source", "version", "path"),
     "load": ("source", "version"),
     "seed": (),
+    "suggest": (),
     "status": (),
 }
 
@@ -63,6 +64,8 @@ def add_refdata_arguments(leaf: argparse.ArgumentParser, command: str) -> None:
         return
     if command == "seed":
         leaf.add_argument("--type", help="seed only this entity type, e.g. occupation (02 §4)")
+        return
+    if command == "suggest":
         return
     # ponytail: the needed options are checked in refdata_command, not required here, so that
     # `std refdata fetch` alone still parses (tests/unit/test_cli.py) and then says how to fix.
@@ -233,6 +236,8 @@ def refdata_command(settings: Settings, args: argparse.Namespace) -> int:
         return status_command(settings)
     if args.command == "seed":
         return seed_command(settings, args.type)
+    if args.command == "suggest":
+        return suggest_command(settings)
     missing = [f"--{n}" for n in REFDATA_BUILT[args.command] if getattr(args, n) is None]
     if missing:
         print(f"error: std refdata {args.command} needs {' '.join(missing)}", file=sys.stderr)
@@ -273,6 +278,23 @@ def refdata_command(settings: Settings, args: argparse.Namespace) -> int:
             f"error: std refdata {args.command} failed. Fix: start docker/refdb, run `std db "
             "migrate`, and check STD_REF_URL, STD_WORK_URL and STD_ADMIN_URL in .env. Detail: "
             f"{redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
+def suggest_command(settings: Settings) -> int:
+    """`std refdata suggest`: merge and relation suggestions for review (P0-S14)."""
+    from standard.refdata import merge_suggest
+
+    try:
+        print(f"std refdata suggest:\n{merge_suggest.run(settings)}")
+    except psycopg.Error as exc:
+        print(
+            "error: std refdata suggest failed. Fix: start docker/refdb, run `std db migrate`, "
+            "seed the entities with `std refdata seed`, and check STD_REF_URL and STD_WORK_URL in "
+            f".env. Detail: {redact(str(exc), settings)}",
             file=sys.stderr,
         )
         return 1
