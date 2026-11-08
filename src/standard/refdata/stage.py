@@ -108,6 +108,9 @@ class Parsed:
     aggregate_code: int = 0
     empty_code: int = 0  # crosswalk rows with no code: reported in the counts, not a failure
     counts: dict[str, Any] = field(default_factory=dict)  # a loader's own counts (PSL, ESCO)
+    # ELF: rows of `ref.legal_form` (elf_code, country, lang, local_name, translit_name,
+    # abbreviations, status), written at activation. They are not concepts.
+    legal_forms: list[tuple[Any, ...]] = field(default_factory=list)
 
 
 # The loader modules of refdata/loaders/ by source code; each has `PARSERS[source](folder)`.
@@ -126,7 +129,11 @@ LOADER_MODULES = {
     "linguist": "linguist",
     "iso639_3": "iso639_3",
     "psl": "psl",
+    "gleif": "gleif",
+    "gleif_elf": "elf",
+    "ror": "ror",
 }
+LEGAL_FORM_SOURCE = "gleif_elf"  # its activation fills ref.legal_form
 
 # The kinds of the trust table in 10-phase-0.md P0-S13 (#195). P0-S13 turns this constant into the
 # table. A kind outside it fails validation: add it there after the owner's decision.
@@ -499,6 +506,14 @@ INSERT_CROSSWALK_SQL = (
     "JOIN ref.external_concept t ON t.authority_id = ta.authority_id AND t.external_id = x.to_id "
     "ON CONFLICT DO NOTHING"
 )
+RELEASE_FILES_SQL = (
+    "SELECT a.code, r.local_path FROM ref.authority_release r "
+    "JOIN ref.authority a ON a.authority_id = r.authority_id WHERE r.release_id = %s"
+)
+INSERT_LEGAL_FORM_SQL = (
+    "INSERT INTO ref.legal_form (release_id, row_no, elf_code, country, lang, local_name, "
+    "translit_name, abbreviations, status) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)"
+)
 ACTIVATE_SQL = "UPDATE ref.authority_release SET status = 'active' WHERE release_id = %s"
 # Another release of the same authority is already active (this one lost the race, see below).
 RIVAL_ACTIVE_SQL = (
@@ -545,7 +560,21 @@ def activate_release(ref: psycopg.Connection[Any], event_id: int, payload: dict[
     ref.execute(sql.SQL(REPLACED_BY_SQL).format(stage=stage))
     ref.execute(sql.SQL(INSERT_VERSIONS_SQL).format(stage=stage), [release_id])
     ref.execute(sql.SQL(INSERT_CROSSWALK_SQL).format(xw=xw))
+    insert_legal_forms(ref, release_id)
     ref.execute(ACTIVATE_SQL, [release_id])
+
+
+def insert_legal_forms(ref: psycopg.Connection[Any], release_id: int) -> None:
+    """The ELF release is read again from its stored files (checksums verified, D24, as
+    `reload_deferred` does) because its rows are not concepts and so are not staged."""
+    ((code, path),) = ref.execute(RELEASE_FILES_SQL, [release_id]).fetchall()
+    if code != LEGAL_FORM_SOURCE:
+        return
+    folder = Path(path)
+    verify(folder)
+    forms = parse_release(code, folder).legal_forms
+    with ref.cursor() as cur:
+        cur.executemany(INSERT_LEGAL_FORM_SQL, [(release_id, n, *f) for n, f in enumerate(forms)])
 
 
 def register() -> None:
