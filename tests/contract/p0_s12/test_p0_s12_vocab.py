@@ -1,5 +1,5 @@
-"""P0-S12 contract tests T05-T07: the vocabulary loader `std vocab load --file F` and its owner
-approval (10-phase-0.md P0-S12, gate G-VOCAB; 02 §4; 90-owner-actions.md §1).
+"""P0-S12 contract tests T05-T07, T09, T10: the vocabulary loader `std vocab load --file F` and its
+owner approval (10-phase-0.md P0-S12, gate G-VOCAB; 02 §4; 90-owner-actions.md §1).
 
 Each test runs against a fresh migrated stdref (`p0_s07_refdata.fresh_stdref`) and the test's own
 `work_db`, where the approvals the test records live. An approval is the owner-only
@@ -17,13 +17,19 @@ import hashlib
 from pathlib import Path
 from random import Random
 
-from contract.p0_s07.p0_s07_refdata import fresh_stdref, out
+from contract.p0_s07.p0_s07_refdata import (
+    cip_rows,
+    fresh_stdref,
+    load_first,
+    out,
+    write_cip_release,
+)
 from p0_s12_refdata import (
     APPROVAL_MISSING,
     VOCAB_AUTHORITY,
     VOCAB_FILE,
+    active_records,
     approve_or_fail,
-    approve_vocab,
     check_items_loaded,
     concepts_of,
     gen_vocab,
@@ -141,10 +147,9 @@ def test_P0_S12_T07_duplicate_item_id_rejected(
     (tmp_path / "data").mkdir()
 
     with fresh_stdref(refdb, work_db, tmp_path / "env", tmp_path / "data") as (env, ref_url):
-        # The file with the duplicate id is approved (the plan does not say whether the approval
-        # checks the items; its result is not asserted), then loaded: the load exits non-zero
-        # naming the id (#224) and takes nothing.
-        approve_vocab(env, bad, _actor(rng), _sha256(bad))
+        # #264: `std vocab approve` only records the file's SHA-256, so the approval of the file
+        # with the duplicate id succeeds; the load validates the items.
+        approve_or_fail(env, work_db, bad, _sha256(bad), _actor(rng))
         r = vocab_load(env, bad)
         after_bad = concepts_of(ref_url, VOCAB_AUTHORITY)
         assert r.returncode != 0, (
@@ -168,3 +173,79 @@ def test_P0_S12_T07_duplicate_item_id_rejected(
             f"{out(r)[-3000:]}"
         )
         check_items_loaded(ref_url, items, "the list without the duplicate")
+
+
+# --------------------------------------------------------------------------- T09
+
+
+def test_P0_S12_T09_maps_to_target_not_loaded_fails_naming_it(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+) -> None:
+    # The targets live in a generated cip2020 release, which `std refdata load` loads (P0-S07).
+    rows = cip_rows(rng)
+    codes = [row["CIPCode"] for row in rows]
+    cip_version = f"2020-t{rng.getrandbits(32):08x}"
+    data_dir = tmp_path / "data"
+    write_cip_release(data_dir, cip_version, rows)
+    # CIP families run 01..60 in the generated rows: a family 61..99 code is no loaded concept.
+    absent = f"{rng.randint(61, 99)}.{rng.randint(0, 99):02d}{rng.randint(1, 99):02d}"
+    assert absent not in codes
+
+    items = gen_vocab(rng, rng.randint(3, 8))
+    for item in items:  # valid targets on every item, so the one missing target decides
+        item["maps_to"] = [{"authority": "cip2020", "external_id": rng.choice(codes)}]
+    good = write_vocab(tmp_path / "vocab" / "good.yaml", items)
+    broken = copy.deepcopy(items)
+    broken[rng.randrange(len(broken))]["maps_to"].append(
+        {"authority": "cip2020", "external_id": absent}
+    )
+    bad = write_vocab(tmp_path / "vocab" / "missing-target.yaml", broken)
+
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data_dir) as (env, ref_url):
+        load_first(env, ref_url, "cip2020", cip_version)
+        approve_or_fail(env, work_db, bad, _sha256(bad), _actor(rng))
+        r = vocab_load(env, bad)
+        assert r.returncode != 0, (
+            f"`std vocab load` of a file whose maps_to target cip2020/{absent} is not a loaded "
+            f"concept exited 0 (#222):\n{out(r)[-2000:]}"
+        )
+        assert absent in out(r), (
+            f"`std vocab load` did not name the missing maps_to target {absent!r} (#222):\n"
+            f"{out(r)[-2000:]}"
+        )
+
+        # The same items with only loaded targets load (the failure is the missing target's).
+        approve_or_fail(env, work_db, good, _sha256(good), _actor(rng))
+        r = vocab_load(env, good)
+        assert r.returncode == 0, (
+            f"`std vocab load` of a file whose maps_to targets are all loaded exited "
+            f"{r.returncode}:\n{out(r)[-3000:]}"
+        )
+        check_items_loaded(ref_url, items, "the list with loaded maps_to targets")
+
+
+# --------------------------------------------------------------------------- T10
+
+
+def test_P0_S12_T10_loaded_concepts_store_their_definition(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+) -> None:
+    items = gen_vocab(rng, rng.randint(5, 12))
+    path = write_vocab(tmp_path / "vocab" / "list.yaml", items)
+    (tmp_path / "data").mkdir()
+    with fresh_stdref(refdb, work_db, tmp_path / "env", tmp_path / "data") as (env, ref_url):
+        approve_or_fail(env, work_db, path, _sha256(path), _actor(rng))
+        r = vocab_load(env, path)
+        assert r.returncode == 0, (
+            f"`std vocab load` of an approved file exited {r.returncode}:\n{out(r)[-3000:]}"
+        )
+        stored = active_records(ref_url, VOCAB_AUTHORITY)
+
+    missing = [i["id"] for i in items if i["id"] not in stored]
+    assert not missing, f"{len(missing)} items are no concept, e.g. {missing[:5]}"
+    for item in items:
+        attrs = stored[item["id"]].get("attributes") or {}
+        assert attrs.get("definition") == item["definition"], (
+            f"concept {item['id']} does not store its definition {item['definition']!r} as "
+            f"attributes['definition'] (#264); attributes: {attrs}"
+        )
