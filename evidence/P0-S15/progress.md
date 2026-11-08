@@ -14,3 +14,21 @@ Open questions (reported to the lead, not guessed):
    M test with no module (#167). `MUTATE.txt` lists neither (comment inside).
 3. `sql/public_api/v1.sql` vs the migration: the runner applies files from `migrations/`, so the
    migration is a byte-identical copy of `v1.sql`; a unit test checks they match.
+
+## Implementation (done)
+
+Files: `sql/public_api/v1.sql`, `src/standard/migrations/stdref/0008_public_api_v1.sql` (identical copy),
+`tests/unit/test_public_api_sql.py` (copy check, catalog check of the reader's rights).
+Server run: `tests/contract/p0_s15 tests/unit`: contract 4 passed; unit failures only the two known P0-S13 ones.
+
+Deviations from the plan's SQL (measured):
+- The plan's `resolve` fails for `stdref_reader`: `permission denied for schema ref` (T01, T02, T03 failed
+  with exactly that on the plan's text, commit "plan SQL verbatim (probe)"). Fix: `SECURITY DEFINER SET
+  search_path = pg_catalog`, plus `REVOKE ALL ON FUNCTION ... FROM PUBLIC` before the grant.
+- Migration number 0008 (see open question 1).
+
+Known limits, for the red team: `stdref_reader` keeps what PUBLIC has by default in Postgres: USAGE on
+schema `public` and EXECUTE on extension functions installed there (pg_trgm, unaccent, vector); no table
+or `ref` right. `std_app` has no right on `public_api` (the plan grants none; P1-S05+ use `resolve`,
+so a later step must grant `std_app` USAGE and EXECUTE: open question 4). `resolve` is owned by the
+migration's role (`std_admin`, superuser), so its body must stay free of dynamic SQL.

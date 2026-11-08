@@ -36,10 +36,12 @@ def test_reader_privileges_are_exactly_the_plans(request: pytest.FixtureRequest)
             "'USAGE,SELECT,UPDATE')))"
         ).fetchall()
         assert denied == [], f"stdref_reader can use: {denied}"
-        for schema in ("ref", "public"):
-            assert admin.execute(
-                "SELECT has_schema_privilege('stdref_reader', %s, 'USAGE,CREATE')", [schema]
-            ).fetchone() in {(False,)}, f"stdref_reader has a right on schema {schema}"
+        # `public` keeps USAGE for PUBLIC (a Postgres default, needed by std_app for the
+        # extensions); nobody may create there, and `ref` is closed to the reader.
+        assert admin.execute(
+            "SELECT has_schema_privilege('stdref_reader', 'ref', 'USAGE,CREATE'), "
+            "has_schema_privilege('stdref_reader', 'public', 'CREATE')"
+        ).fetchone() == (False, False)
         assert admin.execute(
             "SELECT has_schema_privilege('stdref_reader', 'public_api', 'CREATE')"
         ).fetchone() == (False,)
