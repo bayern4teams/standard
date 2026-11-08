@@ -50,8 +50,9 @@ def csv_rows(folder: Path, part: str) -> Iterator[list[str]]:
 
 def relationships(folder: Path) -> dict[str, tuple[list[str], dict[str, list[str]]]]:
     """child LEI -> (parent LEIs, {attribute key: the other LEIs}). An `ACTIVE`
-    IS_DIRECTLY_CONSOLIDATED_BY row gives a parent; any other row is kept on the child as
-    `rr_<type>`, with `_<status>` appended when the row is not `ACTIVE` (#258)."""
+    IS_DIRECTLY_CONSOLIDATED_BY row gives a parent; any other row, INACTIVE included, is kept
+    on the child as `rr_<type>`, a list of the other LEIs (#258, lead default 2026-11-08).
+    ponytail: the status of a kept row is not stored; upgrade path: a status key per row."""
     rows = csv_rows(folder, "rr")
     header = next(rows, None)
     if header is None:
@@ -64,7 +65,7 @@ def relationships(folder: Path) -> dict[str, tuple[list[str], dict[str, list[str
             if row[parent] not in parents:
                 parents.append(row[parent])
             continue
-        key = f"rr_{row[kind]}" + ("" if row[status] == "ACTIVE" else f"_{row[status].lower()}")
+        key = f"rr_{row[kind]}"
         if row[parent] not in kept.setdefault(key, []):
             kept[key].append(row[parent])
     return found
