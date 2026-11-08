@@ -79,7 +79,21 @@ def _esco_pairs() -> set[tuple[str, str]]:
 def test_P0_S13_T02_onet_occupations_attach_exactly_on_one_to_one_esco_pairs(
     occupations: str,
 ) -> None:
-    pairs = _esco_pairs()
+    # Lead default P0-S13-T02 (a): a pair whose ESCO code is no loaded occupation has no ESCO
+    # entity to attach to (the loader counts the row as unmatched), so it is not counted; each
+    # dropped pair is named in the messages below.
+    loaded = {
+        r[0]
+        for r in query(
+            occupations,
+            "SELECT v.content->'attributes'->>'esco_code' FROM ref.external_concept c "
+            "JOIN ref.external_concept_version v USING (concept_id) "
+            "WHERE c.concept_type = 'esco_occupation'",
+        )
+    }
+    all_pairs = _esco_pairs()
+    pairs = {p for p in all_pairs if p[0] in loaded}
+    dropped = sorted(all_pairs - pairs)
     left, right = Counter(e for e, _ in pairs), Counter(s for _, s in pairs)
     want = {s: e for e, s in pairs if left[e] == 1 and right[s] == 1}
     assert want, "the crosswalk file has no 1:1 ESCO-O*NET pair (the plan says 16, #123)"
@@ -88,7 +102,8 @@ def test_P0_S13_T02_onet_occupations_attach_exactly_on_one_to_one_esco_pairs(
     assert {s: e for s, (_, e) in attached.items()} == want, (
         f"{len(attached)} O*NET occupations are attached to ESCO entities, the file has "
         f"{len(want)} 1:1 pairs; only attached {sorted(set(attached) - set(want))[:5]}, only in "
-        f"the file {sorted(set(want) - set(attached))[:5]}"
+        f"the file {sorted(set(want) - set(attached))[:5]}; pairs dropped because the ESCO code is "
+        f"not a loaded occupation: {dropped}"
     )
     assert {via for via, _ in attached.values()} == {"crosswalk:esco_onet"}, (
         f"via of the attached occupations: {sorted({v for v, _ in attached.values()})}"

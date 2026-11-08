@@ -375,8 +375,9 @@ def test_cli_names_the_missing_option_and_the_missing_data_dir(
     assert "STD_DATA_DIR is not set" in capsys.readouterr().err
     assert run_main(env, "refdata", "load") == 2
     assert "std refdata load needs --source --version" in capsys.readouterr().err
-    assert run_main(env, "refdata", "seed") == 2
-    assert "not implemented in this version" in capsys.readouterr().out
+    # `std refdata seed` is built (P0-S13); `--type` must be an entity type of the seed table.
+    assert run_main(env, "refdata", "seed", "--type", "nonsense") == 2
+    assert "not a seeded entity type" in capsys.readouterr().err
 
 
 def test_cli_copy_and_move_exclude_each_other(capsys: pytest.CaptureFixture[str]) -> None:
