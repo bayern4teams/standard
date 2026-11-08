@@ -189,3 +189,10 @@ tests in `test_refdata_live.py` now expect the date-only pattern.
 Open: GLEIF publishes 3 golden copies per day (setup doc §4.6 table); two fetches on one day with
 different content now hit the "release exists with different content" refusal instead of getting a
 separate folder. Lead default accepted it; flagging for the owner.
+Server (clone ~/std-run/standard-c, scratch data dir outside data/public): `std refdata fetch --source gleif`
+gave `gleif/2026-11-08` (2 files, 532,938,792 bytes), `sha256sum -c --strict SHA256SUMS` OK for both,
+MANIFEST version `2026-11-08`. `pytest --runxfail tests/contract/p0_s09`: 6 passed in 915 s against a
+second data dir (`scratch-data-c`, symlinks, only the new gleif folder), because the test helper
+`gleif_version()` takes `sorted(...)[-1]` and `2026-11-08 00:00:00` sorts after `2026-11-08`, so the
+first run (6 passed, 921 s) read the OLD folder. The old folder `gleif/2026-11-08 00:00:00` is still in
+`scratch-data`, not deleted (the lead asks the owner). Unit tests of refdata fetch and stage: 92 passed.
