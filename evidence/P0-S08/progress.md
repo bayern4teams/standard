@@ -335,3 +335,28 @@ NOT run to a result on this laptop. mutmut's stats run collects the P0-S06 M tes
 test reads the container's root through /proc as the user); "failed to collect stats", exit 1. It
 is not caused by this change (the same test is outside P0-S08). Not worked around (B7). The lead
 runs the gate where that test can pass.
+
+### Implementer, #262 (ESCO file headers, 2026-11-08)
+
+Graphs (#164): not used (header check only); raw files read: `esco.py`, `p0_s08_refdata.py`, T01.
+Real ESCO v1.2.1 at `/home/benchmark/data/public/reference-data/releases/esco/1.2.1` (read only),
+first lines of all files (BOM stripped, 28 + 27 + 28 files, each set has one identical header):
+
+- `broaderRelationsSkillPillar_<lang>.csv` (28 languages, incl. `ar`):
+  `conceptType,conceptUri,conceptLabel,broaderType,broaderUri,broaderLabel`
+- `ISCOGroups_<lang>.csv` (27 languages, no `ar`):
+  `conceptType,conceptUri,code,preferredLabel,status,altLabels,inScheme,description`
+
+Match: `esco.py::pillar_pairs` finds `conceptUri` and `broaderUri` by header name (both present,
+column order free); the pillar helper in the tests reads the same names plus `conceptType` and
+`broaderType`; T01 checks `{conceptUri, broaderUri, broaderLabel}`. `ISCOGroups` files are not read by
+the loader and no test asserts their header, so nothing mismatches and no code change is needed.
+The header of `ISCOGroups` is recorded here only (the plan text is the lead's).
+
+Run (server clone `standard-c`, fast-forwarded to facde2f, under `flock /tmp/std-heavy.lock`, log
+`~/std-run/c-s08-262.log` on the server): `pytest -q --runxfail tests/contract/p0_s08 tests/unit`:
+`2 failed, 371 passed in 193.66s`. All P0-S08 contract tests pass on the real ESCO v1.2.1. The 2
+failures are `tests/unit/test_cli.py::test_unbuilt_commands_exit_2[argv0]` and
+`test_refdata_fetch.py::test_cli_names_the_missing_option_and_the_missing_data_dir`: both expect
+`std refdata seed` to exit 2 (unbuilt), but P0-S13's `seed` now exists (exit 1); not P0-S08, for the
+P0-S13 implementer or test writer. Open: none for #262.
