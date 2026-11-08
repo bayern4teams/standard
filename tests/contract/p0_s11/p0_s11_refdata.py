@@ -224,9 +224,16 @@ def _word(r: Random, low: int = 3, high: int = 8) -> str:
     return "".join(r.choice(string.ascii_lowercase) for _ in range(r.randint(low, high)))
 
 
+def quote_cpe(value: str) -> str:
+    """A value as the CPE 2.3 formatted string writes it (NISTIR 7695 §6.2): a backslash before
+    every character that is not a letter, digit or `_`."""
+    return "".join(c if c.isascii() and (c.isalnum() or c == "_") else "\\" + c for c in value)
+
+
 def cpe_fs(part: str, vendor: str, product: str, version: str) -> str:
-    """A CPE 2.3 formatted string with `*` (ANY) in the seven attributes after `version`."""
-    return f"cpe:2.3:{part}:{vendor}:{product}:{version}:*:*:*:*:*:*:*"
+    """A CPE 2.3 formatted string with `*` (ANY) in the seven attributes after `version`. `vendor`
+    and `product` are the unquoted values; they are written quoted."""
+    return f"cpe:2.3:{part}:{quote_cpe(vendor)}:{quote_cpe(product)}:{version}:*:*:*:*:*:*:*"
 
 
 def write_cpe_release(data_dir: Path, version: str, r: Random) -> dict[tuple[str, str], Any]:
@@ -234,10 +241,12 @@ def write_cpe_release(data_dir: Path, version: str, r: Random) -> dict[tuple[str
     layout (`products[].cpe` with `cpeName`, `cpeNameId`, `created`, `lastModified`, `titles`,
     `deprecated`, `deprecatedBy`).
 
-    Values are ASCII words, so no formatted-string quoting occurs. Every title is
-    `<base words> <version>` (or `<base words>` for version `-`, NA): the version token is the
-    last whitespace-separated token, so removing it leaves the base words. The base words are
-    seed-drawn Unicode letters (`rand_name`, no digits), never equal to a version.
+    Values are ASCII words, plus two pairs with quoted values (#263): a vendor with `@` and `:`
+    and a product ending in `++`, written with NISTIR 7695 backslashes in `cpeName` and returned
+    unquoted in the keys. Every title is `<base words> <version>` (or `<base words>` for version
+    `-`, NA): the version token is the last whitespace-separated token, so removing it leaves the
+    base words. The base words are seed-drawn Unicode letters (`rand_name`, no digits), never
+    equal to a version.
 
     Returns, per (vendor, product): the derived titles and key the plan's rules give, the status
     ("deprecated only if all of the product's CPE names are deprecated"), and the name counts."""
@@ -250,6 +259,9 @@ def write_cpe_release(data_dir: Path, version: str, r: Random) -> dict[tuple[str
     # One product string under two vendors: two concepts (the pair is the identity, #125).
     shared = "_".join(_word(r) for _ in range(2))
     pairs += [(vendors[0], shared), (vendors[-1], shared)]
+    # Quoted values (#263): the vendor `a@b:c` is written `a\@b\:c`; the pair is keyed unquoted.
+    quoted_product = _word(r) + "++"
+    pairs += [(f"{_word(r)}@{_word(r)}:{_word(r)}", quoted_product), (vendors[0], quoted_product)]
     pairs = sorted(set(pairs))
     # Every status rule case at least once: all names deprecated, some, none.
     cases = ["all", "some", "none"] + [r.choice(["all", "some", "none"]) for _ in pairs[3:]]

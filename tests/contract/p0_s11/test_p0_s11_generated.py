@@ -8,11 +8,12 @@ its own SQL (D1). Expected values follow from the plan's rules applied to the ge
 
 - CPE: one `cpe_product` per distinct vendor:product; names `cpe_derived_title` (each title with
   the version token removed) and `cpe_derived_key` (`product` with `_` -> space); attributes
-  `vendor` and `product`; status `deprecated` only if all of the product's CPE names are
-  deprecated, else `active`.
+  `vendor` and `product` (quoted values stored unescaped, #263); status `deprecated` only if all
+  of the product's CPE names are deprecated, else `active`.
 - linguist: one `linguist_language` per top-level key, found by its `linguist_name` (#213), with the
   attribute `type`.
-- PSL: not concepts; the load validates `// ===BEGIN ICANN DOMAINS===` and records the counts. A
+- PSL: not concepts; the load validates `// ===BEGIN ICANN DOMAINS===` and records
+  `counts.icann_rules` and `counts.private_rules` (#263). A
   file without that line fails the load (P0-S07: a release that fails validation ends `rejected`).
 
 ISO 639-3 retirements and name-index tests come with their files (handoff 02, #212); T03 covers
@@ -84,6 +85,11 @@ def test_P0_S11_T06_generated_releases_cpe_linguist_psl_rules(
     write_psl_release(data_dir, bad_version, psl_bad)
     write_psl_release(data_dir, version, psl_good)
     statuses = sorted(w["status"] for w in cpe_want.values())
+    # The generated release has quoted CPE values (#263): their unquoted forms hold `@`, `:`, `+`.
+    quoted_pairs = sorted(p for p in cpe_want if any(c in "@:+" for c in "".join(p)))
+    assert any(":" in v for v, _ in quoted_pairs) and any("+" in p for _, p in quoted_pairs), (
+        f"generated CPE pairs with quoted values {quoted_pairs}"
+    )
     assert "deprecated" in statuses and "active" in statuses, f"generated CPE statuses {statuses}"
 
     with fresh_stdref(refdb, work_db, tmp_path / "env", data_dir) as (env, ref_url):
@@ -178,4 +184,13 @@ def test_P0_S11_T06_generated_releases_cpe_linguist_psl_rules(
     counts = psl_row.get("counts")
     assert isinstance(counts, dict) and counts, (
         f"the psl release recorded no counts: authority_release.counts = {counts!r}"
+    )
+    # #263: the rule counts of the two sections, one per rule line (wildcard and exception rules
+    # included), from the test's own reading of the file and from the generator's lists.
+    own = {"icann_rules": len(psl_rules(psl_good)[0]), "private_rules": len(psl_rules(psl_good)[1])}
+    assert own == psl_good_counts, f"generated PSL counts {psl_good_counts}, read back {own}"
+    got = {k: counts.get(k) for k in own}
+    assert got == own, (
+        f"authority_release.counts of the psl release has {got} for counts.icann_rules / "
+        f"counts.private_rules; the file has {own} (#263, seed {SEED}); counts = {counts}"
     )
