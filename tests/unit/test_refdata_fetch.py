@@ -722,7 +722,7 @@ def test_cli_exits_1_for_a_bad_version_and_for_an_empty_sha256sums(
 
 
 def test_gleif_version_is_the_publish_date_without_the_time() -> None:
-    """GLEIF-VERSION: the API's `publish_date` carries a time; the version (folder name) is the date."""
+    """GLEIF-VERSION: the API's `publish_date` has a time; the version (folder name) is the date."""
     from standard.refdata.fetch import gleif_latest, resolve
     from standard.refdata.sources import GLEIF_API, SOURCES
 

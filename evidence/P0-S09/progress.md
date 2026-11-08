@@ -176,3 +176,16 @@ of ..." list updated from the plan's source names, not from the code's output (L
 Server run (clone ~/std-run/standard, real gleif 2026-11-08, gleif_elf 1.6, ror 2.14 in a scratch data
 dir outside data/public): `pytest --runxfail tests/contract/p0_s09`: 6 passed in 914 s (T01-T06,
 including the T04 RSS check). `P0-S09` removed from tests/pending.txt. `verify.sh` not run (the lead does).
+
+## Implementer: GLEIF-VERSION fix (lead default, 2026-11-08)
+
+Graphs: not used (a one-function change in `refdata/fetch.py::gleif_latest`; grep and raw read).
+GLEIF's `publish_date` is `2026-11-08 00:00:00`; `gleif_latest` now returns only its date part, so the
+release folder is `gleif/2026-11-08`. Only GLEIF forms a version from an API value; every other
+source uses `today()`, a fixed registry version, or a release tag, so none had the same defect.
+Unit test `test_refdata_fetch.py::test_gleif_version_is_the_publish_date_without_the_time` (offline,
+httpx MockTransport) failed first on the server (`'2026-11-08 00:00:00' != '2026-11-08'`); the three live
+tests in `test_refdata_live.py` now expect the date-only pattern.
+Open: GLEIF publishes 3 golden copies per day (setup doc §4.6 table); two fetches on one day with
+different content now hit the "release exists with different content" refusal instead of getting a
+separate folder. Lead default accepted it; flagging for the owner.

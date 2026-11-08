@@ -35,7 +35,7 @@ CHUNK = 1 << 20
 DIFFERENT = "release exists with different content; fetch as a new version or ask owner"
 _SUMS_LINE = re.compile(r"^([0-9a-f]{64}) [ *](.+)$")  # `sha256sum` output format
 # One folder name: not empty, not `.` or `..`, no path separator, no control character. Spaces and
-# colons stay (the GLEIF version is `2026-10-25 16:00:00`).
+# colons stay.
 _SAFE_VERSION = re.compile(r"(?!\.{1,2}$)[^/\\\x00-\x1f\x7f]+")
 RELEASE_FILES = ("SHA256SUMS", "MANIFEST.json")  # written by write_release, never data files
 # The Wikidata gate (10-phase-0.md P0-S12, #214): handoff 02 records the QLever terms as the line
@@ -168,14 +168,14 @@ def release_dir(data_dir: Path, source: Source, version: str) -> Path:
 
 
 def gleif_latest(client: httpx.Client, api: str) -> tuple[str, list[str]]:
-    """GLEIF: the version is the API's `publish_date`; the files are the `lei2` and `rr` full CSV
-    files (§4.6)."""
+    """GLEIF: the version is the date part of the API's `publish_date` (`2026-11-08 00:00:00`
+    gives `2026-11-08`, GLEIF-VERSION); the files are the `lei2` and `rr` full CSV files (§4.6)."""
     response = client.get(api)
     response.raise_for_status()
     try:
         data = response.json()["data"]
         urls = [data[key]["full_file"]["csv"]["url"] for key in ("lei2", "rr")]
-        return str(data["publish_date"]), urls
+        return str(data["publish_date"]).split()[0], urls
     except (KeyError, TypeError, ValueError) as exc:
         raise RefdataError(
             f"the GLEIF API answer has changed shape ({type(exc).__name__}: {exc}). "
