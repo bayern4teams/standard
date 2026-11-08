@@ -347,8 +347,9 @@ def write_geonames_release(data_dir: Path, version: str, r: Random) -> dict[str,
     #208). Returns {"country": geonameid, "iso": (alpha2, alpha3), "concepts": {geonameid:
     concept_type}, "names": {geonameid: Counter((text, kind))}, "both_flags": [(geonameid, text)]
     of the rows with both isPreferredName and isShortName that reach the last rule (#259),
-    "excluded_empty": n, "excluded_isolanguage": n} by the plan's rules (`alternate_kind`), the
-    test's own oracle."""
+    "excluded_empty": n, "excluded_isolanguage": n, "parents": {geonameid: [parent geonameid]},
+    "attributes": {geonameid: {country, admin1, feature_code, and iso_alpha2/iso_alpha3 on the
+    country}}} by the plan's rules (`alternate_kind`, the parent rule), the test's own oracle."""
     folder = data_dir / "releases" / SOURCE / version
     folder.mkdir(parents=True)
     country = r.choice(list(pycountry.countries))
@@ -357,7 +358,8 @@ def write_geonames_release(data_dir: Path, version: str, r: Random) -> dict[str,
     c_gid, a1_gid, a2_gid, places = gids[0], gids[1], gids[2], gids[3:]
     features = [(c_gid, "A", "PCLI", "00", ""), (a1_gid, "A", "ADM1", "01", "")]
     features += [(a2_gid, "A", "ADM2", "01", "001")]
-    features += [(g, "P", "PPL", "01", "") for g in places]
+    features += [(g, "P", "PPL", "01", "") for g in places[:-1]]
+    features += [(places[-1], "P", "PPL", "02", "")]  # no admin1 row for 02: parent = country
 
     alt_rows: list[list[str]] = []
     names: dict[str, Counter[tuple[str, str]]] = {}
@@ -434,6 +436,9 @@ def write_geonames_release(data_dir: Path, version: str, r: Random) -> dict[str,
         zf.writestr("alternateNamesV2.txt", tsv(alt_rows))
     hierarchy = [[str(c_gid), str(a1_gid), "ADM"], [str(a1_gid), str(a2_gid), "ADM"]]
     hierarchy += [[str(a1_gid), str(places[0]), "ADM"], [str(places[1]), str(places[2]), ""]]
+    # places[0] has a second ADM parent, and its first ADM pair is repeated (the real file repeats
+    # 323 ADM pairs, red team F1): the parents are a1 and a2, each once.
+    hierarchy += [[str(a2_gid), str(places[0]), "ADM"], [str(a1_gid), str(places[0]), "ADM"]]
     with zipfile.ZipFile(folder / "hierarchy.zip", "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("hierarchy.txt", tsv(hierarchy))
     (folder / "admin1CodesASCII.txt").write_bytes(
@@ -459,6 +464,25 @@ def write_geonames_release(data_dir: Path, version: str, r: Random) -> dict[str,
     (folder / "readme.txt").write_text("\n".join(readme) + "\n", encoding="utf-8")
     write_sums_and_manifest(folder, SOURCE, version)
 
+    adm_parents: dict[str, list[str]] = {}
+    for parent, child, kind in hierarchy:
+        if kind == "ADM" and parent != child and parent not in adm_parents.get(child, []):
+            adm_parents.setdefault(child, []).append(parent)
+    expected_parents: dict[str, list[str]] = {}
+    expected_attributes: dict[str, dict[str, str]] = {}
+    for gid, fclass, fcode, a1, _a2 in features:
+        # Plan: ADM rows give the parents (each once); without a row the admin1 feature of
+        # `<country>.<admin1 code>`, else the country (never the concept itself).
+        fallback = a1_gid if a1 == "01" else c_gid
+        derived = [] if fallback == gid else [str(fallback)]
+        expected_parents[str(gid)] = adm_parents.get(str(gid)) or derived
+        expected_attributes[str(gid)] = {
+            "country": cc,
+            "admin1": a1,
+            "feature_code": f"{fclass}.{fcode}",
+        }
+    expected_attributes[str(c_gid)] |= {"iso_alpha2": cc, "iso_alpha3": cc3}
+
     concept_types = {str(g): FEATURE_TYPE for g, *_ in features}
     concept_types[str(c_gid)] = COUNTRY_TYPE
     return {
@@ -467,5 +491,7 @@ def write_geonames_release(data_dir: Path, version: str, r: Random) -> dict[str,
         "concepts": concept_types,
         "names": names,
         "both_flags": both_flags,
+        "parents": expected_parents,
+        "attributes": expected_attributes,
         **{k: excluded[k] for k in ("excluded_empty", "excluded_isolanguage")},
     }

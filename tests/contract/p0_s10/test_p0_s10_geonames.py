@@ -22,6 +22,7 @@ from contract.p0_s07.p0_s07_refdata import (
     load_first,
     names,
     out,
+    parents,
     records,
     release_row,
 )
@@ -440,13 +441,41 @@ def test_P0_S10_T06_generated_release_alternate_name_rules_in_order(
     # #259: a row with both isPreferredName and isShortName that reaches the last rule is one
     # name of kind geonames_alt_preferred (preferred wins). The first place carries such a row.
     assert gen["both_flags"], "the generated release has no row with both flags (generator bug)"
+    # A repeated row (#208) is listed twice in both_flags; count its stored names once per pair.
     both_got = Counter(
-        (gid, kind) for gid, text in gen["both_flags"] for t, kind in names(got[gid]) if t == text
+        (gid, kind)
+        for gid, text in set(gen["both_flags"])
+        for t, kind in names(got[gid])
+        if t == text
     )
     both_want = Counter((gid, "geonames_alt_preferred") for gid, _ in gen["both_flags"])
     assert both_got == both_want, (
         f"rows with both isPreferredName and isShortName stored as {sorted(both_got.items())}, "
         f"expected one geonames_alt_preferred name each {sorted(both_want.items())} (#259)"
+    )
+    # Parents (10-phase-0.md P0-S10): ADM rows of hierarchy.zip, each parent once even when the
+    # file repeats the pair (red team F1); without a row the admin1 feature, else the country.
+    parents_got = {gid: parents(got[gid]) for gid in got}
+    dup_parents = {gid: ps for gid, ps in parents_got.items() if len(ps) != len(set(ps))}
+    assert not dup_parents, f"concepts with a repeated parent (geonameid: parents): {dup_parents}"
+    parents_diff = {
+        gid: (sorted(parents_got[gid]), sorted(want))
+        for gid, want in gen["parents"].items()
+        if sorted(parents_got[gid]) != sorted(want)
+    }
+    assert not parents_diff, (
+        f"parents differ from the parent rule (geonameid: stored, expected; seed {SEED}): "
+        f"{parents_diff}"
+    )
+    # Attributes: country, admin1, feature_code = <class>.<code>; iso_alpha2/iso_alpha3 on the
+    # country concept (countryInfo.txt).
+    attrs_diff = {
+        gid: (got[gid]["content"].get("attributes"), want)
+        for gid, want in gen["attributes"].items()
+        if got[gid]["content"].get("attributes") != want
+    }
+    assert not attrs_diff, (
+        f"attributes differ from the plan (geonameid: stored, expected; seed {SEED}): {attrs_diff}"
     )
     # #210, #259: counts.excluded = the empty alternate names plus the link/wkdt/post rows.
     excluded = counts.get("excluded")
