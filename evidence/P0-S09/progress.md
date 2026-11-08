@@ -138,3 +138,32 @@ Round-1 questions (answered by #203 to #206 except 9):
    fresh stdref; under `-n auto` they may run at the same time in refdb's 4 GB container (not
    measured). The ROR loader also needs the `psl` release in `STD_DATA_DIR` (offline tldextract,
    02 §1.1); the scratch data dir has it.
+
+## Implementer
+
+Graphs (#164): graphify/graft hold only the plan documents and no loader symbols; raw files read
+(`stage.py`, `loaders/__init__.py`, `psl.py`, `isic.py`, `geonames.py` for the streaming pattern).
+Reused: `columns`, `csv_dicts`, `LoaderError` helpers, `Parsed.stream`, `norm.registered_domain`.
+
+Done (commits 898c408 and later, WIP IMPL P0-S09):
+
+- `loaders/gleif.py` (streamed lei2 + rr kept in memory by child LEI), `loaders/elf.py`,
+  `loaders/ror.py`; registered in `stage.LOADER_MODULES`; `Parsed.legal_forms`; `stdref/0004_legal_form.sql`;
+  `stage.insert_legal_forms` re-reads the ELF files at activation (rows are not concepts, so no
+  staging table; adding one would change the stage-table lists the unit tests assert).
+- Lead defaults applied: legal_form country/lang from ISO code columns, abbreviations merged, ACTV/INAC
+  mapped, empty NULL; non-parent rr rows (INACTIVE included) under the plain key `rr_<type>`, a list of
+  the other LEIs; parents as `Rel(parent, target_authority=<source>)`.
+- `ref.legal_form` has two columns beyond the plan's list: `release_id`, `row_no` (primary key, provenance).
+- T06 added to `[tool.mutmut]`.
+- Real data fetched on the server into `~/std-run/scratch-data` (outside data/public): gleif 2026-11-08,
+  gleif_elf 1.6, ror 2.14 (HTTP 200 from the server), psl copied.
+
+Open (small local choices, A1):
+
+1. Status of a kept rr row (INACTIVE) is not stored, as the locked test requires plain lists. Option:
+   a status key per row. Recommendation: leave until a consumer needs it.
+2. ROR: first website link only for `domain`; `lei`/`wikidata` = preferred else first of `all`.
+3. ELF abbreviation cells are not split on separators (real separator not checked).
+4. A relation parent LEI absent from lei2 is kept (dangling parents are not checked for streamed
+   releases).
