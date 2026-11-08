@@ -201,6 +201,8 @@ Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Q
 
 - **P0-S08 #260/#261 (2026-11-08):** the test writer found both already covered, no commit: #260 and ESCO-3 by `test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code` (7,706/921, dotless rows 0, unmatched counted); #261, ESCO-4 and TEST-261c by `test_P0_S08_T07_extra_unknown_column_stops_load`. Not asserted: "loaded when it activates" for a deferred parent (nothing observable tells it apart); open, low priority.
 
+- **P0-S12-Q (asked 2026-11-08 02:28 in chat; 10-minute default applies).** TEST cfe5fd6 applied #264 (T07 approval succeeds, new T09 `maps_to` target check, new T10 definitions; L3: `invalid choice: 'approve'`). Blocked: T01 rewrite and WDQS fallback (#214), owner YAML in T06 (#223). (1) Where a concept's definition lives (`ConceptRecord` has no field): rec. (a) `attributes["definition"]` string (as written); (b) a new top-level field; (c) a name kind. (2) Must a failed T09 load leave no concept behind, like T07? rec. yes (same all-or-nothing load); other: leave unasserted.
+
 ## Notifications
 
 - 2026-11-08 owner rule (chat): "if you have any questions ask me if you see i didn't answer it in less than 10 minute use your recommendation and continue but record them so when i ask you, you should tell me what decision you made and what our other options." The lead keeps both agent slots busy and records each such default under Owner questions as "DEFAULT (no answer in 10 min)" with the other options.
