@@ -35,3 +35,11 @@ crosswalk.py, cli.py, loaders) because the plan names the files.
 6. **Event.** One `merge.suggest` event per run (also a run that adds nothing), subject_kind `run`,
    payload `{"counts": {reason: rows added}}`.
 7. **Authority of an entity** = the authority of its seed concept. No status filter.
+
+## Test correction (test writer's own error, found at the first implementation run)
+
+`test_identical_trusted_names_of_different_authorities_are_suggested_and_only_those` expected two
+pairs; the planted world holds a third legitimate one (`go_tech_1` linguist, `go_tech_2` O*NET:
+trusted `gox`, different authorities), planted for the D7 ambiguity case. The plan's rule suggests it,
+so the expected set was wrong, not the code. The pair was added to the expected set (a stronger test:
+nothing was removed or loosened). No plan test (T01-T06) changed.

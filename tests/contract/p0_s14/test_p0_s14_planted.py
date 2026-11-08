@@ -191,6 +191,7 @@ def test_identical_trusted_names_of_different_authorities_are_suggested_and_only
     assert _pairs(w, "identical_trusted_name") == {
         _ordered(w, "isic", "naics"),
         _ordered(w, "py_linguist", "py_onet"),
+        _ordered(w, "go_tech_1", "go_tech_2"),  # also a pair of trusted names (D7's ambiguity)
     }, "untrusted, same-authority and code names must not be suggested"
 
 
