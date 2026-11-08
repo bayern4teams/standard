@@ -317,14 +317,17 @@ def test_cli_reports_a_failing_migration_as_such_not_as_a_connection_problem(
     env = write_env(tmp_path / "env", refdb=work_db.server, work_db=work_db.name)
     folder = tmp_path / "migrations"
     shutil.copytree(MIGRATIONS, folder, ignore=shutil.ignore_patterns("__pycache__"))
-    (folder / "stdwork" / "0003_bad.sql").write_text("SELECT 1/0;", encoding="utf-8")
+    # one above the highest real number, so that a real migration can never take its place
+    top = max(int(f.name[:4]) for f in (folder / "stdwork").glob("[0-9][0-9][0-9][0-9]_*.sql"))
+    bad = f"{top + 1:04d}_bad.sql"
+    (folder / "stdwork" / bad).write_text("SELECT 1/0;", encoding="utf-8")
 
     r = run_std(
         ["db", "migrate", "--target", "stdwork"], env, extra_env={"STD_MIGRATIONS_DIR": str(folder)}
     )
 
     assert r.returncode == 1
-    assert "stdwork migration 0003_bad.sql failed: DivisionByZero (SQLSTATE 22012)" in r.stderr
+    assert f"stdwork migration {bad} failed: DivisionByZero (SQLSTATE 22012)" in r.stderr
     assert "docker/refdb" not in r.stderr
     assert "STD_ADMIN_URL" not in r.stderr
 
