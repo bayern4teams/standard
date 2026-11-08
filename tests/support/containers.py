@@ -760,12 +760,17 @@ def _env_example(path: Path) -> dict[str, str]:
 @pytest.fixture(scope="session")
 def argilla(tmp_path_factory: pytest.TempPathFactory) -> Iterator[HttpService]:
     """The Argilla compose stack of docker/argilla/compose.yml under a test project name (marker
-    `review`). Empty values of docker/argilla/.env.example are filled with fresh secrets."""
+    `review`). Empty values of docker/argilla/.env.example are filled with fresh secrets;
+    ARGILLA_PORT is a free port and the URL follows it."""
     compose = REPO / "docker" / "argilla" / "compose.yml"
     example = REPO / "docker" / "argilla" / ".env.example"
     if not compose.is_file() or not example.is_file():
         pytest.fail(f"{compose} or {example} missing: they are created in P0-S02", pytrace=False)
     env = {k: (v or gen.secret()) for k, v in _env_example(example).items()}
+    with socket.socket() as s:  # a free port: the owner's own argilla may hold 6900 (ARGILLA-PORT)
+        s.bind((LOOPBACK, 0))
+        port = s.getsockname()[1]
+    env["ARGILLA_PORT"] = str(port)
     env_path = tmp_path_factory.mktemp("argilla") / ".env"
     env_path.write_text("".join(f"{k}={v}\n" for k, v in env.items()), encoding="utf-8")
     env_path.chmod(0o600)
@@ -784,7 +789,7 @@ def argilla(tmp_path_factory: pytest.TempPathFactory) -> Iterator[HttpService]:
                 f"argilla: `docker compose up` exited {up.returncode}:\n{up.stderr[-2000:]}",
                 pytrace=False,
             )
-        yield HttpService(url=f"http://{LOOPBACK}:6900", api_key=env.get("API_KEY", ""), env=env)
+        yield HttpService(url=f"http://{LOOPBACK}:{port}", api_key=env.get("API_KEY", ""), env=env)
     finally:
         subprocess.run([*base, "down", "-v"], capture_output=True, timeout=300, check=False)
 
