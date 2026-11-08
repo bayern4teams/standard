@@ -3,7 +3,15 @@ CREATE ROLE std_app LOGIN PASSWORD :'std_app_password';
 CREATE ROLE stdref_reader LOGIN PASSWORD :'stdref_reader_password';
 CREATE DATABASE stdref OWNER std_admin;
 CREATE DATABASE stdwork OWNER std_admin;
-REVOKE ALL ON DATABASE stdref, stdwork, postgres, template1 FROM PUBLIC;
+-- PUBLIC may connect to every database by default, `POSTGRES_DB` (std) included: close them all.
+-- stdref/0007_database_hardening.sql does the same on a data dir made before this was here.
+DO $$
+DECLARE d name;
+BEGIN
+  FOR d IN SELECT datname FROM pg_database LOOP
+    EXECUTE format('REVOKE ALL ON DATABASE %I FROM PUBLIC', d);
+  END LOOP;
+END $$;
 GRANT CONNECT, TEMPORARY ON DATABASE stdref, stdwork TO std_app;
 GRANT CONNECT ON DATABASE stdref TO stdref_reader;
 \c stdref

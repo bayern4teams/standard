@@ -3,7 +3,8 @@
 Files are `<db>/<NNNN>_<slug>.sql` under `src/standard/migrations`. Each file runs in one
 transaction. `public.schema_migrations` in each database records the SHA-256 of every applied
 file; an applied file that changed aborts the run. One advisory lock per database serialises
-parallel runs.
+parallel runs. A migration statement that waits longer than `lock_timeout` for a lock fails and
+names the sessions that hold locks (a reader's open transaction blocks ALTER TABLE).
 """
 
 from __future__ import annotations
@@ -34,6 +35,15 @@ CREATE TABLE IF NOT EXISTS public.schema_migrations (
   applied_at timestamptz NOT NULL DEFAULT now(),
   applied_by text NOT NULL
 )"""
+# Locks held by other sessions on user tables of this database: who to end or wait for.
+_HOLDERS = """
+SELECT DISTINCT a.pid, a.usename, a.application_name, a.state
+FROM pg_locks l JOIN pg_stat_activity a USING (pid) JOIN pg_class c ON c.oid = l.relation
+WHERE l.granted AND l.locktype = 'relation' AND a.datname = current_database()
+  AND a.pid <> pg_backend_pid()
+  AND c.relnamespace NOT IN ('pg_catalog'::regnamespace, 'information_schema'::regnamespace,
+                             'pg_toast'::regnamespace)
+ORDER BY a.pid"""
 _INSERT = (
     "INSERT INTO public.schema_migrations (version, slug, sha256, applied_by) "
     "VALUES (%s, %s, %s, current_user)"
@@ -111,11 +121,34 @@ def check_unchanged(files: list[Migration], done: dict[int, str]) -> None:
             )
 
 
-def migrate(db: str, url: str, root: Path) -> int:
-    """Apply the pending migrations of `db` on the database at `url`. Returns how many ran."""
+def _lock_timeout_error(
+    conn: psycopg.Connection[Any], m: Migration, timeout: str
+) -> MigrationError:
+    # ponytail: the blocked statement has ended when this runs, so the blockers cannot be asked
+    # for; every session holding a lock on a user table is listed. Upgrade: a watcher connection
+    # that records pg_blocking_pids while the statement waits.
+    holders = conn.execute(_HOLDERS).fetchall()
+    who = "; ".join(
+        f"pid {pid} (user {user}, application {app or '-'}, {state})"
+        for pid, user, app, state in holders
+    )
+    return MigrationError(
+        f"{m.db} migration {m.version:04d}_{m.slug}.sql waited more than {timeout} for a lock. "
+        f"Sessions holding locks: {who or 'none found (they may have just ended)'}. "
+        "Fix: ask the owner to commit or roll back, or end the session with "
+        "`SELECT pg_terminate_backend(<pid>)`, then run `std db migrate` again"
+    )
+
+
+def migrate(db: str, url: str, root: Path, lock_timeout: str = "10s") -> int:
+    """Apply the pending migrations of `db` on the database at `url`. Returns how many ran.
+
+    Waiting for the advisory lock (another `std db migrate`) has no limit; waiting for a table
+    lock inside a migration fails after `lock_timeout`."""
     files = load(db, root)
     with psycopg.connect(url, autocommit=True) as conn:
         conn.execute(_LOCK)  # held until the connection closes
+        conn.execute("SELECT set_config('lock_timeout', %s, false)", [lock_timeout])
         conn.execute(_CREATE_TABLE)
         done = applied(conn)
         check_unchanged(files, done)
@@ -134,6 +167,8 @@ def migrate(db: str, url: str, root: Path) -> int:
                     with conn.transaction():
                         conn.execute(body)
                         conn.execute(_INSERT, record)
+            except psycopg.errors.LockNotAvailable as exc:
+                raise _lock_timeout_error(conn, m, lock_timeout) from exc
             except psycopg.Error as exc:
                 raise MigrationError(
                     f"{db} migration {m.version:04d}_{m.slug}.sql failed: {type(exc).__name__} "

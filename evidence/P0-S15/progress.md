@@ -57,3 +57,24 @@ all six failed on the then-current code for the finding's reason (server run, 6 
 - F6 (statistics views show hidden row counts): accepted, no change (lead default).
 - Open: a cached `std-test-refdb-<hash>` volume that already applied `0008_public_api_v1` would fail
   migration 0005 (`public_api` exists). Not checked beyond the server run below.
+
+## Round 3 (lead default P0-S15-RT2 (a))
+
+Graphs: not used (SQL only; read the migration runner, the container fixtures, the red team report).
+Tests first: `tests/contract/p0_s15/test_p0_s15_hardening.py` (commit 0eae76b, "TEST P0-S15: round 3
+hardening"). A module fixture `old_refdb` starts a refdb after `docker/refdb/init` only, then makes it
+look like an old data dir (LOGIN role `std_api_owner`, PUBLIC may connect everywhere) and runs `migrate`.
+
+- F5/N1/N5: `docker/refdb/init/01-databases.sql.in` revokes PUBLIC on every database in `pg_database`
+  (so `std`, postgres, template1 too); new `stdref/0007_database_hardening.sql` does the same on an old
+  data dir, then grants CONNECT/TEMPORARY to `std_app` and CONNECT to `stdref_reader` on the database it
+  runs in. Migration number 0007 = next free (MIGRATION-NUM (a)); the plan's `0007_release_diff` is a name.
+- N4: the same migration runs `ALTER ROLE std_api_owner NOLOGIN` (0005 is not edited: it is applied).
+- N2: `ALTER ROLE stdref_reader SET idle_in_transaction_session_timeout = '60s'`; `migrate()` sets
+  `lock_timeout` (default 10s, keyword argument) after it holds the advisory lock, so a second migrate still
+  waits for the first, and a statement that waits for a table lock fails with `MigrationError` naming the
+  pid/user/application/state of the sessions holding locks on user tables, and the fix (J11).
+  Limit (ponytail comment): the blocked statement has ended when the holders are listed, so every
+  lock-holding session is named, not only the true blocker.
+- N3: `stdref_reader` `temp_file_limit = '1GB'`, `CONNECTION LIMIT 20` (same migration).
+Open: none known. The idle-timeout test asserts the role setting (SHOW as the reader), not the 60 s wait.
