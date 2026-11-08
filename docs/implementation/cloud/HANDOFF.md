@@ -193,8 +193,11 @@ Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Q
 
 - **ARGILLA-PORT (2026-11-07, answered).** On the server the owner's own `argilla` container holds `0.0.0.0:6900`, so the test stack of `docker/argilla/compose.yml` (fixed `127.0.0.1:6900`) cannot start; only P0-S02 T07 fails. Owner, chat: "Port variable (Recommended)": compose publishes `127.0.0.1:${ARGILLA_PORT:-6900}:6900` (product default unchanged); the test fixture sets a free port and its URL follows it. A `TEST` commit for the fixture, an `IMPL` commit for compose.
 
+- **ARGILLA-PORT done (2026-11-08):** TEST f24239e (fixture free port, L3 fail on the server: "Bind for 0.0.0.0:6900 failed"), IMPL 2af1072 (compose `${ARGILLA_PORT:-6900}`); lead re-ran `tests/contract/p0_s02` on the server: 14 passed. **DEFAULT (lead, small doc choice):** `docs/implementation/10-phase-0.md` (P0-S02 example `127.0.0.1:6900:6900`) left as is, since the default port is unchanged; other option: update the example to the variable form.
+
 ## Notifications
 
+- 2026-11-08 owner rule (chat): "if you have any questions ask me if you see i didn't answer it in less than 10 minute use your recommendation and continue but record them so when i ask you, you should tell me what decision you made and what our other options." The lead keeps both agent slots busy and records each such default under Owner questions as "DEFAULT (no answer in 10 min)" with the other options.
 - 2026-11-08 lead: server verify (1dfb237, 2 workers): P0-S01 and P0-S10 each 411 passed, 27 xfailed, 1 failed (P0-S02 T07, ARGILLA-PORT); lint, guards, mutation, nested run pass. Harness item #247 works (T15 passes). Peaks of the first full P0-S10 server run (#256): RAM 6 GB used, disk free never below 144 GB; 54 samples a minute apart, 51 min of pytest. Lead raises workers to 4 from these numbers and re-measures.
 - 2026-10-29 owner decisions #244-#265 merged: the run is local by docs/implementation/local/GUIDE.md; all open questions answered; order in the Next action.
 - 2026-10-29 owner: Autonomy off; the cloud routine stops; the run moves to a local agent (guide to follow on main).
