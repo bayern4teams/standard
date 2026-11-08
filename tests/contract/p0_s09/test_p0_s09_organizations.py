@@ -21,7 +21,6 @@ from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from random import Random
-from typing import Any
 
 import psycopg
 import pytest
@@ -442,22 +441,6 @@ def _parent_rels(got: dict[str, object]) -> list[tuple[str, str]]:
     )
 
 
-def _attribute_text(got: dict[str, object]) -> str:
-    """All attribute values of a stored record as one text (the plan names no attribute key for
-    the relationships kept in attributes)."""
-    content = got["content"]
-    assert isinstance(content, dict)
-    return "\n".join(
-        v if isinstance(v, str) else "\n".join(map(str, v))
-        for v in (content.get("attributes") or {}).values()
-    )
-
-
-def _is_bijection(pairs: set[tuple[Any, Any]]) -> bool:
-    """True when (source, stored) pairs map each source to one stored value and back."""
-    return len({a for a, _ in pairs}) == len({b for _, b in pairs}) == len(pairs)
-
-
 def test_P0_S09_T06_generated_releases_status_and_name_kind_rules(
     refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
 ) -> None:
@@ -516,8 +499,7 @@ def test_P0_S09_T06_generated_releases_status_and_name_kind_rules(
 
     # GLEIF parents (#258): a Rel(type='parent') from the child to the parent for the rows with
     # type IS_DIRECTLY_CONSOLIDATED_BY and status ACTIVE only. INACTIVE rows and the other type
-    # give no parent; they are kept in attributes (the plan names no key: the other LEI must
-    # appear in the attributes of the child or of the parent).
+    # give no parent; they are kept in the attributes of the child (below).
     want_parents = gleif_parents(rels)
     wrong = []
     for rec in gleif_gen:
@@ -525,12 +507,21 @@ def test_P0_S09_T06_generated_releases_status_and_name_kind_rules(
         got_rels = _parent_rels(gleif_got[rec["lei"]])
         if got_rels != want:
             wrong.append((rec["lei"], "parent relations", got_rels, want))
+    # Lead default 2026-11-08 (P0-S09-Q 2): every other relationship is on the child record under
+    # the attribute key `rr_<type>`, a list of the parent LEIs; the parent record does not get it.
+    want_rr: dict[str, dict[str, list[str]]] = {}
     for rel in rels:
-        if rel["type"] == RR_PARENT_TYPE and rel["status"] == "ACTIVE":
-            continue
-        kept = _attribute_text(gleif_got[rel["child"]]) + _attribute_text(gleif_got[rel["parent"]])
-        if rel["parent"] not in kept and rel["child"] not in kept:
-            wrong.append((rel["child"], "relationship not in attributes", rel, "kept"))
+        if not (rel["type"] == RR_PARENT_TYPE and rel["status"] == "ACTIVE"):
+            want_rr.setdefault(rel["child"], {}).setdefault(f"rr_{rel['type']}", []).append(
+                rel["parent"]
+            )
+    for rec in gleif_gen:
+        attributes = gleif_got[rec["lei"]]["content"].get("attributes") or {}
+        stored_rr = {k: v for k, v in attributes.items() if k.startswith("rr_")}
+        if stored_rr != want_rr.get(rec["lei"], {}):
+            wrong.append(
+                (rec["lei"], "rr_<type> attributes", stored_rr, want_rr.get(rec["lei"], {}))
+            )
     assert not wrong, (
         f"{len(wrong)} GLEIF relationships differ from the rules (LEI, what, stored, expected): "
         f"{wrong}"
@@ -558,36 +549,36 @@ def test_P0_S09_T06_generated_releases_status_and_name_kind_rules(
         f"{len(wrong)} ROR records differ from the rules (ID, what, stored, expected): {wrong}"
     )
 
-    # ELF: every data row loads into ref.legal_form. The ELF code and the two names are the
-    # columns the plan names; the plan does not say which source column fills country, lang,
-    # abbreviations and status, so those are only checked to be filled one-to-one from their
-    # source columns.
+    # ELF: every data row loads into ref.legal_form (lead default 2026-11-08, P0-S09-Q 1):
+    # country and lang from the ISO code columns, both abbreviation columns merged into one array,
+    # ACTV/INAC to active/inactive, an empty source column is NULL (and no abbreviations at all
+    # is NULL, not an empty array).
     assert elf_load.returncode == 0, (
         f"`std refdata load --source gleif_elf --version {elf_version}` exited "
         f"{elf_load.returncode}:\n{out(elf_load)[-3000:]}"
     )
     local, translit = "Entity Legal Form name Local name", ELF_HEADER[8]
-    assert sorted((r[0], r[3], r[4]) for r in elf_got) == sorted(
-        (row["ELF Code"], row[local], row[translit]) for row in elf_gen
-    ), f"ref.legal_form (elf_code, local_name, translit_name): {sorted(elf_got)}"
-    by_key = {(r[0], r[3]): r for r in elf_got}
-    assert len(by_key) == len(elf_gen), f"ref.legal_form has {len(elf_got)} rows for {len(elf_gen)}"
-    for column, header_name in ((1, "Country Code (ISO 3166-1)"), (2, "Language Code (ISO 639-1)")):
-        pairs = {
-            (row[header_name], by_key[(row["ELF Code"], row[local])][column]) for row in elf_gen
-        }
-        assert _is_bijection(pairs), f"ref.legal_form column {column} per {header_name}: {pairs}"
-    status_pairs = {
-        (row["ELF Status ACTV/INAC"], by_key[(row["ELF Code"], row[local])][6]) for row in elf_gen
-    }
-    assert _is_bijection(status_pairs), f"ref.legal_form status per ELF status: {status_pairs}"
-    abbr_pairs = {
-        (
-            (row["Abbreviations Local language"], row["Abbreviations transliterated"]),
-            tuple(by_key[(row["ELF Code"], row[local])][5] or ()),
+    abbr_cols = ("Abbreviations Local language", "Abbreviations transliterated")
+    want_elf = {
+        (row["ELF Code"], row[local]): (
+            row["Country Code (ISO 3166-1)"] or None,
+            row["Language Code (ISO 639-1)"] or None,
+            row[translit] or None,
+            sorted(a for a in (row[c] for c in abbr_cols) if a) or None,
+            {"ACTV": "active", "INAC": "inactive"}[row["ELF Status ACTV/INAC"]],
         )
         for row in elf_gen
     }
-    assert _is_bijection(abbr_pairs) and all(b for _, b in abbr_pairs), (
-        f"ref.legal_form abbreviations per source abbreviations: {abbr_pairs}"
+    assert len(want_elf) == len(elf_gen), "generated ELF rows are not unique (generator bug)"
+    got_elf = {
+        (r[0], r[3]): (r[1], r[2], r[4], sorted(r[5]) if r[5] is not None else None, r[6])
+        for r in elf_got
+    }
+    assert len(elf_got) == len(elf_gen), (
+        f"ref.legal_form has {len(elf_got)} rows for {len(elf_gen)}"
+    )
+    assert got_elf == want_elf, (
+        "ref.legal_form (country, lang, translit_name, abbreviations, status) per (elf_code, "
+        f"local_name): stored {sorted(got_elf.items(), key=str)}, expected "
+        f"{sorted(want_elf.items(), key=str)}"
     )

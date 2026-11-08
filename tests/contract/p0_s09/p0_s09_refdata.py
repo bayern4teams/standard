@@ -588,10 +588,12 @@ def _tokens(r: Random, n: int) -> list[str]:
 
 def elf_records(r: Random, n: int) -> list[dict[str, str]]:
     """n generated ELF code list rows, keyed by the ELF_HEADER column names. Every row has a
-    non-empty local name, transliterated name and both abbreviations (the plan names no rule for
-    empty values). Rows 0 and 1 share an ELF code in two languages (T05: one row per data row, no
-    deduplication); both statuses and at least two countries and languages occur."""
-    assert n >= 4
+    non-empty local name, transliterated name and both abbreviations, except row 4: its
+    transliterated name and both abbreviations are empty (stored as NULL, lead default 2026-11-08;
+    a single empty abbreviation is not generated, the rule for it is not decided). Rows 0 and 1
+    share an ELF code in two languages (T05: one row per data row, no deduplication); both
+    statuses and at least two countries and languages occur."""
+    assert n >= 5
     codes: list[str] = []
     while len(codes) < n:
         code = "".join(r.choice(_ALNUM) for _ in range(4))
@@ -628,6 +630,12 @@ def elf_records(r: Random, n: int) -> list[dict[str, str]]:
                 "Reason": "",
             }
         )
+    for column in (
+        "Entity Legal Form name Transliterated name (per ISO 01-140-10)",
+        "Abbreviations Local language",
+        "Abbreviations transliterated",
+    ):
+        out[4][column] = ""
     return out
 
 
