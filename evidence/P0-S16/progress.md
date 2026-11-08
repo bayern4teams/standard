@@ -121,3 +121,27 @@ declared dependency with no existing use; no existing profile or heuristics modu
 
 Done (code): `profile/discover.py`, `profile/profile.py`, `bindings/heuristics.py`, `std profile
 run --db NAME [--schema S]` in `cli.py`, T06 in `[tool.mutmut]`, `tests/unit/test_profile.py`.
+
+Server run (standard-b, `--runxfail`, seed from the run): T01-T07 all 13 pass (10 in 25 s; T05+T06
+in 85 s). T05 peak RSS 128 MB (PG) and 111 MB (CH), limit 500 MB.
+
+Choices the plan leaves open (A1: none changes a tested outcome; listed for the lead):
+
+1. `profile_run.status` is `done` when only some tables failed; the denied/failed tables are lines
+   `error: permission denied: <schema>.<table>` (any other database error: `error: <first line>:
+   <schema>.<table>`) in `profile_run.error`; the command exits 0. `failed` only when discovery or
+   the connection fails (error stored redacted, exit 1). Alternative: exit 1 when `error` is set.
+2. Length percentiles/histogram (no test covers them; T08 is in the plan table but not in the
+   contract tests): weighted once per distinct non-NULL value (like the shares), measured in
+   characters, nearest-rank; a rank inside the over-10,000 bucket reports the column's longest
+   length. Alternative: weight by row count. Unit tests in tests/unit/test_profile.py.
+3. `suspect_invalid_share`: a column counts only if its column or table name matches an entity
+   type of the P1-S03 table (`bindings/heuristics.name_entity_types`); a value is suspect if
+   `suspect_invalid(value, t)` holds for a matched type t (so `skill` and `field_of_study` never).
+   Otherwise 0.
+4. `data_type`: information_schema `data_type` for PG scalars; `text[]`, `varchar[]`, `char[]`,
+   `json[]`, `jsonb[]` for arrays; the ClickHouse type string as is.
+5. Values are read as text: PG `col::text`, CH `toString(col)` (arrays as whole values, #227).
+6. Language detection: lingua `from_all_languages()` default accuracy (peak RSS stays far under
+   500 MB); undecided values are not counted.
+7. A ClickHouse view has no parts, so its `row_count` is 0 (ponytail, plan: system.parts).
