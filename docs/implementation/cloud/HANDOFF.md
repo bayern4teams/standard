@@ -191,8 +191,11 @@ Questions 27-50 were answered on 2026-10-27 (#175-#198): "27a 28a 29a 30a", 31b 
 
 Questions 22-26 were answered "22a 23a 24a 25a 26a" on 2026-10-25 (#170-#174). Questions 17-20 were answered "17a 18a 19a 20a" on 2026-10-25 (#165-#168); point 21 (missing local libpostal image) "21b", left to local verification (#169). Question 16 was answered "16 a" on 2026-10-25 (#152). Question 15 was answered "15 a" on 2026-10-24 (#151). The red-team verdict question was answered "a" on 2026-10-24 (#150). Questions 13-14 were answered "13 a′ 14 a" on 2026-10-24 (#148-#149); questions 10-12 "a" on 2026-10-24 (#145-#147); questions 1-9 earlier (#136-#144).
 
+- **ARGILLA-PORT (2026-11-07, answered).** On the server the owner's own `argilla` container holds `0.0.0.0:6900`, so the test stack of `docker/argilla/compose.yml` (fixed `127.0.0.1:6900`) cannot start; only P0-S02 T07 fails. Owner, chat: "Port variable (Recommended)": compose publishes `127.0.0.1:${ARGILLA_PORT:-6900}:6900` (product default unchanged); the test fixture sets a free port and its URL follows it. A `TEST` commit for the fixture, an `IMPL` commit for compose.
+
 ## Notifications
 
+- 2026-11-08 lead: server verify (1dfb237, 2 workers): P0-S01 and P0-S10 each 411 passed, 27 xfailed, 1 failed (P0-S02 T07, ARGILLA-PORT); lint, guards, mutation, nested run pass. Harness item #247 works (T15 passes). Peaks of the first full P0-S10 server run (#256): RAM 6 GB used, disk free never below 144 GB; 54 samples a minute apart, 51 min of pytest. Lead raises workers to 4 from these numbers and re-measures.
 - 2026-10-29 owner decisions #244-#265 merged: the run is local by docs/implementation/local/GUIDE.md; all open questions answered; order in the Next action.
 - 2026-10-29 owner: Autonomy off; the cloud routine stops; the run moves to a local agent (guide to follow on main).
 - 2026-10-29 [BLOCKED] P0-S10 verify needs more disk (about 25 GB per GeoNames load, 4 run in parallel); owner choice needed, see Next action.
