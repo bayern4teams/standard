@@ -167,3 +167,8 @@ Open (small local choices, A1):
 3. ELF abbreviation cells are not split on separators (real separator not checked).
 4. A relation parent LEI absent from lei2 is kept (dangling parents are not checked for streamed
    releases).
+
+Unit tests (lead request): `tests/unit/test_refdata_stage.py::test_parse_release_runs_the_loader_of_the_source`
+and `::test_load_says_how_to_fix_a_bad_request` failed only because the loader list grew by the plan's
+new sources `gleif`, `gleif_elf`, `ror` (10-phase-0.md P0-S09). Expected set and the sorted "Fix: use one
+of ..." list updated from the plan's source names, not from the code's output (L2); nothing else changed.
