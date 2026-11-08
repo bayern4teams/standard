@@ -1,0 +1,6 @@
+# Mutation gate input for P0-S15 (03-test-strategy.md §6). LOCKED.
+# The step creates SQL only (`sql/public_api/v1.sql` and its migration); it has no Python module,
+# so there is nothing for mutmut to mutate. T02 and T03 are marked M in the plan's table, but an
+# M test with no module would fail the gate (#167), so this file lists neither, as P0-S02 did.
+# The views are attacked by the red team instead (RT-SEC-04). Reported to the lead as an open
+# question (progress.md).
