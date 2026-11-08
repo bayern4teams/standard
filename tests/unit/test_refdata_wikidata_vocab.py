@@ -53,8 +53,8 @@ def test_wikidata_merges_files_per_item_and_excludes_malformed_ids(tmp_path: Pat
     ((rec),) = parsed.records
     assert (rec.external_id, rec.concept_type) == ("Q5", "wikidata_item")
     assert [(n.text, n.lang, n.kind) for n in rec.names] == [
+        ("Ingenieur", "de", "wikidata_alias"),  # sorted by kind, then language, then text
         ("Engineer", "en", "wikidata_label"),
-        ("Ingenieur", "de", "wikidata_alias"),
     ]
     assert rec.attributes == {"esco_uri": ["u-1", "u-2"], "website": ["https://x.example/"]}
     assert parsed.excluded == 1

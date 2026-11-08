@@ -184,36 +184,8 @@ Open questions (lead/owner):
     plan does not say whether `std vocab approve` validates items); if the approval refused it
     and the load checked the approval first, T07 would fail on "owner approval missing".
 
-## Implementer
-
-Graphs (#164): graphify/graft/codebase-memory hold the plan documents and, for code, nothing of
-P0-S12 (no loader exists); raw files read: `stage.py`, `fetch.py`, `loaders/ror.py`/`elf.py`/
-`__init__.py`, `events.py`, `cli.py`, migrations. Reused (F5): the staging flow (`stage.run`,
-`parse_release`, `classify`, `write_release`), refactored `stage.load` into `load` + `load_folder`.
-
-Done (WIP IMPL P0-S12):
-
-- `queries/wikidata/<P>_<name>.rq` x12 (the §4.11 query with `?id`, `?src`, no DISTINCT)
-- `loaders/wikidata.py` (W3C TSV, one concept `wikidata_item` per QID, `counts.per_property`,
-  `counts.excluded = {count, malformed_qid: ["<id> (<file>)"]}`), `loaders/vocab.py` (YAML,
-  duplicate id / bad kind / missing text raise `LoaderError` naming the problem; `maps_to` becomes
-  crosswalk rows `std_vocab_maps_to`)
-- `vocab.py` (`std vocab approve|load`), `cli.py` wiring, handler no-op for `vocab.approve`
-  (the action is `applies_to_ref` in 0001_core.sql, so without a handler the outbox would stop)
-- `fetch.check_qlever_gate` (#214 refusal only: the query runner is NOT built, owner gate)
-- lead defaults: definition in `attributes["definition"]`; a missing `maps_to` target fails the
-  load before staging (`vocab.missing_targets`), nothing is loaded
-- unit tests: loader list in `test_refdata_stage.py` (new sources `wikidata`, `std_vocab`; the
-  "Fix: use one of" list is now the loaders that are also registry sources), new
-  `test_refdata_wikidata_vocab.py`; T03/T07 added to `[tool.mutmut]`
-
-Open (A1, small local choices, mentioned in the report):
-
-1. Wikidata attribute values are always `list[str]` (sorted), also for one value.
-2. YAML `aliases` and `maps_to` may be left out (default empty); the plan lists them as fields.
-3. Vocab release folder is `releases/std_vocab/<sha256>/vocabulary.yaml`; the version is the SHA.
-   A second, different list after the first is active stops at `validated` (Phase 3 limit of
-   every source); loading the same file twice says "already active".
-4. `vocab.approve` handler is a no-op; alternative: a migration setting applies_to_ref false.
-5. After the gate opens nobody builds the QLever runner: `fetch --source wikidata` then falls
-   through to "no files to download here".
+Server run (clone ~/std-run/standard-c, `--runxfail tests/contract/p0_s12 tests/unit`, 675b4c0):
+367 passed, 3 failed: T02 (`release wikidata/<date> missing`, owner's fetch), T06 (G-VOCAB file
+missing; its generated-list half passes first) and one of my new unit tests (a wrong expected
+order, fixed after). T01, T03, T04, T05, T07, T08, T09, T10 pass. `P0-S12` stays in
+tests/pending.txt (T02, T06 blocked on the owner). `verify.sh` not run (the lead does).
