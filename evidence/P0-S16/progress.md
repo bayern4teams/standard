@@ -112,3 +112,12 @@ Open questions (owner or lead; A1: each is a reading the tests take, nothing els
 12. **MUTATE.txt** lists `bindings/heuristics.py` (the step creates it), which T06 does not reach;
     its kill rate then rests on the implementer's unit tests. Options: (a) keep; (b) drop it.
     Recommended: (a).
+
+## Implementer
+
+Graphs (#164): not used. The code base is small; callers and wiring were read directly
+(`src/standard/cli.py`, `config.py`, `db/ident.py`, `norm.py`, the P0-S16 tests). F5: lingua was a
+declared dependency with no existing use; no existing profile or heuristics module.
+
+Done (code): `profile/discover.py`, `profile/profile.py`, `bindings/heuristics.py`, `std profile
+run --db NAME [--schema S]` in `cli.py`, T06 in `[tool.mutmut]`, `tests/unit/test_profile.py`.

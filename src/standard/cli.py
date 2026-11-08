@@ -89,6 +89,9 @@ def build_parser() -> argparse.ArgumentParser:
                     )
                 if group == "refdata" and command in REFDATA_BUILT:
                     add_refdata_arguments(leaf, command)
+                if (group, command) == ("profile", "run"):
+                    leaf.add_argument("--db", help="NAME of the SRC_<NAME>_* block in .env")
+                    leaf.add_argument("--schema", help="profile only this schema")
     return parser
 
 
@@ -264,6 +267,31 @@ def refdata_command(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def profile_command(settings: Settings, args: argparse.Namespace) -> int:
+    """`std profile run --db NAME [--schema S]`: profile an input database, read-only."""
+    from standard.profile import profile  # lazy: it loads lingua's models on first use
+
+    if args.db is None:
+        print(
+            "error: std profile run needs --db NAME (a SRC_<NAME>_* block of .env)", file=sys.stderr
+        )
+        return 2
+    try:
+        print(profile.run(settings, args.db, args.schema))
+    except profile.ProfileError as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return 1
+    except Exception as exc:  # ponytail: any failure here must stay one redacted line
+        print(
+            "error: std profile run failed. Fix: run `std db migrate`, check that the input "
+            f"database is reachable and its SRC_* block in .env. Detail: {type(exc).__name__}: "
+            f"{redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
 def status_command(settings: Settings) -> int:
     """`std refdata status`: the releases of every source with their status."""
     from standard.refdata import stage
@@ -285,7 +313,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     # ponytail: leaves of unbuilt steps accept any arguments until their step defines them.
     args, rest = parser.parse_known_args(argv)
     command = getattr(args, "command", None)
-    if args.group not in ("db", "events", "refdata") or (
+    if args.group not in ("db", "events", "refdata", "profile") or (
         args.group == "refdata" and command not in REFDATA_BUILT
     ):
         print(f"std {args.group} {command or ''}".rstrip() + ": not implemented in this version")
@@ -299,6 +327,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     if args.group == "refdata":
         return refdata_command(settings, args)
+    if args.group == "profile":
+        return profile_command(settings, args)
     return events_command(settings) if args.group == "events" else db_command(settings, args)
 
 
