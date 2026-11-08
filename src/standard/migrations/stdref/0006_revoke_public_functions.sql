@@ -11,7 +11,7 @@ BEGIN
     WHERE p.pronamespace = 'pg_catalog'::regnamespace
       AND (p.proname IN ('lo_create', 'lo_creat', 'lo_from_bytea', 'lo_import', 'lo_put', 'lowrite',
                          'lo_open', 'lo_unlink', 'lo_truncate', 'lo_truncate64')
-           OR p.proname LIKE 'pg\_advisory%')
+           OR p.proname ~ '^pg_(try_)?advisory_')
   LOOP
     EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', f);
   END LOOP;
