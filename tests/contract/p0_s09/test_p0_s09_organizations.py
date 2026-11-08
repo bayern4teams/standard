@@ -21,6 +21,7 @@ from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from random import Random
+from typing import Any
 
 import psycopg
 import pytest
@@ -47,6 +48,7 @@ from p0_s09_refdata import (
     ROR_TYPE,
     RR_NODES,
     RR_PARENT_TYPE,
+    RR_STATUS,
     RR_TYPE,
     STATUS_SQL,
     TRANSLIT_BASE,
@@ -55,17 +57,22 @@ from p0_s09_refdata import (
     concept_count,
     concepts,
     elf_csv,
+    elf_records,
     gleif_names,
+    gleif_parents,
     gleif_records,
+    gleif_relationships,
     gleif_release,
     gleif_rows,
     gleif_status,
     gleif_zip,
     name_kinds,
     ror_names,
+    ror_parents,
     ror_records,
     ror_records_generated,
     status_counts,
+    write_elf_release,
     write_gleif_release,
     write_psl_release,
     write_ror_release,
@@ -181,19 +188,22 @@ def test_P0_S09_T01_columns_keys_relationship_and_name_types(
     # GLEIF rr: the columns found (#206) and the distinct relationship types; the parent rule needs
     # IS_DIRECTLY_CONSOLIDATED_BY and the start (child) and end (parent) node columns.
     rr_header, rr_rows = gleif_rows(gleif_zip(folder, "rr"))
-    rr_missing = [c for c in (RR_TYPE, *RR_NODES) if c not in rr_header]
+    rr_missing = [c for c in (RR_TYPE, RR_STATUS, *RR_NODES) if c not in rr_header]
     rr_types: Counter[str] = Counter()
+    rr_status: Counter[str] = Counter()
     if rr_missing:
         problems.append(f"GLEIF rr columns missing: {rr_missing}; columns are {rr_header}")
     else:
-        i = rr_header.index(RR_TYPE)
+        i, j = rr_header.index(RR_TYPE), rr_header.index(RR_STATUS)
         for row in rr_rows:
             rr_types[row[i]] += 1
+            rr_status[f"{row[i]}/{row[j]}"] += 1
         if RR_PARENT_TYPE not in rr_types:
             problems.append(f"GLEIF rr has no {RR_PARENT_TYPE} rows; types: {sorted(rr_types)}")
     evidence["gleif_rr"] = {
         "columns": rr_header,
         "relationship_types": dict(rr_types),
+        "type_and_status": dict(rr_status),
         "rows": sum(rr_types.values()),
     }
 
@@ -412,6 +422,41 @@ def test_P0_S09_T05_legal_form_rows_equal_elf_data_rows(
 
 # --------------------------------------------------------------------------- T06 (M)
 
+# The fields T06 reads of a stored ConceptRecord for the parent rule: `relations` entries
+# `Rel(type='parent', target_authority, target_external_id)` (stage.py), stored in the content.
+ELF_SQL = (
+    "SELECT elf_code, country, lang, local_name, translit_name, abbreviations, status "
+    "FROM ref.legal_form"
+)
+MIGRATION_SQL = "SELECT slug FROM public.schema_migrations WHERE version = 4"
+
+
+def _parent_rels(got: dict[str, object]) -> list[tuple[str, str]]:
+    """(target_authority, target_external_id) of the `parent` relations of a stored record."""
+    content = got["content"]
+    assert isinstance(content, dict)
+    return sorted(
+        (rel.get("target_authority"), rel.get("target_external_id"))
+        for rel in content.get("relations") or []
+        if rel.get("type") == "parent"
+    )
+
+
+def _attribute_text(got: dict[str, object]) -> str:
+    """All attribute values of a stored record as one text (the plan names no attribute key for
+    the relationships kept in attributes)."""
+    content = got["content"]
+    assert isinstance(content, dict)
+    return "\n".join(
+        v if isinstance(v, str) else "\n".join(map(str, v))
+        for v in (content.get("attributes") or {}).values()
+    )
+
+
+def _is_bijection(pairs: set[tuple[Any, Any]]) -> bool:
+    """True when (source, stored) pairs map each source to one stored value and back."""
+    return len({a for a, _ in pairs}) == len({b for _, b in pairs}) == len(pairs)
+
 
 def test_P0_S09_T06_generated_releases_status_and_name_kind_rules(
     refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
@@ -421,18 +466,33 @@ def test_P0_S09_T06_generated_releases_status_and_name_kind_rules(
         f"2026-{rng.randint(1, 12):02d}-{rng.randint(1, 28):02d} {rng.randint(0, 23):02d}:00:00"
     )
     ror_version = f"2.14-t{rng.getrandbits(32):08x}"
+    elf_version = f"1.6-t{rng.getrandbits(32):08x}"
     gleif_gen = gleif_records(rng, 16)
+    rels = gleif_relationships(rng, gleif_gen)
     ror_gen = ror_records_generated(rng, 9)
-    write_gleif_release(data_dir, gleif_version, gleif_gen, rng)
+    elf_gen = elf_records(rng, 8)
+    write_gleif_release(data_dir, gleif_version, gleif_gen, rels)
     write_ror_release(data_dir, ror_version, ror_gen)
+    write_elf_release(data_dir, elf_version, elf_gen)
     # The ROR loader's offline tldextract reads the PSL file of a psl release (02 §1.1).
     write_psl_release(data_dir, datetime.now(UTC).date().isoformat())
 
     with fresh_stdref(refdb, work_db, tmp_path / "env", data_dir) as (env, ref_url):
+        # `std db migrate` ran in fresh_stdref: the ELF table's migration is stdref/0004_legal_form
+        # (0003 is taken by #179, #258).
+        with psycopg.connect(ref_url, autocommit=True) as conn:
+            migration = conn.execute(MIGRATION_SQL).fetchall()
+        assert migration == [("legal_form",)], (
+            f"public.schema_migrations version 4 in stdref: {migration}; the plan names "
+            "src/standard/migrations/stdref/0004_legal_form.sql"
+        )
         gleif_id = load_first(env, ref_url, "gleif", gleif_version)
         gleif_got = records(ref_url, "gleif", gleif_id)
         ror_id = load_first(env, ref_url, "ror", ror_version)
         ror_got = records(ref_url, "ror", ror_id)
+        elf_load = load(env, "gleif_elf", elf_version)  # no release status asserted (#206)
+        with psycopg.connect(ref_url, autocommit=True) as conn:
+            elf_got = conn.execute(ELF_SQL).fetchall() if elf_load.returncode == 0 else []
 
     # GLEIF: external_id = LEI, concept gleif_lei, the status rule, the name-kind rules.
     want_leis = {rec["lei"] for rec in gleif_gen}
@@ -454,14 +514,36 @@ def test_P0_S09_T06_generated_releases_status_and_name_kind_rules(
         f"{len(wrong)} GLEIF records differ from the rules (LEI, what, stored, expected): {wrong}"
     )
 
-    # ROR: concept ror_org, the status rule, the name-kind rules. The concept is found by the ROR
-    # ID with or without the `https://ror.org/` prefix (the plan says "ROR ID").
-    by_id = {ext.removeprefix("https://ror.org/"): v for ext, v in ror_got.items()}
-    want_ids = {rec["id"].removeprefix("https://ror.org/") for rec in ror_gen}
-    assert set(by_id) == want_ids, f"ror external_ids {sorted(ror_got)}, generated {want_ids}"
+    # GLEIF parents (#258): a Rel(type='parent') from the child to the parent for the rows with
+    # type IS_DIRECTLY_CONSOLIDATED_BY and status ACTIVE only. INACTIVE rows and the other type
+    # give no parent; they are kept in attributes (the plan names no key: the other LEI must
+    # appear in the attributes of the child or of the parent).
+    want_parents = gleif_parents(rels)
+    wrong = []
+    for rec in gleif_gen:
+        want = sorted(("gleif", p) for p in want_parents.get(rec["lei"], []))
+        got_rels = _parent_rels(gleif_got[rec["lei"]])
+        if got_rels != want:
+            wrong.append((rec["lei"], "parent relations", got_rels, want))
+    for rel in rels:
+        if rel["type"] == RR_PARENT_TYPE and rel["status"] == "ACTIVE":
+            continue
+        kept = _attribute_text(gleif_got[rel["child"]]) + _attribute_text(gleif_got[rel["parent"]])
+        if rel["parent"] not in kept and rel["child"] not in kept:
+            wrong.append((rel["child"], "relationship not in attributes", rel, "kept"))
+    assert not wrong, (
+        f"{len(wrong)} GLEIF relationships differ from the rules (LEI, what, stored, expected): "
+        f"{wrong}"
+    )
+
+    # ROR: concept ror_org, external_id = the full ROR URL (#258), the status rule, the name-kind
+    # rules (one name per type of a name, #258), the parent relations.
+    want_ids = {rec["id"] for rec in ror_gen}
+    assert all(i.startswith("https://ror.org/") for i in want_ids), want_ids
+    assert set(ror_got) == want_ids, f"ror external_ids {sorted(ror_got)}, generated {want_ids}"
     wrong = []
     for rec in ror_gen:
-        got = by_id[rec["id"].removeprefix("https://ror.org/")]
+        got = ror_got[rec["id"]]
         if got["concept_type"] != ROR_TYPE:
             wrong.append((rec["id"], "concept_type", got["concept_type"], ROR_TYPE))
         if got["status"] != ROR_STATUS[rec["status"]]:
@@ -469,6 +551,43 @@ def test_P0_S09_T06_generated_releases_status_and_name_kind_rules(
         got_names, want_names = set(names(got)), ror_names(rec)
         if got_names != want_names:
             wrong.append((rec["id"], "names", sorted(got_names), sorted(want_names)))
+        want_rels = [("ror", p) for p in ror_parents(rec)]
+        if _parent_rels(got) != want_rels:
+            wrong.append((rec["id"], "parent relations", _parent_rels(got), want_rels))
     assert not wrong, (
         f"{len(wrong)} ROR records differ from the rules (ID, what, stored, expected): {wrong}"
+    )
+
+    # ELF: every data row loads into ref.legal_form. The ELF code and the two names are the
+    # columns the plan names; the plan does not say which source column fills country, lang,
+    # abbreviations and status, so those are only checked to be filled one-to-one from their
+    # source columns.
+    assert elf_load.returncode == 0, (
+        f"`std refdata load --source gleif_elf --version {elf_version}` exited "
+        f"{elf_load.returncode}:\n{out(elf_load)[-3000:]}"
+    )
+    local, translit = "Entity Legal Form name Local name", ELF_HEADER[8]
+    assert sorted((r[0], r[3], r[4]) for r in elf_got) == sorted(
+        (row["ELF Code"], row[local], row[translit]) for row in elf_gen
+    ), f"ref.legal_form (elf_code, local_name, translit_name): {sorted(elf_got)}"
+    by_key = {(r[0], r[3]): r for r in elf_got}
+    assert len(by_key) == len(elf_gen), f"ref.legal_form has {len(elf_got)} rows for {len(elf_gen)}"
+    for column, header_name in ((1, "Country Code (ISO 3166-1)"), (2, "Language Code (ISO 639-1)")):
+        pairs = {
+            (row[header_name], by_key[(row["ELF Code"], row[local])][column]) for row in elf_gen
+        }
+        assert _is_bijection(pairs), f"ref.legal_form column {column} per {header_name}: {pairs}"
+    status_pairs = {
+        (row["ELF Status ACTV/INAC"], by_key[(row["ELF Code"], row[local])][6]) for row in elf_gen
+    }
+    assert _is_bijection(status_pairs), f"ref.legal_form status per ELF status: {status_pairs}"
+    abbr_pairs = {
+        (
+            (row["Abbreviations Local language"], row["Abbreviations transliterated"]),
+            tuple(by_key[(row["ELF Code"], row[local])][5] or ()),
+        )
+        for row in elf_gen
+    }
+    assert _is_bijection(abbr_pairs) and all(b for _, b in abbr_pairs), (
+        f"ref.legal_form abbreviations per source abbreviations: {abbr_pairs}"
     )

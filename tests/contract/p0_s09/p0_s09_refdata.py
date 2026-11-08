@@ -23,6 +23,7 @@ import csv
 import io
 import json
 import re
+import string
 import zipfile
 from collections.abc import Iterator
 from pathlib import Path
@@ -61,7 +62,9 @@ TRANSLIT_NAME = re.compile(
 # checks them against the file): the type, and the start (child) and end (parent) node.
 RR_TYPE = "Relationship.RelationshipType"
 RR_NODES = ("Relationship.StartNode.NodeID", "Relationship.EndNode.NodeID")
+RR_STATUS = "Relationship.RelationshipStatus"  # 10-phase-0.md P0-S09 names this column
 RR_PARENT_TYPE = "IS_DIRECTLY_CONSOLIDATED_BY"  # 10-phase-0.md P0-S09
+RR_OTHER_TYPE = "IS_ULTIMATELY_CONSOLIDATED_BY"  # a type the plan stores in attributes only
 
 # 10-phase-0.md P0-S09, GLEIF status rule: these RegistrationStatus values -> deprecated, any other
 # -> active.
@@ -351,6 +354,40 @@ def gleif_records(r: Random, n: int) -> list[dict[str, Any]]:
     return out
 
 
+def gleif_relationships(r: Random, records: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Generated rr rows {child, parent, type, status}, every (child, parent) pair distinct and
+    every child once: 5 `IS_DIRECTLY_CONSOLIDATED_BY` + `ACTIVE` (the only parents, #258),
+    3 `IS_DIRECTLY_CONSOLIDATED_BY` + `INACTIVE`, 2 other type + `ACTIVE`, 2 other type + `INACTIVE`
+    (the last three groups are kept in attributes only)."""
+    leis = [rec["lei"] for rec in records]
+    groups = (
+        [(RR_PARENT_TYPE, "ACTIVE")] * 5
+        + [(RR_PARENT_TYPE, "INACTIVE")] * 3
+        + [(RR_OTHER_TYPE, "ACTIVE")] * 2
+        + [(RR_OTHER_TYPE, "INACTIVE")] * 2
+    )
+    children = r.sample(leis, len(groups))
+    return [
+        {
+            "child": child,
+            "parent": r.choice([x for x in leis if x != child]),
+            "type": t,
+            "status": s,
+        }
+        for child, (t, s) in zip(children, groups, strict=True)
+    ]
+
+
+def gleif_parents(rels: list[dict[str, str]]) -> dict[str, list[str]]:
+    """child LEI -> the parent LEIs by the plan's rule: type `IS_DIRECTLY_CONSOLIDATED_BY` and
+    status `ACTIVE` only (#258)."""
+    found: dict[str, list[str]] = {}
+    for rel in rels:
+        if rel["type"] == RR_PARENT_TYPE and rel["status"] == "ACTIVE":
+            found.setdefault(rel["child"], []).append(rel["parent"])
+    return found
+
+
 def gleif_names(rec: dict[str, Any]) -> set[tuple[str, str]]:
     """(text, kind) of a generated LEI record by the plan's name rules."""
     found = {(rec["legal"], "gleif_legal")}
@@ -370,15 +407,16 @@ def _zip_csv(path: Path, header: list[str], rows: list[list[str]]) -> None:
 
 
 def write_gleif_release(
-    data_dir: Path, version: str, records: list[dict[str, Any]], r: Random
+    data_dir: Path, version: str, records: list[dict[str, Any]], rels: list[dict[str, str]]
 ) -> Path:
     """A generated gleif release, named and encoded as GLEIF's golden-copy zips (one CSV member,
     UTF-8 without BOM, every field quoted, CRLF), plus `SHA256SUMS` and `MANIFEST.json`.
 
     ponytail: the `lei2` CSV has only the columns the plan says the loader uses (with the 5
     numbered other and transliterated names and their `.xmllang`, as the real file has), in the
-    real file's order, not all 338 columns of the 2026-10-28 file; the `rr` CSV has only the three
-    columns T01 asserts (#206), with a few relationships between the generated LEIs."""
+    real file's order, not all 338 columns of the 2026-10-28 file; the `rr` CSV has only the four
+    columns the plan names (the two nodes, the type and `Relationship.RelationshipStatus`), with
+    the relationships `rels` between the generated LEIs."""
     folder = data_dir / "releases" / "gleif" / version
     folder.mkdir(parents=True)
     stamp = version[:16].replace("-", "").replace(":", "").replace(" ", "-")
@@ -407,30 +445,33 @@ def write_gleif_release(
         row += [rec["country"], rec["elf"], rec["entity_status"], rec["registration_status"]]
         rows.append(row)
     _zip_csv(folder / f"{stamp}-gleif-goldencopy-lei2-golden-copy.csv.zip", header, rows)
-    leis = [rec["lei"] for rec in records]
-    rr_types = (RR_PARENT_TYPE, "IS_ULTIMATELY_CONSOLIDATED_BY")
-    rr_rows = [[*r.sample(leis, 2), r.choice(rr_types)] for _ in range(4)]
     _zip_csv(
         folder / f"{stamp}-gleif-goldencopy-rr-golden-copy.csv.zip",
-        [*RR_NODES, RR_TYPE],
-        rr_rows,
+        [*RR_NODES, RR_TYPE, RR_STATUS],
+        [[x["child"], x["parent"], x["type"], x["status"]] for x in rels],
     )
     write_sums_and_manifest(folder, "gleif", version)
     return folder
 
 
 def ror_records_generated(r: Random, n: int) -> list[dict[str, Any]]:
-    """n generated ROR v2 records. Every status of ROR_STATUS occurs; each record has one
-    `ror_display` name and up to three more of `label`, `alias`, `acronym`, each name with a single
-    type; record 0 carries every type."""
+    """n generated ROR v2 records. Every status of ROR_STATUS occurs. Each record has one name with
+    `ror_display` (also `label` in some records, as in real ROR data), and up to three more names
+    with one to three of `label`, `alias`, `acronym` each; so a name can carry several types
+    (#258). Record 0 has a name with `ror_display` + `label`, one with `alias` + `acronym` and one
+    with all three. Some records have a `parent` relationship to another generated record, with the
+    `child` back-link there, and some a `related` one (neither is a parent)."""
     statuses = list(ROR_STATUS)
     assert n >= len(statuses)
     others = [t for t in ROR_KINDS if t != "ror_display"]
     out: list[dict[str, Any]] = []
     for i in range(n):
-        types = ["ror_display"]
-        types += others if i == 0 else [r.choice(others) for _ in range(r.randint(0, 3))]
-        texts = _unique_texts(r, len(types))
+        if i == 0:
+            groups = [["ror_display", "label"], ["alias", "acronym"], r.sample(others, 3)]
+        else:
+            groups = [["ror_display", "label"] if r.random() < 0.5 else ["ror_display"]]
+            groups += [r.sample(others, r.randint(1, 3)) for _ in range(r.randint(0, 3))]
+        texts = _unique_texts(r, len(groups))
         rid = ror_id(r)
         out.append(
             {
@@ -438,10 +479,10 @@ def ror_records_generated(r: Random, n: int) -> list[dict[str, Any]]:
                 "names": [
                     {
                         "value": text,
-                        "types": [t],
-                        "lang": None if t == "acronym" else r.choice(_LANGS),
+                        "types": types,
+                        "lang": None if types == ["acronym"] else r.choice(_LANGS),
                     }
-                    for text, t in zip(texts, types, strict=True)
+                    for text, types in zip(texts, groups, strict=True)
                 ],
                 "status": statuses[i] if i < len(statuses) else r.choice(statuses),
                 "types": ["education"],
@@ -468,8 +509,22 @@ def ror_records_generated(r: Random, n: int) -> list[dict[str, Any]]:
                 },
             }
         )
+    for rec in out:
+        if r.random() < 0.5:
+            parent = r.choice([x for x in out if x is not rec])
+            rec["relationships"].append({"type": "parent", "label": "p", "id": parent["id"]})
+            parent["relationships"].append({"type": "child", "label": "c", "id": rec["id"]})
+    for rec in out[:3]:  # `related` is no parent
+        other = r.choice([x for x in out if x is not rec])
+        rec["relationships"].append({"type": "related", "label": "r", "id": other["id"]})
     r.shuffle(out)
     return out
+
+
+def ror_parents(rec: dict[str, Any]) -> list[str]:
+    """The parent ROR URLs of a generated ROR record by the plan's rule: relationships of
+    `type` `parent`."""
+    return sorted(x["id"] for x in rec["relationships"] if x["type"] == "parent")
 
 
 def ror_names(rec: dict[str, Any]) -> set[tuple[str, str]]:
@@ -498,4 +553,93 @@ def write_psl_release(data_dir: Path, version: str) -> Path:
     text = "// ===BEGIN ICANN DOMAINS===\norg\n// ===END ICANN DOMAINS===\n"
     (folder / "public_suffix_list.dat").write_text(text, encoding="utf-8")
     write_sums_and_manifest(folder, "psl", version)
+    return folder
+
+
+# The ELF file name of the real release (sources.py `gleif_elf`), for the generated one (T06).
+ELF_FILE = "2026-02-19-elf-code-list-v1.6.csv"
+_COUNTRY_NAMES = {
+    "US": "United States",
+    "DE": "Germany",
+    "FR": "France",
+    "JP": "Japan",
+    "IN": "India",
+    "BR": "Brazil",
+}
+_LANG_NAMES = {
+    "en": "English",
+    "de": "German",
+    "fr": "French",
+    "ja": "Japanese",
+    "ru": "Russian",
+    "ar": "Arabic",
+}
+
+
+def _tokens(r: Random, n: int) -> list[str]:
+    """n distinct upper-case ASCII tokens (generated ELF abbreviations)."""
+    found: list[str] = []
+    while len(found) < n:
+        token = "".join(r.choice(string.ascii_uppercase) for _ in range(r.randint(2, 5)))
+        if token not in found:
+            found.append(token)
+    return found
+
+
+def elf_records(r: Random, n: int) -> list[dict[str, str]]:
+    """n generated ELF code list rows, keyed by the ELF_HEADER column names. Every row has a
+    non-empty local name, transliterated name and both abbreviations (the plan names no rule for
+    empty values). Rows 0 and 1 share an ELF code in two languages (T05: one row per data row, no
+    deduplication); both statuses and at least two countries and languages occur."""
+    assert n >= 4
+    codes: list[str] = []
+    while len(codes) < n:
+        code = "".join(r.choice(_ALNUM) for _ in range(4))
+        if code not in codes:
+            codes.append(code)
+    codes[1] = codes[0]
+    local, translit = _unique_texts(r, n), _unique_texts(r, n)
+    tokens = _tokens(r, 2 * n)
+    abbr_local, abbr_translit = tokens[:n], tokens[n:]
+    countries, langs = list(_COUNTRY_NAMES), list(_LANG_NAMES)
+    out = []
+    for i in range(n):
+        country = countries[i % 2] if i < 4 else r.choice(countries)
+        lang = langs[i % 2] if i < 4 else r.choice(langs)
+        out.append(
+            {
+                "ELF Code": codes[i],
+                "Country of formation": _COUNTRY_NAMES[country],
+                "Country Code (ISO 3166-1)": country,
+                "Jurisdiction of formation": _COUNTRY_NAMES[country],
+                "Country sub-division code (ISO 3166-2)": "",
+                "Entity Legal Form name Local name": local[i],
+                "Language": _LANG_NAMES[lang],
+                "Language Code (ISO 639-1)": lang,
+                "Entity Legal Form name Transliterated name (per ISO 01-140-10)": translit[i],
+                "Abbreviations Local language": abbr_local[i],
+                "Abbreviations transliterated": abbr_translit[i],
+                "Date created YYYY-MM-DD (ISO 8601)": "2020-05-01",
+                "ELF Status ACTV/INAC": ("ACTV", "INAC")[i % 2]
+                if i < 4
+                else r.choice(("ACTV", "INAC")),
+                "Modification": "",
+                "Modification date YYYY-MM-DD (ISO 8601)": "",
+                "Reason": "",
+            }
+        )
+    return out
+
+
+def write_elf_release(data_dir: Path, version: str, rows: list[dict[str, str]]) -> Path:
+    """A generated gleif_elf release: the real file's name and header, UTF-8 without BOM, every
+    field quoted, plus `SHA256SUMS` and `MANIFEST.json`."""
+    folder = data_dir / "releases" / "gleif_elf" / version
+    folder.mkdir(parents=True)
+    buf = io.StringIO(newline="")
+    w = csv.writer(buf, quoting=csv.QUOTE_ALL)
+    w.writerow(ELF_HEADER)
+    w.writerows([[row[c] for c in ELF_HEADER] for row in rows])
+    (folder / ELF_FILE).write_bytes(buf.getvalue().encode("utf-8"))
+    write_sums_and_manifest(folder, "gleif_elf", version)
     return folder
