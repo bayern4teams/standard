@@ -110,6 +110,8 @@ pytest_add_cli_args_test_selection = [
   "tests/contract/p0_s11/test_p0_s11_generated.py::test_P0_S11_T06_generated_releases_cpe_linguist_psl_rules",
   "tests/contract/p0_s12/test_p0_s12_wikidata.py::test_P0_S12_T03_malformed_qid_reported_not_loaded",
   "tests/contract/p0_s12/test_p0_s12_vocab.py::test_P0_S12_T07_duplicate_item_id_rejected",
+  "tests/contract/p0_s13/test_p0_s13_crosswalk.py::test_P0_S13_T01_attached_pairs_are_exactly_the_degree_one_pairs",
+  "tests/contract/p0_s13/test_p0_s13_crosswalk.py::test_P0_S13_T01_a_three_hop_chain_attaches_iff_every_hop_is_one_to_one",
   "tests/contract/p0_s16/test_p0_s16_profile.py::test_P0_S16_T06_json_array_and_delimiter_shares",
   "tests/unit",
   "tests/property",

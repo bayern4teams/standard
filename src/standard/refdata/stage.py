@@ -35,8 +35,9 @@ from standard.config import Settings
 from standard.db import migrate as migrations
 from standard.db.ident import pg_ident
 from standard.norm import norm_value
-from standard.refdata import fetch
+from standard.refdata import fetch, seed
 from standard.refdata.loaders import LoaderError
+from standard.refdata.seed import KIND_PREFIXES, TRUST
 from standard.refdata.sources import SOURCES
 
 PHASE3_MESSAGE = "diff/apply arrives in Phase 3; only first loads are supported now"
@@ -138,64 +139,9 @@ LOADER_MODULES = {
 }
 LEGAL_FORM_SOURCE = "gleif_elf"  # its activation fills ref.legal_form
 
-# The kinds of the trust table in 10-phase-0.md P0-S13 (#195). P0-S13 turns this constant into the
-# table. A kind outside it fails validation: add it there after the owner's decision.
-KNOWN_KINDS = frozenset(
-    (
-        "esco_preferred",
-        "esco_alt",
-        "esco_hidden",
-        "isco_title",
-        "isco_code",
-        "isic_code",
-        "cip_code",
-        "naics_code",
-        "iscedf_code",
-        "isced_code",
-        "iso639_code",
-        "isic_title",
-        "cip_title",
-        "naics_title",
-        "iscedf_name",
-        "isced_name",
-        "onet_title",
-        "onet_alt_title",
-        "onet_short_title",
-        "onet_reported_title",
-        "naics_index",
-        "onet_software_name",
-        "gleif_legal",
-        "gleif_ALTERNATIVE_LANGUAGE_LEGAL_NAME",
-        "gleif_PREVIOUS_LEGAL_NAME",
-        "gleif_TRADING_OR_OPERATING_NAME",
-        "ror_display",
-        "ror_label",
-        "ror_alias",
-        "ror_acronym",
-        "geonames_name",
-        "geonames_ascii",
-        "geonames_alt",
-        "geonames_alt_preferred",
-        "geonames_alt_short",
-        "geonames_code_iata",
-        "geonames_code_icao",
-        "geonames_code_unlc",
-        "geonames_code_abbr",
-        "iso3166_code",
-        "geonames_colloquial",
-        "geonames_historic",
-        "cpe_derived_title",
-        "cpe_derived_key",
-        "linguist_name",
-        "linguist_alias",
-        "iso639_ref_name",
-        "wikidata_label",
-        "wikidata_alias",
-        "vocab_label",
-        "vocab_alias",
-    )
-)
-KIND_PREFIXES = ("gleif_translit_",)  # "any gleif_translit_* of a legal name"
+# The kinds of the trust table (#195): `refdata/seed.py::TRUST` is the one table; a kind outside it
+# fails validation: add it there after the owner's decision.
+KNOWN_KINDS = frozenset(TRUST)
 
 
 def parse_release(source: str, folder: Path) -> Parsed:
@@ -588,10 +534,12 @@ def insert_legal_forms(ref: psycopg.Connection[Any], release_id: int) -> None:
 
 
 def register() -> None:
-    """Register the `release.activate` handler (`std refdata load`, `std events apply`)."""
+    """Register the handlers of `release.activate`, `entity.seed` and `vocab.approve` (`std
+    refdata load`, `std refdata seed`, `std events apply`)."""
     from standard import vocab  # lazy: vocab imports this module
 
     events.register_handler("release.activate", activate_release)
+    seed.register()
     vocab.register()
 
 

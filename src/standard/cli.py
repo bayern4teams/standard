@@ -52,6 +52,7 @@ REFDATA_BUILT = {
     "fetch": ("source",),
     "register-manual": ("source", "version", "path"),
     "load": ("source", "version"),
+    "seed": (),
     "status": (),
 }
 
@@ -59,6 +60,9 @@ REFDATA_BUILT = {
 def add_refdata_arguments(leaf: argparse.ArgumentParser, command: str) -> None:
     """The options of `std refdata check|fetch|register-manual|load|status` (02 §4)."""
     if command == "status":
+        return
+    if command == "seed":
+        leaf.add_argument("--type", help="seed only this entity type, e.g. occupation (02 §4)")
         return
     # ponytail: the needed options are checked in refdata_command, not required here, so that
     # `std refdata fetch` alone still parses (tests/unit/test_cli.py) and then says how to fix.
@@ -220,12 +224,15 @@ def events_command(settings: Settings) -> int:
 
 
 def refdata_command(settings: Settings, args: argparse.Namespace) -> int:
-    """`std refdata check|fetch|register-manual` (P0-S06), `load` and `status` (P0-S07)."""
+    """`std refdata check|fetch|register-manual` (P0-S06), `load` and `status` (P0-S07), `seed`
+    (P0-S13)."""
     # lazy: only these commands need httpx and the registry
     from standard.refdata import fetch, stage
 
     if args.command == "status":
         return status_command(settings)
+    if args.command == "seed":
+        return seed_command(settings, args.type)
     missing = [f"--{n}" for n in REFDATA_BUILT[args.command] if getattr(args, n) is None]
     if missing:
         print(f"error: std refdata {args.command} needs {' '.join(missing)}", file=sys.stderr)
@@ -266,6 +273,32 @@ def refdata_command(settings: Settings, args: argparse.Namespace) -> int:
             f"error: std refdata {args.command} failed. Fix: start docker/refdb, run `std db "
             "migrate`, and check STD_REF_URL, STD_WORK_URL and STD_ADMIN_URL in .env. Detail: "
             f"{redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
+def seed_command(settings: Settings, entity_type: str | None) -> int:
+    """`std refdata seed [--type T]`: build the canonical entities of the active releases."""
+    from standard.refdata import seed, stage
+
+    if entity_type is not None and entity_type not in seed.ENTITY_TYPES:
+        print(
+            f"error: --type {entity_type!r} is not a seeded entity type. Fix: use one of "
+            f"{', '.join(seed.ENTITY_TYPES)}",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        print(f"std refdata seed:\n{seed.run(settings, entity_type)}")
+    except stage.LoadError as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return 1
+    except psycopg.Error as exc:
+        print(
+            "error: std refdata seed failed. Fix: start docker/refdb, run `std db migrate`, and "
+            f"check STD_REF_URL and STD_WORK_URL in .env. Detail: {redact(str(exc), settings)}",
             file=sys.stderr,
         )
         return 1
