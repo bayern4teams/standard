@@ -1,0 +1,5 @@
+# Mutation gate input for P0-S17 (03-test-strategy.md §6). LOCKED.
+# The step's contract table (10-phase-0.md P0-S17) marks no test M: T01 and T02 need a fully loaded
+# and seeded stdref, T03 runs verify.sh, T04 needs the owner's databases. The step's one new
+# module, `refdata/report.py`, runs only inside `std refdata status --report` against a loaded
+# database, which no fast test reaches (as for P0-S10's and P0-S14's modules). No module, no M test.
