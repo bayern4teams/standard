@@ -1,0 +1,9 @@
+# Mutation gate input for P1-S02 (03-test-strategy.md §6). LOCKED.
+# Modules: the files the step creates (20-phase-1.md P1-S02): values/stream.py and values/split.py;
+# neither is a core module (02 §2).
+# Tests: the M tests of the step's contract table: T03 (JSON and delimited splitting, split.py) and
+# T06 (context_hash, stream.py). The implementer adds unit tests of the rest of stream.py.
+module src/standard/values/stream.py
+module src/standard/values/split.py
+test P1-S02-T03
+test P1-S02-T06
