@@ -1,0 +1,82 @@
+{
+  "cip2020": {
+    "status": "ok",
+    "version": "2020"
+  },
+  "cpe": {
+    "status": "ok",
+    "version": "2026-11-04"
+  },
+  "esco": {
+    "status": "ok",
+    "version": "1.2.1"
+  },
+  "geonames": {
+    "status": "ok",
+    "version": "2026-11-05"
+  },
+  "gleif": {
+    "status": "ok",
+    "version": "2026-11-08"
+  },
+  "gleif_elf": {
+    "status": "ok",
+    "version": "1.6"
+  },
+  "isced2011": {
+    "status": "ok",
+    "version": "2011"
+  },
+  "iscedf2013": {
+    "status": "ok",
+    "version": "2013-v2.3"
+  },
+  "isco08": {
+    "status": "ok",
+    "version": "08-2021"
+  },
+  "isic4": {
+    "status": "ok",
+    "version": "4"
+  },
+  "isic5": {
+    "status": "ok",
+    "version": "5"
+  },
+  "iso639_3": {
+    "status": "ok",
+    "version": "2026-07-22"
+  },
+  "linguist": {
+    "status": "ok",
+    "version": "2026-11-04"
+  },
+  "nace2": {
+    "gate": "G-NACE",
+    "status": "gated"
+  },
+  "nace21": {
+    "gate": "G-NACE",
+    "status": "gated"
+  },
+  "naics2022": {
+    "status": "ok",
+    "version": "2022"
+  },
+  "onet": {
+    "status": "ok",
+    "version": "31.0"
+  },
+  "psl": {
+    "status": "ok",
+    "version": "2026-11-04"
+  },
+  "ror": {
+    "status": "ok",
+    "version": "2.14"
+  },
+  "wikidata": {
+    "gate": "handoff-02 terms (#214)",
+    "status": "gated"
+  }
+}

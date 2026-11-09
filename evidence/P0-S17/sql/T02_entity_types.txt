@@ -1,0 +1,17 @@
+SELECT code, uses_vectors FROM ref.entity_type ORDER BY code;
+SELECT entity_type, count(*) FROM ref.entity GROUP BY entity_type;
+SELECT n.entity_type, count(*), count(*) FILTER (WHERE n.trusted), count(*) FILTER (WHERE t.uses_vectors) FROM ref.entity_name n JOIN ref.entity_type t ON t.code = n.entity_type WHERE n.valid_to IS NULL GROUP BY n.entity_type
+
+-- rows (counts, IDs and statuses only; B6)
+["country", 252, 44894, 44640, 0]
+["field_of_study", 3025, 6404, 6404, 6404]
+["industry", 4448, 29929, 9556, 29929]
+["job_function", 0, 0, 0, 0]
+["job_title", 0, 0, 0, 0]
+["language", 7928, 16060, 16060, 0]
+["location", 13483365, 44192533, 44146664, 0]
+["occupation", 4661, 470731, 455332, 470731]
+["organization", 3632933, 4640486, 4132243, 0]
+["seniority", 0, 0, 0, 0]
+["skill", 13939, 645200, 629435, 645200]
+["technology", 162893, 1141197, 10024, 1141197]

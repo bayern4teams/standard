@@ -81,3 +81,12 @@ Choices the plan leaves open (small, decided here; the lead may override):
 - T02 test bug found by the scratch smoke run (T02 copy with `--type skill`, which also applied the
   pending GeoNames event): everything up to the top-relations check had passed; that check
   unpacked the size dicts wrongly. Fixed in 61d433e.
+
+## Final server run (2026-11-09 02:33 and 02:40 UTC, clone at 379a2ac)
+
+- `tests/contract/p0_s17 -k T02`: passed (9 min, the rest of the seed incl. GLEIF; stdref 46.5 GB).
+- `tests/contract/p0_s17 p0_s13 p0_s14 tests/unit`: 398 passed, 2 failed: T01 (open gates
+  G-NACE nace2/nace21 and handoff-02 terms wikidata) and T04 (G-SRC), both expected owner gates.
+- `P0-S17` is removed from `tests/pending.txt`: with the line, T02 and the others would fail as
+  XPASS(strict), while 60-cloud-run.md §5 expects T01 and T04 to fail and be deferred by ID.
+- `evidence/P0-S17/refdata.json`, `t01_sources.json` and `sql/` are the files written by these runs.
