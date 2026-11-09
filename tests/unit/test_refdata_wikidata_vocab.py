@@ -123,17 +123,14 @@ def test_vocab_rejects_a_bad_list_naming_the_problem(
         parse_release("std_vocab", write_yaml(tmp_path, text))
 
 
-def test_qlever_gate_opens_only_on_a_recorded_verification(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_qlever_gate_opens_only_on_a_recorded_verification(tmp_path: Path) -> None:
     doc = tmp_path / "reference-data-setup.md"
-    monkeypatch.setattr(fetch, "SETUP_DOC", doc)
     quote = "### 4.11 Wikidata\n\nAdd `QLever terms: verified <date>, <URL>` here.\n\n---\n## 5\n"
     for text in ("", quote):
         doc.write_text(text)
         with pytest.raises(fetch.RefdataError, match="QLever terms unverified"):
-            fetch.check_qlever_gate()
+            fetch.check_qlever_gate(doc)
     doc.write_text(
         quote.replace("---\n", "QLever terms: verified 2026-11-09, https://q.example\n\n")
     )
-    fetch.check_qlever_gate()
+    fetch.check_qlever_gate(doc)
