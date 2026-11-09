@@ -77,3 +77,9 @@ repeats it); (c) the owner changes the plan example. T01 stays red until the lea
   reviews). Recommendation: keep `tier0.none`.
 - T09 uses closed connections, not `pg_stat_statements` (see above).
 - The clone diverged; see Server notes.
+
+### T01 fixed (P1S05-Q 1a, 2026-11-09)
+
+Owner chose option (a). T01 uses "battery software developer" (ESCO alt label). The oracle asserts
+`oracle_set(ref, "occupation", alias) == [esco]` with `esco` found by the ESCO URI. Server evidence:
+see the section "T01 server evidence" below (filled after the run). No graphs used (test-only change).

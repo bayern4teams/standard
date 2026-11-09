@@ -72,13 +72,17 @@ def cand_ids(result: Any) -> set[int]:
 
 
 def test_P1_S05_T01_software_developer_resolves_to_the_esco_entity_by_alias(world: World) -> None:
+    # P1S05-Q (1a): the plan's example "software developer" is a trusted name of three occupation
+    # entities in the loaded data (two ESCO, one O*NET), so the test uses an ESCO alt label that
+    # only the ESCO software-developer entity carries; the oracle proves that first.
+    alias = "battery software developer"
     with world.ref() as ref:
         esco = entity_of(ref, "esco", ESCO_SOFTWARE_DEVELOPER)
-        found = oracle_set(ref, "occupation", "software developer")
-    # The plan's precondition: no other occupation entity has this trusted name.
+        found = oracle_set(ref, "occupation", alias)
+    # Precondition: exactly one trusted occupation entity has this name, and it is the ESCO one.
     assert found == [esco], f"occupation entities with the trusted name: {found}, ESCO: {esco}"
 
-    r = run(world, "occupation", "software developer", "Software Developer")
+    r = run(world, "occupation", alias, "Battery Software Developer")
 
     assert (r.state, r.entity_id, r.method) == ("resolved", esco, "tier0.alias"), r
 

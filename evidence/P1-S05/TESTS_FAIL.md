@@ -26,3 +26,13 @@ without error.
 | T11 | `ModuleNotFoundError: No module named 'standard.match'` |
 | T12 | `ModuleNotFoundError: No module named 'standard.match'` (after the 2,000-name sample and the oracle counts) |
 | 7 extra tests (rejection of one of two entities, rejection with a context, survivor not active, trusted current names, pause with a rule, flagged value resolved exactly, flagged value matching nothing) | `ModuleNotFoundError: No module named 'standard.match'` |
+
+## Update 2026-11-09: T01 changed by owner decision P1S05-Q (1a)
+
+The T01 row above is superseded. The plan's example "software developer" is a trusted name of three
+occupation entities in the loaded data (a false precondition, not a missing behaviour). T01 now uses
+the ESCO alt label "battery software developer". Its own SQL oracle first asserts that exactly one
+trusted occupation entity has that name and that it is the ESCO entity found by its URI
+(`ESCO_SOFTWARE_DEVELOPER`, not by number), then asserts `resolved` + `tier0.alias`. All other
+assertions are unchanged. L3 does not apply as a red run (the code exists); see progress.md for the
+server evidence (oracle passes, T01 passes, T01 fails with a swapped expected entity).
