@@ -121,13 +121,9 @@ CREATE VIEW work.match_policy AS
   SELECT DISTINCT ON (entity_type) * FROM work.match_policy_version ORDER BY entity_type, version DESC;
 -- Seed rows: every entity type of ref.entity_type (stdref/0001_core.sql; no cross-DB FK, D20a), version 1.
 -- One 'policy.change' event per type (actor system), so each policy row has its own audit event.
--- The seed events take the IDs -1..-12 (OVERRIDING SYSTEM VALUE), never an ID of the identity
--- sequence: that sequence still starts at 1 in a new stdwork, as the tests of P0-S05 and the unit tests of
--- events.py expect (they restart it at 1 and count events).
 WITH ev AS (
-  INSERT INTO work.decision_event (event_id, actor, actor_type, action, subject_kind, subject_id, reason)
-  OVERRIDING SYSTEM VALUE
-  SELECT -row_number() OVER (ORDER BY t.code), 'system', 'system', 'policy.change', 'policy', t.code,
+  INSERT INTO work.decision_event (actor, actor_type, action, subject_kind, subject_id, reason)
+  SELECT 'system', 'system', 'policy.change', 'policy', t.code,
          'initial policy from design.md D5, D29'
   FROM (VALUES ('skill'),('occupation'),('job_title'),('field_of_study'),('industry'),('technology'),
                ('organization'),('location'),('country'),('language'),('seniority'),('job_function')) AS t(code)
