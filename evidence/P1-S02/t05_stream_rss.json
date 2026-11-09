@@ -1,0 +1,6 @@
+{
+  "distinct": 500000,
+  "limit_bytes": 500000000,
+  "max_rss_bytes": 57155584,
+  "rows": 2000000
+}
