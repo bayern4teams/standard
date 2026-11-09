@@ -125,6 +125,8 @@ pytest_add_cli_args_test_selection = [
   "tests/contract/p1_s02/test_p1_s02_context_hash.py::test_P1_S02_T06_context_hash_of_fixed_contexts",
   "tests/contract/p1_s02/test_p1_s02_context_hash.py::test_P1_S02_T06_property_hash_ignores_insertion_order_and_equal_dicts_match",
   "tests/contract/p1_s02/test_p1_s02_context_hash.py::test_P1_S02_T06_property_different_dicts_give_different_hashes",
+  "tests/contract/p1_s05/test_p1_s05_planted.py::test_P1_S05_T09_blank_values_are_invalid_without_a_query",
+  "tests/contract/p1_s05/test_p1_s05_planted.py::test_P1_S05_T10_a_paused_type_sends_a_would_be_approval_to_review",
   "tests/unit",
   "tests/property",
 ]
