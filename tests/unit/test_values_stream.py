@@ -5,13 +5,15 @@ tests reach these only through a source database)."""
 from __future__ import annotations
 
 import json
+import uuid
 from typing import Any
 
+import clickhouse_connect
 import psycopg
 import pytest
 from psycopg import sql
 from psycopg.rows import dict_row
-from support.containers import WorkDb
+from support.containers import ChServer, PgServer, WorkDb
 
 from standard.values.split import split_cell
 from standard.values.stream import (
@@ -275,3 +277,112 @@ def test_stream_binding_refuses_a_missing_binding_and_one_without_a_format(work_
         pytest.raises(ValueError, match="no value_format"),
     ):
         stream_binding(work, work, row[0])
+
+
+# --------------------------------------------------------------------------- the two sources
+
+
+def _binding_row(
+    work_db: WorkDb, kind: str, schema: str, context: dict[str, Any], table_name: str = "t"
+) -> int:
+    with psycopg.connect(work_db.admin_url(), autocommit=True) as conn:
+        ev = conn.execute(
+            "INSERT INTO work.decision_event (actor, actor_type, action, subject_kind, subject_id) "
+            "VALUES ('unit', 'system', 'binding.confirm', 'binding', 'unit') RETURNING event_id"
+        ).fetchone()
+        db = conn.execute(
+            "INSERT INTO work.source_db (name, kind, env_prefix) VALUES ('u', %s, 'SRC_U_') "
+            "ON CONFLICT (name) DO UPDATE SET kind = EXCLUDED.kind RETURNING db_id",
+            [kind],
+        ).fetchone()
+        assert ev is not None and db is not None
+        row = conn.execute(
+            "INSERT INTO work.source_binding (db_id, schema_name, table_name, column_name, "
+            "data_type, value_format, context, status, event_id) "
+            "VALUES (%s, %s, %s, 'v', 'text', 'atomic', %s, 'confirmed', %s) "
+            "RETURNING binding_id",
+            [db[0], schema, table_name, json.dumps(context), ev[0]],
+        ).fetchone()
+    assert row is not None
+    return int(row[0])
+
+
+def _counts(work_db: WorkDb, binding_id: int) -> dict[tuple[str, str], int]:
+    rows = table(work_db, "observed_value", binding_id)
+    return {(r["norm_value"], json.dumps(r["context"])): r["occurrences"] for r in rows}
+
+
+def test_stream_binding_from_postgres_in_a_read_only_transaction(
+    src_pg: PgServer, work_db: WorkDb
+) -> None:
+    name = f"unit_{uuid.uuid4().hex[:10]}"
+    with psycopg.connect(src_pg.admin_url("postgres"), autocommit=True) as conn:
+        conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    try:
+        with psycopg.connect(src_pg.admin_url(name), autocommit=True) as conn:
+            conn.execute("CREATE TABLE public.t (v text, c text)")
+            conn.execute("CREATE TABLE public.t2 (v text, c text)")
+            conn.execute("INSERT INTO public.t2 VALUES ('b', 'y')")
+            conn.execute("CREATE TABLE public.log (n int)")
+            conn.execute(
+                "CREATE FUNCTION public.w() RETURNS text LANGUAGE sql VOLATILE AS "
+                "$$ WITH i AS (INSERT INTO public.log VALUES (1) RETURNING 1) SELECT 'x' $$"
+            )
+            conn.execute(
+                "INSERT INTO public.t VALUES ('A', 'x'), ('a', 'x'), ('a', NULL), (NULL, 'x')"
+            )
+        ctx = {"columns": {"country": 's."c"'}}
+        bid = _binding_row(work_db, "postgres", "public", ctx)
+        with (
+            psycopg.connect(work_db.app_url(), autocommit=True) as work,
+            psycopg.connect(src_pg.admin_url(name)) as src,
+        ):
+            assert stream_binding(work, src, bid) == 2
+        assert _counts(work_db, bid) == {
+            ("a", '{"country": "x"}'): 2,
+            ("a", '{"country": null}'): 1,
+        }
+        write_ctx = {"columns": {"country": "public.w()"}}
+        bad = _binding_row(work_db, "postgres", "public", write_ctx, "t2")
+        with (
+            psycopg.connect(work_db.app_url(), autocommit=True) as work,
+            psycopg.connect(src_pg.admin_url(name)) as src,
+            pytest.raises(psycopg.errors.ReadOnlySqlTransaction),
+        ):
+            stream_binding(work, src, bad)
+        with psycopg.connect(src_pg.admin_url(name)) as conn:
+            assert conn.execute("SELECT count(*) FROM public.log").fetchone() == (0,)
+    finally:
+        with psycopg.connect(src_pg.admin_url("postgres"), autocommit=True) as conn:
+            conn.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
+
+
+def test_stream_binding_from_clickhouse_with_null_context_as_empty(
+    src_ch: ChServer, work_db: WorkDb
+) -> None:
+    name = f"unit_{uuid.uuid4().hex[:10]}"
+    client = clickhouse_connect.get_client(
+        host=src_ch.host, port=src_ch.port, username=src_ch.user, password=src_ch.password
+    )
+    try:
+        client.command(f"CREATE DATABASE `{name}`")
+        client.command(
+            f"CREATE TABLE `{name}`.t (v Nullable(String), c Nullable(String)) "
+            "ENGINE = MergeTree ORDER BY tuple()"
+        )
+        client.insert(
+            "t",
+            [["A", "x"], ["a", "x"], ["a", None], ["a", ""], [None, "x"]],
+            column_names=["v", "c"],
+            database=name,
+        )
+        bid = _binding_row(work_db, "clickhouse", name, {"columns": {"country": "s.`c`"}})
+        with psycopg.connect(work_db.app_url(), autocommit=True) as work:
+            assert stream_binding(work, client, bid) == 2
+        assert _counts(work_db, bid) == {
+            ("a", '{"country": "x"}'): 2,
+            ("a", '{"country": ""}'): 2,
+        }
+    finally:
+        client.command(f"DROP DATABASE IF EXISTS `{name}` SYNC")
+        client.close()
