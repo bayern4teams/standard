@@ -83,3 +83,18 @@ repeats it); (c) the owner changes the plan example. T01 stays red until the lea
 Owner chose option (a). T01 uses "battery software developer" (ESCO alt label). The oracle asserts
 `oracle_set(ref, "occupation", alias) == [esco]` with `esco` found by the ESCO URI. Server evidence:
 see the section "T01 server evidence" below (filled after the run). No graphs used (test-only change).
+
+### T01 server evidence (status 2026-11-09, unfinished)
+
+- Commit e188c3d58 (T01 uses "battery software developer") is checked out on the server clone
+  `~/std-run/standard-c`.
+- Run 1 (`~/std-run/p1s05-t01fix.log`): rebuilt the volume, then `std refdata seed` in `world_for`
+  hit the 3600 s timeout of `tests/support/cli.py`: 413 passed, 8 errors (all T01-T05, T11, T12,
+  flagged-value tests at fixture setup; not a T01 result). The `skill` type seed alone takes over
+  48 min on the server.
+- Run 2 is STILL RUNNING, queued behind P1-S03 on `flock /tmp/std-heavy.lock`, log
+  `~/std-run/p1s05-t01fix2.log` (started tests/contract/p1_s05 tests/unit; it reuses the volume that
+  P1-S03's seed completes). Do not start another one.
+- Next: when run 2 ends, read the last 30 lines of the log (expect 421 passed). Then, in a scratch copy,
+  swap the oracle's expected entity for 2937's (ESCO bd272aee-...) and show T01 fails; record the
+  oracle/T01 result and the summary line here and in TESTS_FAIL.md.
