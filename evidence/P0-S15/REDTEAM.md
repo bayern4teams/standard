@@ -109,3 +109,53 @@ so this is noted, not failed. F5 is the gap above.
 
 Round 2 overall: **FAIL**, 4 pass (F1-F4), 1 fail (F5/N1 and its test), 2 owner (N2, N5, plus the
 F4 decision-log residual), 2 limit (N3, N4), 0 deferred.
+
+## Round 3
+
+Verdict: **PASS**. F5/N1, N2, N3, N4 and N5 hold, and nothing in the round-3 diff broke a load or a
+seed. 2 new LIMITs (L5, L6) and 1 info (L7) below; the F4 decision-log residual from round 2 stays
+with the lead.
+
+Commit under test: `34bb30e` (TEST 0eae76b, IMPL 34bb30e). Server clone C at `34bb30e`, HEAD
+checked by the job script. Fresh containers only (`_start_refdb(volume=None)`); the cached
+`std-test-refdb-*` volumes were not used or touched. All runs were under `flock /tmp/std-heavy.lock`,
+and no `std.test` container was left afterwards (`docker ps` empty at the end of the job).
+Graphs: not used (SQL only; read the diff, `migrate.py`, `cli.py::db_command`, the fixtures).
+`verify.sh` was not run (lead brief).
+
+- `pytest --runxfail tests/contract/p0_s15 tests/contract/p0_s04 tests/unit`: **397 passed in 93.68s**
+  (`~/std-run/c-s15-rt3.log`).
+- Loads and seed: `pytest --runxfail tests/contract/p0_s07 tests/contract/p0_s13/test_p0_s13_seed.py`:
+  **18 passed in 51.41s** (`~/std-run/c-s15-rt3-load.log`). No `lock_timeout` failure during a real
+  load as `std_app`.
+- Attack script `~/std-run/rt-s15/test_rt15d.py`: 2 passed in 106.04s, output `~/std-run/c-s15-atk3.log`.
+  `test_fresh` uses the session `refdb` (PostgreSQL 17.11). `test_old_data_dir` builds a **real** old
+  data dir: the init and migrations 0001-0006 of `4f32b23` (round 2, from `git archive`). It then
+  takes over the owner role (`ALTER ROLE std_api_owner LOGIN PASSWORD …`), creates a later database
+  `rt_later`, and runs the new **CLI** `std db migrate --target stdref`.
+
+| # | Round 2 | Round 3 | Evidence (excerpt) |
+|---|---|---|---|
+| F5 / N1 | FAIL | **PASS** | Fresh: `FRESH-reach-stdref_reader ['stdref']`, `FRESH-reach-std_app ['stdref', 'stdwork']`. `std` now `{std_admin=CTc/std_admin}`. Privileges are no wider than needed: reader `stdref` CONNECT only (no TEMP, no CREATE); `std_app` CONNECT+TEMP on `stdref` and `stdwork` only, as the init gave before; `std_api_owner` none. The new test `_reachable` checks every `datallowconn` database, so it now fails on the round-2 gap (L3 shown in HANDOFF: `['std','stdref'] == ['stdref']`). |
+| N5 | OWNER | **PASS** | Old data dir before: `OLD-before-reach-stdref_reader ['rt_later', 'std', 'stdref']`, `('std', None)`. CLI migrate: `rc=0 0.2s 'std db migrate: stdref: 1 applied'`, with a reader transaction left open. After: `OLD-after-reach-stdref_reader ['stdref']`, `OLD-after-reach-std_app ['stdref', 'stdwork']`, every other database `{std_admin=CTc/std_admin}`. Re-run: `stdref: 0 applied`. |
+| N4 | LIMIT | **PASS** | Role taken over with LOGIN and a password before the migrate. After it: `('std_api_owner', False, -1, None)`, and a login gives `FATAL: role "std_api_owner" is not permitted to log in`. |
+| N2 | OWNER | **PASS** | Idle timeout with a real wait: after 70 s, `IdleInTransactionSessionTimeout: terminating connection due to idle-in-transaction timeout`, and the backend is gone (`[]`). CLI behind an open reader transaction, with a pending `ALTER TABLE ref.entity_redirect ADD COLUMN`: `rc=1 10.2s`, `error: stdref migration 0099_rt_probe.sql waited more than 10s for a lock. Sessions holding locks: pid 121 (user stdref_reader, application …, idle in transaction). Fix: ask the owner to commit or roll back, or end the session with SELECT pg_terminate_backend(<pid>) …`. The column and the row 99 are not there (`[(0,)]`). After ROLLBACK: `rc=0 'stdref: 1 applied'`. The same holds behind a `std_app` transaction. No admin, app or reader password appears in stdout or stderr, with or without `--verbose` (`secret-in-output False`). The message lists only lock holders in this database, for the admin who runs migrate. The reader's other, idle session was not listed. |
+| N3 | LIMIT | **PASS** | `rolconnlimit 20`: the 21st session gives `FATAL: too many connections for role "stdref_reader"`. `temp_file_limit`: a 30 M row sort gives `ConfigurationLimitExceeded: temporary file size exceeds temp_file_limit (1048576kB)` after 9.5 s. `SET temp_file_limit = '100GB'` gives `permission denied to set parameter`. `std_app` is not limited (`(-1, None)`). `statement_timeout` is still `0`; option (a) did not ask for it. |
+
+New in round 3:
+
+| # | Severity | Status | Finding | Evidence |
+|---|---|---|---|---|
+| L5 | low | LIMIT | The idle timeout is a USERSET setting, so a hostile reader can drop it: `SET idle_in_transaction_session_timeout = 0` in its session. It can also drop it for every reader session, for good: `ALTER ROLE stdref_reader SET … = 0` or `ALTER ROLE stdref_reader RESET ALL` succeed, because PostgreSQL lets a role set its own defaults. `temp_file_limit` and the connection limit hold (`permission denied`). This is deliberate hostile code, not something the diff uses. Migrate still fails fast behind such a session, through `lock_timeout`, so N2 holds. | `N2-reader-set-idle-0 OK`, `N2-reader-show [('0',)]`, `N2-reader-alter-self-idle OK`, `N3-reader-alter-self-reset-all OK`, then `rolconfig ['temp_file_limit=1GB']`. `N3-reader-alter-self-reset-tfl ERR … permission denied to set parameter`, `…-connlimit ERR permission denied to alter role` |
+| L6 | info | LIMIT | The reader controls `application_name`, which the migrate error prints verbatim. So a reader can put its own "Fix:" text into the admin's error message. PostgreSQL keeps `application_name` to printable ASCII, so no new lines are possible. | `application rt. Fix: run DROP DATABASE stdref, idle in transaction` |
+| L7 | info | LIMIT | A database created **after** the last `std db migrate` gets PostgreSQL's default ACL, so PUBLIC can connect to it (`rt_later` was open before the migrate). The next `std db migrate` that applies 0007 closes it. Later ones do not, because 0007 runs once. No `src/` path creates a database (grep `CREATE DATABASE`: only the init file). | `OLD-before-reach-stdref_reader ['rt_later', …]` |
+
+Tests checked: the round-3 tests compute their expectations from the catalog and the findings, not
+from code output. `test_P0_S15_N2_reader_idle_transaction_timeout` asserts only the role setting
+(`SHOW … = '1min'`), not the timeout itself. That matches option (a), and the real 70 s wait above
+confirms the behaviour, so this is not a FAIL. The lock-timeout test calls `migrate()`, not the CLI.
+The CLI path is covered above. `old_refdb` builds its old state by re-granting PUBLIC. The real
+old init of `4f32b23` above gives the same result.
+
+Round 3 overall: **PASS**, 5 pass (F5/N1, N2, N3, N4, N5), 0 fail, 3 limit (L5, L6, L7), 0 owner
+(the F4 decision-log row from round 2 is lead bookkeeping), 0 deferred.
