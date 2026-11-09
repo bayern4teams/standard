@@ -58,13 +58,18 @@ def read(file: Path) -> tuple[bytes, str]:
     return data, hashlib.sha256(data).hexdigest()
 
 
-def approve(settings: Settings, file: Path, actor: str | None, actor_type: str | None) -> str:
-    """Record `vocab.approve` for the file's SHA-256 after the owner types `approve vocab <sha>`.
-    It checks nothing else: `load` validates the items (#264)."""
+def require_owner(actor_type: str | None) -> None:
+    """The gate of every owner-only command (02 §4): `--actor-type human` and a terminal."""
     if actor_type != "human" or not (sys.stdin.isatty() and sys.stdout.isatty()):
         raise OwnerOnlyError(
             "owner-only command: run it yourself in a terminal with --actor-type human"
         )
+
+
+def approve(settings: Settings, file: Path, actor: str | None, actor_type: str | None) -> str:
+    """Record `vocab.approve` for the file's SHA-256 after the owner types `approve vocab <sha>`.
+    It checks nothing else: `load` validates the items (#264)."""
+    require_owner(actor_type)
     if not actor:
         raise VocabError("std vocab approve needs --actor NAME. Fix: pass your name")
     _, sha = read(file)

@@ -1,0 +1,311 @@
+"""`std bindings list|confirm|reject|set-context` and the check that gates `std run`
+(20-phase-1.md P1-S03; design.md D8, D11, #3, #126).
+
+Nothing runs on a binding that is not confirmed (`require_confirmed`). `confirm`, `reject` and
+`set-context` are owner-only (02 §4): `--actor-type human`, a terminal, and a typed confirmation
+printed by the command. The context is written by the owner and never generated from data (D11);
+before it is stored it must pass the plan's checks (`validate_context`).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
+import clickhouse_connect
+import psycopg
+from psycopg import sql
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+
+from standard import events
+from standard.config import Settings, SourceDbSettings
+from standard.db.ident import ch_ident, pg_ident
+from standard.values.stream import Binding, ch_query, pg_query
+from standard.vocab import require_owner
+
+FORMATS = ("atomic", "json_array", "native_array")
+CONTEXT_PARTS = ("columns", "join", "ch_context_dicts")
+SELECT_SQL = (
+    "SELECT b.binding_id, b.schema_name, b.table_name, b.column_name, b.entity_type, "
+    "b.value_format, b.delimiter, b.context, b.status, d.name AS db_name "
+    "FROM work.source_binding b JOIN work.source_db d USING (db_id)"
+)
+CONFIRM_SQL = (
+    "UPDATE work.source_binding SET entity_type = %s, value_format = %s, delimiter = %s, "
+    "status = 'confirmed', event_id = %s WHERE binding_id = %s"
+)
+REJECT_SQL = (
+    "UPDATE work.source_binding SET status = 'rejected', event_id = %s WHERE binding_id = %s"
+)
+CH_COUNT = "SELECT count() FROM {t} AS s {j}"
+CONTEXT_SQL = "UPDATE work.source_binding SET context = %s WHERE binding_id = %s"
+
+
+class BindingError(Exception):
+    """A command that cannot go on. The message says how to fix it (J11)."""
+
+
+def _get(work: psycopg.Connection[Any], binding_id: int) -> dict[str, Any]:
+    with work.cursor(row_factory=dict_row) as cur:
+        row = cur.execute(SELECT_SQL + " WHERE b.binding_id = %s", [binding_id]).fetchone()
+    if row is None:
+        raise BindingError(
+            f"no binding {binding_id}. Fix: take an ID from `std bindings list` "
+            "(`std bindings suggest --db NAME` creates them)"
+        )
+    return row
+
+
+def require_confirmed(settings: Settings, binding_id: int) -> None:
+    """Raise unless the binding exists and is confirmed (D8: nothing runs on any other)."""
+    with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
+        row = _get(work, binding_id)
+    if row["status"] != "confirmed":
+        raise BindingError(
+            f"binding not confirmed: binding {binding_id} is {row['status']}. Fix: the owner "
+            f"confirms it in a terminal with `std bindings confirm --binding {binding_id} "
+            "--type T --format atomic --actor NAME --actor-type human`"
+        )
+
+
+def list_bindings(settings: Settings, status: str | None) -> str:
+    query = SELECT_SQL + " WHERE (%s::text IS NULL OR b.status = %s) ORDER BY b.binding_id"
+    with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
+        rows = work.execute(query, [status, status]).fetchall()
+    head = "binding_id\tdb\tcolumn\tentity_type\tvalue_format\tstatus"
+    lines = [
+        f"{r[0]}\t{r[9]}\t{r[1]}.{r[2]}.{r[3]}\t{r[4] or 'none'}\t{r[5]}\t{r[8]}" for r in rows
+    ]
+    return "\n".join([head, *lines])
+
+
+def _typed(expected: str) -> None:
+    """Print the confirmation and require the owner to type it exactly (02 §4)."""
+    print(f"To confirm, type exactly: {expected}", flush=True)
+    try:
+        answer = input("> ")
+    except EOFError:
+        answer = ""
+    if answer != expected:
+        raise BindingError(f"not confirmed: the text was not {expected!r}. Fix: run it again")
+
+
+def _format(fmt: str) -> tuple[str, str | None]:
+    """`--format` -> (value_format, delimiter): `delimited:<sep>` carries its separator."""
+    if fmt in FORMATS:
+        return fmt, None
+    kind, _, sep = fmt.partition(":")
+    if kind == "delimited" and sep:
+        return "delimited", sep
+    raise BindingError(
+        f"unknown --format {fmt!r}. Fix: use atomic, json_array, native_array or delimited:<sep>, "
+        "for example delimited:|"
+    )
+
+
+def _check_type(settings: Settings, entity_type: str) -> None:
+    """The entity type is checked here: stdwork has no cross-database FK to `ref.entity_type`."""
+    with psycopg.connect(settings.std_ref_url.get_secret_value()) as ref:
+        known = [r[0] for r in ref.execute("SELECT code FROM ref.entity_type ORDER BY 1")]
+    if entity_type not in known:
+        raise BindingError(
+            f"unknown entity type {entity_type!r}. Fix: use one of {', '.join(known)}"
+        )
+
+
+def confirm(
+    settings: Settings,
+    binding_id: int,
+    entity_type: str,
+    fmt: str,
+    actor: str | None,
+    actor_type: str | None,
+) -> str:
+    """Owner-only: confirm a binding as `entity_type` in `fmt`. A stored context is validated
+    again (the plan: "when the binding is confirmed, the app validates")."""
+    require_owner(actor_type)
+    if not actor:
+        raise BindingError("std bindings confirm needs --actor NAME. Fix: pass your name")
+    value_format, delimiter = _format(fmt)
+    _check_type(settings, entity_type)
+    with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
+        row = _get(work, binding_id)
+        if row["context"]:
+            validate_context(settings, row, row["context"])
+        _typed(f"confirm binding {binding_id} {entity_type} {fmt}")
+        event = events.record(
+            work,
+            events.Actor(actor, "human"),
+            "binding.confirm",
+            "binding",
+            str(binding_id),
+            evidence={"schema": row["schema_name"], "table": row["table_name"]},
+            payload={
+                "entity_type": entity_type,
+                "value_format": value_format,
+                "delimiter": delimiter,
+            },
+        )
+        work.execute(CONFIRM_SQL, [entity_type, value_format, delimiter, event, binding_id])
+    return f"binding {binding_id} confirmed as {entity_type} ({fmt})"
+
+
+def reject(
+    settings: Settings,
+    binding_id: int,
+    reason: str | None,
+    actor: str | None,
+    actor_type: str | None,
+) -> str:
+    """Owner-only: reject a binding."""
+    require_owner(actor_type)
+    if not actor or not reason:
+        raise BindingError("std bindings reject needs --actor NAME and --reason R. Fix: pass both")
+    with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
+        _get(work, binding_id)
+        _typed(f"reject binding {binding_id}")
+        event = events.record(
+            work,
+            events.Actor(actor, "human"),
+            "binding.reject",
+            "binding",
+            str(binding_id),
+            reason=reason,
+        )
+        work.execute(REJECT_SQL, [event, binding_id])
+    return f"binding {binding_id} rejected"
+
+
+# --------------------------------------------------------------------------- the context
+
+
+def set_context(
+    settings: Settings, binding_id: int, file: Path, actor: str | None, actor_type: str | None
+) -> str:
+    """Owner-only: store the context of a binding after the plan's checks. `file` holds the JSON
+    object of the plan's "Binding context" (`columns`, `join`, `ch_context_dicts`). ponytail: no
+    decision event is recorded, as the plan names none and `work.action_type` has no action for it;
+    the owner's typed confirmation is the only trace."""
+    require_owner(actor_type)
+    if not actor:
+        raise BindingError("std bindings set-context needs --actor NAME. Fix: pass your name")
+    try:
+        data = file.read_bytes()
+    except OSError as exc:
+        raise BindingError(
+            f"cannot read {file} ({exc.strerror}). "
+            "Fix: pass the context JSON file with --context-sql"
+        ) from exc
+    text = data.decode("utf-8", "replace")
+    if ";" in text:
+        raise BindingError(
+            "the context contains a ';'. Fix: remove it; the context is one expression per key "
+            "and one join, never a second statement"
+        )
+    try:
+        context = json.loads(text)
+    except ValueError as exc:
+        raise BindingError(
+            f"{file} is not JSON ({exc}). Fix: write the object of the plan"
+        ) from exc
+    if not isinstance(context, dict) or set(context) - set(CONTEXT_PARTS):
+        raise BindingError(
+            f"{file} must be a JSON object with the keys {', '.join(CONTEXT_PARTS)} only"
+        )
+    with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
+        validate_context(settings, _get(work, binding_id), context)
+        sha = hashlib.sha256(data).hexdigest()
+        _typed(f"set context {binding_id} {sha}")
+        work.execute(CONTEXT_SQL, [Jsonb(context), binding_id])
+    return f"binding {binding_id}: context stored (sha256 {sha})"
+
+
+def _one_line(exc: Exception, settings: Settings) -> str:
+    from standard.cli import redact  # lazy: cli imports this module
+
+    lines = redact(str(exc), settings).strip().splitlines()
+    return lines[0] if lines else type(exc).__name__
+
+
+def validate_context(settings: Settings, row: dict[str, Any], context: dict[str, Any]) -> None:
+    """The plan's checks, on the input database and read-only: the full stream query runs with
+    `LIMIT 0` (an error means refused, with the database's message), and the join gives exactly
+    one row per source row (`count(*)` of the joined select equals `count(*)` of the table).
+    ponytail: `ch_context_dicts` is stored as written; its `count() = uniqExact(key)` check comes
+    with the ClickHouse write path (P1-S08)."""
+    src = settings.sources.get(row["db_name"])
+    if src is None:
+        raise BindingError(
+            f"no input database '{row['db_name']}' in .env. Fix: add its SRC_* block to .env"
+        )
+    b = Binding(
+        row["binding_id"],
+        row["schema_name"],
+        row["table_name"],
+        row["column_name"],
+        row["value_format"] or "atomic",
+        row["delimiter"],
+        context,
+    )
+    try:
+        joined, table = _pg_check(src, b) if src.kind == "postgres" else _ch_check(src, b)
+    except (psycopg.Error, ValueError) as exc:
+        raise BindingError(
+            f"the context was refused by the database: {_one_line(exc, settings)}. "
+            "Fix: correct the expressions or the join"
+        ) from exc
+    if joined != table:
+        raise BindingError(
+            f"the context join gives {joined} rows for {table} source rows; it must give exactly "
+            "one row per source row. Fix: join on a key that is unique in the joined table"
+        )
+
+
+def _pg_check(src: SourceDbSettings, b: Binding) -> tuple[int, int]:
+    count = sql.SQL("SELECT count(*) FROM {t} s {j}")
+    table = pg_ident(b.schema, b.table)
+    with (
+        psycopg.connect(
+            host=src.host,
+            port=src.port,
+            dbname=src.database,
+            user=src.user,
+            password=src.password.get_secret_value(),
+            autocommit=True,
+        ) as conn,
+        conn.transaction(),
+    ):
+        conn.execute("SET TRANSACTION READ ONLY")
+        conn.execute(sql.SQL("{} LIMIT 0").format(pg_query(b)))
+        joined = conn.execute(count.format(t=table, j=sql.SQL(b.context.get("join", ""))))
+        plain = conn.execute(count.format(t=table, j=sql.SQL("")))
+        return joined.fetchone()[0], plain.fetchone()[0]  # type: ignore[index]
+
+
+def _ch_check(src: SourceDbSettings, b: Binding) -> tuple[int, int]:
+    client = clickhouse_connect.get_client(
+        host=src.host,
+        port=src.port,
+        username=src.user,
+        password=src.password.get_secret_value(),
+        database=src.database,
+        secure=src.secure,
+    )
+    table = f"{ch_ident(b.schema)}.{ch_ident(b.table)}"
+
+    def scalar(query: str) -> int:
+        with client.query_row_block_stream(query, settings={"readonly": 1}) as stream:
+            return int(next(iter(stream))[0][0])
+
+    try:
+        for _ in client.query_row_block_stream(ch_query(b) + " LIMIT 0", settings={"readonly": 1}):
+            pass
+        joined = scalar(CH_COUNT.format(t=table, j=b.context.get("join", "")))
+        return joined, scalar(CH_COUNT.format(t=table, j=""))
+    except Exception as exc:  # ponytail: the driver raises its own error types
+        raise ValueError(str(exc)) from exc
+    finally:
+        client.close()

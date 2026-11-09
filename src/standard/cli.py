@@ -109,7 +109,32 @@ def build_parser() -> argparse.ArgumentParser:
                 if (group, command) == ("profile", "run"):
                     leaf.add_argument("--db", help="NAME of the SRC_<NAME>_* block in .env")
                     leaf.add_argument("--schema", help="profile only this schema")
+                if group == "bindings":
+                    add_bindings_arguments(leaf, command)
+        elif group == "run":
+            group_parser.add_argument("--binding", type=int, help="binding_id (a confirmed one)")
     return parser
+
+
+def add_bindings_arguments(leaf: argparse.ArgumentParser, command: str) -> None:
+    """The options of `std bindings ...` (02 §4)."""
+    if command == "suggest":
+        leaf.add_argument("--db", help="NAME of the SRC_<NAME>_* block in .env")
+    elif command == "list":
+        leaf.add_argument("--status", choices=("suggested", "confirmed", "rejected"))
+    else:  # confirm, reject, set-context: owner-only
+        leaf.add_argument("--binding", type=int, help="binding_id")
+        leaf.add_argument("--actor", help="the owner's name")
+        leaf.add_argument("--actor-type", help="must be human (owner-only command)")
+        if command == "confirm":
+            leaf.add_argument("--type", help="entity type, e.g. skill")
+            leaf.add_argument(
+                "--format", help="atomic | json_array | native_array | delimited:<sep>"
+            )
+        elif command == "reject":
+            leaf.add_argument("--reason", help="why the binding is rejected")
+        else:
+            leaf.add_argument("--context-sql", type=Path, help="JSON file with the binding context")
 
 
 # A password in a connection string: `user:password@` in a URI, or `password=...` in a URI query
@@ -357,6 +382,71 @@ def profile_command(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def bindings_command(settings: Settings, args: argparse.Namespace) -> int:
+    """`std bindings suggest|list|confirm|reject|set-context` (P1-S03). The last three are
+    owner-only: exit 3 without a terminal."""
+    from standard import vocab  # lazy: it loads httpx through the registry
+    from standard.bindings import confirm, detect
+
+    needs = {
+        "suggest": ("db",),
+        "confirm": ("binding", "type", "format"),
+        "reject": ("binding", "reason"),
+        "set-context": ("binding", "context_sql"),
+    }
+    missing = [
+        f"--{n.replace('_', '-')}" for n in needs.get(args.command, ()) if getattr(args, n) is None
+    ]
+    if missing:
+        print(f"error: std bindings {args.command} needs {' '.join(missing)}", file=sys.stderr)
+        return 2
+    try:
+        if args.command == "suggest":
+            line = detect.run(settings, args.db)
+        elif args.command == "list":
+            line = confirm.list_bindings(settings, args.status)
+        elif args.command == "confirm":
+            line = confirm.confirm(
+                settings, args.binding, args.type, args.format, args.actor, args.actor_type
+            )
+        elif args.command == "reject":
+            line = confirm.reject(settings, args.binding, args.reason, args.actor, args.actor_type)
+        else:
+            line = confirm.set_context(
+                settings, args.binding, args.context_sql, args.actor, args.actor_type
+            )
+    except vocab.OwnerOnlyError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return vocab.EXIT_OWNER_ONLY
+    except (confirm.BindingError, detect.DetectError) as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return 1
+    except psycopg.Error as exc:
+        print(
+            f"error: std bindings {args.command} failed. Fix: start docker/refdb, run `std db "
+            "migrate`, and check STD_REF_URL, STD_WORK_URL and the SRC_* block in .env. Detail: "
+            f"{redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    print(line if args.command in ("list", "suggest") else f"std bindings {args.command}: {line}")
+    return 0
+
+
+def run_command(settings: Settings, args: argparse.Namespace) -> int:
+    """`std run --binding ID`: P1-S06 builds the run. Until then the binding is checked (D8: nothing
+    runs on an unconfirmed one) and a confirmed binding exits like any unbuilt command."""
+    from standard.bindings import confirm
+
+    try:
+        confirm.require_confirmed(settings, args.binding)
+    except confirm.BindingError as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return 1
+    print("std run: not implemented in this version")
+    return EXIT_NOT_IMPLEMENTED
+
+
 def vocab_command(settings: Settings, args: argparse.Namespace) -> int:
     """`std vocab approve` (owner-only, exit 3 without a terminal) and `std vocab load` (P0-S12)."""
     from standard import vocab  # lazy: it loads httpx through the registry
@@ -413,12 +503,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     # ponytail: leaves of unbuilt steps accept any arguments until their step defines them.
     args, rest = parser.parse_known_args(argv)
     command = getattr(args, "command", None)
-    if args.group not in ("db", "events", "refdata", "profile", "vocab") or (
+    built = args.group in ("db", "events", "refdata", "profile", "vocab", "bindings") and not (
         args.group == "refdata" and command not in REFDATA_BUILT
-    ):
+    )
+    if args.group == "run":
+        built = args.binding is not None  # `std run --db NAME` and the rest wait for P1-S06
+    if not built:
         print(f"std {args.group} {command or ''}".rstrip() + ": not implemented in this version")
         return EXIT_NOT_IMPLEMENTED
-    if rest:
+    if rest and args.group != "run":
         parser.error(f"unrecognized arguments: {' '.join(rest)}")
     try:
         settings = Settings()
@@ -431,6 +524,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return profile_command(settings, args)
     if args.group == "vocab":
         return vocab_command(settings, args)
+    if args.group == "bindings":
+        return bindings_command(settings, args)
+    if args.group == "run":
+        return run_command(settings, args)
     return events_command(settings) if args.group == "events" else db_command(settings, args)
 
 
