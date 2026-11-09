@@ -277,8 +277,11 @@ def ch_delete(db: ChServer, ids: list[int]) -> None:
 # --------------------------------------------------------------------------- the binding
 
 
-def make_binding(work_db: WorkDb, case: Case, kind: str, schema: str) -> int:
-    """A confirmed binding of column `v` of `<schema>.t`, written with std_admin."""
+def make_binding(
+    work_db: WorkDb, case: Case, kind: str, schema: str, context: dict[str, Any] | None = None
+) -> int:
+    """A confirmed binding of column `v` of `<schema>.t`, written with std_admin; `context` is
+    the case's own context unless given."""
     data_type = {"postgres": "text", "clickhouse": "String"}[kind]
     if case.fmt == "native_array":
         data_type = "text[]" if kind == "postgres" else "Array(Nullable(String))"
@@ -305,7 +308,7 @@ def make_binding(work_db: WorkDb, case: Case, kind: str, schema: str) -> int:
                 data_type,
                 case.fmt,
                 case.delimiter,
-                json.dumps(case.context_spec(kind)),
+                json.dumps(case.context_spec(kind) if context is None else context),
                 ev[0],
             ],
         ).fetchone()

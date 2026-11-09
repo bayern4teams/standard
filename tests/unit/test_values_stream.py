@@ -191,8 +191,10 @@ def test_delimited_cells_keep_part_order_and_count_repeated_parts(work_db: WorkD
 
     values = {r["norm_value"]: r for r in table(work_db, "observed_value", b.binding_id)}
     assert {k: v["occurrences"] for k, v in values.items()} == {"b": 4, "a": 3}
-    (cell,) = table(work_db, "raw_cell", b.binding_id)
-    assert (cell["raw_cell"], cell["split_status"], cell["occurrences"]) == ("b; A ;;b", "ok", 2)
+    cells = {r["raw_cell"]: r for r in table(work_db, "raw_cell", b.binding_id)}
+    cell = cells["b; A ;;b"]
+    assert (cell["split_status"], cell["occurrences"]) == ("ok", 2)
+    assert cells["a"]["part_value_ids"] == [values["a"]["value_id"]]
     assert cell["part_value_ids"] == [values["b"]["value_id"], values["a"]["value_id"]] + [
         values["b"]["value_id"]
     ]

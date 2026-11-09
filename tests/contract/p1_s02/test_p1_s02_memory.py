@@ -95,7 +95,7 @@ def test_P1_S02_T05_two_million_rows_peak_rss_and_select_only_source(
             conn.execute("VACUUM ANALYZE public.t")
             counts = conn.execute("SELECT count(*), count(DISTINCT v) FROM public.t").fetchone()
         assert counts == (N_ROWS, N_DISTINCT), "fixture table"
-        binding_id = make_binding(work_db, Case("atomic", None, False), "postgres", "public")
+        binding_id = make_binding(work_db, Case("atomic", None, False), "postgres", "public", {})
         before = _stable(db)
 
         cmd = [sys.executable, "-c", RSS_WRAPPER, "uv", "run", "--frozen", "--project", str(REPO)]
