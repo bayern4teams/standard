@@ -1,0 +1,20 @@
+# P1-S02: why every contract test fails before the code exists
+
+Run on the server clone at commit 85b6ca7 (tests only, no `src/standard/values/`):
+`pytest -q -p no:randomly --runxfail --tb=line tests/contract/p1_s02` gave `47 failed in 22.88s`
+(`exit 1`). 93 lines of the log say `ModuleNotFoundError: No module named 'standard.values'`
+(one per failing test, from the call and from Hypothesis' replay); the one other failure is T05
+below. The fixtures ran: each test built its source database (PostgreSQL 16.15 or ClickHouse
+26.8.2.7), its `work_db` and its binding first; the import is the first call into the code.
+
+| Test | Count | Failure |
+|---|---|---|
+| T01 `[po-atomic-join, po-json_array, po-delimited, po-native_array, cl-atomic, cl-native_array, cl-delimited]` | 7 | `ModuleNotFoundError: No module named 'standard.values'` at `p1_s02_helpers.py:402` (`from standard.values.stream import stream_binding`, in `Run.stream`) |
+| T02 (same seven cases) | 7 | same, same line |
+| T03 (`split_cell`: plan examples, P1-Q1 cases, delimited, properties) | 27 | `ModuleNotFoundError: No module named 'standard.values'` at `test_p1_s02_split.py` (`from standard.values.split import split_cell`) |
+| T04 `[pg-atomic, pg-json_array, ch-atomic]` | 3 | same as T01, at the first `run.stream()` |
+| T05 (2,000,000 rows, 500,000 distinct) | 1 | fixture and `VACUUM ANALYZE` ran; the child process failed: `AssertionError: the stream run exited 1` with `File ".../p1_s02_runner.py", line 13 ... from standard.values.stream import stream_binding / ModuleNotFoundError: No module named 'standard.values'` (the wrapper printed `MAXRSS_KB=33996` for the failed start) |
+| T06 (`context_hash`: fixed contexts, order property, difference property) | 3 | `ModuleNotFoundError: No module named 'standard.values'` at `test_p1_s02_context_hash.py` (`from standard.values.stream import context_hash`) |
+
+Pending: `P1-S02` is in `tests/pending.txt`, so without `--runxfail` each of these is an expected
+failure (strict xfail).
