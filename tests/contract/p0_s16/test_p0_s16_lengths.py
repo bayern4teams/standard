@@ -151,7 +151,8 @@ def check_lengths(
     table: str,
     distinct: dict[str, list[str]],
     rows: dict[str, list[str | None]],
-) -> None:
+) -> int:
+    """Asserts every column's profile; returns how many columns it checked."""
     # The generator's own design, so a bad generator is not read as a bad profile.
     assert expected_lengths(distinct["over"])["length_p95"] == max(map(len, distinct["over"]))
     assert expected_lengths(distinct["edge"])["length_p95"] == MAX_EXACT
@@ -171,6 +172,7 @@ def check_lengths(
             if row[field] != want:
                 problems.append(f"{column}: {field} {row[field]!r}, expected {want}")
     assert not problems, "\n".join(problems) + f"\n(STD_TEST_SEED={gen.SEED})"
+    return len(distinct)
 
 
 def test_P0_S16_T08_length_percentiles_and_histogram_postgres(
@@ -183,7 +185,7 @@ def test_P0_S16_T08_length_percentiles_and_histogram_postgres(
         pg_create(db, "public", "t_len", cols)
         profile_ok(env_for(tmp_path / "env", refdb, work_db, pg=db), PG_NAME)
         _, got = done_run(work_db, PG_NAME)
-    check_lengths(got, "public", "t_len", distinct, rows)
+    assert check_lengths(got, "public", "t_len", distinct, rows) == len(distinct)
 
 
 def test_P0_S16_T08_length_percentiles_and_histogram_clickhouse(
@@ -200,7 +202,7 @@ def test_P0_S16_T08_length_percentiles_and_histogram_clickhouse(
             client.close()
         profile_ok(env_for(tmp_path / "env", refdb, work_db, ch=db), CH_NAME)
         _, got = done_run(work_db, CH_NAME)
-        check_lengths(got, db.database, "t_len", distinct, rows)
+        assert check_lengths(got, db.database, "t_len", distinct, rows) == len(distinct)
 
 
 # --------------------------------------------------------------------------- suspect_invalid_share
@@ -254,7 +256,8 @@ def check_suspect(
     got: dict[tuple[str, str, str], dict[str, Any]],
     schema: str,
     pools: list[tuple[list[str], list[str]]],
-) -> None:
+) -> int:
+    """Asserts every column's share; returns how many columns it checked."""
     problems: list[str] = []
     for (table, column, matches), (ordinary, flagged) in zip(SUSPECT_COLUMNS, pools, strict=True):
         row = got.get((schema, table, column))
@@ -270,6 +273,7 @@ def check_suspect(
                 f"({len(flagged)} flagged of {len(ordinary) + len(flagged)} distinct values)"
             )
     assert not problems, "\n".join(problems) + f"\n(STD_TEST_SEED={gen.SEED})"
+    return len(pools)
 
 
 Pools = list[tuple[list[str], list[str]]]
@@ -294,7 +298,7 @@ def test_P0_S16_T08_suspect_invalid_share_only_on_entity_named_columns_postgres(
             pg_create(db, "public", table, [PgCol(column, "text", rows, True)])
         profile_ok(env_for(tmp_path / "env", refdb, work_db, pg=db), PG_NAME)
         _, got = done_run(work_db, PG_NAME)
-    check_suspect(got, "public", pools)
+    assert check_suspect(got, "public", pools) == len(SUSPECT_COLUMNS)
 
 
 def test_P0_S16_T08_suspect_invalid_share_only_on_entity_named_columns_clickhouse(
@@ -312,4 +316,4 @@ def test_P0_S16_T08_suspect_invalid_share_only_on_entity_named_columns_clickhous
             client.close()
         profile_ok(env_for(tmp_path / "env", refdb, work_db, ch=db), CH_NAME)
         _, got = done_run(work_db, CH_NAME)
-        check_suspect(got, db.database, pools)
+        assert check_suspect(got, db.database, pools) == len(SUSPECT_COLUMNS)
