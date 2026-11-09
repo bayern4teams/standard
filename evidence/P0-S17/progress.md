@@ -56,3 +56,28 @@ Choices the plan leaves open (small, decided here; the lead may override):
   `INSERT INTO ref.entity_attribute ... SELECT DISTINCT` of `seed.py` (INSERT_ATTRIBUTES_SQL)
   for one of the big authorities (organization and location types were still at 0 entities;
   gleif has 3.49M concepts, geonames 13.48M). `seed.run` seeds a whole release in one event.
+
+## Seed crash: cause and fix
+
+- Cause: PostgreSQL queues one foreign-key check per inserted row and foreign key until the end
+  of the statement, in the backend's memory. `seed.py` ran each INSERT of an event for the whole
+  release in one statement (GeoNames 13.5M concepts, GLEIF 3.5M), so one backend reached 3.9 GB
+  and the 4 GB refdb container was killed (kernel log: `Memory cgroup out of memory: Killed
+  process (postgres) anon-rss:3938664kB`).
+- Fix (seed.py, commits 4468886 and 010dcfc): the event stays one transaction and one event per
+  (authority, release). Its INSERT statements run in slices of `STATEMENT_ROWS` = 250,000 rows
+  (`slices()`, unit test in tests/unit/test_refdata_seed.py), and the temp tables are ANALYZEd:
+  without statistics one slice of the parent links took 8 minutes. The container limit (4g,
+  tests/support/containers.py) is unchanged.
+- Measured with the fix (server, run 2 of the seed, GeoNames applied): refdb container anon
+  memory peak 369 MB (cgroup memory.stat), host RAM used peak 9.1 GB (baseline 3.5 GB, shared
+  with the other agents). The container's cgroup `memory.peak` shows 4096 MB: that is page cache
+  at the limit, not process memory.
+- Full load, fresh volume `std-test-refdb-3eba7d9c` (the cache key now includes the migrations,
+  REFDB-CACHE, so the earlier volume 9a68c020 was not reused): 23:07 to about 23:42 UTC, 35 min,
+  15.4 GB of volume.
+- A seed that is killed mid-event leaves its `entity.seed` event pending in stdwork; the next
+  `std refdata seed` first applies it (`apply_until_done`).
+- T02 test bug found by the scratch smoke run (T02 copy with `--type skill`, which also applied the
+  pending GeoNames event): everything up to the top-relations check had passed; that check
+  unpacked the size dicts wrongly. Fixed in 61d433e.
