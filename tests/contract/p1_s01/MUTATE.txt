@@ -1,0 +1,3 @@
+# Mutation gate input for P1-S01 (03-test-strategy.md §6). LOCKED.
+# The step creates SQL migrations only (stdwork/0004_bindings_values.sql, stdref/0008_public_api_std_app.sql);
+# it has no Python module, so there is nothing for mutmut to mutate. The plan's table marks no test M.
