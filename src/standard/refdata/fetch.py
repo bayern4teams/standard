@@ -337,16 +337,16 @@ def check_existing(folder: Path, label: str) -> str | None:
     return f"{label}: already present in {folder}"
 
 
-def check_qlever_gate() -> None:
+def check_qlever_gate(setup_doc: Path = SETUP_DOC) -> None:
     """The Wikidata extract runs only after the QLever terms are recorded as verified."""
     try:
-        section = QLEVER_SECTION.search(SETUP_DOC.read_text(encoding="utf-8"))
+        section = QLEVER_SECTION.search(setup_doc.read_text(encoding="utf-8"))
     except OSError:  # no docs next to the code: the record cannot be found
         section = None
     if section is None or not QLEVER_RECORD.search(section.group(0)):
         raise RefdataError(
             "wikidata: QLever terms unverified. Fix: the owner runs handoff 02, which adds the "
-            f"line `QLever terms: verified <date>, <URL>` to section 4.11 of {SETUP_DOC.name}"
+            f"line `QLever terms: verified <date>, <URL>` to section 4.11 of {setup_doc.name}"
         )
 
 
