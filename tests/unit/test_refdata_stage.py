@@ -616,11 +616,17 @@ def test_a_failing_activation_is_reported_and_leaves_the_release_validated(
         [(attempts, last_error)] = query(
             work_db.admin_url(), "SELECT attempts, last_error FROM work.outbox_state"
         )
+        # The failing event is the pending activation; its number depends on the events the
+        # migrated stdwork already holds (P1-S01 seeds policy.change events), so read it.
+        [(activate_id,)] = query(
+            work_db.admin_url(),
+            "SELECT event_id FROM work.decision_event WHERE action = 'release.activate'",
+        )
     assert r.returncode == 1
     assert status == "validated"
     assert attempts == 1
     assert "concept_crosswalk" in last_error
-    assert "error: cip2020 2020: event 3 failed: UndefinedTable: " in r.stderr
+    assert f"error: cip2020 2020: event {activate_id} failed: UndefinedTable: " in r.stderr
     assert r.stderr.rstrip().endswith("Fix the cause, then run `std events apply` again")
 
 

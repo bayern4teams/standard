@@ -42,8 +42,12 @@ def connections(refdb: PgServer, work_db: WorkDb) -> Iterator[tuple[Any, Any]]:
     """App-role connections; the test's events start above every ID applied in stdref so far."""
     with psycopg.connect(refdb.admin_url("stdref"), autocommit=True) as ref:
         row = ref.execute("SELECT coalesce(max(event_id), 0) FROM ref.applied_event").fetchone()
-    start = (row[0] if row else 0) + 1
     with psycopg.connect(work_db.admin_url(), autocommit=True) as admin:
+        # Also above the events a migrated stdwork already holds (P1-S01 seed events).
+        held = admin.execute(
+            "SELECT coalesce(max(event_id), 0) FROM work.decision_event"
+        ).fetchone()
+        start = max(row[0] if row else 0, held[0] if held else 0) + 1
         admin.execute(
             sql.SQL("ALTER TABLE work.decision_event ALTER COLUMN event_id RESTART WITH {}").format(
                 sql.Literal(start)
@@ -61,7 +65,12 @@ def connections(refdb: PgServer, work_db: WorkDb) -> Iterator[tuple[Any, Any]]:
             psycopg.connect(refdb.admin_url("stdref"), autocommit=True) as ref,
             psycopg.connect(work_db.admin_url(), autocommit=True) as work,
         ):
-            event_ids = [r[0] for r in work.execute("SELECT event_id FROM work.decision_event")]
+            event_ids = [
+                r[0]
+                for r in work.execute(
+                    "SELECT event_id FROM work.decision_event WHERE event_id >= %s", [start]
+                )
+            ]
             ref.execute("DELETE FROM ref.applied_event WHERE event_id = ANY(%s)", [event_ids])
 
 

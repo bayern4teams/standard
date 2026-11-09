@@ -97,6 +97,10 @@ def test_P0_S05_T01_record_writes_outbox_row_only_for_ref_actions(
         psycopg.connect(work_db.app_url()) as app,
         psycopg.connect(work_db.admin_url(), autocommit=True) as check,
     ):
+        # A migrated stdwork may already hold events (P1-S01 seeds one policy.change per entity
+        # type): count relative to the start, never assume an empty table.
+        base = check.execute(COUNTS_SQL).fetchone()
+        assert base is not None
         event_1 = events.record(
             app,
             actor,
@@ -108,14 +112,17 @@ def test_P0_S05_T01_record_writes_outbox_row_only_for_ref_actions(
             payload=payload,
         )
         # "Runs in the caller's transaction (the caller commits)": nothing is visible before.
-        assert check.execute(COUNTS_SQL).fetchone() == (0, 0), "record() committed by itself"
+        assert check.execute(COUNTS_SQL).fetchone() == base, "record() committed by itself"
         app.commit()
-        assert check.execute(COUNTS_SQL).fetchone() == (1, 0), (
+        after_1 = check.execute(COUNTS_SQL).fetchone()
+        assert after_1 == (base[0] + 1, base[1]), (
             f"action {no_ref} (applies_to_ref false): want 1 event and 0 outbox rows"
         )
         row = check.execute(
             "SELECT event_id, actor, actor_type, action, subject_kind, subject_id, reason, "
-            "evidence, payload FROM work.decision_event"
+            "evidence, payload FROM work.decision_event "
+            "WHERE action = %s AND subject_kind = 'value' AND subject_id = %s",
+            [no_ref, subject_id],
         ).fetchone()
         assert row == (
             event_1,
@@ -136,7 +143,7 @@ def test_P0_S05_T01_record_writes_outbox_row_only_for_ref_actions(
             "SELECT event_id, applied_at IS NULL FROM work.outbox_state"
         ).fetchall()
     save_sql("T01_counts", COUNTS_SQL, [counts] if counts else [])
-    assert counts == (2, 1), (
+    assert counts == (base[0] + 2, base[1] + 1), (
         f"action {to_ref} (applies_to_ref true): want 1 more event, 1 outbox row"
     )
     assert event_2 != event_1

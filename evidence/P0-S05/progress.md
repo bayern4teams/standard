@@ -95,3 +95,25 @@ Done:
 - `pytest tests/contract/p0_s05 tests/unit`: all pass, T06 included.
 
 Open question for the lead: `refdata/stage.py::apply_until_done` (used by `std refdata load`) runs the same loop without the lock, so a load running beside `std events apply` can still apply a later event first. The plan (10-phase-0.md P0-S05) names only `std events apply`; I did not change `stage.py` (P0-S07 code, not testable here without releases).
+
+## SEED-EVENTS (agent), 2026-11-09 (unfinished: usage limit)
+
+Owner decision SEED-EVENTS (a) "Normal IDs" (HANDOFF.md, Owner questions). Graphs: not used (the files were named in the brief; grep found the rest).
+
+Done (committed as `WIP TEST P0-S05`):
+- `tests/contract/p0_s05/test_p0_s05_events.py` T01: reads the (events, outbox) counts before `record()` and asserts the deltas (+1/+0, then +2/+1); selects the recorded row by action and subject_id, not "the only row". Every old check is kept.
+- `tests/contract/p0_s05/p0_s05_handlers.py::prepare_work_db` and `tests/unit/test_events.py::connections`: the identity restarts above the larger of max(applied_event) and max(decision_event); the cleanup deletes only `applied_event` rows for events at or above that start.
+- `tests/unit/test_refdata_stage.py::test_a_failing_activation_...`: the failing event number is read from `decision_event` (`release.activate`) instead of the literal "event 3".
+- ruff check and format pass on the four files.
+
+L3 proof (server clone C, `p0_s05 p1_s01 p0_s04 p0_s07 p0_s12 p0_s15 p1_s02 tests/unit`, with the migration's negative IDs replaced by normal IDs in the clone's working copy only, uncommitted):
+- Old tests, normal IDs: 19 failed, 486 passed. 17 related: P0-S05 T01, T02, T03, T04, T06; P0-S15 T02; 10 in `tests/unit/test_events.py`; `test_a_failing_activation_...` (`event 15 failed`, test expected 3). Causes: `UniqueViolation decision_event_pkey (event_id)=(1)`, and `record() committed by itself` (T01). 2 unrelated (p0_s12 T06: vocab YAML missing; p0_s12 T02: `release wikidata/<date> missing`).
+- Changed tests, same migration: 3 failed, 502 passed. The 3 are unrelated: the same 2 p0_s12 tests, and `tests/unit/test_refdata_live.py::test_head_size_counts_a_zero_content_length_as_unknown` (`httpx.ConnectError: Connection reset by peer`, a network test; it passed in the first run, so it is flaky, not caused by this change; not re-run).
+- Logs on the server: /tmp/seed-before.keep, /tmp/seed-after.log.
+
+Not checked: tests that use `refdb_loaded` (p0_s13, p0_s14, p0_s17, p1_s05); read statically, they filter by action or use `min(event_id)`, no fixed event number found.
+
+Next step (exact):
+1. Append a dated section with the L3 lines above to `evidence/P0-S05/TESTS_FAIL.md`; commit it with subject `TEST P0-S05: ...` if the WIP commit is to be tidied (WIP commit holds the test changes).
+2. Commit `IMPL P1-S01: seed events take normal identity IDs`: in `src/standard/migrations/stdwork/0004_bindings_values.sql` drop `event_id` from the INSERT column list, drop `OVERRIDING SYSTEM VALUE` and `-row_number() OVER (...)` (SELECT starts at `'system'`), delete the 3 comment lines about IDs -1..-12; keep one event per entity type. Update `evidence/P1-S01/progress.md` (the "negative IDs" decision line is superseded by SEED-EVENTS (a)).
+3. Clone C: `git checkout -- src/standard/migrations/stdwork/0004_bindings_values.sql` (it holds the uncommitted experiment edit), sync by bundle, run the server pytest line from the brief (p0_s05 p1_s01 p0_s04 unit), then `bash scripts/guards/run_all.sh --cloud $(git merge-base origin/main HEAD)` on the laptop. Do not push.

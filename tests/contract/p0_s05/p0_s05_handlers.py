@@ -107,8 +107,10 @@ def prepare_work_db(refdb: Any, work_db: Any) -> None:
         ref.execute("GRANT USAGE ON SCHEMA p0_s05_test TO std_app")
         ref.execute("GRANT SELECT, INSERT ON p0_s05_test.handler_call TO std_app")
         row = ref.execute("SELECT coalesce(max(event_id), 0) FROM ref.applied_event").fetchone()
-    start = (row[0] if row else 0) + 1
     with psycopg.connect(work_db.admin_url(), autocommit=True) as work:
+        # Also above the events a migrated stdwork already holds (P1-S01 seed events).
+        held = work.execute("SELECT coalesce(max(event_id), 0) FROM work.decision_event").fetchone()
+        start = max(row[0] if row else 0, held[0] if held else 0) + 1
         for action in HANDLERS:
             work.execute(
                 "INSERT INTO work.action_type (code, applies_to_ref) VALUES (%s, true)", [action]
