@@ -67,3 +67,14 @@ Scratch clone at `71e61c8` with these tests (not committed), `pytest tests/contr
 | `apply_pending` takes `pg_advisory_xact_lock(...)` per event instead (released at each stdwork commit, so the processes alternate) | 1 failed, 5 passed (both runs) | `[403, 358, 2]`, `[440, 398, 2]`; T06: `AssertionError: handlers ran in 2 processes; with one applier at a time (#185) the first lock holder applies every pending event` |
 
 The lock key and the place of the lock in the scratch clone are only for the check; the implementer chooses them.
+
+## SEED-EVENTS (owner decision "Normal IDs", 2026-11-09): baseline counts
+
+P1-S01 seeds 12 `policy.change` events with normal identity IDs 1..12 into every new stdwork. P0-S05 T01 asserted 0 events there; helpers restarted the identity at 1. The changed tests keep every check (L1): T01 reads the counts before `record()` and asserts the deltas, `prepare_work_db` and `tests/unit/test_events.py::connections` restart above `max(decision_event)`, `test_refdata_stage` reads the activation event number.
+
+L3, server clone C, `p0_s05 p1_s01 p0_s04 p0_s07 p0_s12 p0_s15 p1_s02 tests/unit`, migration with normal IDs in the clone's working copy only:
+
+| Tests | Result |
+|---|---|
+| old tests | 19 failed, 486 passed. Related (17): P0-S05 T01 (`AssertionError: record() committed by itself`), T02, T03, T04, T06, P0-S15 T02, 10 in `tests/unit/test_events.py` (`UniqueViolation: decision_event_pkey, Key (event_id)=(1) already exists`), `test_a_failing_activation_...` (stderr says `event 15 failed`, test expected `event 3`). Unrelated (2): p0_s12 T06 (vocab YAML missing), p0_s12 T02 (`release wikidata/<date> missing`) |
+| changed tests | 3 failed, 502 passed. None related: the same 2 p0_s12 tests and `test_refdata_live::test_head_size_counts_a_zero_content_length_as_unknown` (`httpx.ConnectError: Connection reset by peer`, network, passed in the first run) |
