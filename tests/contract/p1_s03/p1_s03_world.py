@@ -51,7 +51,8 @@ TYPE_EXACTLY = re.compile(r"type exactly: (.*?)\r?\n")
 
 BINDINGS_SQL = (
     "SELECT binding_id, schema_name, table_name, column_name, data_type, entity_type, "
-    "value_format, delimiter, context, row_key, detection, status, event_id FROM work.source_binding"
+    "value_format, delimiter, context, row_key, detection, status, event_id "
+    "FROM work.source_binding"
 )
 EVENTS_SQL = (
     "SELECT event_id, actor, actor_type, action, subject_kind, subject_id, reason, evidence, "
