@@ -1,0 +1,7 @@
+# Mutation gate input for P1-S05 (03-test-strategy.md §6). LOCKED.
+# Modules: the core module the step creates (20-phase-1.md P1-S05, 02 §2): match/tier0.py.
+# Tests: the M tests of the step's contract table: T09 (blank values, closed connections) and T10
+# (paused policy).
+module src/standard/match/tier0.py
+test P1-S05-T09
+test P1-S05-T10
