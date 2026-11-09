@@ -55,7 +55,7 @@ def test_reader_privileges_are_exactly_the_plans(request: pytest.FixtureRequest)
         assert admin.execute(
             "SELECT has_function_privilege('stdref_reader', 'public_api.resolve(bigint)', "
             "'EXECUTE'), has_function_privilege('std_app', 'public_api.resolve(bigint)', 'EXECUTE')"
-        ).fetchone() == (True, False)
+        ).fetchone() == (True, True)  # std_app: P1-S01 stdref/0008 (P0-S15-Q (3)); was False
     with psycopg.connect(refdb.reader_url("stdref"), autocommit=True) as reader:
         for stmt in (
             "CREATE TABLE public_api.x (a int)",

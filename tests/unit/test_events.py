@@ -123,7 +123,8 @@ def test_record_stores_defaults_and_arguments(request: pytest.FixtureRequest) ->
     with psycopg.connect(work_db.admin_url(), autocommit=True) as check:
         rows = check.execute(
             "SELECT event_id, actor, actor_type, reason, evidence, payload "
-            "FROM work.decision_event ORDER BY event_id"
+            "FROM work.decision_event WHERE action = %s ORDER BY event_id",
+            [action],  # P1-S01 seeds policy events into every new stdwork; read only this test's
         ).fetchall()
     assert rows == [
         (bare, "unit-events", "system", None, {}, {}),
