@@ -245,7 +245,7 @@ def test_P0_S17_T02_refdata_json_equals_the_tests_own_sql(report: Report) -> Non
     top_names = {t["relation"] for t in top}
     expected = [
         {n for n, _ in sorted(rels.items(), key=lambda kv: (-kv[1], kv[0]))[:10]}
-        for _, rels in (before[1], after[1])
+        for rels in (before[1], after[1])
     ]
     assert top_names in expected, f"top relations {sorted(top_names)} != {expected}"
     for entry in top:
