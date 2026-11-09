@@ -49,3 +49,31 @@ shared_preload_libraries=pg_stat_statements` argument and a new cache key) is ne
   changes stashed (`pre-P1-S05 evidence`). Syncs fast-forward that branch.
 - New `refdb_loaded` volume (the P1-S01 migrations changed the key): warm-up run
   `p0_s17 -k T02` (loads and seeds all types), log `~/std-run/p1s05-warm.log`.
+
+### Result (server, clone at 076142b14)
+
+- L3: `TESTS_FAIL.md` (19 failed before `tier0.py`; 18 for the missing module).
+- `pytest tests/contract/p1_s05 tests/unit`: 420 passed, 1 failed. `verify.sh` and the mutation gate
+  were not run (lead's instruction). Guards (`run_all.sh --cloud`): all pass for my commits; the
+  only failure is `check_contract_untouched` on P1-S02's `ddaf262` (an IMPL commit that changed
+  `tests/contract/p1_s02`).
+
+### OPEN: T01 contradicts the loaded data (locked test, not changed)
+
+The plan's T01 says no other occupation entity has the trusted name "software developer". The
+loaded ESCO 1.2.1 and O*NET data have three: 2937 (ESCO `bd272aee-...`, alt label), 3503 (ESCO
+`f2b15a0e-...`, preferred and alt label) and 17300197 (O*NET 15-1252.00, alt title). The test's
+precondition assertion fails, and `decide` correctly gives `ambiguous` with those three. Options:
+(a) TEST change: T01 takes an ESCO alt label that only 3503 has, chosen by the oracle (for example
+"battery software developer", `esco_alt`, trusted; 263 trusted names of 3503, many are unique) and
+expects `resolved`, 3503, `tier0.alias` (recommended: keeps the intent, same code path);
+(b) TEST change: T01 expects `ambiguous` with the oracle set for "software developer" (then T02
+repeats it); (c) the owner changes the plan example. T01 stays red until the lead picks.
+
+### Other open points for the lead
+
+- Method of non-resolved results is `tier0.none` (choice 3). Alternative: no value (NULL is not
+  allowed, `value_mapping.method` is NOT NULL), or the rule name (`tier0.org_rule` for organization
+  reviews). Recommendation: keep `tier0.none`.
+- T09 uses closed connections, not `pg_stat_statements` (see above).
+- The clone diverged; see Server notes.
