@@ -138,7 +138,7 @@ def test_P1_S03_T05_one_to_one_join_is_stored(
 def test_P1_S03_T05_confirm_rejects_a_stored_context_that_duplicates_rows(
     refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path, rng: random.Random
 ) -> None:
-    """"When the binding is confirmed, the app validates": a one-to-many context found in the
+    """ "When the binding is confirmed, the app validates": a one-to-many context found in the
     binding at confirmation stops it, with the counts, and no `binding.confirm` event."""
     with world(refdb, src_pg, work_db, tmp_path, rng) as (env, binding_id, db):
         joined, table = counts(db, ONE_TO_MANY)
@@ -151,7 +151,9 @@ def test_P1_S03_T05_confirm_rejects_a_stored_context_that_duplicates_rows(
         code, printed = owner_run(env, args, confirm_text(binding_id, "skill", "atomic"))
         assert code != 0, f"a binding with a one-to-many context was confirmed:\n{printed[-2000:]}"
         for n in (joined, table):
-            assert re.search(rf"(?<!\d){n}(?!\d)", printed), f"count {n} missing:\n{printed[-2000:]}"
+            assert re.search(rf"(?<!\d){n}(?!\d)", printed), (
+                f"count {n} missing:\n{printed[-2000:]}"
+            )
         assert binding(work_db, "people", "skills")["status"] == "suggested"
         assert events(work_db, "binding.confirm") == []
 

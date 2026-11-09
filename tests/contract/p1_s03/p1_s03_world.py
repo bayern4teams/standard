@@ -50,8 +50,8 @@ OWNER_TIMEOUT_S = 600
 TYPE_EXACTLY = re.compile(r"type exactly: (.*?)\r?\n")
 
 BINDINGS_SQL = (
-    "SELECT binding_id, schema_name, table_name, column_name, data_type, entity_type, value_format, "
-    "delimiter, context, row_key, detection, status, event_id FROM work.source_binding"
+    "SELECT binding_id, schema_name, table_name, column_name, data_type, entity_type, "
+    "value_format, delimiter, context, row_key, detection, status, event_id FROM work.source_binding"
 )
 EVENTS_SQL = (
     "SELECT event_id, actor, actor_type, action, subject_kind, subject_id, reason, evidence, "
@@ -93,9 +93,8 @@ def pg_insert(db: PgServer, table: str, columns: list[str], rows: list[tuple[Any
         sql.SQL(", ").join(map(sql.Identifier, columns)),
         sql.SQL(", ").join(sql.Placeholder() * len(columns)),
     )
-    with psycopg.connect(db.admin_url(db.database), autocommit=True) as conn:
-        with conn.cursor() as cur:
-            cur.executemany(query, rows)
+    with psycopg.connect(db.admin_url(db.database), autocommit=True) as conn, conn.cursor() as cur:
+        cur.executemany(query, rows)
 
 
 def pg_scalar(db: PgServer, query: str, params: list[Any] | None = None) -> Any:
@@ -203,20 +202,22 @@ ESCO_SKILL_NAMES_SQL = (
 )
 # The plan's reference match: the share of values whose norm_value is a current trusted name.
 MATCH_SQL = (
-    "SELECT count(*) FROM unnest(%s::text[]) AS v(norm) WHERE EXISTS (SELECT 1 FROM ref.entity_name "
-    "n WHERE n.entity_type = %s AND n.norm_name = v.norm AND n.valid_to IS NULL AND n.trusted)"
+    "SELECT count(*) FROM unnest(%s::text[]) AS v(norm) WHERE EXISTS "
+    "(SELECT 1 FROM ref.entity_name n WHERE n.entity_type = %s AND n.norm_name = v.norm "
+    "AND n.valid_to IS NULL AND n.trusted)"
 )
 
 
-def esco_skill_names(
-    refdb_loaded: PgServer, folder: Path, seed: str, n: int
-) -> list[str]:
+def esco_skill_names(refdb_loaded: PgServer, folder: Path, seed: str, n: int) -> list[str]:
     """`n` real ESCO skill names (distinct after normalization) from stdref, chosen by the run
-    seed. The `skill` entities are seeded once per session (`std refdata seed --type skill`, idempotent)."""
+    seed. The `skill` entities are seeded once per session (`std refdata seed --type skill`,
+    idempotent)."""
     if refdb_loaded.port not in _SEEDED:
         env = write_env(folder / "seed-env", refdb=refdb_loaded)
         r = run_std(["refdata", "seed", "--type", "skill"], env)
-        assert r.returncode == 0, f"`std refdata seed --type skill` exited {r.returncode}:\n{out(r)}"
+        assert r.returncode == 0, (
+            f"`std refdata seed --type skill` exited {r.returncode}:\n{out(r)}"
+        )
         _SEEDED.add(refdb_loaded.port)
     with psycopg.connect(refdb_loaded.app_url("stdref")) as conn:
         names = [r[0] for r in conn.execute(ESCO_SKILL_NAMES_SQL, [seed, n]).fetchall()]
@@ -337,7 +338,9 @@ def owner_run(
                 if not typed:
                     shown = TYPE_EXACTLY.findall(buf.decode("utf-8", "replace"))
                     if expected in shown:
-                        os.write(master, ((answer if answer is not None else expected) + "\n").encode())
+                        os.write(
+                            master, ((answer if answer is not None else expected) + "\n").encode()
+                        )
                         typed = True
                     elif shown:
                         proc.kill()  # another text than the test expects: never type it

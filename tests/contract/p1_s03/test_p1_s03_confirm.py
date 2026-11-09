@@ -89,7 +89,10 @@ def test_P1_S03_T04_confirm_is_owner_only_and_recorded_as_human(
     assert len(confirmed) == 1, confirmed
     assert confirmed[0]["actor_type"] == "human", confirmed[0]["actor_type"]
     assert confirmed[0]["actor"] == "test-owner", confirmed[0]["actor"]
-    assert (confirmed[0]["subject_kind"], confirmed[0]["subject_id"]) == ("binding", str(binding_id))
+    assert (confirmed[0]["subject_kind"], confirmed[0]["subject_id"]) == (
+        "binding",
+        str(binding_id),
+    )
 
 
 def test_P1_S03_T04_confirm_with_a_delimiter_stores_the_delimiter(

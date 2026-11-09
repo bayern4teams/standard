@@ -34,7 +34,10 @@ RATE_TOLERANCE = 0.02  # T01: "within +-0.02 of the test's own computation"
 
 
 def test_P1_S03_T01_skills_column_is_suggested_as_skill(
-    refdb_loaded: PgServer, src_pg: PgServer, tmp_path_factory: pytest.TempPathFactory, rng: random.Random
+    refdb_loaded: PgServer,
+    src_pg: PgServer,
+    tmp_path_factory: pytest.TempPathFactory,
+    rng: random.Random,
 ) -> None:
     folder = tmp_path_factory.mktemp("p1s03-t01")
     names = esco_skill_names(refdb_loaded, folder, str(rng.getrandbits(32)), 900)
@@ -69,7 +72,10 @@ def test_P1_S03_T01_skills_column_is_suggested_as_skill(
 
 
 def test_P1_S03_T02_json_array_of_skill_names_is_suggested_as_json_array(
-    refdb_loaded: PgServer, src_pg: PgServer, tmp_path_factory: pytest.TempPathFactory, rng: random.Random
+    refdb_loaded: PgServer,
+    src_pg: PgServer,
+    tmp_path_factory: pytest.TempPathFactory,
+    rng: random.Random,
 ) -> None:
     folder = tmp_path_factory.mktemp("p1s03-t02")
     names = esco_skill_names(refdb_loaded, folder, str(rng.getrandbits(32)), 1800)
