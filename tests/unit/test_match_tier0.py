@@ -86,10 +86,16 @@ def test_a_single_candidate_resolves_by_alias_or_code(refdb: PgServer) -> None:
         c = box.entity("industry", [(code, "code", True)])
         d = box.entity("industry", [(both, "alias", True), (both, "code", True)])
         ra, rc, rd = (run(box, "industry", n) for n in (alias, code, both))
+        row = box.ref.execute(
+            "SELECT min(name_id) FROM ref.entity_name WHERE entity_id = %s", [d]
+        ).fetchone()
+        assert row is not None
+        lowest = row[0]
 
     assert (ra.state, ra.entity_id, ra.method, ra.reason) == ("resolved", a, "tier0.alias", None)
     assert (rc.entity_id, rc.method) == (c, "tier0.code")
     assert (rd.entity_id, rd.method) == (d, "tier0.code")
+    assert rd.candidates[0].name_id == lowest, "the lowest matching name ID"
     assert [x.entity_id for x in ra.candidates] == [a]
 
 
