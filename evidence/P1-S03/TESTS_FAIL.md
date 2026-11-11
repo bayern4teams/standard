@@ -20,3 +20,23 @@ import or typo.
 | T07 PostgreSQL row key, ClickHouse row key NULL | same (`testpg` / `testch`) |
 
 Not yet shown: that each test passes after the implementation (see progress.md, next step).
+
+## Tests added for the owner decisions of 2026-11-11 (L3)
+
+Run on the server (clone ~/std-run/standard at 897e294db: the WIP implementation 43114a8 with the
+SQL-building fix fe1a7c3, before any code for the two decisions),
+`pytest -q -p no:randomly --runxfail tests/contract/p1_s03 tests/unit`, log `~/std-run/a-s03-2.log`:
+**5 failed, 441 passed**. The four new tests fail for the missing behaviour; the fifth is the GPU
+half of T06 (no model endpoint on that machine: "STD_LLM_URL and STD_LLM_MODEL are not set").
+
+| Test | Failure |
+|---|---|
+| `test_P1_S03_set_context_records_binding_set_context` (PostgreSQL) | `0 binding.set_context events, not 1`: the action is not recorded |
+| `test_P1_S03_clickhouse_context_is_checked_stored_and_recorded` | a valid ClickHouse context is refused (exit 1, "Stream should be used within a context"): the ClickHouse `set-context` path had never run and does not work |
+| `test_P1_S03_duplicate_dictionary_key_drops_the_alias_context` | same refusal (exit 1): the ClickHouse path does not work, and no `ch_context_dicts` check exists |
+| `test_P1_S03_confirm_drops_a_stored_alias_context_with_a_duplicate_key` | `confirm` exits 1 with the same refusal |
+
+The run before these tests (clone at fe1a7c3, log `~/std-run/a-s03-1.log`): 2 failed, 440 passed.
+The 17 first tests of this step pass but the GPU half of T06; the other failure was
+`tests/unit/test_refdata_live.py::test_attempt_retries_a_range_the_server_cannot_satisfy` (a live
+call to publicsuffix.org answered 206, not 416; not a P1-S03 test; it passed in the next run).
