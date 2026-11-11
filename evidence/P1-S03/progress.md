@@ -81,3 +81,60 @@ Next step (exact):
    `P1-S03` line of tests/pending.txt in the last commit; commit `IMPL P1-S03: ...`; write
    `.handoff/P1-S03.impl.md`.
 Open questions for the lead: choices 1-13 above (esp. 10: no event for set-context).
+
+## Finished by the second agent (2026-11-11, PROCESS-1: tests first, then code)
+
+Graphs: not used; the change is inside `bindings/confirm.py`, whose callers (`cli.py`) were read
+directly (`validate_context`, `_ch_check`, `_pg_check` have no caller outside the file, by grep).
+
+Owner decisions of 2026-11-11 applied: choices 1-13 stay; choice 10 is replaced by the action
+`binding.set_context`; choice 13 is replaced by the `ch_context_dicts` check.
+
+Built:
+- `confirm.py` SQL through `psycopg.sql` (guard `check_sql_building`).
+- `stdwork/0005_binding_set_context.sql`: `work.action_type` row `binding.set_context`
+  (`applies_to_ref` false). `set-context` records it (actor type human, subject `binding`, the ID).
+- ClickHouse `set-context` path: the `LIMIT 0` stream was used outside a `with` block and failed
+  on every ClickHouse context ("Stream should be used within a context"); fixed.
+- `ch_context_dicts` check on a ClickHouse binding, in `set-context` and again in `confirm`:
+  `count() = uniqExact(key)` per entry; if one fails, the stored context has no
+  `ch_context_dicts` (the ALIAS context is dropped), `columns` and `join` stay, the command
+  goes on and prints the table and both counts.
+
+Tests added (TEST commit 77e9228): `test_p1_s03_ch_context.py` (3 tests) and
+`test_P1_S03_set_context_records_binding_set_context`; L3 proof in TESTS_FAIL.md.
+
+Server runs (clone A, `pytest -q -p no:randomly --runxfail tests/contract/p1_s03 tests/unit`):
+- `a-s03-1.log` (fe1a7c3): 2 failed, 440 passed in 130 s (GPU half of T06; a live-network unit
+  test of refdata, see TESTS_FAIL.md).
+- `a-s03-2.log` (897e294): 5 failed, 441 passed (the L3 run).
+- `a-s03-3.log` (5660ae2, the final code): **1 failed, 445 passed in 2072.23s (0:34:32)**. The
+  failure is the GPU half of T06. The migration changed the cache key, so `refdb_loaded` was
+  rebuilt in this run and did not hit the 3600 s timeout. The log has no seed duration per type
+  (not measured); the whole run took 34.5 min against 2 min on a built volume. Free disk on
+  `/home` went from 73 GB to 59 GB (the new volume; nothing was deleted).
+
+The four guesses of the first agent: `i.indkey::int2[]`, the pty prompt and the ClickHouse sample
+query work (T07, T04, ClickHouse row-key test pass). The OpenAI-style `json_schema` request is
+NOT verified (no model endpoint).
+
+Not verified: the GPU half of T06 (stays `gpu`-marked, not skipped, not weakened); the mutation
+gate and `verify.sh` were not run (the brief names the pytest command and the guards only).
+
+### Choices of the second agent (small and local; the lead may overrule)
+
+14. "The context for ALIAS is dropped" = the whole `ch_context_dicts` key is left out of the
+    stored context when any entry fails (#126: the ALIAS then keys on the value alone). Other
+    options: drop only the failing entry; refuse the whole `set-context`.
+15. The command exits 0 in that case and prints the table with both counts. Other option: no
+    message (rejected: a silent drop hides it from the owner).
+16. The `binding.set_context` payload is `{sha256 of the file, context as stored}`; evidence is
+    empty; `source_binding.event_id` is not changed (it holds the suggest/confirm/reject event).
+    Other option: point `event_id` at the set-context event.
+17. A `ch_context_dicts` entry must have exactly the text keys `name`, `table` (`db.table`),
+    `key`, `attr`, `source_key`; anything else is refused before the database is asked. A
+    database name with a dot is not supported (`ponytail:` comment).
+18. On a PostgreSQL binding `ch_context_dicts` is stored as written and not checked (nothing reads
+    it there; `ponytail:` comment). Other option: refuse it.
+19. The test for the dropped ALIAS context uses a duplicate key that no source row references:
+    a referenced duplicate would already be rejected by the join check.
