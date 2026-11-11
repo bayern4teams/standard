@@ -28,11 +28,15 @@ from standard.vocab import require_owner
 
 FORMATS = ("atomic", "json_array", "native_array")
 CONTEXT_PARTS = ("columns", "join", "ch_context_dicts")
-SELECT_SQL = (
+SELECT_SQL = sql.SQL(
     "SELECT b.binding_id, b.schema_name, b.table_name, b.column_name, b.entity_type, "
     "b.value_format, b.delimiter, b.context, b.status, d.name AS db_name "
     "FROM work.source_binding b JOIN work.source_db d USING (db_id)"
 )
+GET_SQL = sql.SQL("{} WHERE b.binding_id = %s").format(SELECT_SQL)
+LIST_SQL = sql.SQL(
+    "{} WHERE (%s::text IS NULL OR b.status = %s) ORDER BY b.binding_id"
+).format(SELECT_SQL)
 CONFIRM_SQL = (
     "UPDATE work.source_binding SET entity_type = %s, value_format = %s, delimiter = %s, "
     "status = 'confirmed', event_id = %s WHERE binding_id = %s"
@@ -50,7 +54,7 @@ class BindingError(Exception):
 
 def _get(work: psycopg.Connection[Any], binding_id: int) -> dict[str, Any]:
     with work.cursor(row_factory=dict_row) as cur:
-        row = cur.execute(SELECT_SQL + " WHERE b.binding_id = %s", [binding_id]).fetchone()
+        row = cur.execute(GET_SQL, [binding_id]).fetchone()
     if row is None:
         raise BindingError(
             f"no binding {binding_id}. Fix: take an ID from `std bindings list` "
@@ -72,9 +76,8 @@ def require_confirmed(settings: Settings, binding_id: int) -> None:
 
 
 def list_bindings(settings: Settings, status: str | None) -> str:
-    query = SELECT_SQL + " WHERE (%s::text IS NULL OR b.status = %s) ORDER BY b.binding_id"
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
-        rows = work.execute(query, [status, status]).fetchall()
+        rows = work.execute(LIST_SQL, [status, status]).fetchall()
     head = "binding_id\tdb\tcolumn\tentity_type\tvalue_format\tstatus"
     lines = [
         f"{r[0]}\t{r[9]}\t{r[1]}.{r[2]}.{r[3]}\t{r[4] or 'none'}\t{r[5]}\t{r[8]}" for r in rows
