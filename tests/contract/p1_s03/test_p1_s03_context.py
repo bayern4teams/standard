@@ -178,3 +178,28 @@ def test_P1_S03_T05_semicolon_and_invalid_expression_are_refused(
         assert code != 0, f"an invalid expression was accepted:\n{printed[-2000:]}"
         assert "no_such_column" in printed, f"the database's message is missing:\n{printed[-2000:]}"
         assert binding(work_db, "people", "skills")["context"] == {}
+
+
+def test_P1_S03_set_context_records_binding_set_context(
+    refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path, rng: random.Random
+) -> None:
+    """Owner decision of 2026-11-11: `set-context` records the action `binding.set_context` with
+    actor type human and the binding as subject. A refused context records nothing."""
+    with world(refdb, src_pg, work_db, tmp_path, rng) as (env, binding_id, _):
+        file = context_json(tmp_path / "many.json", ctx(ONE_TO_MANY))
+        code, printed = owner_run(
+            env, context_args(binding_id, file), context_text(binding_id, file)
+        )
+        assert code != 0, f"a one-to-many join was accepted:\n{printed[-2000:]}"
+        assert events(work_db, "binding.set_context") == [], "a refused context left an event"
+
+        file = context_json(tmp_path / "one.json", ctx(ONE_TO_ONE))
+        code, printed = owner_run(
+            env, context_args(binding_id, file), context_text(binding_id, file)
+        )
+        assert code == 0, f"a one-to-one join was refused ({code}):\n{printed[-2000:]}"
+        recorded = events(work_db, "binding.set_context")
+        assert len(recorded) == 1, f"{len(recorded)} binding.set_context events, not 1"
+        event = recorded[0]
+        assert (event["actor"], event["actor_type"]) == ("test-owner", "human"), event
+        assert (event["subject_kind"], event["subject_id"]) == ("binding", str(binding_id)), event
