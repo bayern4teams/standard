@@ -28,15 +28,16 @@ from standard.vocab import require_owner
 
 FORMATS = ("atomic", "json_array", "native_array")
 CONTEXT_PARTS = ("columns", "join", "ch_context_dicts")
+DICT_KEYS = {"name", "table", "key", "attr", "source_key"}
 SELECT_SQL = sql.SQL(
     "SELECT b.binding_id, b.schema_name, b.table_name, b.column_name, b.entity_type, "
     "b.value_format, b.delimiter, b.context, b.status, d.name AS db_name "
     "FROM work.source_binding b JOIN work.source_db d USING (db_id)"
 )
 GET_SQL = sql.SQL("{} WHERE b.binding_id = %s").format(SELECT_SQL)
-LIST_SQL = sql.SQL(
-    "{} WHERE (%s::text IS NULL OR b.status = %s) ORDER BY b.binding_id"
-).format(SELECT_SQL)
+LIST_SQL = sql.SQL("{} WHERE (%s::text IS NULL OR b.status = %s) ORDER BY b.binding_id").format(
+    SELECT_SQL
+)
 CONFIRM_SQL = (
     "UPDATE work.source_binding SET entity_type = %s, value_format = %s, delimiter = %s, "
     "status = 'confirmed', event_id = %s WHERE binding_id = %s"
@@ -45,6 +46,7 @@ REJECT_SQL = (
     "UPDATE work.source_binding SET status = 'rejected', event_id = %s WHERE binding_id = %s"
 )
 CH_COUNT = "SELECT count() FROM {t} AS s {j}"
+CH_DICT_COUNT = "SELECT count(), uniqExact({key}) FROM {t}"
 CONTEXT_SQL = "UPDATE work.source_binding SET context = %s WHERE binding_id = %s"
 
 
@@ -128,7 +130,8 @@ def confirm(
     actor_type: str | None,
 ) -> str:
     """Owner-only: confirm a binding as `entity_type` in `fmt`. A stored context is validated
-    again (the plan: "when the binding is confirmed, the app validates")."""
+    again (the plan: "when the binding is confirmed, the app validates"); a `ch_context_dicts`
+    that fails now is dropped from it."""
     require_owner(actor_type)
     if not actor:
         raise BindingError("std bindings confirm needs --actor NAME. Fix: pass your name")
@@ -136,9 +139,12 @@ def confirm(
     _check_type(settings, entity_type)
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
         row = _get(work, binding_id)
-        if row["context"]:
-            validate_context(settings, row, row["context"])
+        context = row["context"]
+        if context:
+            context = validate_context(settings, row, context)
         _typed(f"confirm binding {binding_id} {entity_type} {fmt}")
+        if context != row["context"]:
+            work.execute(CONTEXT_SQL, [Jsonb(context), binding_id])
         event = events.record(
             work,
             events.Actor(actor, "human"),
@@ -189,9 +195,9 @@ def set_context(
     settings: Settings, binding_id: int, file: Path, actor: str | None, actor_type: str | None
 ) -> str:
     """Owner-only: store the context of a binding after the plan's checks. `file` holds the JSON
-    object of the plan's "Binding context" (`columns`, `join`, `ch_context_dicts`). ponytail: no
-    decision event is recorded, as the plan names none and `work.action_type` has no action for it;
-    the owner's typed confirmation is the only trace."""
+    object of the plan's "Binding context" (`columns`, `join`, `ch_context_dicts`). Records
+    `binding.set_context` (owner decision of 2026-11-11) with the file's SHA-256 and the context
+    as stored."""
     require_owner(actor_type)
     if not actor:
         raise BindingError("std bindings set-context needs --actor NAME. Fix: pass your name")
@@ -219,9 +225,17 @@ def set_context(
             f"{file} must be a JSON object with the keys {', '.join(CONTEXT_PARTS)} only"
         )
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
-        validate_context(settings, _get(work, binding_id), context)
+        context = validate_context(settings, _get(work, binding_id), context)
         sha = hashlib.sha256(data).hexdigest()
         _typed(f"set context {binding_id} {sha}")
+        events.record(
+            work,
+            events.Actor(actor, "human"),
+            "binding.set_context",
+            "binding",
+            str(binding_id),
+            payload={"sha256": sha, "context": context},
+        )
         work.execute(CONTEXT_SQL, [Jsonb(context), binding_id])
     return f"binding {binding_id}: context stored (sha256 {sha})"
 
@@ -233,12 +247,28 @@ def _one_line(exc: Exception, settings: Settings) -> str:
     return lines[0] if lines else type(exc).__name__
 
 
-def validate_context(settings: Settings, row: dict[str, Any], context: dict[str, Any]) -> None:
+def validate_context(
+    settings: Settings, row: dict[str, Any], context: dict[str, Any]
+) -> dict[str, Any]:
     """The plan's checks, on the input database and read-only: the full stream query runs with
     `LIMIT 0` (an error means refused, with the database's message), and the join gives exactly
     one row per source row (`count(*)` of the joined select equals `count(*)` of the table).
-    ponytail: `ch_context_dicts` is stored as written; its `count() = uniqExact(key)` check comes
-    with the ClickHouse write path (P1-S08)."""
+    Returns the context to store: on ClickHouse, when a `ch_context_dicts` table fails
+    `count() = uniqExact(key)`, the context for ALIAS is dropped (#126) and the owner is told.
+    ponytail: `ch_context_dicts` of a PostgreSQL binding is stored as written, unchecked; nothing
+    reads it there."""
+    dicts = context.get("ch_context_dicts", [])
+    if not isinstance(dicts, list) or not all(
+        isinstance(d, dict)
+        and set(d) == DICT_KEYS
+        and all(isinstance(v, str) for v in d.values())
+        and "." in d["table"]
+        for d in dicts
+    ):
+        raise BindingError(
+            "ch_context_dicts must be a list of objects with the text keys "
+            f"{', '.join(sorted(DICT_KEYS))}, and table as db.table. Fix: correct the context file"
+        )
     src = settings.sources.get(row["db_name"])
     if src is None:
         raise BindingError(
@@ -254,7 +284,11 @@ def validate_context(settings: Settings, row: dict[str, Any], context: dict[str,
         context,
     )
     try:
-        joined, table = _pg_check(src, b) if src.kind == "postgres" else _ch_check(src, b)
+        failed: list[str] = []
+        if src.kind == "postgres":
+            joined, table = _pg_check(src, b)
+        else:
+            joined, table, failed = _ch_check(src, b)
     except (psycopg.Error, ValueError) as exc:
         raise BindingError(
             f"the context was refused by the database: {_one_line(exc, settings)}. "
@@ -265,6 +299,15 @@ def validate_context(settings: Settings, row: dict[str, Any], context: dict[str,
             f"the context join gives {joined} rows for {table} source rows; it must give exactly "
             "one row per source row. Fix: join on a key that is unique in the joined table"
         )
+    if not failed:
+        return context
+    print(
+        f"the context for ALIAS is dropped (ch_context_dicts is not stored): {'; '.join(failed)}. "
+        "Context-dependent values will show `ambiguous` in ClickHouse. Fix: make the key unique "
+        "in that table, then run `std bindings set-context` again",
+        flush=True,
+    )
+    return {k: v for k, v in context.items() if k != "ch_context_dicts"}
 
 
 def _pg_check(src: SourceDbSettings, b: Binding) -> tuple[int, int]:
@@ -288,7 +331,9 @@ def _pg_check(src: SourceDbSettings, b: Binding) -> tuple[int, int]:
         return joined.fetchone()[0], plain.fetchone()[0]  # type: ignore[index]
 
 
-def _ch_check(src: SourceDbSettings, b: Binding) -> tuple[int, int]:
+def _ch_check(src: SourceDbSettings, b: Binding) -> tuple[int, int, list[str]]:
+    """(rows of the joined select, rows of the table, the `ch_context_dicts` tables whose key is
+    not unique, each with its counts)."""
     client = clickhouse_connect.get_client(
         host=src.host,
         port=src.port,
@@ -299,15 +344,28 @@ def _ch_check(src: SourceDbSettings, b: Binding) -> tuple[int, int]:
     )
     table = f"{ch_ident(b.schema)}.{ch_ident(b.table)}"
 
-    def scalar(query: str) -> int:
+    def first_row(query: str) -> tuple[int, ...]:
         with client.query_row_block_stream(query, settings={"readonly": 1}) as stream:
-            return int(next(iter(stream))[0][0])
+            return tuple(int(x) for x in next(iter(stream))[0])
 
     try:
-        for _ in client.query_row_block_stream(ch_query(b) + " LIMIT 0", settings={"readonly": 1}):
-            pass
-        joined = scalar(CH_COUNT.format(t=table, j=b.context.get("join", "")))
-        return joined, scalar(CH_COUNT.format(t=table, j=""))
+        with client.query_row_block_stream(
+            ch_query(b) + " LIMIT 0", settings={"readonly": 1}
+        ) as stream:
+            for _ in stream:
+                pass
+        (joined,) = first_row(CH_COUNT.format(t=table, j=b.context.get("join", "")))
+        (plain,) = first_row(CH_COUNT.format(t=table, j=""))
+        failed: list[str] = []
+        for d in b.context.get("ch_context_dicts", []):
+            # ponytail: a database name with a dot is not supported; split on the first dot.
+            db, _, name = d["table"].partition(".")
+            n, uniq = first_row(
+                CH_DICT_COUNT.format(key=ch_ident(d["key"]), t=f"{ch_ident(db)}.{ch_ident(name)}")
+            )
+            if n != uniq:
+                failed.append(f"{d['table']} has {n} rows but {uniq} distinct {d['key']}")
+        return joined, plain, failed
     except Exception as exc:  # ponytail: the driver raises its own error types
         raise ValueError(str(exc)) from exc
     finally:
