@@ -343,3 +343,79 @@ def test_cli_refuses_a_missing_migrations_folder(work_db: WorkDb, tmp_path: Path
 
     assert r.returncode == 1
     assert "not found. Fix: STD_MIGRATIONS_DIR" in r.stderr
+
+
+# --------------------------------------------------------------------------- stdwork 0006
+
+
+def test_stdwork_0006_keeps_the_rows_and_its_keys_take_long_values(
+    empty_db: str, tmp_path: Path
+) -> None:
+    """0006 swaps the unique keys over long text columns for keys over their SHA-256: rows written
+    before it stay as they were, equal keys are still refused, and a 10 KB value (over the btree
+    limit of 2,704 bytes) is accepted."""
+    (tmp_path / "stdwork").mkdir()
+    for f in sorted((MIGRATIONS / "stdwork").glob("000[1-5]_*.sql")):
+        shutil.copy(f, tmp_path / "stdwork")
+    assert migrate("stdwork", empty_db, tmp_path) == 5
+    tables = ("observed_value", "raw_variant", "raw_cell", "candidate_rejection")
+    insert = (
+        "INSERT INTO work.observed_value (binding_id, norm_value, context_hash, display_value, "
+        "occurrences) VALUES (%s, %s, 'h', 'd', 1) RETURNING value_id",
+        "INSERT INTO work.raw_variant VALUES (%s, %s, 'h', %s, 1)",
+        "INSERT INTO work.raw_cell VALUES (%s, %s, 'h', '{}', 'ok', 1)",
+        "INSERT INTO work.candidate_rejection VALUES (%s, 'skill', NULL, NULL, 1, 1, %s)",
+    )
+
+    def dump(conn: psycopg.Connection[tuple[object, ...]]) -> list[list[tuple[object, ...]]]:
+        return [
+            conn.execute(
+                sql.SQL("SELECT * FROM work.{} ORDER BY 1, 2, 3").format(sql.Identifier(t))
+            ).fetchall()
+            for t in tables
+        ]
+
+    def add(conn: psycopg.Connection[tuple[object, ...]], b: int, ev: int, value: str) -> None:
+        row = conn.execute(insert[0], [b, value]).fetchone()
+        assert row is not None
+        conn.execute(insert[1], [b, value, row[0]])
+        conn.execute(insert[2], [b, value])
+        conn.execute(insert[3], [value, ev])
+
+    with psycopg.connect(empty_db, autocommit=True) as conn:
+        ev = conn.execute(
+            "INSERT INTO work.decision_event (actor, actor_type, action, subject_kind, subject_id) "
+            "VALUES ('unit', 'system', 'binding.confirm', 'binding', 'unit') RETURNING event_id"
+        ).fetchone()
+        db = conn.execute(
+            "INSERT INTO work.source_db (name, kind, env_prefix) "
+            "VALUES ('unit', 'postgres', 'SRC_UNIT_') RETURNING db_id"
+        ).fetchone()
+        assert ev is not None and db is not None
+        b = conn.execute(
+            "INSERT INTO work.source_binding (db_id, schema_name, table_name, column_name, "
+            "data_type, status, event_id) VALUES (%s, 'public', 't', 'v', 'text', 'confirmed', %s) "
+            "RETURNING binding_id",
+            [db[0], ev[0]],
+        ).fetchone()
+        assert b is not None
+        add(conn, b[0], ev[0], "short")
+        before = dump(conn)
+        assert [len(t) for t in before] == [1, 1, 1, 1]
+
+        shutil.copy(next((MIGRATIONS / "stdwork").glob("0006_*.sql")), tmp_path / "stdwork")
+        assert migrate("stdwork", empty_db, tmp_path) == 1
+
+        assert dump(conn) == before
+        for statement, args in (
+            (insert[0], [b[0], "short"]),
+            (insert[1], [b[0], "short", 1]),
+            (insert[2], [b[0], "short"]),
+        ):
+            with pytest.raises(psycopg.errors.UniqueViolation):
+                conn.execute(statement, args)
+        # hex digests do not compress under the limit; the two values differ in the last character
+        long = "".join(hashlib.sha256(str(i).encode()).hexdigest() for i in range(160))
+        add(conn, b[0], ev[0], long + "x")
+        add(conn, b[0], ev[0], long + "y")
+        assert [len(t) for t in dump(conn)] == [3, 3, 3, 3]

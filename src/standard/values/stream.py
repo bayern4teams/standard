@@ -217,7 +217,7 @@ def _merge(work: psycopg.Connection[Any], binding_id: int) -> int:
         "SELECT %(b)s, norm_value, context_hash, (array_agg(context ORDER BY seq))[1]::jsonb, "
         "(array_agg(display_value ORDER BY seq))[1], sum(occurrences) "
         "FROM pg_temp.run_values GROUP BY norm_value, context_hash "
-        "ON CONFLICT (binding_id, norm_value, context_hash) "
+        "ON CONFLICT (binding_id, work.text_sha256(norm_value), context_hash) "
         "DO UPDATE SET occurrences = EXCLUDED.occurrences, last_seen = now()",
         p,
     ).rowcount
@@ -234,7 +234,7 @@ def _merge(work: psycopg.Connection[Any], binding_id: int) -> int:
         "FROM pg_temp.run_variants v JOIN work.observed_value o ON o.binding_id = %(b)s "
         "AND o.norm_value = v.norm_value AND o.context_hash = v.context_hash "
         "GROUP BY v.raw_value, v.context_hash, o.value_id "
-        "ON CONFLICT (binding_id, raw_value, context_hash) "
+        "ON CONFLICT (binding_id, work.text_sha256(raw_value), context_hash) "
         "DO UPDATE SET value_id = EXCLUDED.value_id, occurrences = EXCLUDED.occurrences",
         p,
     )
@@ -250,10 +250,11 @@ def _merge(work: psycopg.Connection[Any], binding_id: int) -> int:
         "(binding_id, raw_cell, context_hash, part_value_ids, split_status, occurrences) "
         "SELECT %(b)s, c.raw_cell, c.context_hash, ARRAY(SELECT o.value_id "
         "FROM unnest(c.part_norms) WITH ORDINALITY AS p(norm, ord) "
-        "JOIN work.observed_value o ON o.binding_id = %(b)s AND o.norm_value = p.norm "
+        "JOIN work.observed_value o ON o.binding_id = %(b)s "
+        "AND work.text_sha256(o.norm_value) = work.text_sha256(p.norm) AND o.norm_value = p.norm "
         "AND o.context_hash = c.context_hash ORDER BY p.ord), c.split_status, c.occurrences "
         "FROM pg_temp.run_cells c "
-        "ON CONFLICT (binding_id, raw_cell, context_hash) DO UPDATE SET "
+        "ON CONFLICT (binding_id, work.text_sha256(raw_cell), context_hash) DO UPDATE SET "
         "part_value_ids = EXCLUDED.part_value_ids, split_status = EXCLUDED.split_status, "
         "occurrences = EXCLUDED.occurrences",
         p,
