@@ -30,7 +30,15 @@ from typing import Any
 
 import psycopg
 from p1_s06_world import World, out, source_database
-from support.containers import DOCKER_IP, LIBPOSTAL_IMAGE, HttpService, PgServer, WorkDb, write_env
+from support.containers import (
+    DOCKER_IP,
+    LIBPOSTAL_IMAGE,
+    SRC_PG_NAME,
+    HttpService,
+    PgServer,
+    WorkDb,
+    write_env,
+)
 
 # The plan's real example of a description in a name column (ground-truth-guide §6.2) and its
 # address (20-phase-1.md P1-S07 T01).
@@ -63,7 +71,7 @@ def norm(value: str) -> str:
 def build_binding(work_db: WorkDb, entity_type: str, context: dict[str, Any]) -> int:
     """A source_db row as `std profile run` writes it and a confirmed atomic binding of
     `public.t.v` with the given context, written with std_admin (as P1-S06 does)."""
-    name = "p1s07src"
+    name = SRC_PG_NAME.lower()  # the `.env` block write_env gives the source
     with psycopg.connect(work_db.admin_url(), autocommit=True) as conn:
         ev = conn.execute(
             "INSERT INTO work.decision_event (actor, actor_type, action, subject_kind, subject_id) "
