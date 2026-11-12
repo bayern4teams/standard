@@ -78,8 +78,12 @@ class ArgillaAdapter:
     ) -> str:
         dataset = self.client.datasets(name=name, workspace=self.workspace)
         if dataset is None:
+            # ponytail: value_id, batch and <field>_full_length are extra metadata, so the UI
+            # cannot filter by them; declare them as metadata properties if reviewers need that.
             settings = rg.Settings(
-                fields=_fields(*layout["fields"]), questions=layout["questions"]()
+                fields=_fields(*layout["fields"]),
+                questions=layout["questions"](),
+                allow_extra_metadata=True,
             )
             dataset = rg.Dataset(
                 name=name, workspace=self.workspace, settings=settings, client=self.client
