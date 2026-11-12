@@ -108,7 +108,6 @@ def test_P1_S07_T02_stopped_libpostal_run_completes_failure_recorded_states_unch
 
         # The mapping states are those of a run without recovery (tier 0 alone decides them).
         assert states(w) == expected
-        assert suggestions(w) == []
 
         # The failure is recorded in an event of the run: its text names recovery and failure.
         failed = w.rows(
@@ -119,6 +118,7 @@ def test_P1_S07_T02_stopped_libpostal_run_completes_failure_recorded_states_unch
             [before],
         )
         assert failed, f"no event after the run records a failed recovery. Output:\n{out(r)}"
+        assert suggestions(w) == []
 
 
 # --------------------------------------------------------------------------- T03 (M)
