@@ -6,7 +6,7 @@
 
 - Done: `tests/contract/p1_s09/` (`conftest.py`, `p1_s09_world.py`, `test_p1_s09_apply.py` T01 T02 T03 T06 + survivor,
   `test_p1_s09_vacuum.py` T04, `test_p1_s09_multi.py` T05, `test_p1_s09_scale.py` T07 T08, `test_p1_s09_migration.py` 4 extras
-  (8 cases), `MUTATE.txt`), line `P1-S09` in `tests/pending.txt`, `TESTS_FAIL.md`. 25 test cases; ruff clean; guards exit 0.
+  (8 cases), `MUTATE.txt`), line `P1-S09` in `tests/pending.txt`, `TESTS_FAIL.md`. 17 test cases (T04, T05, T07, T08 one each; the rest as listed); ruff clean; guards exit 0.
 - Server clone B (`~/std-run/standard-b`): `b-s09-test-3.log` at `f06f3d5`: `17 failed in 46.59s`, T08 again `b-s09-test-4.log`
   at `1fc6494`: all for the missing behaviour (see `TESTS_FAIL.md`). Probes `b-s09-probe-1.log`, `b-s09-probe-2.log` (passed).
 - Left on the server: the logs, and two untracked probe files `tests/contract/p1_s09/probe_s09_*.py` in clone B (not collected).
