@@ -168,13 +168,13 @@ keys)` (8cf5094). Code (cab8f60: migration 0006, `stream.py` ON CONFLICT targets
 still NOT run anywhere and NOT on the server (server clone is at 0ffcf71). No server run is going;
 the P1-S05 swap check is finished and its temporary edit is removed from the server clone.
 
-Next, in order:
-1. `df -h /home` on the server (stop below 45 GB; 124 GB free at 2026-11-12).
-2. Bundle (`git bundle create <scratch>/std.bundle impl/phases-0-3`), upload
-   (`std-server run 'cat > ~/std-run/std.bundle' < <scratch>/std.bundle`), server
-   `git fetch origin && git merge --ff-only origin/impl/phases-0-3`.
-3. Run under the lock, log `~/std-run/a-p1s02-final.log`, paths
-   `tests/contract/p1_s02 tests/contract/p1_s01 tests/contract/p1_s03 tests/contract/p1_s05 tests/unit`
-   (volume rebuild about 35 min plus seed; a seed timeout: re-run once, a second one: stop and report).
-4. Green except gpu-marked P1-S03 T06: delete `P1-S02` from `tests/pending.txt`, run the guards, commit
-   `IMPL P1-S02: hash-based unique keys for long values`, replace this section by the results.
+Result (lead, 2026-11-12), code at cab8f60 on the test server:
+
+- Run `~/std-run/a-p1s02-0006-1.log`: `1 failed, 512 passed, 8 errors`. The failure is the gpu-marked
+  P1-S03 T06 (no model endpoint, owner part). The 8 errors were the known seed timeout in the P1-S05
+  world fixture on a freshly built volume.
+- Re-run `~/std-run/a-p1s02-0006-2.log` (`tests/contract/p1_s05 tests/contract/p1_s02`):
+  `69 passed in 3594.29s`, exit 0.
+- `P1-S02` removed from `tests/pending.txt`; guards pass (8 of 8).
+
+STATE: P1-S02 built. Nothing owed.
