@@ -36,7 +36,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P1-S09 | PostgreSQL chunked write-back (D14, D15, D18 basis, #31, #119) | built, step-tested (488 passed `b-s09-impl-1.log`; regression p1_s08 + p1_s04 35 passed `b-s09-impl-2.log`); red team owed (combined round) | 0062f21
 | P1-S10 | Undo (X1.2) | todo | | |
 | P1-S11 | In-place correction (D16, D17, #33, #35, #42–#45, #128) | todo | | |
-| P1-S12 | ClickHouse map refresh (D14, #40, #117, #126) | todo | | |
+| P1-S12 | ClickHouse map refresh (D14, #40, #117, #126) | tests locked c5db30b (12 failed, `a-s12-test-3.log`); implementer running | | |
 | P1-S13 | Argilla adapter, hardening, XSS attack (#70, #80, #105) | built except T02 and T05: blocked-owner (Chromium system libraries missing on the test server); `2 failed, 467 passed` `a-s13-impl-4.log`; `P1-S13` stays in `tests/pending.txt` | 1e2a1bb (WIP IMPL)
 | P1-S14 | 5% audit, Clopper-Pearson, pause and resume (D5, D29, #68, #69, #118, #127) | todo | | |
 | P1-S15 | Phase-1 exit and read-only acceptance | todo | | |
@@ -69,6 +69,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+**Lead, 2026-11-12, P1-S12 tests locked (c5db30b, `12 failed`).** Lead decisions: (1) the implementer changes P1-S08's `ddl.py` so a context the ALIAS cannot join is left out of the map and the ALIAS tuple, and the map is keyed by `raw_value` only (the locked T04 duplicate-key test needs it). (2) Plan defect noted, owner question: on ClickHouse 26.8.2.7 a failed `SYSTEM RELOAD DICTIONARY` raises (`ACCESS_DENIED`) where the plan says it returns OK; `apply` handles both the exception and `system.dictionaries.last_exception`. (3) Not checked by the test writer: whether the app user, with only the P1-S08 grants, can read `system.dictionaries` and run `EXCHANGE TABLES`; the implementer's server run shows it (tests run as the restricted app user). (4) Mode W has no test in P1-S12. (5) MUTATE.txt stays.
 
 **Lead, 2026-11-12, P1-S09 built at 0062f21, lead-checked on the server; red-team plan changed for the weekly limit (weekly 82%, stop at 97%).** Lead decision (owner: fewest tokens; about 12 agent runs are left and each costs 1.5 to 2 weekly points): the red team for P1-S09, S10, S11 and S12 runs as ONE combined Sonnet round after all four are built, not one agent per step; P1-S13's red team waits for the owner action (browser libraries). If the weekly limit stops the run first, the builds come before the red team. Implementer notes for P1-S09: a failure other than the vacuum timeout leaves the batch `running` (the next apply resumes it; `failed` is never written); mode D needs PostgreSQL 15 or later (`pg_stat_force_next_flush`); T07 timing/size evidence was not read. Next: test writer P1-S11 (clone B); P1-S12 implementer after its test writer reports.
 
