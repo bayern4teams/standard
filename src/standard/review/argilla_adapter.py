@@ -32,6 +32,19 @@ def _fields(*names: str) -> list[Any]:
     return [rg.TextField(name=n, use_markdown=False) for n in names]
 
 
+def _metadata(field_names: tuple[str, ...]) -> list[Any]:
+    """Argilla rejects metadata that is not declared: the ids and one full length per cut field."""
+    return [
+        rg.TermsMetadataProperty(name="value_id"),
+        rg.TermsMetadataProperty(name="batch"),
+        *(
+            rg.IntegerMetadataProperty(name=f"{n}_full_length")
+            for n in field_names
+            if n != "candidates"
+        ),
+    ]
+
+
 def _label(name: str, labels: list[str]) -> Any:
     return rg.LabelQuestion(name=name, labels=labels, required=True)
 
@@ -90,7 +103,7 @@ class ArgillaAdapter:
 
     @staticmethod
     def _record(rec: dict[str, Any], agent: str | None) -> Any:
-        metadata: dict[str, Any] = {"value_id": rec["value_id"], "batch": rec["batch"]}
+        metadata: dict[str, Any] = {"value_id": str(rec["value_id"]), "batch": str(rec["batch"])}
         fields: dict[str, str] = {}
         for key, raw in rec.items():
             if key in ("value_id", "batch", "suggestions"):
