@@ -37,7 +37,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P1-S10 | Undo (X1.2) | todo | | |
 | P1-S11 | In-place correction (D16, D17, #33, #35, #42–#45, #128) | todo | | |
 | P1-S12 | ClickHouse map refresh (D14, #40, #117, #126) | todo | | |
-| P1-S13 | Argilla adapter, hardening, XSS attack (#70, #80, #105) | tests locked eb2c7f5 (10 failed, `a-s13-test-2.log`); implementer not started | | |
+| P1-S13 | Argilla adapter, hardening, XSS attack (#70, #80, #105) | built except T02 and T05: blocked-owner (Chromium system libraries missing on the test server); `2 failed, 467 passed` `a-s13-impl-4.log`; `P1-S13` stays in `tests/pending.txt` | 1e2a1bb (WIP IMPL)
 | P1-S14 | 5% audit, Clopper-Pearson, pause and resume (D5, D29, #68, #69, #118, #127) | todo | | |
 | P1-S15 | Phase-1 exit and read-only acceptance | todo | | |
 | P3-S01 | Daily check job (D23, #52, #53) | todo | | |
@@ -69,6 +69,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+**Lead, 2026-11-12, P1-S13 adapter built (1e2a1bb), two UI tests blocked on an owner action.** T01, T03, T04, X01 to X05 and `tests/unit` pass on the server. T02 and T05 (Playwright UI, XSS in the browser) cannot run: `chrome-headless-shell: error while loading shared libraries: libatk-1.0.so.0` (exit 127). **Owner action:** on the test server, with sudo, in clone A: `uv run playwright install-deps chromium` (system packages; the lead installs no system packages and uses no sudo). After that: re-run `tests/contract/p1_s13`; the UI selectors of T02/T05 are still unproven against Argilla 2.8.0 (a wrong selector is a test-writer fix), then the closing `IMPL P1-S13` commit removes the pending line. **Owner question (C5):** `mypy` on `src/standard/review` fails with `import-untyped` for `argilla` (no `py.typed`); the fix is a mypy override in `pyproject.toml`, which needs the owner's approval and a review date; not added. Known limits noted by the implementer: re-pushing a value creates a duplicate Argilla record; metadata is sent as extra metadata, so the UI cannot filter by `value_id`/`batch`. P1-S14 depends on the adapter only and goes on.
 
 **Lead, 2026-11-12, P1-S07 tests locked; lead decisions and one owner question.** **Owner question (plan conflict):** the plan's T01 value "Country located primarily in North America" (6 tokens, 42 characters) is not flagged by the P1-S05 `suspect_invalid` rule (over 120 characters or 12 tokens), so tier 0 gives `unresolved`, not the plan's `needs_review` + `suspected_invalid`. Nothing was changed: the test asserts the literal outcome on a 15-token text and, for the plan's literal value, "not resolved" and `country=canada`. Either the plan's example or the rule changes; the owner decides. Lead decisions: recovery runs inside `std run`; module `src/standard/match/recovery.py` (MUTATE.txt names it); migration stdwork `0008` (the plan's `0004_recovery` number is taken); std logs one line per libpostal call containing `POST` and `/parse`. The libpostal image `normalization-libpostal:latest` is already on the test server; nothing was built.
 
