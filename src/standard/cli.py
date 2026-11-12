@@ -111,6 +111,8 @@ def build_parser() -> argparse.ArgumentParser:
                     leaf.add_argument("--schema", help="profile only this schema")
                 if group == "bindings":
                     add_bindings_arguments(leaf, command)
+                if group in ("writemode", "actions", "writeback"):
+                    add_actions_arguments(leaf, group, command)
         elif group == "run":
             group_parser.add_argument("--binding", type=int, help="binding_id (a confirmed one)")
     return parser
@@ -135,6 +137,28 @@ def add_bindings_arguments(leaf: argparse.ArgumentParser, command: str) -> None:
             leaf.add_argument("--reason", help="why the binding is rejected")
         else:
             leaf.add_argument("--context-sql", type=Path, help="JSON file with the binding context")
+
+
+def add_actions_arguments(leaf: argparse.ArgumentParser, group: str, command: str) -> None:
+    """The options of `std writemode ...`, `std actions ...` and `std writeback apply` (02 §4)."""
+    if group == "writeback":
+        if command == "apply":
+            leaf.add_argument("--binding", type=int, help="binding_id")
+        return
+    if group == "writemode":
+        leaf.add_argument("--db", help="NAME of the SRC_<NAME>_* block in .env")
+        if command == "confirm":
+            leaf.add_argument("--mode", choices=("D", "W", "R"), help="the write mode")
+    else:
+        leaf.add_argument("--binding", type=int, help="binding_id")
+        if command == "confirm":
+            leaf.add_argument(
+                "--add-id-columns", action="store_true", help="add the ID and status columns"
+            )
+            leaf.add_argument("--in-place", action="store_true", help="also correct in place")
+    if command == "confirm":  # owner-only
+        leaf.add_argument("--actor", help="the owner's name")
+        leaf.add_argument("--actor-type", help="must be human (owner-only command)")
 
 
 # A password in a connection string: `user:password@` in a URI, or `password=...` in a URI query
@@ -433,6 +457,62 @@ def bindings_command(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def actions_command(settings: Settings, args: argparse.Namespace) -> int:
+    """`std writemode detect|confirm`, `std actions suggest|confirm` (P1-S04) and the mode-R guard
+    of `std writeback apply`. `confirm` is owner-only: exit 3 without a terminal."""
+    from standard import vocab  # lazy: it loads httpx through the registry
+    from standard.bindings import actions, confirm
+
+    name = f"{args.group} {args.command}"
+    needs = {
+        "writemode detect": ("db",),
+        "writemode confirm": ("db", "mode"),
+        "actions suggest": ("binding",),
+        "actions confirm": ("binding",),
+        "writeback apply": ("binding",),
+    }[name]
+    missing = [f"--{n}" for n in needs if getattr(args, n) is None]
+    if name == "actions confirm" and not args.add_id_columns:
+        missing.append("--add-id-columns")
+    if missing:
+        print(f"error: std {name} needs {' '.join(missing)}", file=sys.stderr)
+        return 2
+    try:
+        if name == "writemode detect":
+            line = actions.detect_write_mode(settings, args.db)
+        elif name == "writemode confirm":
+            line = actions.confirm_write_mode(
+                settings, args.db, args.mode, args.actor, args.actor_type
+            )
+        elif name == "actions suggest":
+            line = actions.suggest(settings, args.binding)
+        elif name == "actions confirm":
+            line = actions.confirm_action(
+                settings, args.binding, args.in_place, args.actor, args.actor_type
+            )
+        else:  # writeback apply: P1-S08 builds the write; the guard of D19 comes first
+            with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
+                db = confirm.get_binding(work, args.binding)["db_name"]
+            actions.require_write_mode(settings, db, {"D", "W"})
+            print("std writeback apply: not implemented in this version")
+            return EXIT_NOT_IMPLEMENTED
+    except vocab.OwnerOnlyError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return vocab.EXIT_OWNER_ONLY
+    except (confirm.BindingError, actions.WriteModeError) as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return 1
+    except psycopg.Error as exc:
+        print(
+            f"error: std {name} failed. Fix: start docker/refdb, run `std db migrate`, and check "
+            f"STD_WORK_URL and the SRC_* block in .env. Detail: {redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"std {name}: {line}")
+    return 0
+
+
 def run_command(settings: Settings, args: argparse.Namespace) -> int:
     """`std run --binding ID`: P1-S06 builds the run. Until then the binding is checked (D8: nothing
     runs on an unconfirmed one) and a confirmed binding exits like any unbuilt command."""
@@ -508,6 +588,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     if args.group == "run":
         built = args.binding is not None  # `std run --db NAME` and the rest wait for P1-S06
+    if args.group in ("writemode", "actions"):
+        built = True
+    if args.group == "writeback":
+        built = command == "apply"  # plan and undo wait for P1-S08
     if not built:
         print(f"std {args.group} {command or ''}".rstrip() + ": not implemented in this version")
         return EXIT_NOT_IMPLEMENTED
@@ -528,6 +612,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return bindings_command(settings, args)
     if args.group == "run":
         return run_command(settings, args)
+    if args.group in ("writemode", "actions", "writeback"):
+        return actions_command(settings, args)
     return events_command(settings) if args.group == "events" else db_command(settings, args)
 
 

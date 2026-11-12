@@ -31,7 +31,8 @@ CONTEXT_PARTS = ("columns", "join", "ch_context_dicts")
 DICT_KEYS = {"name", "table", "key", "attr", "source_key"}
 SELECT_SQL = sql.SQL(
     "SELECT b.binding_id, b.schema_name, b.table_name, b.column_name, b.entity_type, "
-    "b.value_format, b.delimiter, b.context, b.status, d.name AS db_name "
+    "b.value_format, b.delimiter, b.context, b.status, d.name AS db_name, "
+    "b.row_key, b.data_type, d.kind AS db_kind "
     "FROM work.source_binding b JOIN work.source_db d USING (db_id)"
 )
 GET_SQL = sql.SQL("{} WHERE b.binding_id = %s").format(SELECT_SQL)
@@ -54,7 +55,7 @@ class BindingError(Exception):
     """A command that cannot go on. The message says how to fix it (J11)."""
 
 
-def _get(work: psycopg.Connection[Any], binding_id: int) -> dict[str, Any]:
+def get_binding(work: psycopg.Connection[Any], binding_id: int) -> dict[str, Any]:
     with work.cursor(row_factory=dict_row) as cur:
         row = cur.execute(GET_SQL, [binding_id]).fetchone()
     if row is None:
@@ -68,7 +69,7 @@ def _get(work: psycopg.Connection[Any], binding_id: int) -> dict[str, Any]:
 def require_confirmed(settings: Settings, binding_id: int) -> None:
     """Raise unless the binding exists and is confirmed (D8: nothing runs on any other)."""
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
-        row = _get(work, binding_id)
+        row = get_binding(work, binding_id)
     if row["status"] != "confirmed":
         raise BindingError(
             f"binding not confirmed: binding {binding_id} is {row['status']}. Fix: the owner "
@@ -87,7 +88,7 @@ def list_bindings(settings: Settings, status: str | None) -> str:
     return "\n".join([head, *lines])
 
 
-def _typed(expected: str) -> None:
+def typed(expected: str) -> None:
     """Print the confirmation and require the owner to type it exactly (02 §4)."""
     print(f"To confirm, type exactly: {expected}", flush=True)
     try:
@@ -138,11 +139,11 @@ def confirm(
     value_format, delimiter = _format(fmt)
     _check_type(settings, entity_type)
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
-        row = _get(work, binding_id)
+        row = get_binding(work, binding_id)
         context = row["context"]
         if context:
             context = validate_context(settings, row, context)
-        _typed(f"confirm binding {binding_id} {entity_type} {fmt}")
+        typed(f"confirm binding {binding_id} {entity_type} {fmt}")
         if context != row["context"]:
             work.execute(CONTEXT_SQL, [Jsonb(context), binding_id])
         event = events.record(
@@ -174,8 +175,8 @@ def reject(
     if not actor or not reason:
         raise BindingError("std bindings reject needs --actor NAME and --reason R. Fix: pass both")
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
-        _get(work, binding_id)
-        _typed(f"reject binding {binding_id}")
+        get_binding(work, binding_id)
+        typed(f"reject binding {binding_id}")
         event = events.record(
             work,
             events.Actor(actor, "human"),
@@ -225,9 +226,9 @@ def set_context(
             f"{file} must be a JSON object with the keys {', '.join(CONTEXT_PARTS)} only"
         )
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
-        context = validate_context(settings, _get(work, binding_id), context)
+        context = validate_context(settings, get_binding(work, binding_id), context)
         sha = hashlib.sha256(data).hexdigest()
-        _typed(f"set context {binding_id} {sha}")
+        typed(f"set context {binding_id} {sha}")
         events.record(
             work,
             events.Actor(actor, "human"),
