@@ -53,6 +53,6 @@ def test_new_commands_parse_their_options() -> None:
         parser.parse_args(["writemode", "confirm", "--db", "x", "--mode", "X"])
 
 
-def test_writeback_plan_and_undo_are_still_unbuilt(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["writeback", "plan"]) == EXIT_NOT_IMPLEMENTED
+def test_writeback_undo_is_still_unbuilt(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["writeback", "undo"]) == EXIT_NOT_IMPLEMENTED
     assert "not implemented in this version" in capsys.readouterr().out

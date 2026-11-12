@@ -51,3 +51,11 @@ def std_column_names(col: str) -> tuple[str, str]:
             "ask the owner how to name it"
         )
     return names
+
+
+def ch_str(value: str) -> str:
+    """Single-quoted ClickHouse string literal (backslash and `'` escaped), for `DB '..'` and
+    `dictGet('..')` text that a discovered name goes into."""
+    if "\x00" in value:
+        raise IdentifierError("NUL byte in ClickHouse string: remove it from the name")
+    return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"

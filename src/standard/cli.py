@@ -143,7 +143,7 @@ def add_bindings_arguments(leaf: argparse.ArgumentParser, command: str) -> None:
 def add_actions_arguments(leaf: argparse.ArgumentParser, group: str, command: str) -> None:
     """The options of `std writemode ...`, `std actions ...` and `std writeback apply` (02 §4)."""
     if group == "writeback":
-        if command == "apply":
+        if command in ("plan", "apply"):
             leaf.add_argument("--binding", type=int, help="binding_id")
         return
     if group == "writemode":
@@ -459,10 +459,14 @@ def bindings_command(settings: Settings, args: argparse.Namespace) -> int:
 
 
 def actions_command(settings: Settings, args: argparse.Namespace) -> int:
-    """`std writemode detect|confirm`, `std actions suggest|confirm` (P1-S04) and the mode-R guard
-    of `std writeback apply`. `confirm` is owner-only: exit 3 without a terminal."""
+    """`std writemode detect|confirm`, `std actions suggest|confirm` (P1-S04) and `std writeback
+    plan|apply` (P1-S08). `confirm` is owner-only: exit 3 without a terminal."""
+    from clickhouse_connect.driver.exceptions import ClickHouseError
+
     from standard import vocab  # lazy: it loads httpx through the registry
     from standard.bindings import actions, confirm
+    from standard.db.ident import IdentifierError
+    from standard.writeback import ddl
 
     name = f"{args.group} {args.command}"
     needs = {
@@ -470,6 +474,7 @@ def actions_command(settings: Settings, args: argparse.Namespace) -> int:
         "writemode confirm": ("db", "mode"),
         "actions suggest": ("binding",),
         "actions confirm": ("binding",),
+        "writeback plan": ("binding",),
         "writeback apply": ("binding",),
     }[name]
     missing = [f"--{n}" for n in needs if getattr(args, n) is None]
@@ -491,16 +496,21 @@ def actions_command(settings: Settings, args: argparse.Namespace) -> int:
             line = actions.confirm_action(
                 settings, args.binding, args.in_place, args.actor, args.actor_type
             )
-        else:  # writeback apply: P1-S08 builds the write; the guard of D19 comes first
-            with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
-                db = confirm.get_binding(work, args.binding)["db_name"]
-            actions.require_write_mode(settings, db, {"D", "W"})
-            print("std writeback apply: not implemented in this version")
-            return EXIT_NOT_IMPLEMENTED
+        elif name == "writeback plan":
+            print(ddl.plan(settings, args.binding))
+            return 0
+        else:  # writeback apply: the guard of D19 is the first check in `ddl.load`
+            line = ddl.apply(settings, args.binding)
     except vocab.OwnerOnlyError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return vocab.EXIT_OWNER_ONLY
-    except (confirm.BindingError, actions.WriteModeError) as exc:
+    except (
+        confirm.BindingError,
+        actions.WriteModeError,
+        ddl.PlanError,
+        IdentifierError,
+        ClickHouseError,
+    ) as exc:
         print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
         return 1
     except psycopg.Error as exc:
@@ -603,7 +613,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.group in ("writemode", "actions"):
         built = True
     if args.group == "writeback":
-        built = command == "apply"  # plan and undo wait for P1-S08
+        built = command in ("plan", "apply")  # undo waits for P1-S10
     if not built:
         print(f"std {args.group} {command or ''}".rstrip() + ": not implemented in this version")
         return EXIT_NOT_IMPLEMENTED

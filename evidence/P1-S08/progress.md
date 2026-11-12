@@ -130,3 +130,31 @@ Nothing is left to run. `scripts/verify.sh --cloud --step P1-S08` was not run (l
   `''` read as NULL (atomic); arrays: choice 7.
 - `.gitignore` gets `/writeback-plans/` (or `writeback-plans/`), `.env.example` gets a commented
   `# SRC_<NAME>_DICT_PASSWORD=` line (the test looks for the text `SRC_<NAME>_DICT_PASSWORD`).
+
+## Implementer
+
+Graphs: not used (graphify/graft have no build here; the plan section, `actions.py`, `cli.py`, `ident.py`, the P1-S08
+tests were read directly, with grep).
+
+### STATE
+
+Done: `src/standard/writeback/ddl.py` (plan, apply, PG and ClickHouse statements), `ch_str` in `db/ident.py`, `ch_connect` in
+`bindings/actions.py` (reused), `SRC_<NAME>_DICT_PASSWORD` (`config.py`, `.env.example`), `/writeback-plans/` in `.gitignore`,
+CLI `std writeback plan --binding`, `tests/unit/test_writeback_ddl.py`. Running: nothing yet. Next: bundle, server run 1
+(`tests/contract/p1_s08 tests/unit`), then regression `tests/contract/p1_s04 tests/regression/p1_s04`, guards, final commit.
+
+### Choices
+
+1. Lead's ClickHouse fixes: no `DEFAULT` on the array dictionary attributes; `GRANT SYSTEM RELOAD DICTIONARY ON *.*`. The plan file is not edited.
+2. Passwords: the script keeps `<DBA sets>` (CREATE USER) and `<set by DBA>` (dictionary sources). Mode W on ClickHouse:
+   `apply` replaces `<set by DBA>` with `SRC_<NAME>_DICT_PASSWORD` (new optional `SourceDbSettings.dict_password`; the `.env` key
+   regex is lazy so `SRC_X_DICT_PASSWORD` is not the `password` of a block `X_DICT`). Without the key, `apply` stops with the fix.
+3. Same-table ClickHouse context: `s.` is removed textually (regex), `j.` without a chained dictionary is refused with the fix.
+   Limit: a column named `s` of another table in a subquery is not told apart.
+4. `apply` (mode D): missing `<col>_std_id` -> exit 1, message names the column and `std writeback plan --binding N`. Mode W: it runs
+   the plan's statements as the app user (PostgreSQL: the ALTER and the autovacuum line; ClickHouse: without CREATE USER and GRANT).
+   Columns present: exit 0, "nothing to write" (the mapping write is P1-S09).
+5. The autovacuum line (threshold 10000) is in mode W too (the plan lists it as recommended for both; the tests allow it).
+6. A ClickHouse context dictionary key type is read from `system.columns` of the context table as the app user, `Nullable`/`LowCardinality`
+   removed; limit: a `HASHED` dictionary needs an unsigned integer key.
+7. `tests/unit/test_bindings_actions.py`: the "plan is unbuilt" test now checks `undo` (plan is built).

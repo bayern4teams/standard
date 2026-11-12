@@ -30,3 +30,6 @@ docker/*/.env
 mutants/
 .hypothesis/
 __pycache__/
+
+# plan files of `std writeback plan` (P1-S08): SQL for the DBA, local
+/writeback-plans/

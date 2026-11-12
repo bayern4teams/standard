@@ -91,10 +91,9 @@ def _pg_mode(src: SourceDbSettings, tables: list[tuple[str, str]]) -> str:
         return "W" if owned.fetchone()[0] == len(tables) else "D"  # type: ignore[index]
 
 
-def _ch_mode(src: SourceDbSettings, tables: list[tuple[str, str]]) -> str:
-    """`CHECK GRANT` answers for the app user with roles, wildcards and `GRANT ALL` resolved, which
-    a read of `system.grants` does not."""
-    client = clickhouse_connect.get_client(
+def ch_connect(src: SourceDbSettings) -> Any:
+    """A ClickHouse client for an input database (P1-S04, reused by `writeback`)."""
+    return clickhouse_connect.get_client(
         host=src.host,
         port=src.port,
         username=src.user,
@@ -102,6 +101,12 @@ def _ch_mode(src: SourceDbSettings, tables: list[tuple[str, str]]) -> str:
         database=src.database,
         secure=src.secure,
     )
+
+
+def _ch_mode(src: SourceDbSettings, tables: list[tuple[str, str]]) -> str:
+    """`CHECK GRANT` answers for the app user with roles, wildcards and `GRANT ALL` resolved, which
+    a read of `system.grants` does not."""
+    client = ch_connect(src)
     checks = [f"ALTER ADD COLUMN ON {ch_ident(s)}.{ch_ident(t)}" for s, t in tables]
     checks += [f"{g} ON std.*" for g in CH_STD_GRANTS]
 

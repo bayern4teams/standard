@@ -18,8 +18,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 ENV_FILE = Path(".env")
 SOURCE_KINDS = ("postgres", "clickhouse")
 # NAME = [A-Z0-9_]+ (02 §3.2). The settings sources lower-case every key, and the field names are
-# fixed words, so the greedy NAME ends at the last underscore before the field name.
-_SRC_KEY = re.compile(r"^src_([a-z0-9_]+)_(kind|host|port|database|user|password|secure)$")
+# fixed words, so NAME ends before the field name.
+# Lazy NAME: `SRC_X_DICT_PASSWORD` is the `dict_password` of block X, not the `password` of block
+# `X_DICT` (ponytail: a block named `<x>_dict` must not use the key `PASSWORD`).
+_SRC_KEY = re.compile(
+    r"^src_([a-z0-9_]+?)_(kind|host|port|database|user|password|secure|dict_password)$"
+)
 
 
 class ConfigError(ValueError):
@@ -38,6 +42,7 @@ class SourceDbSettings(BaseModel):
     user: str
     password: SecretStr
     secure: bool = False  # clickhouse: https
+    dict_password: SecretStr | None = None  # clickhouse mode W: password of `std_dict` (P1-S08)
 
     @field_validator("kind", mode="before")
     @classmethod
