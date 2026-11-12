@@ -1,5 +1,38 @@
 # P1-S04 progress
 
+## Implementer
+
+Graphs: none used (graphify and graft not built here; codebase-memory not needed): P1-S03 files
+(`confirm.py`, `detect.py`, `cli.py`) were read directly.
+
+### STATE (implementer, 2026-11-12)
+
+Done: `src/standard/bindings/actions.py`, `stdwork/0007_action_suggest.sql`, CLI (`writemode`,
+`actions`, `writeback apply` guard), `tests/unit/test_bindings_actions.py`; WIP commit 9760cf8.
+Running: `~/std-run/b-s04-impl-1.log` (clone B, p1_s04 + unit). Next: read `tail -n 30` of the log,
+fix failures, then guards, the P1-S03/P1-S01 regression, the final `IMPL P1-S04` commit
+(remove the `P1-S04` line of `tests/pending.txt`).
+
+Choices the implementer took (the lead may overrule):
+
+1. `confirm.py` of P1-S03: `_get` -> `get_binding` and `_typed` -> `typed` (public, reused by
+   `actions.py`, F5); `SELECT_SQL` gained `row_key`, `data_type`, `db_kind` at its end.
+2. Bound tables of a database = tables of its bindings that are not rejected. No bound table
+   gives `D` (nothing shows the user may write).
+3. ClickHouse detection uses `CHECK GRANT` (roles, wildcards and `GRANT ALL` are resolved for the
+   app user) instead of reading `system.grants`; the three privileges are the plan's.
+4. `require_write_mode(settings, db, allowed)` reads only stdwork and raises for `R` with the
+   plan's message; a database with no confirmed mode raises a second message (confirm first).
+   `std writeback apply --binding ID` runs the guard, then prints "not implemented" (exit 2):
+   P1-S08 builds the write.
+5. `std actions suggest` needs a confirmed binding. A confirmed column action is not suggested
+   again. `std actions confirm` needs `--add-id-columns` (always on) and an existing suggestion;
+   `--in-place` is refused before the prompt (no_row_key: the #128 message; other reasons:
+   `not_atomic`, `not_postgres`, `not_text`, each named in the message).
+6. In-place text-like types: `text`, `character varying`, `character` (not json, jsonb, arrays).
+7. `writemode.confirm` has subject `source_db` / the database name, payload mode and detected mode;
+   `action.suggest` and `action.confirm` have subject `binding` / the binding ID.
+
 ## Test writer
 
 Graphs: codebase-memory `search_graph` used once (found `vocab.require_owner`,

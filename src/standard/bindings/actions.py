@@ -42,6 +42,7 @@ PG_OWNED_SQL = (
     "JOIN pg_tables pt ON pt.schemaname = b.schema_name AND pt.tablename = b.table_name "
     "WHERE pg_has_role(current_user, pt.tableowner, 'MEMBER')"
 )
+CH_CHECK = "CHECK GRANT {}"
 CH_STD_GRANTS = ("CREATE DICTIONARY", "CREATE TABLE")  # on database `std` (D19)
 ACTION_SQL = "SELECT status FROM work.column_action WHERE binding_id = %s"
 UPSERT_SQL = (
@@ -103,8 +104,12 @@ def _ch_mode(src: SourceDbSettings, tables: list[tuple[str, str]]) -> str:
     )
     checks = [f"ALTER ADD COLUMN ON {ch_ident(s)}.{ch_ident(t)}" for s, t in tables]
     checks += [f"{g} ON std.*" for g in CH_STD_GRANTS]
+
+    def granted(statement: str) -> bool:
+        return str(client.command(statement)) == "1"
+
     try:
-        allowed = all(str(client.command(f"CHECK GRANT {c}")) == "1" for c in checks)
+        allowed = all(granted(CH_CHECK.format(c)) for c in checks)
     finally:
         client.close()
     return "W" if allowed else "D"
