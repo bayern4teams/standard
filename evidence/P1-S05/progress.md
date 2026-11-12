@@ -99,21 +99,12 @@ see the section "T01 server evidence" below (filled after the run). No graphs us
   swap the oracle's expected entity for 2937's (ESCO bd272aee-...) and show T01 fails; record the
   oracle/T01 result and the summary line here and in TESTS_FAIL.md.
 
-### T01 swap check: STATE at the stop for the usage limit (2026-11-11), NOT finished
+### T01 swap check: done (2026-11-12)
 
-- The 421-passed run of T01 (e188c3d) is recorded by the lead; the swap check is owed.
-- Server clone `~/std-run/standard` has ONE uncommitted, temporary edit in
-  `tests/contract/p1_s05/test_p1_s05_world.py`: the line `esco = 2937  # SWAP CHECK, never
-  committed` before `r = run(...)` in T01 (after the precondition assertion, so the run fails at
-  the result assertion if T01 checks the entity). It must be removed, see below.
-- Run in progress when stopped (it may finish on its own; `std refdata seed` of the world was
-  running): only T01, command
-  `flock /tmp/std-heavy.lock env PATH=$HOME/.local/bin:$PATH uv run pytest -q -p no:randomly --runxfail "tests/contract/p1_s05/test_p1_s05_world.py::test_P1_S05_T01_software_developer_resolves_to_the_esco_entity_by_alias"`,
-  log `~/std-run/a-p1s05-t01swap.log`, exit file `~/std-run/a-p1s05-t01swap.exit`.
-- Next: (1) read the exit file and the `E ` lines of the log; expected `1 failed` with
-  `AssertionError` showing `state='resolved'`, an `entity_id` that is not 2937, `tier0.alias`.
-  An error at fixture setup (seed timeout) is not a result: report it. (2) On the server clone:
-  `git diff --stat` must show only that file with 1 insertion, then
-  `git checkout -- tests/contract/p1_s05/test_p1_s05_world.py`, and `git diff -- tests` is empty.
-  (3) Replace this section by the command, the failure line and the log name; commit
-  `TEST P1-S05: T01 swap check recorded` (evidence only).
+Temporary edit `esco = 2937` before `r = run(...)` in T01 (server clone only, never committed).
+Command: `uv run pytest -q -p no:randomly --runxfail "tests/contract/p1_s05/test_p1_s05_world.py::test_P1_S05_T01_software_developer_resolves_to_the_esco_entity_by_alias"`
+(under `flock /tmp/std-heavy.lock`), log `~/std-run/a-p1s05-t01swap2.log`: `1 failed in 2043.97s`,
+`AssertionError: Tier0Result(state='resolved', entity_id=17442, method='tier0.alias', ...)`,
+`At index 1 diff: 17442 != 2937`. So T01 checks the entity. `git diff --stat -- tests` showed only
+that file, 1 insertion; then `git checkout -- tests/contract/p1_s05/test_p1_s05_world.py` restored
+it (diff is empty). The edit is no longer in the server clone.
