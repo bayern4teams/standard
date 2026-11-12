@@ -31,7 +31,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P1-S04 | Write modes and column actions (D16, D19, #47, #128) | built, owner-review (RT-11 fixed, `456 passed`, `b-s04-fix-2.log`; OWNER items RT-06, RT-09, RT-12 open) | b8e92e0, 7f46df6, REDTEAM 4c2aff4 | `evidence/P1-S04/REDTEAM.md`; owner questions in Next action |
 | P1-S05 | Tier-0 matcher (D25, D26, D11, #8, #9, #11, #12, #13, #115, #120, #121) | built, step-tested; T01 swap check owed | e188c3d | see "P1-S05 built" and resume item 2 |
 | P1-S06 | `std run` with tier 0 and mapping history (X1.1) | built, step-tested (456 passed `b-s06-impl-1.log`; regression p1_s05 19 passed `b-s06-impl-3.log` after one seed-timeout re-run); ClickHouse source path of `std run` and the `failed` run status have no test | 97ff2ab
-| P1-S07 | Invalid values and recovery suggestions (D10, #28, #121) | tests locked 8337447 (15 failed, `b-s07-test-3.log`); implementer waits for P1-S13 (shared checkout) | | |
+| P1-S07 | Invalid values and recovery suggestions (D10, #28, #121) | built, step-tested (476 passed `a-s07-impl-1.log`; p1_s06 regression 10 passed `a-s07-impl-2.log`); T01 plan conflict is an open owner question | c3971c7
 | P1-S08 | DDL scripts and own DDL (D14, D15, D19, #37, #117, #119, #126) | built, step-tested (`1 failed, 471 passed` `a-s08-impl-1.log`; the failure is a test defect in T05, see Next action; re-run `25 passed` `a-s08-impl-2.log`); ClickHouse mode W `apply` has no test | 2b87847
 | P1-S09 | PostgreSQL chunked write-back (D14, D15, D18 basis, #31, #119) | todo | | |
 | P1-S10 | Undo (X1.2) | todo | | |
@@ -69,6 +69,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+**Lead, 2026-11-12, P1-S07 built at c3971c7, lead-checked on the server** (exit files and pass lines; guards 8 of 8 per the implementer, rechecked at the next step). Choices accepted: a libpostal failure writes one event on the run and the run still ends `done`; a re-run makes no repeated libpostal calls. Running: test writer for the P1-S08 T05 fix and P1-S09 (clone B); next: test writer P1-S12 (clone A).
 
 **Lead, 2026-11-12, P1-S13 adapter built (1e2a1bb), two UI tests blocked on an owner action.** T01, T03, T04, X01 to X05 and `tests/unit` pass on the server. T02 and T05 (Playwright UI, XSS in the browser) cannot run: `chrome-headless-shell: error while loading shared libraries: libatk-1.0.so.0` (exit 127). **Owner action:** on the test server, with sudo, in clone A: `uv run playwright install-deps chromium` (system packages; the lead installs no system packages and uses no sudo). After that: re-run `tests/contract/p1_s13`; the UI selectors of T02/T05 are still unproven against Argilla 2.8.0 (a wrong selector is a test-writer fix), then the closing `IMPL P1-S13` commit removes the pending line. **Owner question (C5):** `mypy` on `src/standard/review` fails with `import-untyped` for `argilla` (no `py.typed`); the fix is a mypy override in `pyproject.toml`, which needs the owner's approval and a review date; not added. Known limits noted by the implementer: re-pushing a value creates a duplicate Argilla record; metadata is sent as extra metadata, so the UI cannot filter by `value_id`/`batch`. P1-S14 depends on the adapter only and goes on.
 
