@@ -139,3 +139,11 @@ Lead decisions (2026-11-12, owner away; recorded in `cloud/HANDOFF.md`):
 1. (a): a new action type `action.suggest`, added by stdwork migration `0007`; a suggested
    `work.column_action` row points at that event.
 2. Output only: `no_row_key` is printed by `std actions suggest`, as the tests require.
+
+## RT-11 fix (implementer)
+
+- Fix: `src/standard/bindings/actions.py::confirm_action` calls `require_confirmed` before `get_binding`. Other entry points: `suggest` already did; `detect_write_mode`, `confirm_write_mode` and `require_write_mode` work per database, not per binding, so they have no binding to check.
+- Test: `tests/regression/p1_s04/test_rt11_confirm_action_needs_confirmed_binding.py` (reuses the contract helper module by import).
+- Before (commit 282ed26, log `~/std-run/b-s04-fix-1.log`): `assert 0 != 0` ... `column action confirmed (in_place_correction=true)`, `1 failed`.
+- After (commit 7f46df6, log `~/std-run/b-s04-fix-2.log`, exit 0): `tests/contract/p1_s04 tests/unit tests/regression/p1_s04`: `456 passed`.
+- Not changed: RT-06, RT-09, RT-12, RT-07, RT-15 (OWNER / LIMIT).
