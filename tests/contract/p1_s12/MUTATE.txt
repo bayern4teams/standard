@@ -1,0 +1,7 @@
+# Mutation gate input for P1-S12 (03-test-strategy.md §6). LOCKED.
+# Modules: none listed. The step extends writeback/ddl.py and adds a ClickHouse map writer (core,
+# 02 §2), but the plan's contract table (20-phase-1.md P1-S12) marks no test M (all rows "—"), and
+# a module without an M test fails the gate (03 §6), so it follows P1-S01, P1-S06, P1-S08, P1-S09.
+# Tests: none. Open question for the lead (progress.md): mark T01 and T04 (exact ALIAS result of
+# every row, the chained context) M and list the map writer module, so the core module is mutated.
+# Every test of this step needs the ClickHouse container and takes tens of seconds.
