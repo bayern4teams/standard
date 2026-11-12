@@ -177,12 +177,11 @@ def test_P1_S09_T08_inserts_during_apply_are_written_or_null_never_wrong(
         r = w.apply(chunk_rows=2_000)
         applying.set()
         inserter.join(timeout=600)
-        assert report["error"] is None, f"the inserting process failed: {report['error']!r}"
-        assert report["inserted"] == INSERTS, report
-
         assert r.returncode == 0, (
             f"`apply` exited {r.returncode} with concurrent inserts:\n{out(r)}"
         )
+        assert report["error"] is None, f"the inserting process failed: {report['error']!r}"
+        assert report["inserted"] == INSERTS, report
         [batch] = w.batches()
         assert batch["status"] == "done", batch
         assert report["during"] >= 1, (
