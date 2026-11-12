@@ -4,8 +4,11 @@
 
 - Done: `src/standard/match/pipeline.py`, `std run --binding ID [--tiers 0]` in `cli.py`,
   `standard.__version__` (`importlib.metadata`), `tests/unit/test_run_tiers.py`; ruff, mypy clean.
-- Running: `b-s06-impl-3.log` (p1_s05 alone, re-run after the seed timeout). Regression 1 (`b-s06-impl-2.log`, exit 1): 76 passed, 8 errors, all in the p1_s05 world fixture (`std refdata seed` timed out after 3600 s); p1_s02 and p1_s04 passed. p1_s06 + unit: 456 passed (b-s06-impl-1.log).
-- Next: wait for b-s06-impl-3.exit, final commit (remove the P1-S06 line of tests/pending.txt).
+- Running: nothing.
+- Results: p1_s06 + unit 456 passed (`b-s06-impl-1.log`). Regression: p1_s02 + p1_s04 passed and p1_s05
+  had 8 seed-timeout errors in its world fixture (`b-s06-impl-2.log`, 76 passed); p1_s05 re-run alone:
+  19 passed (`b-s06-impl-3.log`). Guards exit 0.
+- Next: nothing; final commit made.
 
 ## Implementer
 
