@@ -18,3 +18,17 @@ below. The fixtures ran: each test built its source database (PostgreSQL 16.15 o
 
 Pending: `P1-S02` is in `tests/pending.txt`, so without `--runxfail` each of these is an expected
 failure (strict xfail).
+
+## Long values (hash-based keys)
+
+Run on the server clone at commit 0ffcf71 (test added, no fix):
+`pytest -q -p no:randomly --runxfail tests/contract/p1_s02/test_p1_s02_long_values.py` gave
+`3 failed in 7.96s` (exit 1, log `~/std-run/a-p1s02-long-fail.log`). All three show the missing
+behaviour, not a typo or fixture error:
+`psycopg.errors.ProgramLimitExceeded: index row requires 10328 bytes, maximum size is 8191`
+(a btree unique key that holds the 10 KB value itself).
+
+| Test | Count | Failure |
+|---|---|---|
+| `test_P1_S02_long_atomic_values_are_kept_apart_and_merged` | 1 | index row size error above |
+| `test_P1_S02_long_multi_value_cells_are_kept_apart_and_merged[delimited, json_array]` | 2 | same |
