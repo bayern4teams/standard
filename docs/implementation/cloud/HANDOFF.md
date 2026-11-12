@@ -32,7 +32,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P1-S05 | Tier-0 matcher (D25, D26, D11, #8, #9, #11, #12, #13, #115, #120, #121) | built, step-tested; T01 swap check owed | e188c3d | see "P1-S05 built" and resume item 2 |
 | P1-S06 | `std run` with tier 0 and mapping history (X1.1) | built, step-tested (456 passed `b-s06-impl-1.log`; regression p1_s05 19 passed `b-s06-impl-3.log` after one seed-timeout re-run); ClickHouse source path of `std run` and the `failed` run status have no test | 97ff2ab
 | P1-S07 | Invalid values and recovery suggestions (D10, #28, #121) | todo | | |
-| P1-S08 | DDL scripts and own DDL (D14, D15, D19, #37, #117, #119, #126) | tests locked 157d04e (20 failed, `a-s08-test-2.log`); implementer waits for P1-S06 (same checkout) | | |
+| P1-S08 | DDL scripts and own DDL (D14, D15, D19, #37, #117, #119, #126) | built, step-tested (`1 failed, 471 passed` `a-s08-impl-1.log`; the failure is a test defect in T05, see Next action; re-run `25 passed` `a-s08-impl-2.log`); ClickHouse mode W `apply` has no test | 2b87847
 | P1-S09 | PostgreSQL chunked write-back (D14, D15, D18 basis, #31, #119) | todo | | |
 | P1-S10 | Undo (X1.2) | todo | | |
 | P1-S11 | In-place correction (D16, D17, #33, #35, #42–#45, #128) | todo | | |
@@ -69,6 +69,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+**Lead, 2026-11-12 (after the 20:00Z reset), P1-S08 built at 2b87847, lead-checked on the server.** Open: (1) **test defect, P1-S08 T05 `[unicode-fixed-space]`**: the test's random Unicode database name can exceed ClickHouse's table-path limit (code 69, "max length of table name ... is 45") in the test's own `CREATE TABLE`, before any project code runs; it passes with another random name. To do: the test writer bounds the name's byte length (a `TEST P1-S08` fix commit; the implementer must not edit the locked test). (2) Owner question: do end users who read the ALIAS columns need a `dictGet` grant on the `std` dictionaries? The plan grants none. (3) New optional `.env` key `SRC_<NAME>_DICT_PASSWORD`, used by `apply` in ClickHouse mode W to fill `<set by DBA>`; that path has no test. Running: P1-S07 test writer (clone B); next P1-S13 implementer (clone A).
 
 **Lead, 2026-11-12 18:22Z: stopped for the 5-hour limit (87%; window resets 2026-11-12T20:00Z; weekly 73%).** No agent is running, no server run is going, everything is committed, nothing is pushed. P1-S06 built at 97ff2ab and lead-checked on the server (exit files and pass lines above; guards 8 of 8). Next, in order, one implementer at a time (shared checkout): (1) Sonnet `std-implementer` P1-S08 (tests 157d04e; decisions in the note above: no `DEFAULT` on array attributes, grant `ON *.*`; clone A, lock 1); (2) Sonnet `std-implementer` P1-S13 (tests eb2c7f5; Playwright Chromium is installed on the server, launch not yet proven); in parallel with either, Sonnet `std-test-writer` for P1-S07, then P1-S09, P1-S12; (3) red team (Sonnet) on P1-S09 to P1-S13 after each is built. Server disk: 46 GB free, three `std-test-refdb-*` volumes (5abfbb36, 8a70d674, c9a15dad); before the next heavy run check `df -h /home`; under 40 GB the superseded ones may be deleted (owner's standing yes of 2026-11-12), each listed here first, after finding which one the current code uses.
 
