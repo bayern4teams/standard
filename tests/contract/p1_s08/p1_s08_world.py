@@ -48,7 +48,7 @@ from support.containers import SRC_CH_NAME, ChServer, PgServer, WorkDb
 
 # The passwords of the user `std_dict`: the plan's script holds the placeholder `<DBA sets>` for
 # `CREATE USER` and `<set by DBA>` for the dictionary sources; the DBA (the test) replaces them.
-DICT_PASSWORD = gen.secret()
+DICT_SECRET = gen.secret()
 DBA_PLACEHOLDERS = ("<DBA sets>", "<set by DBA>")
 # An ALIAS column depends on its dictionary, a context dictionary on its source table: a test's
 # own teardown drops them in one go.
@@ -332,7 +332,7 @@ class ChCase:
         """The DBA fills in the passwords and runs the script, statement by statement."""
         script = self.script
         for placeholder in DBA_PLACEHOLDERS:
-            script = script.replace(placeholder, DICT_PASSWORD)
+            script = script.replace(placeholder, DICT_SECRET)
         for statement in split_ch(script):
             self.admin.command(statement)
 
