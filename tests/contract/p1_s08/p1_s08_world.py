@@ -50,6 +50,9 @@ from support.containers import SRC_CH_NAME, ChServer, PgServer, WorkDb
 # `CREATE USER` and `<set by DBA>` for the dictionary sources; the DBA (the test) replaces them.
 DICT_PASSWORD = gen.secret()
 DBA_PLACEHOLDERS = ("<DBA sets>", "<set by DBA>")
+# An ALIAS column depends on its dictionary, a context dictionary on its source table: a test's
+# own teardown drops them in one go.
+NO_DEPENDENCY_CHECK = {"check_table_dependencies": 0}
 CHUNK_ROWS = 10_000  # the plan's default chunk size (P1-S09), the autovacuum threshold of #119
 
 
@@ -293,8 +296,13 @@ def ch_database(src_ch: ChServer, name: str) -> Iterator[ChServer]:
         client.command(f"CREATE DATABASE {chq(name)}")
         yield dataclasses.replace(src_ch, database=name)
     finally:
-        client.command(f"DROP DATABASE IF EXISTS {chq(name)} SYNC")
+        client.command(f"DROP DATABASE IF EXISTS {chq(name)} SYNC", settings=NO_DEPENDENCY_CHECK)
         client.close()
+
+
+def drop_std(client: ChClient) -> None:
+    client.command("DROP DATABASE IF EXISTS std SYNC", settings=NO_DEPENDENCY_CHECK)
+    client.command("DROP USER IF EXISTS std_dict")
 
 
 @contextlib.contextmanager
@@ -303,12 +311,10 @@ def std_database(src_ch: ChServer) -> Iterator[None]:
     to test (each has its own work database): every test starts and ends without both."""
     client = ch_client(src_ch)
     try:
-        for query in ("DROP DATABASE IF EXISTS std SYNC", "DROP USER IF EXISTS std_dict"):
-            client.command(query)
+        drop_std(client)
         yield
     finally:
-        for query in ("DROP DATABASE IF EXISTS std SYNC", "DROP USER IF EXISTS std_dict"):
-            client.command(query)
+        drop_std(client)
         client.close()
 
 
