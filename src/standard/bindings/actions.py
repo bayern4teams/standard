@@ -230,6 +230,7 @@ def confirm_action(
     require_owner(actor_type)
     if not actor:
         raise BindingError("std actions confirm needs --actor NAME. Fix: pass your name")
+    require_confirmed(settings, binding_id)  # D8: nothing runs on a binding that is not confirmed
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
         row = get_binding(work, binding_id)
         if work.execute(ACTION_SQL, [binding_id]).fetchone() is None:
