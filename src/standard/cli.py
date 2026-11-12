@@ -22,6 +22,7 @@ from standard.config import ConfigError, Settings
 from standard.db import migrate as migrations
 
 EXIT_NOT_IMPLEMENTED = 2
+EXIT_WAITING_VACUUM = 4  # `std writeback apply`: autovacuum has not cleaned the table (P1-S09)
 
 # Command groups of 02 §4. A group with no sub-commands is a command itself.
 PLANNED: dict[str, tuple[str, ...]] = {
@@ -145,6 +146,8 @@ def add_actions_arguments(leaf: argparse.ArgumentParser, group: str, command: st
     if group == "writeback":
         if command in ("plan", "apply"):
             leaf.add_argument("--binding", type=int, help="binding_id")
+        if command == "apply":
+            leaf.add_argument("--chunk-rows", type=int, help="rows per chunk (default 10000)")
         return
     if group == "writemode":
         leaf.add_argument("--db", help="NAME of the SRC_<NAME>_* block in .env")
@@ -466,7 +469,7 @@ def actions_command(settings: Settings, args: argparse.Namespace) -> int:
     from standard import vocab  # lazy: it loads httpx through the registry
     from standard.bindings import actions, confirm
     from standard.db.ident import IdentifierError
-    from standard.writeback import ddl
+    from standard.writeback import ddl, pg
 
     name = f"{args.group} {args.command}"
     needs = {
@@ -482,6 +485,10 @@ def actions_command(settings: Settings, args: argparse.Namespace) -> int:
         missing.append("--add-id-columns")
     if missing:
         print(f"error: std {name} needs {' '.join(missing)}", file=sys.stderr)
+        return 2
+    chunk_rows = getattr(args, "chunk_rows", None)
+    if chunk_rows is not None and chunk_rows < 1:
+        print("error: std writeback apply needs --chunk-rows of 1 or more", file=sys.stderr)
         return 2
     try:
         if name == "writemode detect":
@@ -500,14 +507,18 @@ def actions_command(settings: Settings, args: argparse.Namespace) -> int:
             print(ddl.plan(settings, args.binding))
             return 0
         else:  # writeback apply: the guard of D19 is the first check in `ddl.load`
-            line = ddl.apply(settings, args.binding)
+            line = ddl.apply(settings, args.binding, chunk_rows or ddl.CHUNK_ROWS)
     except vocab.OwnerOnlyError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return vocab.EXIT_OWNER_ONLY
+    except pg.WaitingVacuum as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return EXIT_WAITING_VACUUM
     except (
         confirm.BindingError,
         actions.WriteModeError,
         ddl.PlanError,
+        pg.WritebackError,
         IdentifierError,
         ClickHouseError,
     ) as exc:

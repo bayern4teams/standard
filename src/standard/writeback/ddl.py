@@ -4,7 +4,8 @@
 `plan` builds the exact statements for the write mode of a confirmed binding: the DBA runs them in
 mode D, the app runs them in mode W (`apply`). `apply` first checks that the ID and status columns
 exist (the check "action confirmed and columns exist" of P1-S09 step 1); the mapping write itself
-is P1-S09. The script never holds a password: `<DBA sets>` and `<set by DBA>` stay placeholders.
+is `pg.py` (P1-S09). The script never holds a password: `<DBA sets>` and `<set by DBA>` stay
+placeholders.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from standard.bindings.actions import ch_connect, require_write_mode
 from standard.bindings.confirm import BindingError, get_binding, require_confirmed
 from standard.config import ENV_FILE, Settings, SourceDbSettings
 from standard.db.ident import ch_ident, ch_str, pg_ident
+from standard.writeback import pg
 
 PLAN_DIR = "writeback-plans"
 CHUNK_ROWS = 10_000  # the default chunk of `apply` (P1-S09), the autovacuum threshold of #119
@@ -294,14 +296,7 @@ def missing_columns(case: Case) -> list[str]:
     row, wanted = case.row, [case.id_column, case.status_column]
     src = case.src
     if row["db_kind"] == "postgres":
-        with psycopg.connect(
-            host=src.host,
-            port=src.port,
-            dbname=src.database,
-            user=src.user,
-            password=src.password.get_secret_value(),
-            autocommit=True,
-        ) as conn:
+        with pg.connect_source(src) as conn:
             table = pg_ident(row["schema_name"], row["table_name"]).as_string()
             have = {r[0] for r in conn.execute(PG_MISSING_SQL, [table, wanted]).fetchall()}
     else:
@@ -321,14 +316,7 @@ def run_own_ddl(case: Case) -> None:
     """Mode W: the app runs the statements of its own plan on the input database."""
     src = case.src
     if case.row["db_kind"] == "postgres":
-        with psycopg.connect(
-            host=src.host,
-            port=src.port,
-            dbname=src.database,
-            user=src.user,
-            password=src.password.get_secret_value(),
-            autocommit=True,
-        ) as conn:
+        with pg.connect_source(src) as conn:
             for composed in pg_statements(case):
                 conn.execute(composed)
         return
@@ -349,9 +337,10 @@ def run_own_ddl(case: Case) -> None:
         client.close()
 
 
-def apply(settings: Settings, binding_id: int) -> str:
-    """The checks of `apply` (P1-S09 step 1): mode D, the DBA script has run; mode W, the app adds
-    the columns itself. The mapping write is P1-S09: with no mapping there is nothing to write."""
+def apply(settings: Settings, binding_id: int, chunk_rows: int = CHUNK_ROWS) -> str:
+    """`std writeback apply`: the checks of step 1 (mode D, the DBA script has run; mode W, the app
+    adds the columns itself), then the PostgreSQL write-back of `pg.py` (P1-S09).
+    ponytail: ClickHouse has no write-back here (its dictionary load is P1-S11)."""
     case = load(settings, binding_id)
     missing = missing_columns(case)
     if missing and case.mode == "D":
@@ -362,4 +351,6 @@ def apply(settings: Settings, binding_id: int) -> str:
         )
     if missing:
         run_own_ddl(case)
+    if case.row["db_kind"] == "postgres":
+        return pg.write_back(settings, case, chunk_rows)
     return f"binding {binding_id}: columns {case.id_column} and {case.status_column} exist"

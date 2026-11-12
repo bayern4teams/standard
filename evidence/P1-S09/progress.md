@@ -1,5 +1,36 @@
 # P1-S09 progress
 
+## Implementer
+
+### STATE (2026-11-12)
+
+- Done: migration `0009_write_history.sql`, `src/standard/writeback/pg.py`, `ddl.apply` calls it, `--chunk-rows` and exit 4 in
+  `cli.py`, unit tests `tests/unit/test_writeback_pg.py`.
+- Running: nothing yet.
+- Next: ship the bundle to clone B and run `tests/contract/p1_s09 tests/unit` (log `b-s09-impl-1.log`).
+
+Graphs (E1): not used for lookups (graphify/graft not needed; the code to reuse was found with grep and `codebase-memory` hits).
+
+### Choices (the plan or the lead left them open)
+
+1. Migration number 0009 and grants as the lead decided (SELECT, INSERT on the three tables, UPDATE on `write_batch` and
+   `write_history_key`).
+2. B (the block count) is `pg_relation_size / block_size`, not `relpages` (a stale or never-run ANALYZE would give a wrong B);
+   the blocks per chunk use the plan's formula from `relpages` / `reltuples` (100 rows a block if the table was never analyzed).
+   Mode W runs `ANALYZE` on the table first; mode D leaves it to the DBA.
+3. The chunk plan (`blocks`, `per_chunk`, `total`) is stored in the payload of the `writeback.apply` event, because a resumed
+   batch needs the same ranges and `write_batch` has no column for them. A batch is resumed when the binding has a `running` or
+   `waiting_vacuum` `id_status` batch; its `chunk_rows` wins over `--chunk-rows`.
+4. The mapping is written to `write_history_key` before any UPDATE and `std_map` is always filled from those rows (also on a
+   resume), so a mapping change between crash and resume does not mix two mappings in one batch.
+5. A context-keyed UPDATE uses a correlated subquery over the same row (`s`, found by `ctid`) with the binding's join, as the plan's
+   "context subquery". `rows_updated` per key comes from `UPDATE .. RETURNING` in a CTE, grouped.
+6. Mode D polls with `pg_stat_force_next_flush()` first (PostgreSQL 15 or later) so the statistics are current.
+7. An exception other than the vacuum timeout leaves the batch `running` (no `failed` is written); one advisory lock per binding
+   stops two `apply` from running at once. A binding with an empty mapping gets a batch with 0 chunks and is `done` at once.
+8. Multi-value with context: a cell gets the context of its first part; an unclear cell the empty context (`ponytail:` in code).
+9. ClickHouse `apply` still only checks the columns (P1-S11).
+
 ## Test writer
 
 ### STATE (tests finished, 2026-11-12; nothing is running on the server)
