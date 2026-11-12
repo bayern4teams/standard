@@ -1,0 +1,8 @@
+# Mutation gate input for P1-S07 (03-test-strategy.md §6). LOCKED.
+# Modules: the plan (20-phase-1.md P1-S07) names no file; the step's logic (batches of 500, the
+# eligible values, the suggestions) is put in match/recovery.py by the test writer's reading of
+# 02 §1 (match/ holds tier0.py and pipeline.py). Not a core module (02 §2). Open question for the
+# lead (progress.md): if the implementer puts it elsewhere, change this one line.
+# Tests: the M test of the step's contract table: T03 (1,201 values give exactly 3 HTTP calls).
+module src/standard/match/recovery.py
+test P1-S07-T03
