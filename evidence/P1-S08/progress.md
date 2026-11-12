@@ -140,8 +140,11 @@ tests were read directly, with grep).
 
 Done: `src/standard/writeback/ddl.py` (plan, apply, PG and ClickHouse statements), `ch_str` in `db/ident.py`, `ch_connect` in
 `bindings/actions.py` (reused), `SRC_<NAME>_DICT_PASSWORD` (`config.py`, `.env.example`), `/writeback-plans/` in `.gitignore`,
-CLI `std writeback plan --binding`, `tests/unit/test_writeback_ddl.py`. Running: nothing yet. Next: bundle, server run 1
-(`tests/contract/p1_s08 tests/unit`), then regression `tests/contract/p1_s04 tests/regression/p1_s04`, guards, final commit.
+CLI `std writeback plan --binding`, `tests/unit/test_writeback_ddl.py`. Final commit made.
+Server logs: `a-s08-impl-1` (p1_s08 + unit): 471 passed, 1 failed (`test_P1_S08_T05_clickhouse_hostile_identifiers_survive_the_script[unicode-fixed-space]`:
+the test's own fixture `CREATE TABLE` fails, ClickHouse code 69, a random Unicode database name too long for a table path; before any
+code of ours runs, seed dependent); `a-s08-impl-2` (the same test again, p1_s04 contract, p1_s04 regression): 25 passed.
+Nothing is running.
 
 ### Choices
 
