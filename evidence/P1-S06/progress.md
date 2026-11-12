@@ -4,9 +4,8 @@
 
 - Done: `src/standard/match/pipeline.py`, `std run --binding ID [--tiers 0]` in `cli.py`,
   `standard.__version__` (`importlib.metadata`), `tests/unit/test_run_tiers.py`; ruff, mypy clean.
-- Running: nothing.
-- Next: bundle to server, run `tests/contract/p1_s06 tests/unit` (log `b-s06-impl-1.log`), then the
-  regression `p1_s05 p1_s02 p1_s04`, guards, final commit.
+- Running: regression `b-s06-impl-2.log` (p1_s05 p1_s02 p1_s04). p1_s06 + unit: 456 passed (b-s06-impl-1.log).
+- Next: wait for b-s06-impl-2.exit, guards, final commit.
 
 ## Implementer
 
