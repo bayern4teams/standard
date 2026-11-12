@@ -1,0 +1,8 @@
+# Mutation gate input for P1-S11 (03-test-strategy.md §6). LOCKED.
+# Modules: the core module the step creates (20-phase-1.md P1-S11): writeback/inplace_name.py
+# (02 §2). The step's other code is in writeback/pg.py, which P1-S09 built and did not list.
+# Tests: the M test of the step's contract table: T04 (generated entity name sets: 0 or 2
+# candidates at the deciding rule give no name). It runs the `std writeback apply` CLI over the
+# generated sets, so a mutant of `inplace_name` changes the written values.
+module src/standard/writeback/inplace_name.py
+test P1-S11-T04
