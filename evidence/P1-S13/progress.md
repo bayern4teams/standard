@@ -88,9 +88,11 @@ Graphs: none used (the plan section, the tests and `tests/support` were read dir
 
 ### STATE
 
-Done: `src/standard/review/{__init__,text,argilla_adapter}.py`, `tests/unit/test_review_text.py`.
-Running: none yet. Next: bundle, push to server clone A, run `tests/contract/p1_s13 tests/unit`
-(log `a-s13-impl-1.log`).
+Done: adapter, helper, unit test. Server run `a-s13-impl-4.log`: `2 failed, 467 passed` (all T01, T03,
+T04, X01-X05 and tests/unit pass). T02 and T05 fail only because headless Chromium cannot start
+(see "For the lead"). Running: none. Next: the lead installs the Chromium system libraries, then
+re-run `uv run --extra review pytest -q -p no:randomly --runxfail tests/contract/p1_s13`; the
+`P1-S13` line stays in `tests/pending.txt` until T02/T05 pass.
 
 ### Choices
 
@@ -104,3 +106,21 @@ Running: none yet. Next: bundle, push to server clone A, run `tests/contract/p1_
    the SDK `Response` has no timestamps). Records get no explicit id: pushing a value twice
    gives two records (ponytail: the caller pushes each value once per batch).
 4. Existing dataset is reused (not re-created); settings are not compared.
+5. Metadata (`value_id`, `batch`, `<field>_full_length`) is sent as extra metadata
+   (`allow_extra_metadata=True`): Argilla rejects undeclared metadata otherwise. The UI cannot
+   filter by it (ponytail note in the code). Runs 1-3 failed with 422 on this; a first edit of
+   mine did not apply (run 3 tested the old file), found with a throwaway debug test on the server
+   (removed again; not committed).
+6. Tests need `uv run --extra review` on the server (the SDK is not in the dev group).
+
+### For the lead
+
+- **T02 and T05 not run: Chromium cannot launch on the test server.** Exact error (log
+  `~/std-run/a-s13-impl-4.log` on the server):
+  `chrome-headless-shell: error while loading shared libraries: libatk-1.0.so.0: cannot open shared object file: No such file or directory`
+  (`BrowserType.launch: Target page, context or browser has been closed`, exitCode=127). System
+  packages are needed (`playwright install-deps chromium`, sudo); I installed nothing. The UI
+  selectors of T02/T05 therefore remain unproven.
+- `uv run --extra review mypy src/standard/review` fails: `import-untyped` for `argilla` (no
+  py.typed). Fix needs a mypy override in `pyproject.toml` with a C5 comment (owner approval); I
+  did not add it.
