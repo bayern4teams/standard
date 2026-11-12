@@ -8,10 +8,14 @@ Graphs: none used (graphify and graft not built here; codebase-memory not needed
 ### STATE (implementer, 2026-11-12)
 
 Done: `src/standard/bindings/actions.py`, `stdwork/0007_action_suggest.sql`, CLI (`writemode`,
-`actions`, `writeback apply` guard), `tests/unit/test_bindings_actions.py`; WIP commit 9760cf8.
-Running: `~/std-run/b-s04-impl-1.log` (clone B, p1_s04 + unit). Next: read `tail -n 30` of the log,
-fix failures, then guards, the P1-S03/P1-S01 regression, the final `IMPL P1-S04` commit
-(remove the `P1-S04` line of `tests/pending.txt`).
+`actions`, `writeback apply` guard), `tests/unit/test_bindings_actions.py`. Server clone B:
+`b-s04-impl-1.log` at 9760cf8: `455 passed in 120.99s` (15 p1_s04 + unit). Regression
+`b-s04-impl-2.log` (p1_s03 + p1_s01): `1 failed, 25 passed in 2081.14s`, the failure is the
+gpu-marked P1-S03 T06 (no model endpoint). Guards: 8 of 8 pass once the `tests/pending.txt` change
+is committed (`check_contract_untouched` only objects to an uncommitted pending.txt).
+Last change after run 1 (ee31c6b): the ClickHouse `CHECK GRANT` call moved into a local helper for
+the SQL guard. Running: `b-s04-impl-3.log` (p1_s04 + unit at the final commit). Next: read
+`tail -n 30` of it, then done.
 
 Choices the implementer took (the lead may overrule):
 
