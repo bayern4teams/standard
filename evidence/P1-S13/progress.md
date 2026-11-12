@@ -80,3 +80,27 @@ Next command: none for the test writer (the guard run is the last step).
 - `argilla` imported only in the adapter; add nothing else under `src/` that imports it (T04).
 - The tests need no SDK in the test process; the adapter needs `argilla==2.8.0` (extra `review`):
   the server run must have it installed (`uv run --extra review`, or sync the extra).
+
+## Implementer
+
+Graphs: none used (the plan section, the tests and `tests/support` were read directly; no
+`src/standard/review` existed).
+
+### STATE
+
+Done: `src/standard/review/{__init__,text,argilla_adapter}.py`, `tests/unit/test_review_text.py`.
+Running: none yet. Next: bundle, push to server clone A, run `tests/contract/p1_s13 tests/unit`
+(log `a-s13-impl-1.log`).
+
+### Choices
+
+1. Adapter surface as the tests fix it (lead decision). Pure cut+escape helper in
+   `review/text.py` (no `argilla` import, so it is unit-testable without the extra); the adapter
+   is the only importer of `argilla`.
+2. Cut first (2,000 characters), then `html.escape(quote=True)`; the full length of a cut value
+   goes into the record metadata as `<field>_full_length` (lead decision). Each candidate is cut
+   to 2,000 too (no note: candidates are one field; ponytail limit).
+3. Push through the SDK (`rg.Dataset`, `records.log`), pull through `httpx` REST (the plan:
+   the SDK `Response` has no timestamps). Records get no explicit id: pushing a value twice
+   gives two records (ponytail: the caller pushes each value once per batch).
+4. Existing dataset is reused (not re-created); settings are not compared.
