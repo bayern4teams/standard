@@ -159,10 +159,9 @@ def ch_world(
     ) as case:  # fmt: skip
         if dba:
             case.run_script()
-        yield ChWorld(
-            case, tmp_path / "env", work_db, dataclasses.replace(src_ch, database=database),
-            case.script,
-        )  # fmt: skip
+        env = tmp_path / "env" / ".env"  # `make_env` of P1-S04 writes it there
+        db = dataclasses.replace(src_ch, database=database)
+        yield ChWorld(case, env, work_db, db, case.script)
 
 
 # --------------------------------------------------------------------------- the source
