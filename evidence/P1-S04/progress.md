@@ -6,41 +6,44 @@ Graphs: codebase-memory `search_graph` used once (found `vocab.require_owner`,
 `db/ident.std_column_names`, P0-S03 T05); graphify and graft have no build in this worktree, so
 `cli.py`, `tests/support/`, `tests/contract/p1_s03/` were read directly.
 
-### STATE (stopped for the usage limit, 2026-11-12; a later session continues from here)
+### STATE (tests finished, 2026-11-12; nothing is running on the server)
 
 Worktree `/home/bayern/Projects/standard/.claude/worktrees/agent-a469efcfbf04decf5`, branch
-`worktree-agent-a469efcfbf04decf5`. The worktree was at `3bd0067` (not cut from
-`impl/phases-0-3` as the brief said); it was fast-forwarded (`git merge --ff-only`) to
-`impl/phases-0-3` at `dec1871`.
+`worktree-agent-a469efcfbf04decf5` (fast-forwarded to `impl/phases-0-3` at `dec1871` by the first
+session).
 
-Done (all committed as WIP, nothing run on the server yet, no server run is going):
+Done:
 
 - `tests/pending.txt`: line `P1-S04`.
-- `tests/contract/p1_s04/p1_s04_world.py`: helpers.
-- `test_p1_s04_writemode.py`: T01 (PostgreSQL owner W, member W, SELECT + column UPDATE D, one of
-  two bound tables D; ClickHouse full grants W, read-only D, ALTER without CREATE on `std` D) and
-  `writemode confirm` owner-only. Ruff clean.
-- `test_p1_s04_mode_r.py`: T02 (PostgreSQL, ClickHouse). Ruff clean.
-- `test_p1_s04_actions.py`: T03 (+ in-place with a key and owner-only confirm, json_array,
-  ClickHouse) and T04. **Ruff not yet run on this file.**
+- `tests/contract/p1_s04/`: `p1_s04_world.py` (helpers), `test_p1_s04_writemode.py` (T01 and
+  `writemode confirm` owner-only), `test_p1_s04_mode_r.py` (T02), `test_p1_s04_actions.py` (T03,
+  T04), `MUTATE.txt` (`src/standard/bindings/actions.py`, `P1-S04-T04`). Ruff clean.
+- Server runs in clone `~/std-run/standard-b`: run 1 at 9697aec (`b-s04-1.log`, 15 failed), the
+  probe of the lines the tests did not reach (`b-s04-probe1.log`, 3 passed), run 2 at 1e5eef8
+  (`b-s04-2.log`, `15 failed in 36.87s`). All 15 fail with "not implemented in this version".
+  The three assumptions of the first session hold (TESTS_FAIL.md, probe table).
+- One test defect fixed: `pg_sessions` samples before it checks the stop flag (choice 10).
+- `evidence/P1-S04/TESTS_FAIL.md`.
 
-Next (exact, in this order):
+Guards: `bash scripts/guards/run_all.sh --cloud "$(git merge-base origin/main HEAD)"` exit 0, all
+8 guards pass (run on the staged tree of the WIP commit that holds this text; base 3bd0067).
 
-1. `uv run ruff check tests/contract/p1_s04 && uv run ruff format tests/contract/p1_s04`
-2. Write `tests/contract/p1_s04/MUTATE.txt` (as `tests/contract/p1_s05/MUTATE.txt`):
-   `module src/standard/bindings/actions.py`, `test P1-S04-T04`. WIP commit.
-3. Sync to the server clone `~/std-run/standard-b` (bundle `std-b.bundle`, see the brief), check
-   `df -h /home`, run in the background
-   `pytest -q -p no:randomly --runxfail tests/contract/p1_s04` under `/tmp/std-heavy-2.lock`,
-   log `~/std-run/b-s04-1.log`, exit file `~/std-run/b-s04-1.exit`.
-4. Every test must fail with "not implemented in this version" (exit 2) or the missing message;
-   fix any typo, import or fixture error. Not yet checked on a real server: `GRANT ... ON std.*`
-   for a database that does not exist, `system.query_log` rows of the test user, the
-   pg_stat_activity sampling thread.
-5. Write `evidence/P1-S04/TESTS_FAIL.md`, the choices below in full, run
-   `uv run ruff check`, `uv run ruff format --check`,
-   `bash scripts/guards/run_all.sh --cloud "$(git merge-base origin/main HEAD)"`, commit
-   `TEST P1-S04: ...`.
+Stopped for the usage limit (lead, "STOP FOR LIMIT") after the guards, before the final commit.
+Everything is committed as WIP; no server run is going; nothing was pushed.
+
+Next (exact, the only step left): no file needs a change. Make the final commit the lead asked
+for, on top of the WIP commits (no rewrite of history):
+`SKIP_INDEX_HOOK=1 git commit --allow-empty -m "TEST P1-S04: contract tests T01-T04, MUTATE.txt, L3 proof (15 failed, b-s04-2.log)" -m "Docs: none, tests and evidence only" -m "Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"`
+(if the lead wants the commit to carry a change, first replace this "Stopped ... Next" block by
+"final commit made" and commit without `--allow-empty`). Then report to the lead: the commits,
+`15 failed in 36.87s` (`~/std-run/b-s04-2.log`), guards pass, the choices and the two open
+questions below. `scripts/verify.sh --cloud --step P1-S04` was not run (the lead asked for the
+pytest run and the guards only).
+
+Left on the server (created by this step, not deleted, H2): `~/std-run/probe-s04/` (one probe
+file), `~/std-run/std-b-s04.bundle`, the logs `~/std-run/b-s04-*.log` and `.exit`. Clone B had
+modified `evidence/P1-S02/*.json` files from another run; they were left as they were and did not
+block the checkout (no stash).
 
 ### Choices the plan leaves open (each taken with the recommendation; the lead may overrule)
 
@@ -68,3 +71,37 @@ Next (exact, in this order):
 9. Extra tests beyond the table, from the plan's prose: member of the owner role, one of two bound
    tables, ClickHouse partial grants, `writemode confirm` and `actions confirm` owner-only,
    in-place true with a key, false for json_array and ClickHouse, the 52-byte boundary in T04.
+10. **`pg_sessions` takes at least one sample** (it samples, then checks the stop flag), so a
+    command that ends before the thread has connected still shows the marker session (other
+    option: wait for the first sample before the block starts).
+
+### What the implementer must know
+
+- CLI: `std writemode detect --db NAME`; `std writemode confirm --db NAME --mode D|W|R --actor NAME
+  --actor-type human`; `std actions suggest --binding ID`; `std actions confirm --binding ID
+  --add-id-columns [--in-place] --actor NAME --actor-type human`; `std writeback apply --binding ID`.
+  `NAME` is the `.env` block name in lower case (`testpg`, `testch`).
+- The owner-only commands print `type exactly: <text>` and exit 3 with
+  "owner-only command: run it yourself in a terminal" without a terminal; the texts are in choice 2.
+- T02 runs `std writeback apply` (a P1-S08 command) in P1-S04: it must call
+  `require_write_mode(db, {'D','W'})` before anything else and exit non-zero with the R message.
+  In mode R the app user may show only SELECT, SHOW, SET, transaction control and cursor
+  statements on PostgreSQL, and only `query_kind = 'Select'` on ClickHouse.
+- `std actions suggest` prints the reason `no_row_key`, stores a `work.column_action` row with
+  `status = 'suggested'`, and stores nothing when the name is too long (exit non-zero, P0-S03
+  message). `actions confirm` sets `status = 'confirmed'`, `event_id` = its `action.confirm` event
+  (`subject_id` = the binding ID as text); a refused `--in-place` changes nothing and records no
+  event.
+- The tests import nothing from `standard.*` (03 §2); no module or function name is fixed by them
+  but `src/standard/bindings/actions.py` (MUTATE.txt).
+
+### Open questions for the lead
+
+1. `work.column_action.event_id` is `NOT NULL`, and the plan names no event for a suggestion (only
+   `action.confirm`). Which event does a suggested row point at? Options: (a) a new action type
+   `action.suggest` in a stdwork migration, as `binding.suggest` (recommended); (b) the binding's
+   `binding.confirm` event; (c) no row before the confirm (the tests refuse this: they read the
+   suggested row). The tests accept (a) and (b); they only require that a suggestion records no
+   `action.confirm`.
+2. The plan gives the reason `no_row_key` no home (choice 4: the tests read it in the output of
+   `std actions suggest`). Options: output only (now); also in the event payload.
