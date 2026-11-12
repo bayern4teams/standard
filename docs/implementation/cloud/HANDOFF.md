@@ -37,7 +37,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P1-S10 | Undo (X1.2) | todo | | |
 | P1-S11 | In-place correction (D16, D17, #33, #35, #42–#45, #128) | todo | | |
 | P1-S12 | ClickHouse map refresh (D14, #40, #117, #126) | todo | | |
-| P1-S13 | Argilla adapter, hardening, XSS attack (#70, #80, #105) | todo | | |
+| P1-S13 | Argilla adapter, hardening, XSS attack (#70, #80, #105) | tests locked eb2c7f5 (10 failed, `a-s13-test-2.log`); implementer not started | | |
 | P1-S14 | 5% audit, Clopper-Pearson, pause and resume (D5, D29, #68, #69, #118, #127) | todo | | |
 | P1-S15 | Phase-1 exit and read-only acceptance | todo | | |
 | P3-S01 | Daily check job (D23, #52, #53) | todo | | |
@@ -69,6 +69,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+**Lead, 2026-11-12, P1-S13 tests locked; lead decisions (owner away).** (1) The plan names no adapter function; the tests fix `ArgillaAdapter(url, api_key, workspace)` with `push_audit`, `push_review`, `pull` (file `src/standard/review/`); accepted, the implementer adopts it. (2) Playwright Chromium was not on the test server. `playwright==1.64.0` is a pinned dependency in `pyproject.toml`, so the lead started `uv run playwright install chromium` in clone A (log `~/std-run/playwright-install.log`; a browser of the pinned tool in the server user's cache, no system packages, no sudo). The UI selectors of T02 and T05 are unproven against Argilla 2.8.0 until the implementer's first run; if a selector in the locked test is wrong, that is a test defect for the test writer, not something the implementer changes. (3) T01 is not marked M (the plan's M column holds markers only). (4) The "full length noted" of a cut value goes into the record's metadata (simplest; the plan gives no place). (5) The adapter needs the `review` extra (`argilla==2.8.0`, already pinned) on the run.
 
 **Lead, 2026-11-12, P1-S06 and P1-S08 tests locked; lead decisions (owner away).** P1-S06: no test marked M (the plan marks none); the fingerprint reads the action from `work.decision_event` (`ref.applied_event` has no action column); an unchanged decision keeps its old fingerprint (plan open; known limit). P1-S08, **two plan defects, owner question**: on ClickHouse 26.8.2.7 `DEFAULT []` on array dictionary attributes is a syntax error, and `GRANT SYSTEM RELOAD DICTIONARY ON std.*` fails with INVALID_GRANT. Lead decision so the step can be built: the generated script has no `DEFAULT` on array attributes and grants `SYSTEM RELOAD DICTIONARY ON *.*` (the test writer's probe passed with both); the plan file is not edited; the owner confirms or overrules. Other P1-S08 choices: MUTATE.txt lists nothing (the plan marks no test M); the plan script never holds the dictionary password (placeholder `<set by DBA>`); PostgreSQL mode W statements are run by `std writeback apply`; removal of `s.` in a ClickHouse same-table context ALIAS is not covered by a test (known limit). Agents run one implementer at a time in the shared checkout (two would mix changes in `cli.py`).
 
