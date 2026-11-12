@@ -169,3 +169,5 @@ be too long for ClickHouse (code 69, "max length of table name for database ... 
 multi-byte names leave less room). Fix in `tests/contract/p1_s08/test_p1_s08_hostile.py`: `ch_fit` cuts each generated ClickHouse name
 to 60 encoded characters (`CH_ENCODED_MAX`); Unicode, spaces and the fixed hostile names stay (they are shorter than the bound).
 The bound 60 is the test writer's choice (database + table + margin inside the 255-byte file name limit); see the server log below.
+Proof: `tests/contract/p1_s08/test_p1_s08_hostile.py` on the server, three runs at `771cdde` (logs `b-s09-test-A1`, `-A2`, `-A3`),
+all exit 0: `9 passed in 34.36s`, `9 passed in 34.31s`, `9 passed in 35.78s`.
