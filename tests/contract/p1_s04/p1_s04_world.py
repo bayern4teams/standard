@@ -175,14 +175,15 @@ def pg_sessions(db: PgServer, user: str) -> Iterator[set[tuple[int, str]]]:
 
     def watch() -> None:
         with psycopg.connect(db.admin_url(db.database), autocommit=True) as conn:
-            while not stop.is_set():
+            while True:  # at least one sample, also when the block ends before the first one
                 seen.update(
                     (r[0], r[1])
                     for r in conn.execute(
                         "SELECT pid, query FROM pg_stat_activity WHERE usename = %s", [user]
                     ).fetchall()
                 )
-                stop.wait(0.01)
+                if stop.wait(0.01):
+                    break
 
     thread = threading.Thread(target=watch, daemon=True)
     thread.start()
