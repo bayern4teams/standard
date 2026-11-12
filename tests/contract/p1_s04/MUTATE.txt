@@ -1,0 +1,7 @@
+# Mutation gate input for P1-S04 (03-test-strategy.md §6). LOCKED.
+# Modules: the file the step creates (20-phase-1.md P1-S04): bindings/actions.py; not a core
+# module (02 §2).
+# Tests: the M test of the step's contract table: T04 (a column name that makes <col>_std_status
+# longer than 63 bytes). The implementer adds unit tests of the rest of actions.py.
+module src/standard/bindings/actions.py
+test P1-S04-T04

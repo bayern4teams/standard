@@ -90,7 +90,9 @@ def test_P1_S04_T03_no_row_key_means_no_in_place_and_confirm_in_place_fails(
             action_confirm_args(binding_id, in_place=False),
             action_text(binding_id, in_place=False),
         )
-        assert code == 0, f"`std actions confirm --add-id-columns` exited {code}:\n{printed[-2000:]}"
+        assert code == 0, (
+            f"`std actions confirm --add-id-columns` exited {code}:\n{printed[-2000:]}"
+        )
     confirmed = column_action(work_db, binding_id)
     assert confirmed is not None
     assert (confirmed["status"], confirmed["add_id_columns"]) == ("confirmed", True), confirmed
@@ -175,7 +177,10 @@ def test_P1_S04_T04_column_name_over_63_bytes_with_std_status_fails(
     assert len(f"{long}_std_status".encode()) == 64 and len(f"{fits}_std_status".encode()) == 63
     with pg_source(src_pg) as db:
         pg_run(db, [f'CREATE TABLE public.t (id int PRIMARY KEY, "{long}" text, "{fits}" text)'])
-        rows = [(i, a, b) for i, (a, b) in enumerate(zip(noise(rng, 30), noise(rng, 30)), 1)]
+        rows = [
+            (i, a, b)
+            for i, (a, b) in enumerate(zip(noise(rng, 30), noise(rng, 30), strict=True), 1)
+        ]
         pg_insert(db, "public.t", ["id", long, fits], rows)
         env = make_env(tmp_path, refdb, work_db, src_pg=db)
         long_id = confirmed_binding(env, work_db, PG_NAME, "t", long)
