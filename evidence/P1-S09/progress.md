@@ -6,8 +6,9 @@
 
 - Done: migration `0009_write_history.sql`, `src/standard/writeback/pg.py`, `ddl.apply` calls it, `--chunk-rows` and exit 4 in
   `cli.py`, unit tests `tests/unit/test_writeback_pg.py`.
-- Running: nothing yet.
-- Next: ship the bundle to clone B and run `tests/contract/p1_s09 tests/unit` (log `b-s09-impl-1.log`).
+- Server clone B at `8ec1a07`: `b-s09-impl-1.log` (`tests/contract/p1_s09 tests/unit`): `488 passed in 212.57s`, exit 0.
+  Regression `b-s09-impl-2.log` (`p1_s08`, `p1_s04`): `35 passed in 95.13s`, exit 0.
+- Running: nothing after `b-s09-impl-2`. Next: guards, final commit (removes the `P1-S09` line of `tests/pending.txt`).
 
 Graphs (E1): not used for lookups (graphify/graft not needed; the code to reuse was found with grep and `codebase-memory` hits).
 
