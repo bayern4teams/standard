@@ -33,7 +33,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P1-S06 | `std run` with tier 0 and mapping history (X1.1) | built, step-tested (456 passed `b-s06-impl-1.log`; regression p1_s05 19 passed `b-s06-impl-3.log` after one seed-timeout re-run); ClickHouse source path of `std run` and the `failed` run status have no test | 97ff2ab
 | P1-S07 | Invalid values and recovery suggestions (D10, #28, #121) | built, step-tested (476 passed `a-s07-impl-1.log`; p1_s06 regression 10 passed `a-s07-impl-2.log`); T01 plan conflict is an open owner question | c3971c7
 | P1-S08 | DDL scripts and own DDL (D14, D15, D19, #37, #117, #119, #126) | built, step-tested (`1 failed, 471 passed` `a-s08-impl-1.log`; the failure is a test defect in T05, see Next action; re-run `25 passed` `a-s08-impl-2.log`); ClickHouse mode W `apply` has no test | 2b87847
-| P1-S09 | PostgreSQL chunked write-back (D14, D15, D18 basis, #31, #119) | todo | | |
+| P1-S09 | PostgreSQL chunked write-back (D14, D15, D18 basis, #31, #119) | tests locked c89a3a6 (17 failed, `b-s09-test-3.log`); implementer running | | |
 | P1-S10 | Undo (X1.2) | todo | | |
 | P1-S11 | In-place correction (D16, D17, #33, #35, #42–#45, #128) | todo | | |
 | P1-S12 | ClickHouse map refresh (D14, #40, #117, #126) | todo | | |
@@ -69,6 +69,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+**Lead, 2026-11-12, P1-S08 T05 defect fixed (771cdde, three runs `9 passed`), P1-S09 tests locked (c89a3a6, `17 failed`).** Lead decisions for P1-S09: the plan's migration number 0005 is taken, the implementer uses the next free stdwork number; grants for `std_app`: SELECT and INSERT on the three new tables, UPDATE on `write_batch` and `write_history_key` (the plan names none; the tests need them); MUTATE.txt stays (the plan marks no test M); crash exit code: any non-zero. Running: P1-S09 implementer (clone B), P1-S12 test writer (clone A).
 
 **Lead, 2026-11-12, P1-S07 built at c3971c7, lead-checked on the server** (exit files and pass lines; guards 8 of 8 per the implementer, rechecked at the next step). Choices accepted: a libpostal failure writes one event on the run and the run still ends `done`; a re-run makes no repeated libpostal calls. Running: test writer for the P1-S08 T05 fix and P1-S09 (clone B); next: test writer P1-S12 (clone A).
 
