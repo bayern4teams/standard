@@ -55,6 +55,33 @@ def assert_history(w: World, want: dict[int, tuple[str | None, int | None, str |
     return len(changed)
 
 
+def history_problems(w: World, n_changed: int) -> list[str]:
+    """The rows whose history is missing, wrong or late, from the test's own join of the row key
+    of `write_history` with the source row and the time its trigger recorded."""
+    got, audit = source_rows(w.db), audit_rows(w.db)
+    changed = {rid for rid, row in got.items() if row[0] != w.originals[rid]}
+    assert len(changed) == n_changed, len(changed)
+    hist = {int(h["row_key"]["id"]): h for h in w.history()}
+    assert len(w.history()) == len(hist) == len(changed), "history rows != changed rows"
+    problems = []
+    for rid in sorted(audit):
+        changed_at, n_changes = audit[rid]
+        if rid not in changed:
+            if n_changes != 0:
+                problems.append(f"row {rid} unchanged, n_changes {n_changes}")
+            continue
+        h = hist.get(rid)
+        if h is None:
+            problems.append(f"row {rid} changed with no history row")
+        elif h["old_value"] != w.originals[rid] or h["new_value"] != got[rid][0]:
+            problems.append(f"row {rid}: history {h['old_value']!r} -> {h['new_value']!r}")
+        elif not h["at"] < changed_at:
+            problems.append(f"row {rid}: history at {h['at']} not before {changed_at}")
+        elif n_changes != 1:
+            problems.append(f"row {rid} changed {n_changes} times")
+    return problems
+
+
 # --------------------------------------------------------------------------- T01
 
 
@@ -199,26 +226,7 @@ def test_P1_S11_T03_no_history_row_means_no_change_and_history_comes_first(
         ) as w:  # fmt: skip
             w.apply_ok(chunk_rows=200)
 
-            got, audit = source_rows(w.db), audit_rows(w.db)
-            changed = {rid for rid, row in got.items() if row[0] != w.originals[rid]}
-            assert len(changed) == n_exact * 3 * per_raw, len(changed)
-            hist = {int(h["row_key"]["id"]): h for h in w.history()}
-            assert len(w.history()) == len(hist) == len(changed), "history rows != changed rows"
-            problems = []
-            for rid in sorted(audit):
-                changed_at, n_changes = audit[rid]
-                if rid not in changed:
-                    problems += [f"row {rid} unchanged, n_changes {n_changes}"] * (n_changes != 0)
-                    continue
-                h = hist.get(rid)
-                if h is None:
-                    problems.append(f"row {rid} changed with no history row")
-                elif h["old_value"] != w.originals[rid] or h["new_value"] != got[rid][0]:
-                    problems.append(f"row {rid}: history {h['old_value']!r} -> {h['new_value']!r}")
-                elif not h["at"] < changed_at:
-                    problems.append(f"row {rid}: history at {h['at']} not before {changed_at}")
-                elif n_changes != 1:
-                    problems.append(f"row {rid} changed {n_changes} times")
+            problems = history_problems(w, n_exact * 3 * per_raw)
             assert not problems, f"{len(problems)} problems, first: {problems[:5]}"
 
 
