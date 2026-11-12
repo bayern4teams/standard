@@ -137,7 +137,7 @@ class Rest:
 
     def dataset(self, name: str) -> dict[str, Any] | None:
         wid = self.workspace_id()
-        for ds in self.ok("GET", "/api/v1/datasets")["items"]:
+        for ds in self.ok("GET", "/api/v1/me/datasets")["items"]:
             if ds["name"] == name and ds["workspace_id"] == wid:
                 return dict(ds)
         return None
