@@ -161,3 +161,11 @@ Nothing is running.
 6. A ClickHouse context dictionary key type is read from `system.columns` of the context table as the app user, `Nullable`/`LowCardinality`
    removed; limit: a `HASHED` dictionary needs an unsigned integer key.
 7. `tests/unit/test_bindings_actions.py`: the "plan is unbuilt" test now checks `undo` (plan is built).
+
+## Test writer fix, 2026-11-12 (T05 ClickHouse random Unicode names)
+
+Defect in `test_P1_S08_T05_clickhouse_hostile_identifiers_survive_the_script[unicode-fixed-space]`: the random Unicode database name could
+be too long for ClickHouse (code 69, "max length of table name for database ... is 45"; the limit counts the `%XX`-encoded path, so
+multi-byte names leave less room). Fix in `tests/contract/p1_s08/test_p1_s08_hostile.py`: `ch_fit` cuts each generated ClickHouse name
+to 60 encoded characters (`CH_ENCODED_MAX`); Unicode, spaces and the fixed hostile names stay (they are shorter than the bound).
+The bound 60 is the test writer's choice (database + table + margin inside the 255-byte file name limit); see the server log below.

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import random
 from pathlib import Path
+from urllib.parse import quote
 
 import psycopg
 import pytest
@@ -48,6 +49,18 @@ CH_CASES = [
     ("fixed", "single", "semicolon"),
 ]
 ROWS = 30
+# ClickHouse names files after its identifiers, every non-alphanumeric byte as `%XX` (3 characters);
+# the table-name limit shrinks with the encoded database name ("max length of table name for
+# database ... is 45", code 69). Each generated ClickHouse name is cut to this many encoded
+# characters: a Unicode name stays Unicode, with spaces, and the longest fixed names are shorter.
+CH_ENCODED_MAX = 60
+
+
+def ch_fit(name: str) -> str:
+    """The longest prefix of `name` whose `%XX` form has at most `CH_ENCODED_MAX` characters."""
+    while len(quote(name, safe="")) > CH_ENCODED_MAX:
+        name = name[:-1]
+    return name
 
 
 @pytest.mark.parametrize("kinds", PG_CASES, ids=["-".join(k) for k in PG_CASES])
@@ -123,7 +136,7 @@ def test_P1_S08_T05_clickhouse_hostile_identifiers_survive_the_script(
     tmp_path: Path,
     rng: random.Random,
 ) -> None:
-    database, table, col = (gen.hostile_identifier(rng, k) for k in kinds)
+    database, table, col = (ch_fit(gen.hostile_identifier(rng, k)) for k in kinds)
     values = noise(rng, ROWS)
 
     def build(client: ChClient) -> None:
