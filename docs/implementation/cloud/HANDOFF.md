@@ -31,7 +31,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P1-S04 | Write modes and column actions (D16, D19, #47, #128) | built, owner-review (RT-11 fixed, `456 passed`, `b-s04-fix-2.log`; OWNER items RT-06, RT-09, RT-12 open) | b8e92e0, 7f46df6, REDTEAM 4c2aff4 | `evidence/P1-S04/REDTEAM.md`; owner questions in Next action |
 | P1-S05 | Tier-0 matcher (D25, D26, D11, #8, #9, #11, #12, #13, #115, #120, #121) | built, step-tested; T01 swap check owed | e188c3d | see "P1-S05 built" and resume item 2 |
 | P1-S06 | `std run` with tier 0 and mapping history (X1.1) | built, step-tested (456 passed `b-s06-impl-1.log`; regression p1_s05 19 passed `b-s06-impl-3.log` after one seed-timeout re-run); ClickHouse source path of `std run` and the `failed` run status have no test | 97ff2ab
-| P1-S07 | Invalid values and recovery suggestions (D10, #28, #121) | todo | | |
+| P1-S07 | Invalid values and recovery suggestions (D10, #28, #121) | tests locked 8337447 (15 failed, `b-s07-test-3.log`); implementer waits for P1-S13 (shared checkout) | | |
 | P1-S08 | DDL scripts and own DDL (D14, D15, D19, #37, #117, #119, #126) | built, step-tested (`1 failed, 471 passed` `a-s08-impl-1.log`; the failure is a test defect in T05, see Next action; re-run `25 passed` `a-s08-impl-2.log`); ClickHouse mode W `apply` has no test | 2b87847
 | P1-S09 | PostgreSQL chunked write-back (D14, D15, D18 basis, #31, #119) | todo | | |
 | P1-S10 | Undo (X1.2) | todo | | |
@@ -69,6 +69,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+**Lead, 2026-11-12, P1-S07 tests locked; lead decisions and one owner question.** **Owner question (plan conflict):** the plan's T01 value "Country located primarily in North America" (6 tokens, 42 characters) is not flagged by the P1-S05 `suspect_invalid` rule (over 120 characters or 12 tokens), so tier 0 gives `unresolved`, not the plan's `needs_review` + `suspected_invalid`. Nothing was changed: the test asserts the literal outcome on a 15-token text and, for the plan's literal value, "not resolved" and `country=canada`. Either the plan's example or the rule changes; the owner decides. Lead decisions: recovery runs inside `std run`; module `src/standard/match/recovery.py` (MUTATE.txt names it); migration stdwork `0008` (the plan's `0004_recovery` number is taken); std logs one line per libpostal call containing `POST` and `/parse`. The libpostal image `normalization-libpostal:latest` is already on the test server; nothing was built.
 
 **Lead, 2026-11-12 (after the 20:00Z reset), P1-S08 built at 2b87847, lead-checked on the server.** Open: (1) **test defect, P1-S08 T05 `[unicode-fixed-space]`**: the test's random Unicode database name can exceed ClickHouse's table-path limit (code 69, "max length of table name ... is 45") in the test's own `CREATE TABLE`, before any project code runs; it passes with another random name. To do: the test writer bounds the name's byte length (a `TEST P1-S08` fix commit; the implementer must not edit the locked test). (2) Owner question: do end users who read the ALIAS columns need a `dictGet` grant on the `std` dictionaries? The plan grants none. (3) New optional `.env` key `SRC_<NAME>_DICT_PASSWORD`, used by `apply` in ClickHouse mode W to fill `<set by DBA>`; that path has no test. Running: P1-S07 test writer (clone B); next P1-S13 implementer (clone A).
 
