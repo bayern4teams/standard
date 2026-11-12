@@ -115,6 +115,7 @@ def build_parser() -> argparse.ArgumentParser:
                     add_actions_arguments(leaf, group, command)
         elif group == "run":
             group_parser.add_argument("--binding", type=int, help="binding_id (a confirmed one)")
+            group_parser.add_argument("--tiers", default="0", help="tiers to run (only 0 so far)")
     return parser
 
 
@@ -514,17 +515,28 @@ def actions_command(settings: Settings, args: argparse.Namespace) -> int:
 
 
 def run_command(settings: Settings, args: argparse.Namespace) -> int:
-    """`std run --binding ID`: P1-S06 builds the run. Until then the binding is checked (D8: nothing
-    runs on an unconfirmed one) and a confirmed binding exits like any unbuilt command."""
+    """`std run --binding ID [--tiers 0]` (P1-S06): tier 0 on a confirmed binding (D8: nothing runs
+    on an unconfirmed one)."""
     from standard.bindings import confirm
+    from standard.match import pipeline
 
     try:
+        tiers = pipeline.parse_tiers(args.tiers)
         confirm.require_confirmed(settings, args.binding)
-    except confirm.BindingError as exc:
+        line = pipeline.run(settings, args.binding, tiers)
+    except (confirm.BindingError, pipeline.RunError) as exc:
         print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
         return 1
-    print("std run: not implemented in this version")
-    return EXIT_NOT_IMPLEMENTED
+    except Exception as exc:  # ponytail: any failure here must stay one redacted line
+        print(
+            "error: std run failed. Fix: run `std db migrate`, check that the input database is "
+            f"reachable and its SRC_* block in .env. Detail: {type(exc).__name__}: "
+            f"{redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"std run: {line}")
+    return 0
 
 
 def vocab_command(settings: Settings, args: argparse.Namespace) -> int:

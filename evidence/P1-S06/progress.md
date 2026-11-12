@@ -1,13 +1,40 @@
 # P1-S06 progress
 
-### STATE
+### STATE (implementer)
 
-- Done: tests (`tests/contract/p1_s06/`: T01-T06, extras X01-X04), `MUTATE.txt`, `P1-S06` in
-  `tests/pending.txt`, ruff clean, L3 run (10 failed, `~/std-run/b-s06-test-1.log`),
-  `TESTS_FAIL.md`.
+- Done: `src/standard/match/pipeline.py`, `std run --binding ID [--tiers 0]` in `cli.py`,
+  `standard.__version__` (`importlib.metadata`), `tests/unit/test_run_tiers.py`; ruff, mypy clean.
 - Running: nothing.
-- Next: guards (`bash scripts/guards/run_all.sh --cloud "$(git merge-base origin/main HEAD)"`), final
-  `TEST P1-S06` commit.
+- Next: bundle to server, run `tests/contract/p1_s06 tests/unit` (log `b-s06-impl-1.log`), then the
+  regression `p1_s05 p1_s02 p1_s04`, guards, final commit.
+
+## Implementer
+
+Graphs (E1): not used (codebase-memory hook output only); I read `tier0.py`, `stream.py`,
+`events.py`, `confirm.py`, `cli.py` and the stdwork `0004` migration directly. No new migration: the
+tables, actions (`mapping.auto_approve`, `suggestion.record`) and grants already exist.
+
+Choices (lead decisions 1-3 followed):
+
+1. **Action for the fingerprint** is read from `work.decision_event` (families `alias`, `entity`,
+   `merge`) for the newest IDs of `ref.applied_event`, newest first in chunks of 1000.
+2. **Unchanged decision keeps its old fingerprint** (known limit, `ponytail:` comment in code): a
+   non-final value is evaluated again on every run whose fingerprint differs from its old one, until
+   its decision changes.
+3. `standard.__version__` did not exist; it is `importlib.metadata.version("standard")`.
+4. Fingerprint input: sorted active release IDs, newest event, the current policy version number of
+   the type, `__version__`; sha256 of the sorted-key JSON.
+5. `match_type`: `exact` for `resolved`, `none` for the other states (plan names no value). `tier` 0.
+6. `run.counts` = `{"distinct_values": n, "new_values": k, "states": {state: n}}`, counted from the
+   current mappings of the binding after the run.
+7. Values with `occurrences = 0` (left the source) are evaluated like any other: the plan selects
+   by mapping state only.
+8. Event per value: `reason` = the decision's reason, `payload` = state and method; evidence empty.
+9. A run that fails after the lock sets `work.run.status = 'failed'` with the error and exits 1;
+   a refused run (lock held, `--tiers N`) writes no `work.run` row.
+10. The lock is held by the work connection (session lock) until it closes; the run row is inserted
+    after the lock. Batches of 5,000 values, one transaction each (events and mappings together).
+11. `--tiers` takes `0` or a comma list; any tier other than 0 exits 1 with "tier N arrives in Phase 2".
 
 ## Test writer
 
