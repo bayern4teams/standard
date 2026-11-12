@@ -2,11 +2,12 @@
 
 ### STATE
 
-- Done: tests written (`tests/contract/p1_s06/`: T01-T06 and extras X01-X04), `MUTATE.txt`,
-  `P1-S06` in `tests/pending.txt`, ruff clean.
-- Running: nothing yet.
-- Next: bundle, upload, ff-merge in `~/std-run/standard-b`, run `tests/contract/p1_s06` for L3
-  (log `~/std-run/b-s06-test-1.log`), write `TESTS_FAIL.md`, run the guards, final TEST commit.
+- Done: tests (`tests/contract/p1_s06/`: T01-T06, extras X01-X04), `MUTATE.txt`, `P1-S06` in
+  `tests/pending.txt`, ruff clean, L3 run (10 failed, `~/std-run/b-s06-test-1.log`),
+  `TESTS_FAIL.md`.
+- Running: nothing.
+- Next: guards (`bash scripts/guards/run_all.sh --cloud "$(git merge-base origin/main HEAD)"`), final
+  `TEST P1-S06` commit.
 
 ## Test writer
 
