@@ -1,0 +1,5 @@
+# Mutation gate input for P1-S08 (03-test-strategy.md §6). LOCKED.
+# Modules: none listed. The step creates writeback/ddl.py (core, 02 §2), but the plan's contract
+# table (20-phase-1.md P1-S08) marks no test M, and a module without an M test fails the gate.
+# Tests: none. Open question for the lead (progress.md): mark T04 (the exact PostgreSQL mode D
+# statements) M and list `module src/standard/writeback/ddl.py`, so the core module is mutated.
