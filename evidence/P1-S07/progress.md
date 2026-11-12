@@ -4,8 +4,8 @@
 
 - Done: `src/standard/match/recovery.py`, migration `stdwork/0008_recovery.sql`, wiring in `pipeline.py`,
   `tests/unit/test_recovery.py` (2 pass locally).
-- Running: nothing yet.
-- Next command: bundle, push to server, run `tests/contract/p1_s07 tests/unit` (log `a-s07-impl-1.log`).
+- Running: nothing. `a-s07-impl-1.log`: 476 passed (p1_s07 + unit); `a-s07-impl-2.log`: p1_s06 10 passed.
+- Next: final commit done; mutation gate not run (verify.sh is not allowed for this role).
 
 ## Implementer
 
@@ -30,7 +30,7 @@ Choices (owner away, simplest option):
 
 - Done: `tests/contract/p1_s07/` (T01-T03, X01-X06 = 15 tests, MUTATE.txt, conftest, world), pending line,
   `TESTS_FAIL.md` (run `b-s07-test-3.log`: 15 failed for the missing behaviour), guards exit 0.
-- Running: nothing.
+- Running: nothing. `a-s07-impl-1.log`: 476 passed (p1_s07 + unit); `a-s07-impl-2.log`: p1_s06 10 passed.
 - Next command: none for the test writer; implementer: `uv run pytest -q -p no:randomly
   tests/contract/p1_s07` on the server (flock `/tmp/std-heavy-2.lock`).
 
