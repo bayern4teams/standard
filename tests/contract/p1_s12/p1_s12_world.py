@@ -70,7 +70,7 @@ State = Callable[[int, str], str]
 # --------------------------------------------------------------------------- the world
 
 
-@dataclass
+@dataclass(repr=False)
 class ChWorld:
     """A ClickHouse source with the confirmed binding of `t.skills`, planned as the app user."""
 
