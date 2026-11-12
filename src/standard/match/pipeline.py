@@ -29,7 +29,7 @@ from psycopg.types.json import Jsonb
 from standard import __version__, events
 from standard.bindings import confirm
 from standard.config import Settings
-from standard.match import tier0
+from standard.match import recovery, tier0
 from standard.values.stream import stream_binding
 
 BATCH = 5_000  # values evaluated and written per transaction
@@ -253,6 +253,7 @@ def run(settings: Settings, binding_id: int, tiers: list[int]) -> str:
                     break
                 n, added = _decide_batch(ref, work, binding, policy, fp, rows)
                 calls, new, last = calls + n, new + added, rows[-1]["value_id"]
+            recovered = recovery.recover(settings, ref, work, binding, policy, run_id)
             states: dict[str, int] = dict(work.execute(COUNTS_SQL, [binding_id]).fetchall())
         except Exception as exc:
             error = f"{type(exc).__name__}: {exc}"
@@ -261,6 +262,11 @@ def run(settings: Settings, binding_id: int, tiers: list[int]) -> str:
                 ["failed", Jsonb({}), Jsonb({"tier0": calls}), error, run_id],
             )
             raise
-        counts = {"distinct_values": sum(states.values()), "new_values": new, "states": states}
+        counts = {
+            "distinct_values": sum(states.values()),
+            "new_values": new,
+            "states": states,
+            "recovery_suggestions": recovered,
+        }
         work.execute(FINISH_SQL, ["done", Jsonb(counts), Jsonb({"tier0": calls}), None, run_id])
     return f"binding {binding_id}: {calls} values evaluated, {new} new; {states}"

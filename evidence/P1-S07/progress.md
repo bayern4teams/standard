@@ -1,5 +1,31 @@
 # P1-S07 progress
 
+### STATE (implementer)
+
+- Done: `src/standard/match/recovery.py`, migration `stdwork/0008_recovery.sql`, wiring in `pipeline.py`,
+  `tests/unit/test_recovery.py` (2 pass locally).
+- Running: nothing yet.
+- Next command: bundle, push to server, run `tests/contract/p1_s07 tests/unit` (log `a-s07-impl-1.log`).
+
+## Implementer
+
+Graphs (E1): not used; I read pipeline.py, tier0.py, events.py, config.py and the test world directly.
+
+Choices (owner away, simplest option):
+1. Recovery runs in `pipeline.run` after tier 0, in `recovery.recover`; `counts.recovery_suggestions` is added.
+2. Eligible: current mapping `unresolved` or `needs_review`+`suspected_invalid`, non-empty `context.full_address`,
+   and no suggestion row yet (so a re-run does not repeat calls; a failed run continues where it stopped).
+3. Binding gate: type `location`/`country` and `context.columns.full_address` (as the tests' world).
+4. `location` stores both `country` and `city`; `country` stores `country` only (writer's choice 8).
+5. One event per recovered value (`suggestion.record`, evidence `{source, model_sha256}`); the model checksum is
+   read once from `/health`, only when there is something to recover. Failure: one `suggestion.record` event on
+   subject `run`, reason `recovery failed: ...`, payload `{"recovery": "failed"}`; run stays `done`. Caught:
+   `httpx.HTTPError`, bad shape (`ValueError`, `KeyError`); a database error still fails the run.
+6. Log line: `print("POST {url}/parse (N addresses)", file=sys.stderr)` before each call (stderr resolved at emit time).
+7. `tier0_result` = `asdict(Tier0Result)` of `tier0.decide` on the recovered value with empty context.
+8. Migration is `0008_recovery.sql` (0004 is taken), PK `(value_id, source, component)`, grant to `std_app`.
+9. T01 open question (plan example not flagged by `suspect_invalid`) untouched, as told.
+
 ### STATE (test writer)
 
 - Done: `tests/contract/p1_s07/` (T01-T03, X01-X06 = 15 tests, MUTATE.txt, conftest, world), pending line,
