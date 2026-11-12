@@ -26,6 +26,7 @@ from p1_s09_world import (
     compare,
     connect,
     oracle,
+    scalar,
     table_size,
     world,
 )
@@ -86,6 +87,7 @@ def test_P1_S09_T07_one_million_rows_in_chunks_of_ten_thousand_match_the_oracle(
 ) -> None:
     rows = 1_000_000
     with world(refdb, src_pg, work_db, tmp_path, rng, rows=rows, values=600) as w:
+        assert scalar(w.db, "SELECT count(*) FROM public.t") == rows
         want = oracle(w.work, w.binding_id)
         size_before = table_size(w.db)
         sampler = Sampler(w)
@@ -95,8 +97,8 @@ def test_P1_S09_T07_one_million_rows_in_chunks_of_ten_thousand_match_the_oracle(
         elapsed = time.monotonic() - started
         sampler.stop.set()
         sampler.join(timeout=30)
-        assert sampler.error is None, f"the sampler failed: {sampler.error!r}"
         assert r.returncode == 0, f"`apply` exited {r.returncode}:\n{out(r)}"
+        assert sampler.error is None, f"the sampler failed: {sampler.error!r}"
 
         [batch] = w.batches()
         firsts: dict[int, float] = {}  # chunks_done -> first time it was seen
