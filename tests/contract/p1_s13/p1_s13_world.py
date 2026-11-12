@@ -127,7 +127,7 @@ class Rest:
             {"first_name": "Reviewer", "username": username, "password": password,
              "role": "annotator"},
         )  # fmt: skip
-        self.ok("PUT", f"/api/v1/workspaces/{self.workspace_id()}/users/{user['id']}")
+        self.ok("POST", f"/api/v1/workspaces/{self.workspace_id()}/users", {"user_id": user["id"]})
         return {
             "id": str(user["id"]),
             "username": username,
