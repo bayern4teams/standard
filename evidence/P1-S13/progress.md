@@ -7,11 +7,12 @@ Argilla compose file were read directly).
 
 ### STATE
 
-Done: `tests/contract/p1_s13/` written (T01-T05, extras X01-X05), `MUTATE.txt`, `P1-S13` in
-`tests/pending.txt`, ruff and the local guards (no mocks, test quality) clean.
-Running: nothing.
-Next command: bundle, upload, `git merge --ff-only` in clone A, run `tests/contract/p1_s13` (see the
-lead's recipe), then write `TESTS_FAIL.md`.
+Done: `tests/contract/p1_s13/` (T01-T05, extras X01-X05), `MUTATE.txt`, `P1-S13` in
+`tests/pending.txt`, `TESTS_FAIL.md`; ruff and the local guards clean. Server clone A at `dc88bcf`,
+`a-s13-test-2.log`: `10 failed in 24.19s`, all for the missing module (T04: no importer). Probe
+(`a-s13-probe-8.log` etc.): T01, T03, X01-X05 pass against a REST stand-in adapter on the real
+stack; T02 and T05 are not proven (no Chromium on the server). Nothing is running.
+Next command: none for the test writer (the guard run is the last step).
 
 ### Choices (the plan leaves them open; simplest reading, the lead may overrule)
 
