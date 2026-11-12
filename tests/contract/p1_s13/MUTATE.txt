@@ -1,0 +1,7 @@
+# Mutation gate input for P1-S13 (03-test-strategy.md §6). LOCKED.
+# Modules: none listed. The step creates review/argilla_adapter.py, but the plan's contract table
+# (20-phase-1.md P1-S13) marks no test M (its M column names the markers `review` and
+# `review_browser`), and every test of the step needs the Argilla stack, which is not a fast
+# test; a module without an M test fails the gate.
+# Tests: none. Open question for the lead (progress.md): mark T01 M and list
+# `module src/standard/review/argilla_adapter.py`, if the gate may run against the Argilla stack.

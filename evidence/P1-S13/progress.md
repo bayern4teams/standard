@@ -1,0 +1,81 @@
+# P1-S13 progress
+
+## Test writer
+
+Graphs: none used (the plan section, `tests/support/containers.py`, the P1-S04/P1-S08 tests and the
+Argilla compose file were read directly).
+
+### STATE
+
+Done: `tests/contract/p1_s13/` written (T01-T05, extras X01-X05), `MUTATE.txt`, `P1-S13` in
+`tests/pending.txt`, ruff and the local guards (no mocks, test quality) clean.
+Running: nothing.
+Next command: bundle, upload, `git merge --ff-only` in clone A, run `tests/contract/p1_s13` (see the
+lead's recipe), then write `TESTS_FAIL.md`.
+
+### Choices (the plan leaves them open; simplest reading, the lead may overrule)
+
+1. **Adapter surface.** The plan names no function. The tests import inside the test body
+   `standard.review.argilla_adapter.ArgillaAdapter(url=, api_key=, workspace=)` with
+   `push_audit(entity_type, records) -> "std_audit_<type>"`,
+   `push_review(entity_type, records, agent=None) -> "std_review_<type>"` (creates and publishes
+   the dataset when missing) and `pull(dataset_name) -> list[dict]`.
+   - Audit record keys: `value_id`, `batch`, `value`, `context`, `approved_entity` (text).
+   - Review record keys: `value_id`, `batch`, `value`, `context`, `candidates` (list of up to 20
+     texts, numbered `c1 ... c20` by the adapter), `ai_opinions` (text), optional `suggestions`
+     (`{question: label}`; attached with `agent`).
+   - Pull item keys: `record_id`, `value_id`, `user_id`, `username`, `status` (always
+     `submitted`), `inserted_at`, `updated_at` (datetime or ISO string, naive = UTC), `values`
+     (`{question: value}`, flat, e.g. `{"verdict": "correct"}`).
+   - Server metadata: `value_id` and `batch` (the tests compare `str()` of both).
+2. **T03 must fail first.** P0-S02 T07 already passes, so T03 first lets the adapter push to the
+   stack ("the running stack") and then repeats the loopback/non-loopback check (every non-127 IPv4
+   address of `hostname -I` is refused, loopback answers).
+3. **T04** is an AST scan of `src/`: `argilla` imported (Import or ImportFrom) only by
+   `src/standard/review/argilla_adapter.py`, and that file must exist and import it (so the test
+   fails before the step and does not pass on an empty `src/standard/review`).
+4. **Escaping oracle** is `html.escape(text, quote=True)` of the stdlib, compared with the field
+   text as the Argilla REST API stores it (own read, D1), for `value`, `context`,
+   `approved_entity` (audit) and `value`, `context`, `ai_opinions`, `candidates` (review).
+   Candidates: each escaped candidate and its label `c<i>` must appear, `c1` before `c20`.
+5. **Responses** are made through the REST API as a fresh annotator (`POST /api/v1/users`,
+   `POST /api/v1/workspaces/{id}/users/{user_id}`, `POST /api/v1/records/{id}/responses` with that
+   user's API key). Timestamps: within 60 s of the submit and within 1 s of the server's own.
+6. **Truncation (X04)** is tested loosely: the stored value keeps a run of exactly 2,000 `a` and
+   the text `5000` appears in the field or the metadata (the plan gives no format).
+7. **Browser tests** use text and role locators for login, the `Bulk` toggle, the select-all
+   checkbox and the `Submit` button, URLs `/dataset/<id>/annotation-mode?_page=<n>&_status=pending`.
+   T02 opens 9 payload records of each of 2 datasets (audit, review) in both views, 3 s each;
+   payload text is compared after white-space squashing with the raw payload (not the escaped one).
+   T05 asserts per record: exactly one response, `user_id` = the reviewer, `submitted`, and the
+   adapter's pull gives 25 items with the reviewer's name and ID.
+8. **MUTATE.txt** lists no module and no test (the plan's M column holds markers, not M marks).
+
+### Open questions for the lead
+
+1. The adapter surface above (choice 1) is invented by the test writer; the plan must name it, or
+   the implementer follows the tests.
+2. **Playwright Chromium is not installed on the test server** (`~/.cache/ms-playwright` missing;
+   the plan, 02 §1.1, wants `uv run playwright install chromium`, a one-time download). T02 and T05
+   fail now at the missing adapter, before any browser starts; their UI selectors are therefore
+   **unproven** against Argilla 2.8.0 until Chromium is installed and the implementer's adapter
+   exists. Also the `argilla` extra (`review`) is not needed by the tests, only by the adapter.
+3. MUTATE.txt: mark T01 M? (needs the Argilla stack in the mutation run).
+4. The 2,000-character cut: where the "full length noted" goes (field text or metadata) is open.
+
+### What the implementer must know
+
+- Dataset names `std_audit_<type>` and `std_review_<type>` in workspace `STD_ARGILLA_WORKSPACE`;
+  fields, questions, labels and `use_markdown=False` as in the plan (X01, X02 read them back).
+- Required questions: `verdict`, `choice`, `match_type`, `alias_scope`; optional: `note`,
+  `other_entity_id`. Labels exactly as the plan: `c1..c20`, `other_entity`, `none`, `invalid`,
+  `ambiguous`, `new_entity`; match types `exact`, `value_narrower`, `value_broader`, `related`,
+  `none`.
+- Escape with `html.escape(text, quote=True)` after truncating to 2,000 characters or before, but
+  the escaped text of a short value must equal the plain escape (T01); keep literal `&`, `<`.
+- Pull via the REST API (timestamps `inserted_at`, `updated_at`), usernames from
+  `GET /api/v1/users/{id}`, only `submitted` responses, one item per response (two users on one
+  record give two items).
+- `argilla` imported only in the adapter; add nothing else under `src/` that imports it (T04).
+- The tests need no SDK in the test process; the adapter needs `argilla==2.8.0` (extra `review`):
+  the server run must have it installed (`uv run --extra review`, or sync the extra).
