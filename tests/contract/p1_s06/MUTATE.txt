@@ -1,0 +1,5 @@
+# Mutation gate input for P1-S06 (03-test-strategy.md §6). LOCKED.
+# Modules: none listed. The step creates match/pipeline.py (20-phase-1.md P1-S06; core, 02 §2), but
+# the plan's contract table marks no test M, and a module without an M test fails the gate (03 §6).
+# Tests: none. Open question for the lead (progress.md): mark T01 and T03 (the reuse rules of
+# step 5) M and list `module src/standard/match/pipeline.py`, so the core module is mutated.
