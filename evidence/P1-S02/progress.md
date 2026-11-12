@@ -161,38 +161,20 @@ Choices (each with the other options):
    no index is needed). A later reader that looks up one `norm_value` or `raw_value` must add
    `work.text_sha256(col) = work.text_sha256(%s)` beside the equality to use the index.
 
-### STATE at the stop for the usage limit (2026-11-11), long-values fix: NOT finished
+### STATE at the stop for the usage limit (2026-11-12), long-values fix: NOT finished
 
-Done:
-- Test written and committed (WIP TEST 0ffcf71), synced to the server clone `~/std-run/standard`.
-  `P1-S02` is in `tests/pending.txt` (delete the line in the final IMPL commit).
-- Code written, in this WIP IMPL commit, NOT yet run anywhere: migration 0006, `stream.py`
-  `ON CONFLICT` targets, the unit test in `tests/unit/test_migrate.py`. Laptop: `ruff check src`,
-  `mypy --strict src/` and `run_all.sh --cloud` passed with these changes in the tree.
-  The sections "Test writer" and "Implementer" above describe the intended final state; nothing in
-  them is verified by a run yet except the `pg_proc` volatility check.
-
-In progress on the server (queued behind `flock /tmp/std-heavy.lock`, started before the stop; it
-may finish on its own):
-- L3 failure run of the new test on 0ffcf71 (no fix): log `~/std-run/a-p1s02-long-fail.log`, exit
-  file `~/std-run/a-p1s02-long-fail.exit`. Expected: 3 failed with the index row size error
-  (`ProgramLimitExceeded`, index `observed_value_binding_id_norm_value_context_hash_key` or the
-  `raw_cell`/`raw_variant` primary keys).
+Done: L3 failure proof recorded in `TESTS_FAIL.md`, committed as `TEST P1-S02: long values (hash-based
+keys)` (8cf5094). Code (cab8f60: migration 0006, `stream.py` ON CONFLICT targets, unit test) is
+still NOT run anywhere and NOT on the server (server clone is at 0ffcf71). No server run is going;
+the P1-S05 swap check is finished and its temporary edit is removed from the server clone.
 
 Next, in order:
-1. Read the last 30 lines and the `E ` lines of `a-p1s02-long-fail.log`; if the failure is the
-   index row size error, append a section "Long values" to `TESTS_FAIL.md` (command, result line,
-   one row per test) and commit `TEST P1-S02: long values (hash-based keys)` (tests and evidence
-   only). If it fails for another reason, fix the test first.
-2. Bundle and sync (this WIP IMPL commit is not on the server yet), then run on the server
+1. `df -h /home` on the server (stop below 45 GB; 124 GB free at 2026-11-12).
+2. Bundle (`git bundle create <scratch>/std.bundle impl/phases-0-3`), upload
+   (`std-server run 'cat > ~/std-run/std.bundle' < <scratch>/std.bundle`), server
+   `git fetch origin && git merge --ff-only origin/impl/phases-0-3`.
+3. Run under the lock, log `~/std-run/a-p1s02-final.log`, paths
    `tests/contract/p1_s02 tests/contract/p1_s01 tests/contract/p1_s03 tests/contract/p1_s05 tests/unit`
-   (log `~/std-run/a-p1s02-final.log`). The new migration changes the `refdb_loaded` cache key:
-   the volume is rebuilt (about 35 min) and `std refdata seed` runs again (3600 s timeout in
-   `tests/support/cli.py`; if hit, stop and report). Check `df -h /home` first (59 GB free at the
-   last check; stop below 40 GB).
-3. Green except the gpu-marked P1-S03 T06: delete `P1-S02` from `tests/pending.txt`, run the
-   guards, commit `IMPL P1-S02: hash-based unique keys for long values`, replace this STATE
-   section by the results and what is not verified.
-
-Open points: none that need the owner. To confirm in the run: `ON CONFLICT` infers the expression
-indexes; T05 (2,000,000 rows) keeps its time and memory with the hash indexes.
+   (volume rebuild about 35 min plus seed; a seed timeout: re-run once, a second one: stop and report).
+4. Green except gpu-marked P1-S03 T06: delete `P1-S02` from `tests/pending.txt`, run the guards, commit
+   `IMPL P1-S02: hash-based unique keys for long values`, replace this section by the results.
