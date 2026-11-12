@@ -32,19 +32,6 @@ def _fields(*names: str) -> list[Any]:
     return [rg.TextField(name=n, use_markdown=False) for n in names]
 
 
-def _metadata(field_names: tuple[str, ...]) -> list[Any]:
-    """Argilla rejects metadata that is not declared: the ids and one full length per cut field."""
-    return [
-        rg.TermsMetadataProperty(name="value_id"),
-        rg.TermsMetadataProperty(name="batch"),
-        *(
-            rg.IntegerMetadataProperty(name=f"{n}_full_length")
-            for n in field_names
-            if n != "candidates"
-        ),
-    ]
-
-
 def _label(name: str, labels: list[str]) -> Any:
     return rg.LabelQuestion(name=name, labels=labels, required=True)
 
