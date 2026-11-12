@@ -28,17 +28,8 @@ Done:
 Guards: `bash scripts/guards/run_all.sh --cloud "$(git merge-base origin/main HEAD)"` exit 0, all
 8 guards pass (run on the staged tree of the WIP commit that holds this text; base 3bd0067).
 
-Stopped for the usage limit (lead, "STOP FOR LIMIT") after the guards, before the final commit.
-Everything is committed as WIP; no server run is going; nothing was pushed.
-
-Next (exact, the only step left): no file needs a change. Make the final commit the lead asked
-for, on top of the WIP commits (no rewrite of history):
-`SKIP_INDEX_HOOK=1 git commit --allow-empty -m "TEST P1-S04: contract tests T01-T04, MUTATE.txt, L3 proof (15 failed, b-s04-2.log)" -m "Docs: none, tests and evidence only" -m "Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"`
-(if the lead wants the commit to carry a change, first replace this "Stopped ... Next" block by
-"final commit made" and commit without `--allow-empty`). Then report to the lead: the commits,
-`15 failed in 36.87s` (`~/std-run/b-s04-2.log`), guards pass, the choices and the two open
-questions below. `scripts/verify.sh --cloud --step P1-S04` was not run (the lead asked for the
-pytest run and the guards only).
+Final `TEST P1-S04` commit made by the lead on `impl/phases-0-3` (2026-11-12; the WIP commits were
+cherry-picked from the worktree branch). `scripts/verify.sh --cloud --step P1-S04` was not run (SPEED-1).
 
 Left on the server (created by this step, not deleted, H2): `~/std-run/probe-s04/` (one probe
 file), `~/std-run/std-b-s04.bundle`, the logs `~/std-run/b-s04-*.log` and `.exit`. Clone B had
@@ -105,3 +96,9 @@ block the checkout (no stash).
    `action.confirm`.
 2. The plan gives the reason `no_row_key` no home (choice 4: the tests read it in the output of
    `std actions suggest`). Options: output only (now); also in the event payload.
+
+Lead decisions (2026-11-12, owner away; recorded in `cloud/HANDOFF.md`):
+
+1. (a): a new action type `action.suggest`, added by stdwork migration `0007`; a suggested
+   `work.column_action` row points at that event.
+2. Output only: `no_row_key` is printed by `std actions suggest`, as the tests require.
