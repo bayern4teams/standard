@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-import pytest
 from pydantic import SecretStr
 
 from standard.config import SourceDbSettings
@@ -91,10 +90,12 @@ def test_ch_chained_context_uses_the_dictionary_and_the_key_type_of_the_table() 
     assert "GRANT SELECT ON `db`.`company` TO `std_dict`" in stmts
 
 
-def test_ch_join_without_chained_dictionary_is_refused() -> None:
-    ctx = {"columns": {"country": "j.`country`"}}
-    with pytest.raises(ddl.PlanError, match="ch_context_dicts"):
-        ddl.ch_statements(case(context=ctx), Client())
+def test_ch_join_without_chained_dictionary_is_left_out_of_map_and_alias() -> None:
+    """A dropped ALIAS context (#126, P1-S12): the map is keyed by `raw_value` only."""
+    ctx = {"columns": {"country": "j.`country`"}, "join": "LEFT JOIN x j ON j.id = s.id"}
+    stmts = ddl.ch_statements(case(context=ctx), Client())
+    assert "ORDER BY (raw_value)" in stmts[1] and "country" not in stmts[1]
+    assert "tuple(ifNull(toString(`skills`), ''))" in stmts[3]
 
 
 def test_ch_mode_w_has_no_user_and_no_grant() -> None:

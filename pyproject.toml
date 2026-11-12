@@ -75,7 +75,7 @@ strict = true
 # and YAML readers (02 §1.1); a stub package would be a new dependency (F7); approved=NOT YET
 # (asked in .handoff/P0-S07.impl.md and .handoff/P0-S11.impl.md); review=2027-04-27
 [[tool.mypy.overrides]]
-module = ["openpyxl", "lxml", "lxml.*", "yaml"]
+module = ["openpyxl", "lxml", "lxml.*", "yaml", "pyarrow"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

@@ -282,6 +282,49 @@ def wait_for_autovacuum(
 # --------------------------------------------------------------------------- the command
 
 
+def record_batch(
+    work: psycopg.Connection[Any],
+    binding_id: int,
+    n: int,
+    plan: dict[str, Any],
+    mapping: Mapping[Any, tuple[str, dict[str, Any], dict[str, Any]]],
+    old: Mapping[Any, dict[str, Any]],
+) -> int:
+    """The event, the batch and the history keys of a new batch, in one transaction and before any
+    write to the source. `old` holds the previous value of a key (by `key_of`); `plan` goes into
+    the event and its `total` is the batch's chunk count. Shared with ClickHouse (`ch.py`)."""
+    counts: dict[str, int] = {}
+    for _, _, entity in mapping.values():
+        for s in entity.get("statuses") or [entity.get("status")]:
+            counts[s] = counts.get(s, 0) + 1
+    with work.transaction():
+        event_id = events.record(
+            work,
+            SYSTEM,
+            "writeback.apply",
+            "binding",
+            str(binding_id),
+            payload={"binding": binding_id, "chunk_rows": n, "keys": len(mapping), "counts": counts}
+            | plan,
+        )
+        [(batch_id,)] = work.execute(
+            INSERT_BATCH_SQL, [binding_id, event_id, n, plan.get("total")]
+        ).fetchall()
+        with work.cursor() as cur, cur.copy(COPY_KEYS_SQL) as copy:
+            for key, (raw, context, entity) in mapping.items():
+                before = old.get(key)
+                copy.write_row(
+                    (
+                        batch_id,
+                        raw,
+                        Jsonb(context),
+                        Jsonb(before) if before else None,
+                        Jsonb(entity),
+                    )
+                )
+    return int(batch_id)
+
+
 def start_batch(
     settings: Settings,
     work: psycopg.Connection[Any],
@@ -299,34 +342,7 @@ def start_batch(
     total = total if mapping else 0
     old = {key_of(r, c): e for r, c, e in work.execute(OLD_KEYS_SQL, [binding_id]).fetchall()}
     plan = {"blocks": blocks, "per_chunk": per_chunk, "total": total}
-    counts: dict[str, int] = {}
-    for _, _, entity in mapping.values():
-        for s in entity.get("statuses") or [entity.get("status")]:
-            counts[s] = counts.get(s, 0) + 1
-    with work.transaction():
-        event_id = events.record(
-            work,
-            SYSTEM,
-            "writeback.apply",
-            "binding",
-            str(binding_id),
-            payload={"binding": binding_id, "chunk_rows": n, "keys": len(mapping), "counts": counts}
-            | plan,
-        )
-        [(batch_id,)] = work.execute(INSERT_BATCH_SQL, [binding_id, event_id, n, total]).fetchall()
-        with work.cursor() as cur, cur.copy(COPY_KEYS_SQL) as copy:
-            for key, (raw, context, entity) in mapping.items():
-                before = old.get(key)
-                copy.write_row(
-                    (
-                        batch_id,
-                        raw,
-                        Jsonb(context),
-                        Jsonb(before) if before else None,
-                        Jsonb(entity),
-                    )
-                )
-    return batch_id, n, 0, plan
+    return record_batch(work, binding_id, n, plan, mapping, old), n, 0, plan
 
 
 def load_map(work: psycopg.Connection[Any], src: psycopg.Connection[Any], batch_id: int) -> None:

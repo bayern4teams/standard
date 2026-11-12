@@ -1,5 +1,28 @@
 # P1-S12 progress
 
+## Implementer
+
+### STATE (2026-11-12)
+
+Done: `src/standard/writeback/ch.py` (map refresh), `ddl.py` (dropped context key, `map_table_statement`, apply dispatch), `pg.py` (`record_batch` shared), unit tests. Not run on the server yet.
+Running: nothing.
+Next: bundle, push to server clone A, run `tests/contract/p1_s12 tests/unit` (log `a-s12-impl-1`).
+
+Graphs (E1): not used (codebase-memory gave only names; code read directly).
+
+### Implementer choices
+
+1. `ddl.ch_context` leaves out a key that needs the join and has no `ch_context_dicts` entry (lead decision 1); the map and the ALIAS tuple are keyed without it. The old unit test `test_ch_join_without_chained_dictionary_is_refused` asserted the refusal; replaced by a test of the new behaviour (the lead's decision overrules it).
+2. Rows that fall together once a key is dropped keep their result when all agree and become `ambiguous` when they differ (atomic `{entity_id: NULL, status: ambiguous}`; a cell `{entity_ids: [], statuses: [ambiguous]}`). The plan does not say what a value with the same result in all contexts shows; it keeps that result.
+3. The plan's step 4 drops `map_<b>_new` right after the exchange, but then the old map is gone and "exchange back" cannot restore it. Order used: exchange, reload and check, then drop `_new`; on failure exchange back, reload again (best effort), then drop `_new`.
+4. Reload of the main dictionary: both a raised `ClickHouseError` and a non-empty `system.dictionaries.last_exception` count as failure (lead decision 2); the text of both is in the error, exit 1.
+5. Old content for the history keys is read from `std.map_<b>` (plan step 2), not from earlier history rows; native `Array(String)` uses the atomic target mapping (element spellings), `json_array`/`delimited` the cell mapping.
+6. `write_batch.chunks_total` is NULL for ClickHouse (no chunks); a `running` batch left by a crash is marked `failed` at the next apply.
+7. Statement text is built in small functions of `ch.py` (the SQL guard does not follow helper results; identifiers go through `ch_ident`); the read of the map uses the `{t:Identifier}` parameter.
+8. `pyarrow` added to the mypy `ignore_missing_imports` list in `pyproject.toml` (no stubs); the dependency was already declared.
+
+---
+
 ## Test writer
 
 ### STATE (tests finished, 2026-11-12; nothing is running on the server)

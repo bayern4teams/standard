@@ -142,9 +142,12 @@ def pg_statements(case: Case) -> list[sql.Composed]:
 def ch_context(case: Case, client: Any) -> tuple[list[str], list[str], list[str], list[str]]:
     """(context keys, key expressions of the tuple, `std.ctx_*` dictionary statements, the context
     tables to grant). A key with a chained dictionary (#126) reads it by the source key; any other
-    key is an expression over the row (`s.` removed: an ALIAS has no alias of the row).
+    key is an expression over the row (`s.` removed: an ALIAS has no alias of the row). A key that
+    needs the join and has no chained dictionary was dropped by `set-context` (a context table
+    with duplicate keys): it is left out, so the map is keyed without it and its values show
+    `ambiguous` (P1-S12).
     ponytail: the removal is textual, so a column of another table named `s` in a subquery is not
-    told apart; a key that needs the join and has no chained dictionary is refused."""
+    told apart."""
     b = case.row["binding_id"]
     context = case.row["context"] or {}
     dicts = {d["name"]: d for d in context.get("ch_context_dicts", [])}
@@ -154,7 +157,6 @@ def ch_context(case: Case, client: Any) -> tuple[list[str], list[str], list[str]
     keys: list[str] = []
     exprs: list[str] = []
     for key, expr in (context.get("columns") or {}).items():
-        keys.append(key)
         if key in dicts:
             d = dicts[key]
             exprs.append(
@@ -162,13 +164,10 @@ def ch_context(case: Case, client: Any) -> tuple[list[str], list[str], list[str]
                 f"{ch_ident(d['source_key'])}, '')"
             )
         elif JOINED.search(expr):
-            raise PlanError(
-                f"context key {key!r} of binding {b} needs the join, and a ClickHouse ALIAS "
-                "column cannot join. Fix: the owner adds a ch_context_dicts entry for it "
-                "(`std bindings set-context`)"
-            )
+            continue  # a dropped ALIAS context (#126): no map column, no tuple element
         else:
             exprs.append(f"ifNull(toString({SAME_ROW.sub('', expr)}), '')")
+        keys.append(key)
     statements: list[str] = []
     tables: list[str] = []
     for key, d in dicts.items():
@@ -221,6 +220,19 @@ def alias_expression(case: Case, attr: str, exprs: list[str], native: bool) -> s
     return f"if({col} IS NULL, NULL, {inner})"
 
 
+def map_table_statement(b: int, keys: list[str], suffix: str = "") -> str:
+    """`CREATE TABLE` of the map `std.map_<b><suffix>`: one statement for the plan and for the
+    helper table `map_<b>_new` of `apply` (P1-S12), so the two cannot differ."""
+    ctx_cols = "".join(f", {ch_ident(k)} String" for k in keys)
+    order = ", ".join(["raw_value", *(ch_ident(k) for k in keys)])
+    return (
+        f"CREATE TABLE IF NOT EXISTS std.{ch_ident(f'map_{b}{suffix}')} "
+        f"(raw_value String{ctx_cols}, "
+        "entity_id UInt64, status LowCardinality(String), entity_ids Array(UInt64), "
+        f"statuses Array(String)) ENGINE = MergeTree ORDER BY ({order})"
+    )
+
+
 def ch_statements(case: Case, client: Any) -> list[str]:
     """Mode D: all statements of the plan. Mode W: without `CREATE USER` and the grants.
     ponytail: no `DEFAULT` on the array attributes (26.8 does not parse it) and the reload grant is
@@ -232,9 +244,7 @@ def ch_statements(case: Case, client: Any) -> list[str]:
     order = ", ".join(["raw_value", *(ch_ident(k) for k in keys)])
     statements = [
         "CREATE DATABASE IF NOT EXISTS std",
-        f"CREATE TABLE IF NOT EXISTS std.map_{b} (raw_value String{ctx_cols}, entity_id UInt64, "
-        "status LowCardinality(String), entity_ids Array(UInt64), statuses Array(String)) "
-        f"ENGINE = MergeTree ORDER BY ({order})",
+        map_table_statement(b, keys),
         f"CREATE DICTIONARY IF NOT EXISTS std.dict_{b} (raw_value String{ctx_cols}, "
         "entity_id UInt64 DEFAULT 0, status String DEFAULT '', entity_ids Array(UInt64), "
         f"statuses Array(String)) PRIMARY KEY {order} "
@@ -339,8 +349,8 @@ def run_own_ddl(case: Case) -> None:
 
 def apply(settings: Settings, binding_id: int, chunk_rows: int = CHUNK_ROWS) -> str:
     """`std writeback apply`: the checks of step 1 (mode D, the DBA script has run; mode W, the app
-    adds the columns itself), then the PostgreSQL write-back of `pg.py` (P1-S09).
-    ponytail: ClickHouse has no write-back here (its dictionary load is P1-S11)."""
+    adds the columns itself), then the PostgreSQL write-back of `pg.py` (P1-S09) or the ClickHouse
+    map refresh of `ch.py` (P1-S12)."""
     case = load(settings, binding_id)
     missing = missing_columns(case)
     if missing and case.mode == "D":
@@ -353,4 +363,6 @@ def apply(settings: Settings, binding_id: int, chunk_rows: int = CHUNK_ROWS) -> 
         run_own_ddl(case)
     if case.row["db_kind"] == "postgres":
         return pg.write_back(settings, case, chunk_rows)
-    return f"binding {binding_id}: columns {case.id_column} and {case.status_column} exist"
+    from standard.writeback import ch  # lazy: ch.py imports this module
+
+    return ch.refresh(settings, case)
