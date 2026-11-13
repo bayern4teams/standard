@@ -24,8 +24,8 @@
 ### STATE (2026-11-13)
 
 - Done: `writeback/inplace_name.py` (pure rules), extension of `writeback/pg.py` (names fixed with the batch, history before UPDATE in one source transaction, one UPDATE sets ID, status and the bound column), apply-time refusal in `writeback/ddl.py`, unit tests `tests/unit/test_writeback_inplace_name.py`. Local ruff, mypy and unit tests pass. Graphs: not used (the code is small and known; files read directly).
-- Running: nothing yet.
-- Next: bundle, fast-forward server clone B, run `tests/contract/p1_s11 tests/unit` (log `b-s11-impl-1`).
+- Server runs at 86202ef: `b-s11-impl-1.log` (`tests/contract/p1_s11 tests/unit --runxfail`) `491 passed in 111.12s`; `b-s11-impl-2.log` (p1_s09, p1_s04, regression p1_s04) `33 passed in 174.97s`.
+- Next: nothing for the implementer; mutation gate and red team are the lead's.
 
 ### Choices
 
