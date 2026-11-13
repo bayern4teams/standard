@@ -95,9 +95,11 @@ HISTORY_SQL = (
     "VALUES (%s, %s, %s, %s, %s) ON CONFLICT DO NOTHING"
 )
 CELLS_SQL = "SELECT raw_cell, split_status, part_value_ids FROM work.raw_cell WHERE binding_id = %s"
+# A part with no open mapping (a match run stopped half way) reads as needs_review (RT-1).
 PARTS_SQL = (
-    "SELECT ov.value_id, ov.context, vm.state, vm.entity_id FROM work.observed_value ov "
-    "JOIN work.value_mapping vm ON vm.value_id = ov.value_id AND vm.valid_to IS NULL "
+    "SELECT ov.value_id, ov.context, coalesce(vm.state, 'needs_review'), vm.entity_id "
+    "FROM work.observed_value ov "
+    "LEFT JOIN work.value_mapping vm ON vm.value_id = ov.value_id AND vm.valid_to IS NULL "
     "WHERE ov.binding_id = %s"
 )
 RESOLVE_SQL = "SELECT id, public_api.resolve(id) FROM unnest(%s::bigint[]) AS id"
