@@ -24,6 +24,7 @@ from psycopg.types.json import Jsonb
 from standard import events
 from standard.config import Settings, SourceDbSettings
 from standard.db.ident import pg_ident
+from standard.writeback.inplace_name import Name, inplace_name
 
 if TYPE_CHECKING:
     from standard.writeback.ddl import Case
@@ -46,18 +47,19 @@ STATUS_OF_STATE = {
     "invalid": "invalid",
 }
 UNCLEAR = {"entity_ids": [], "statuses": ["needs_review"]}
+SKIPPED = "inplace_skipped_no_unique_english"  # the count of in-place values that keep their text
 
 LOCK_SQL = "SELECT pg_try_advisory_lock(%s, %s::int)"
 OPEN_BATCH_SQL = (
-    "SELECT b.batch_id, b.chunk_rows, b.chunks_total, b.chunks_done, e.payload "
+    "SELECT b.batch_id, b.chunk_rows, b.chunks_total, b.chunks_done, e.payload, b.kind "
     "FROM work.write_batch b JOIN work.decision_event e USING (event_id) "
-    "WHERE b.binding_id = %s AND b.kind = 'id_status' "
+    "WHERE b.binding_id = %s AND b.kind IN ('id_status', 'in_place') "
     "AND b.status IN ('running', 'waiting_vacuum') "
     "ORDER BY b.batch_id DESC LIMIT 1"
 )
 INSERT_BATCH_SQL = (
     "INSERT INTO work.write_batch (binding_id, kind, event_id, chunk_rows, chunks_total, status) "
-    "VALUES (%s, 'id_status', %s, %s, %s, 'running') RETURNING batch_id"
+    "VALUES (%s, %s, %s, %s, %s, 'running') RETURNING batch_id"
 )
 COPY_KEYS_SQL = (
     "COPY work.write_history_key (batch_id, raw_value, context, old_entity, new_entity) FROM STDIN"
@@ -68,7 +70,7 @@ BATCH_KEYS_SQL = (
 OLD_KEYS_SQL = (
     "SELECT DISTINCT ON (k.raw_value, k.context) k.raw_value, k.context, k.new_entity "
     "FROM work.write_history_key k JOIN work.write_batch b USING (batch_id) "
-    "WHERE b.binding_id = %s AND b.kind = 'id_status' AND b.status = 'done' "
+    "WHERE b.binding_id = %s AND b.kind IN ('id_status', 'in_place') AND b.status = 'done' "
     "ORDER BY k.raw_value, k.context, k.batch_id DESC"
 )
 ATOMIC_SQL = (
@@ -76,6 +78,16 @@ ATOMIC_SQL = (
     "JOIN work.observed_value ov USING (value_id) "
     "JOIN work.value_mapping vm ON vm.value_id = ov.value_id AND vm.valid_to IS NULL "
     "WHERE rv.binding_id = %s"
+)
+# The keys whose value is replaced by a name: `resolved` with `exact` (#45).
+EXACT_SQL = ATOMIC_SQL + " AND vm.state = 'resolved' AND vm.match_type = 'exact'"
+NAMES_SQL = (
+    "SELECT entity_id, name, lang, name_type, source_kind, trusted FROM ref.entity_name "
+    "WHERE entity_id = ANY(%s) AND valid_to IS NULL AND scope_binding_id IS NULL"
+)
+HISTORY_SQL = (
+    "INSERT INTO work.write_history (batch_id, row_key, column_name, old_value, new_value) "
+    "VALUES (%s, %s, %s, %s, %s) ON CONFLICT DO NOTHING"
 )
 CELLS_SQL = "SELECT raw_cell, split_status, part_value_ids FROM work.raw_cell WHERE binding_id = %s"
 PARTS_SQL = (
@@ -100,10 +112,10 @@ DEAD_SQL = (
 )
 CREATE_MAP_SQL = (
     "CREATE TEMP TABLE std_map (raw_value text, context jsonb, entity_id bigint, status text, "
-    "entity_ids bigint[], statuses text[])"
+    "entity_ids bigint[], statuses text[], name text)"
 )
 COPY_MAP_SQL = (
-    "COPY std_map (raw_value, context, entity_id, status, entity_ids, statuses) FROM STDIN"
+    "COPY std_map (raw_value, context, entity_id, status, entity_ids, statuses, name) FROM STDIN"
 )
 
 
@@ -208,6 +220,42 @@ def target_mapping(
     return result
 
 
+def replacement_names(settings: Settings, entity_type: str, entities: set[int]) -> dict[int, str]:
+    """Entity -> the name an in-place correction writes (`inplace_name`); an entity with no unique
+    name is left out. stdref is opened only when there is an entity."""
+    if not entities:
+        return {}
+    with psycopg.connect(settings.std_ref_url.get_secret_value(), autocommit=True) as ref:
+        found = ref.execute(NAMES_SQL, [sorted(entities)]).fetchall()
+    by_entity: dict[int, list[Name]] = {}
+    for entity, *name in found:
+        by_entity.setdefault(entity, []).append(Name(*name))
+    chosen = {e: inplace_name(entity_type, names) for e, names in by_entity.items()}
+    return {e: n for e, n in chosen.items() if n is not None}
+
+
+def with_names(
+    settings: Settings,
+    work: psycopg.Connection[Any],
+    case: Case,
+    mapping: Mapping[Any, tuple[str, dict[str, Any], dict[str, Any]]],
+) -> tuple[dict[Any, tuple[str, dict[str, Any], dict[str, Any]]], int]:
+    """The mapping with `name` added to the entity of every key that is `resolved` and `exact`
+    (#45) and has a unique name; and the number of such keys that have none and keep their value
+    (#44). The names are fixed here, with the batch, so a resumed batch writes the same names."""
+    exact = {key_of(r, c) for r, c, *_ in work.execute(EXACT_SQL, [case.row["binding_id"]])}
+    wanted = {m[2]["entity_id"] for k, m in mapping.items() if k in exact}
+    names = replacement_names(settings, case.row["entity_type"], wanted - {None})
+    result, skipped = {}, 0
+    for key, (raw, context, entity) in mapping.items():
+        if key in exact:
+            name = names.get(entity["entity_id"])
+            skipped += name is None
+            entity = entity if name is None else entity | {"name": name}
+        result[key] = (raw, context, entity)
+    return result, skipped
+
+
 # --------------------------------------------------------------------------- the UPDATE
 
 
@@ -236,15 +284,27 @@ def table_name(case: Case) -> sql.Composable:
     return pg_ident(case.row["schema_name"], case.row["table_name"])
 
 
-def update_statement(case: Case) -> sql.Composed:
+def update_statement(case: Case, in_place: bool = False) -> sql.Composed:
     """One chunk: update the rows of a block range whose columns differ from the mapping, and
-    return how many rows each mapping key updated."""
-    ids, status = pg_ident(case.id_column), pg_ident(case.status_column)
+    return how many rows each mapping key updated. In place, the bound column also becomes the
+    name of its key, if the key has one (`std_map.name`); the ID columns are the only others set."""
+    ids, status, col = (
+        pg_ident(case.id_column),
+        pg_ident(case.status_column),
+        pg_ident(case.row["column_name"]),
+    )
     new_id, new_status = ("entity_ids", "statuses") if case.multi else ("entity_id", "status")
+    set_name: sql.Composable = sql.SQL("")
+    value = "t.{c}"  # the value the row ends with: itself, or in place the name of its key
+    if in_place:
+        set_name = sql.SQL(", {c} = coalesce(m.name, t.{c})").format(c=col)
+        value = "coalesce(m.name, t.{c})"
+    differs = sql.SQL("(t.{i}, t.{s}, t.{c}) IS DISTINCT FROM (m.{ni}, m.{ns}, " + value + ")")
     return sql.SQL(
-        "WITH u AS (UPDATE {t} AS t SET {i} = m.{ni}, {s} = m.{ns} FROM pg_temp.std_map m "
+        "WITH u AS (UPDATE {t} AS t SET {i} = m.{ni}, {s} = m.{ns}{set_name} "
+        "FROM pg_temp.std_map m "
         "WHERE t.ctid >= %s::tid AND t.ctid < %s::tid AND m.raw_value = t.{c}::text "
-        "AND m.context = {ctx} AND (t.{i}, t.{s}) IS DISTINCT FROM (m.{ni}, m.{ns}) "
+        "AND m.context = {ctx} AND {differs} "
         "RETURNING m.raw_value AS rv, m.context AS cx) "
         "SELECT rv, cx, count(*) FROM u GROUP BY rv, cx"
     ).format(
@@ -253,9 +313,40 @@ def update_statement(case: Case) -> sql.Composed:
         s=status,
         ni=sql.Identifier(new_id),
         ns=sql.Identifier(new_status),
-        c=pg_ident(case.row["column_name"]),
+        c=col,
         ctx=context_expression(case),
+        set_name=set_name,
+        differs=differs.format(
+            i=ids, s=status, c=col, ni=sql.Identifier(new_id), ns=sql.Identifier(new_status)
+        ),
     )
+
+
+def history_statement(case: Case) -> sql.Composed:
+    """The rows of a block range that the in-place UPDATE will change: row key, old value, new
+    value. `FOR UPDATE` keeps them from changing until the UPDATE of the same transaction."""
+    col = pg_ident(case.row["column_name"])
+    key = sql.SQL(", ").join(
+        sql.SQL("{k}, t.{c}").format(k=sql.Literal(k), c=pg_ident(k)) for k in case.row["row_key"]
+    )
+    return sql.SQL(
+        "SELECT jsonb_build_object({key}), t.{c}::text, m.name FROM {t} AS t "
+        "JOIN pg_temp.std_map m ON m.raw_value = t.{c}::text AND m.context = {ctx} "
+        "WHERE t.ctid >= %s::tid AND t.ctid < %s::tid AND m.name IS NOT NULL "
+        "AND t.{c}::text IS DISTINCT FROM m.name FOR UPDATE OF t"
+    ).format(key=key, c=col, t=table_name(case), ctx=context_expression(case))
+
+
+def record_history(
+    work: psycopg.Connection[Any], batch_id: int, case: Case, rows: Sequence[tuple[Any, ...]]
+) -> None:
+    """The history of one chunk, committed in stdwork. A re-run chunk (crash after this commit)
+    inserts the same rows again, which the key ignores."""
+    column = case.row["column_name"]
+    with work.transaction(), work.cursor() as cur:
+        cur.executemany(
+            HISTORY_SQL, [(batch_id, Jsonb(k), column, old, new) for k, old, new in rows]
+        )
 
 
 # --------------------------------------------------------------------------- between chunks
@@ -289,10 +380,12 @@ def record_batch(
     plan: dict[str, Any],
     mapping: Mapping[Any, tuple[str, dict[str, Any], dict[str, Any]]],
     old: Mapping[Any, dict[str, Any]],
+    kind: str = "id_status",
 ) -> int:
     """The event, the batch and the history keys of a new batch, in one transaction and before any
     write to the source. `old` holds the previous value of a key (by `key_of`); `plan` goes into
-    the event and its `total` is the batch's chunk count. Shared with ClickHouse (`ch.py`)."""
+    the event and its `total` is the batch's chunk count; `kind` is `in_place` for a correction.
+    Shared with ClickHouse (`ch.py`)."""
     counts: dict[str, int] = {}
     for _, _, entity in mapping.values():
         for s in entity.get("statuses") or [entity.get("status")]:
@@ -308,7 +401,7 @@ def record_batch(
             | plan,
         )
         [(batch_id,)] = work.execute(
-            INSERT_BATCH_SQL, [binding_id, event_id, n, plan.get("total")]
+            INSERT_BATCH_SQL, [binding_id, kind, event_id, n, plan.get("total")]
         ).fetchall()
         with work.cursor() as cur, cur.copy(COPY_KEYS_SQL) as copy:
             for key, (raw, context, entity) in mapping.items():
@@ -341,8 +434,11 @@ def start_batch(
     per_chunk, total = plan_chunks(blocks, relpages, reltuples, n)
     total = total if mapping else 0
     old = {key_of(r, c): e for r, c, e in work.execute(OLD_KEYS_SQL, [binding_id]).fetchall()}
-    plan = {"blocks": blocks, "per_chunk": per_chunk, "total": total}
-    return record_batch(work, binding_id, n, plan, mapping, old), n, 0, plan
+    plan: dict[str, Any] = {"blocks": blocks, "per_chunk": per_chunk, "total": total}
+    if case.in_place:
+        mapping, plan[SKIPPED] = with_names(settings, work, case, mapping)
+    kind = "in_place" if case.in_place else "id_status"
+    return record_batch(work, binding_id, n, plan, mapping, old, kind), n, 0, plan
 
 
 def load_map(work: psycopg.Connection[Any], src: psycopg.Connection[Any], batch_id: int) -> None:
@@ -358,6 +454,7 @@ def load_map(work: psycopg.Connection[Any], src: psycopg.Connection[Any], batch_
                     entity.get("status"),
                     entity.get("entity_ids"),
                     entity.get("statuses"),
+                    entity.get("name"),
                 )
             )
     src.execute("ANALYZE std_map")
@@ -386,22 +483,28 @@ def write_back(settings: Settings, case: Case, chunk_rows: int) -> str:
             src.execute(sql.SQL("ANALYZE {t}").format(t=table))
         open_batch = work.execute(OPEN_BATCH_SQL, [binding_id]).fetchone()
         if open_batch:
-            batch_id, n, total, done, plan = open_batch
+            batch_id, n, total, done, plan, kind = open_batch
             blocks, per_chunk = plan["blocks"], plan["per_chunk"]
+            in_place = kind == "in_place"
         else:
             [size] = src.execute(SIZE_SQL, [name]).fetchall()
             batch_id, n, done, plan = start_batch(settings, work, case, chunk_rows, size)
             blocks, per_chunk, total = plan["blocks"], plan["per_chunk"], plan["total"]
+            in_place = case.in_place
         work.execute(SET_STATUS_SQL, ["running", batch_id])
         updated = 0
         if done < total:
             load_map(work, src, batch_id)
-            statement = update_statement(case)
+            statement = update_statement(case, in_place)
+            history = history_statement(case) if in_place else None
             crash_after = os.environ.get(CRASH_ENV)
             cap_s = float(os.environ.get(WAIT_ENV, WAIT_DEFAULT_S))
             for i in range(done, total):
                 b0, b1 = chunk_range(i, per_chunk, total, blocks)
                 with src.transaction():
+                    if history is not None:  # D17: history is committed before the UPDATE runs
+                        rows = src.execute(history, [f"({b0},0)", f"({b1},0)"]).fetchall()
+                        record_history(work, batch_id, case, rows)
                     counted = src.execute(statement, [f"({b0},0)", f"({b1},0)"]).fetchall()
                 committed = src.execute("SELECT clock_timestamp()").fetchone()[0]  # type: ignore[index]
                 with work.transaction():
@@ -422,7 +525,8 @@ def write_back(settings: Settings, case: Case, chunk_rows: int) -> str:
                         "thresholds (see plan output) — re-run apply to resume"
                     )
         work.execute(DONE_SQL, [batch_id])
-    return (
+    line = (
         f"binding {binding_id}: batch {batch_id} done, {total} chunks, "
         f"{updated} rows updated in this run"
     )
+    return line + (f", {SKIPPED} {plan[SKIPPED]}" if in_place else "")

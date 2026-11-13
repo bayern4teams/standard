@@ -18,7 +18,7 @@ from typing import Any
 import psycopg
 from psycopg import sql
 
-from standard.bindings.actions import ch_connect, require_write_mode
+from standard.bindings.actions import NO_KEY, ch_connect, in_place_reason, require_write_mode
 from standard.bindings.confirm import BindingError, get_binding, require_confirmed
 from standard.config import ENV_FILE, Settings, SourceDbSettings
 from standard.db.ident import ch_ident, ch_str, pg_ident
@@ -356,6 +356,14 @@ def apply(settings: Settings, binding_id: int, chunk_rows: int = CHUNK_ROWS) -> 
     adds the columns itself), then the PostgreSQL write-back of `pg.py` (P1-S09) or the ClickHouse
     map refresh of `ch.py` (P1-S12)."""
     case = load(settings, binding_id)
+    reason = in_place_reason(case.row) if case.in_place else None
+    if reason:  # before any DDL: a table without a row key has no history and no undo (#128)
+        raise BindingError(
+            NO_KEY
+            if reason == "no_row_key"
+            else f"in-place correction is not possible for binding {binding_id} ({reason}). "
+            "Fix: the owner confirms the column action without --in-place"
+        )
     missing = missing_columns(case)
     if missing and case.mode == "D":
         raise PlanError(

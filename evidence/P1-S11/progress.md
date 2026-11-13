@@ -18,3 +18,22 @@
 ### Open questions for the lead
 
 1. The tie reading of choice 4. 2. Where the skipped count is reported (choice 3). 3. T05 needs an apply-time guard (choice 5); alternative: accept T05 as regression only.
+
+## Implementer
+
+### STATE (2026-11-13)
+
+- Done: `writeback/inplace_name.py` (pure rules), extension of `writeback/pg.py` (names fixed with the batch, history before UPDATE in one source transaction, one UPDATE sets ID, status and the bound column), apply-time refusal in `writeback/ddl.py`, unit tests `tests/unit/test_writeback_inplace_name.py`. Local ruff, mypy and unit tests pass. Graphs: not used (the code is small and known; files read directly).
+- Running: nothing yet.
+- Next: bundle, fast-forward server clone B, run `tests/contract/p1_s11 tests/unit` (log `b-s11-impl-1`).
+
+### Choices
+
+1. No migration: the name of a key lives in `write_history_key.new_entity` as `"name"`; `std_map` (temp table) gets a `name` column.
+2. In-place batches have `kind = 'in_place'` (as the tests require) and also carry the ID and status mapping; open-batch and previous-key lookups read both kinds.
+3. One UPDATE per chunk sets ID, status and the bound column (atomic per row). History comes first: inside one source transaction the chunk's rows are selected `FOR UPDATE OF t` (keeps them from changing), history is committed in stdwork, then the UPDATE runs and the source commits. History insert is `ON CONFLICT DO NOTHING`, so a re-run chunk adds nothing.
+4. A rule with 2 or more names passes to the next rule (plan: "no rule yields exactly one"); the test generator avoids the sets where this matters. Organization and technology rules match on `source_kind` alone (`gleif_legal`, `ror_display`, `linguist_name`, `onet_software_name`); only the "other types" rule checks `name_type = 'common'`, `trusted` and `lang`. Only current (`valid_to IS NULL`), global (`scope_binding_id IS NULL`) names count. Two rows with the same text are one name.
+5. `inplace_skipped_no_unique_english` counts mapping keys (a raw spelling plus its context) that are `resolved` + `exact` and have no unique name; it goes into the `writeback.apply` event payload (plan) and the printed line.
+6. Names are chosen for the survivor entity (after merges), the ID that is written.
+7. `apply` refuses before any DDL when `in_place_reason` finds a reason (no row key: the #128 message, other reasons: a fix message), exit 1.
+8. A resumed batch keeps the kind it started with. Known limit: once a value is replaced, a later apply cannot refresh that row's ID or status by raw value (the value is now the name).
