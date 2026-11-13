@@ -136,3 +136,32 @@ directly).
 - T02 needs plain `VACUUM` between chunks in mode W (probe: 1.236x with it; without it the size doubles).
 - A mode D table with autovacuum off must reach `waiting_vacuum` after chunk 2 or 3 (dead tuples reach N); T04 polls nothing itself.
 - The tests need nothing from `standard.*`; they run the plan's script as the DBA, so `apply` adds no column.
+
+## Red-team fixes (evidence/P1-S09/REDTEAM.md, implementer, 2026-11-13)
+
+### STATE
+
+Done and committed: RT-3, RT-2, RT-5, RT-1, RT-7 (one commit each). Not done on purpose: RT-6 (below), RT-4 and RT-8 (owner questions).
+Regression tests: `tests/regression/p1_s09`, `p1_s10`, `p1_s11`; they pass on the server (`b-rtfix-2.log`: 7 passed).
+The final run (log `~/std-run/b-rtfix-3.log`, exit file `b-rtfix-3.exit`) may not have started: stopped for the usage limit.
+Exact next command: `std-server run 'cat ~/std-run/b-rtfix-3.exit; tail -n 30 ~/std-run/b-rtfix-3.log'`; if no such file, run once:
+`tests/regression tests/contract/p1_s09 tests/contract/p1_s10 tests/contract/p1_s11 tests/contract/p1_s12 tests/contract/p1_s04 tests/unit`
+(`-p no:randomly --runxfail`, under `flock /tmp/std-heavy-2.lock`), then the guards `bash scripts/guards/run_all.sh --cloud "$(git merge-base origin/main HEAD)"`.
+Graphs: not used (the fixes sit in four known functions of REDTEAM.md); raw files read.
+
+| Finding | Before (`b-rtfix-1.log`, tests only) | After (`b-rtfix-2.log`) |
+|---|---|---|
+| RT-3 | 446 rows loaded as `alpha one` hold `gamma one` and the other entity's ID | no row has another entity's ID; undo gives the table hash back |
+| RT-2 | suggest says `in_place_correction=true` for a key column; undo `batch 1 undone, 0 rows put back, rows skipped: 72` | suggest says `false`; confirm `--in-place` and apply refuse; an undo that restores nothing exits non-zero, batch stays `done` |
+| RT-5 | ClickHouse undo with the lock held: exit 0, `batch 1 undone` (PostgreSQL already refused) | both refuse with `another ... is running` |
+| RT-1 | `KeyError: 9999` in `target_mapping` | row gets `{NULL}` and `{needs_review}` |
+| RT-7 | reported skipped 7 (3 hand-changed, 4 already put back) | 3 |
+
+RT-3 choice: `with_names` keeps the value (writes only the ID) of a key whose name is the raw spelling of a key with another
+(ID, status). Excluding rows written in this batch needs state and does not cover a second apply; this is stateless and
+idempotent. Such a key is counted in `inplace_skipped_no_unique_english`.
+
+RT-6 NOT fixed: the rule "refuse a PostgreSQL undo while a newer `done` batch exists" makes the locked contract test
+`tests/contract/p1_s10/test_p1_s10_pg.py::test_P1_S10_T02_rows_written_by_a_newer_batch_are_untouched_and_counted` fail (it
+undoes batch A while B is `done` and expects the skipped count). The `ponytail:` limit comment of `undo_pg` stays true. Options
+for the lead: change T02 and the plan wording, or refuse the undo of B once an older batch of the binding is `undone`.
