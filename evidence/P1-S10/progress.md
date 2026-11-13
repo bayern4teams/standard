@@ -1,0 +1,44 @@
+# P1-S10 progress
+
+## Test writer
+
+### STATE (2026-11-13, tests written, server run pending)
+
+- Done: `tests/contract/p1_s10/` (`conftest.py`, `p1_s10_world.py`, `test_p1_s10_pg.py` T01 x2, T02, T03, T04; `test_p1_s10_ch.py` T01 x2; `test_p1_s10_refuse.py` 3 extras; `MUTATE.txt`), `P1-S10` in `tests/pending.txt`, ruff clean.
+- Running: nothing yet. Next: bundle, fast-forward clone B, run `b-s10-test-1` (command in the lead's brief), write `TESTS_FAIL.md`, run the guards, final `TEST P1-S10` commit.
+
+Graphs (E1): not used (the plan section, the helpers of P1-S04, S08, S09, S11, S12 and the write-back code of `pg.py` for the key shapes were read directly).
+
+### Choices (the plan leaves them open; each taken with the simplest reading; the lead may overrule)
+
+1. **CLI options** are the plan's `--binding ID --batch BATCH_ID` (`docs/implementation/02-stack-and-layout.md` line 266 still says `--event EVENT_ID`; the plan step wins, 02 needs a fix).
+2. **Owner-only**: like `std actions confirm`: `--actor NAME --actor-type human`, a terminal, and the typed confirmation `confirm undo <binding> <batch>` after `type exactly: `. Without a terminal: exit 3 and "owner-only" in the message (02 §4).
+3. **Where the skipped count is reported**: an integer under a key that contains `skipped` in the payload of the `writeback.undo` event, else the number next to the word `skipped` in the printed text (T02: rows, not keys; T03: rows). The plan says only "reported".
+4. **Worlds**: PostgreSQL id_status = `p1_s09_world.world`, in-place = `p1_s11_world.world`, ClickHouse = `p1_s12_world.ch_world` (mode D, apply and undo run as the restricted app user). No new fixture stack.
+5. **T01 snapshot**: SHA-256 of the text of all rows of `public.t` with all columns (the DBA's two new columns included, NULL before apply), sorted by row text. ClickHouse: the rows `(id, skills, <col>_std_id, <col>_std_status)` read by name, as before apply (an empty map), plus `std.map_<b>` content and the dictionary state.
+6. **T02** uses `remap` (P1-S12 helper): the even values get another result in B. A row whose key B changed keeps B's result and counts as skipped; any other row (B left A's result) goes back to (NULL, NULL), because A's `old_entity` is NULL.
+7. **T03**: the 5 rows changed by hand are chosen among the replaced rows; only their bound column is asserted (manual value). Every other row, all four columns, is exactly as loaded, so the undo of an in-place batch must also put back ID and status of the replaced rows (see open question 1).
+8. **T04** is run after an apply and its undo (the trigger already exists since P1-S09, so a bare `DELETE` test would pass today and prove nothing for this step): DELETE and UPDATE of `write_history`, DELETE of `write_history_key`, as admin and as `std_app`, all fail, and the history of the batch is the same before and after the undo (no history row deleted or changed).
+9. **Bookkeeping asserted for every undo** (the plan's last bullet): original batch `undone`, exactly one new batch `kind='undo'`, `status='done'`, whose `event_id` is a `writeback.undo` event; history rows of the original batch unchanged. The undo's own rows in the history tables, if any, are not asserted.
+10. **Extras** (file `test_p1_s10_refuse.py`): no terminal gives exit 3 and changes nothing; a second undo of an `undone` batch and an undo of an unknown batch exit non-zero, name the batch, change nothing (the status `undone` implies it); an apply after an undo writes the same result again and its history keys have no `old_entity` (an undone batch is not the "previous done batch").
+11. **MUTATE.txt** lists no module and no test (the table marks no test M, and a module without an M test fails the gate), as P1-S08, P1-S09, P1-S12.
+
+### Open questions for the lead
+
+1. **In-place undo and ID/status.** The plan says only `SET "<col>" = old_value WHERE <row_key> AND "<col>" = new_value`, but T03 says "all others are restored exactly" and T01 hashes all columns. An in-place batch also wrote ID and status (same UPDATE). Recommendation: the undo sets ID and status back in the same UPDATE (from the `old_entity` of the key whose raw value is `old_value`, NULL if none), and for a row skipped because someone else changed the value it leaves ID and status alone (not asserted by the tests).
+2. **Report of the skipped count** (choice 3). Recommendation: the payload key `rows_skipped` of `writeback.undo` and the printed line `rows skipped: N`.
+3. **Confirmation text** (choice 2). Recommendation: keep `confirm undo <binding> <batch>`.
+4. **Undo of a batch that is not the newest** on ClickHouse (map rebuilt from this batch's `old_entity` wipes later batches): not tested, the plan is silent. Recommendation: refuse if a newer `done` batch of the binding exists, or document it.
+5. **Mutation**: recommend marking T01 and T03 M and listing the undo module (MUTATE.txt is locked, the lead decides).
+6. `docs/implementation/02-stack-and-layout.md` line 266 says `--event EVENT_ID` (choice 1).
+
+### What the implementer must know
+
+- Command: `std writeback undo --binding ID --batch BATCH_ID --actor NAME --actor-type human`, owner-only (terminal and typed `confirm undo <binding> <batch>`; no terminal: exit 3, "owner-only command"). Today `main` answers "not implemented" (exit 2) for `undo`; `cli.py` `built = command in ("plan", "apply")` and `tests/unit/test_bindings_actions.py::test_writeback_undo_is_still_unbuilt` must change with the step.
+- A batch that is not `done` (already `undone`, unknown ID, other binding) is refused: non-zero exit, message names the batch ID, nothing changes.
+- PostgreSQL `id_status`: per `write_history_key` row, UPDATE the two columns back to `old_entity` (`{entity_id, status}`; NULL old_entity gives NULL and NULL) where the row's key (raw value and context, as apply matches it) still has the `new_entity` values. Count the rows not touched as skipped. Chunked as apply is (the table is large).
+- PostgreSQL `in_place`: per `write_history` row, `SET col = old_value WHERE row_key AND col = new_value`; ID and status too (open question 1); rows where the value is no longer `new_value` are skipped and counted. T03 also needs the non-replaced rows of the same batch (narrower, related) to be restored through the history keys.
+- ClickHouse: rebuild `std.map_<b>` from the `old_entity` of the batch (empty if all NULL), exchange it in, reload `dict_<b>`, check the dictionary as apply does; ALIAS columns then show the earlier state. Runs as the restricted app user (mode D grants of the plan).
+- Bookkeeping: new `write_batch` of kind `undo` with an event `writeback.undo` (`events.record`, the `owner_only` flag of that action is `false` in `0001_core.sql`), original batch `status = 'undone'`; no DELETE or UPDATE on history rows (`rows_updated` is the only counter).
+- After an undo, the next `apply` must work: it takes the old content from the previous `done` `id_status`/`in_place` batch only, so the undone batch is not used (history keys of the new batch have no `old_entity` in the test's fixture).
+- Test helper pieces the tests import by name (do not rename): `p1_s09_world` (`world`, `oracle`, `compare`, `assert_all_written`, `assert_unchanged_columns`, `connect`, `scalar`, `work_rows`), `p1_s11_world` (`world`, `entities`, `Unit`, `exact`, `english`, `spellings`, `source_rows`), `p1_s12_world` (`ch_world`, `plant`, `remap`, `read_atomic`, `map_content`, `assert_dictionary_loaded`, ...).

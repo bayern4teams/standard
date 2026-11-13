@@ -1,0 +1,9 @@
+# Mutation gate input for P1-S10 (03-test-strategy.md §6). LOCKED.
+# Modules: none listed. The step adds the undo to writeback/pg.py and writeback/ch.py (core, 02 §2)
+# and a CLI branch, but the plan's contract table (20-phase-1.md P1-S10) marks no test M (all rows
+# "—"), and a module without an M test fails the gate (03 §6), so it follows P1-S01, P1-S06, P1-S08,
+# P1-S09 and P1-S12.
+# Tests: none. Open question for the lead (progress.md): mark T01 and T03 (the table is exactly as
+# before apply; the manual rows keep their value) M and list the undo module, so a mutant of it
+# changes the restored values. Every test of this step needs the server containers and takes
+# tens of seconds.
