@@ -19,7 +19,7 @@ Graphs (E1): not used (codebase-memory gave only names; code read directly).
 5. Old content for the history keys is read from `std.map_<b>` (plan step 2), not from earlier history rows; native `Array(String)` uses the atomic target mapping (element spellings), `json_array`/`delimited` the cell mapping.
 6. `write_batch.chunks_total` is NULL for ClickHouse (no chunks); a `running` batch left by a crash is marked `failed` at the next apply.
 7. Statement text is built in small functions of `ch.py` (the SQL guard does not follow helper results; identifiers go through `ch_ident`); the read of the map uses the `{t:Identifier}` parameter.
-9. Server run 1: all 12 failed with `ACCESS_DENIED ... SELECT ON system.dictionaries` for the app user: added `GRANT SELECT ON system.dictionaries TO <app>` to the mode D script in `ddl.ch_statements` (a missing grant goes into the DBA script, lead decision). Listed for the owner as a script change of P1-S08.
+9. Server run 1: all 12 failed with `ACCESS_DENIED ... SELECT ON system.dictionaries` for the app user: added `GRANT SELECT ON system.dictionaries TO <app>` to the mode D script in `ddl.ch_statements` (a missing grant goes into the DBA script, lead decision). Run 2 (a-s12-impl-2: 11 failed, 1 passed): system.dictionaries shows no row to the app user without `SHOW DICTIONARIES`: added `GRANT SHOW DICTIONARIES ON std.* TO <app>` too. Both listed for the owner as script changes of P1-S08.
 8. `pyarrow` added to the mypy `ignore_missing_imports` list in `pyproject.toml` (no stubs); the dependency was already declared.
 
 ---
