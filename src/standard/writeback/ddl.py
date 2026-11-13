@@ -236,7 +236,8 @@ def map_table_statement(b: int, keys: list[str], suffix: str = "") -> str:
 def ch_statements(case: Case, client: Any) -> list[str]:
     """Mode D: all statements of the plan. Mode W: without `CREATE USER` and the grants.
     ponytail: no `DEFAULT` on the array attributes (26.8 does not parse it) and the reload grant is
-    global (`ON *.*`, 26.8 refuses it on a database)."""
+    global (`ON *.*`, 26.8 refuses it on a database). `SELECT ON system.dictionaries` lets apply
+    check the reload (P1-S12 choice, listed in the report)."""
     row = case.row
     b = row["binding_id"]
     keys, exprs, dict_statements, tables = ch_context(case, client)
@@ -273,6 +274,7 @@ def ch_statements(case: Case, client: Any) -> list[str]:
             *(f"GRANT SELECT ON {t} TO {ch_ident(DICT_USER)}" for t in tables),
             f"GRANT SELECT, INSERT, CREATE TABLE, DROP TABLE ON std.* TO {app}",
             f"GRANT SYSTEM RELOAD DICTIONARY ON *.* TO {app}",
+            f"GRANT SELECT ON system.dictionaries TO {app}",
         ]
     return statements
 

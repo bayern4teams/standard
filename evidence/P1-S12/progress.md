@@ -5,7 +5,7 @@
 ### STATE (2026-11-12, stopped for limit)
 
 Done: `src/standard/writeback/ch.py` (map refresh), `ddl.py` (dropped context key, `map_table_statement`, apply dispatch), `pg.py` (`record_batch` shared), unit tests `tests/unit/test_writeback_ch.py`; commit d8e4ccb is on the server clone A.
-Running: on the server, `~/std-run/a-s12-impl-1.log` / `.exit` (`tests/contract/p1_s12 tests/unit`, started once; do not start a second copy while `.exit` is missing). Result not read yet.
+Running: on the server, `~/std-run/a-s12-impl-1.log` / `.exit` (`tests/contract/p1_s12 tests/unit`, started once; do not start a second copy while `.exit` is missing). Result: 12 failed (one cause, see choice 9). Fix made; next run is a-s12-impl-2.
 Next: `std-server run 'cat ~/std-run/a-s12-impl-1.exit; tail -n 30 ~/std-run/a-s12-impl-1.log'`; fix failures (likely areas: app user cannot see `system.dictionaries` or run `EXCHANGE TABLES`: add the grant to `ddl.ch_statements`, list it in the choices; Arrow insert into `LowCardinality`). Then run `tests/contract/p1_s08 tests/contract/p1_s09` (regression), guards, final `IMPL P1-S12:` commit that removes only the `P1-S12` line of `tests/pending.txt`, report to `.handoff/P1-S12.impl.md`.
 
 Graphs (E1): not used (codebase-memory gave only names; code read directly).
@@ -19,6 +19,7 @@ Graphs (E1): not used (codebase-memory gave only names; code read directly).
 5. Old content for the history keys is read from `std.map_<b>` (plan step 2), not from earlier history rows; native `Array(String)` uses the atomic target mapping (element spellings), `json_array`/`delimited` the cell mapping.
 6. `write_batch.chunks_total` is NULL for ClickHouse (no chunks); a `running` batch left by a crash is marked `failed` at the next apply.
 7. Statement text is built in small functions of `ch.py` (the SQL guard does not follow helper results; identifiers go through `ch_ident`); the read of the map uses the `{t:Identifier}` parameter.
+9. Server run 1: all 12 failed with `ACCESS_DENIED ... SELECT ON system.dictionaries` for the app user: added `GRANT SELECT ON system.dictionaries TO <app>` to the mode D script in `ddl.ch_statements` (a missing grant goes into the DBA script, lead decision). Listed for the owner as a script change of P1-S08.
 8. `pyarrow` added to the mypy `ignore_missing_imports` list in `pyproject.toml` (no stubs); the dependency was already declared.
 
 ---
