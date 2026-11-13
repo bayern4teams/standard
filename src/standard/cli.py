@@ -144,10 +144,13 @@ def add_bindings_arguments(leaf: argparse.ArgumentParser, command: str) -> None:
 def add_actions_arguments(leaf: argparse.ArgumentParser, group: str, command: str) -> None:
     """The options of `std writemode ...`, `std actions ...` and `std writeback apply` (02 §4)."""
     if group == "writeback":
-        if command in ("plan", "apply"):
-            leaf.add_argument("--binding", type=int, help="binding_id")
+        leaf.add_argument("--binding", type=int, help="binding_id")
         if command == "apply":
             leaf.add_argument("--chunk-rows", type=int, help="rows per chunk (default 10000)")
+        if command == "undo":  # owner-only
+            leaf.add_argument("--batch", type=int, help="batch_id of the batch to undo")
+            leaf.add_argument("--actor", help="the owner's name")
+            leaf.add_argument("--actor-type", help="must be human (owner-only command)")
         return
     if group == "writemode":
         leaf.add_argument("--db", help="NAME of the SRC_<NAME>_* block in .env")
@@ -463,13 +466,13 @@ def bindings_command(settings: Settings, args: argparse.Namespace) -> int:
 
 def actions_command(settings: Settings, args: argparse.Namespace) -> int:
     """`std writemode detect|confirm`, `std actions suggest|confirm` (P1-S04) and `std writeback
-    plan|apply` (P1-S08). `confirm` is owner-only: exit 3 without a terminal."""
+    plan|apply|undo` (P1-S08, S09, S10). `confirm` is owner-only: exit 3 without a terminal."""
     from clickhouse_connect.driver.exceptions import ClickHouseError
 
     from standard import vocab  # lazy: it loads httpx through the registry
     from standard.bindings import actions, confirm
     from standard.db.ident import IdentifierError
-    from standard.writeback import ddl, pg
+    from standard.writeback import ddl, pg, undo
 
     name = f"{args.group} {args.command}"
     needs = {
@@ -479,6 +482,7 @@ def actions_command(settings: Settings, args: argparse.Namespace) -> int:
         "actions confirm": ("binding",),
         "writeback plan": ("binding",),
         "writeback apply": ("binding",),
+        "writeback undo": ("binding", "batch"),
     }[name]
     missing = [f"--{n}" for n in needs if getattr(args, n) is None]
     if name == "actions confirm" and not args.add_id_columns:
@@ -506,6 +510,8 @@ def actions_command(settings: Settings, args: argparse.Namespace) -> int:
         elif name == "writeback plan":
             print(ddl.plan(settings, args.binding))
             return 0
+        elif name == "writeback undo":
+            line = undo.undo(settings, args.binding, args.batch, args.actor, args.actor_type)
         else:  # writeback apply: the guard of D19 is the first check in `ddl.load`
             line = ddl.apply(settings, args.binding, chunk_rows or ddl.CHUNK_ROWS)
     except vocab.OwnerOnlyError as exc:
@@ -621,10 +627,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     if args.group == "run":
         built = args.binding is not None  # `std run --db NAME` and the rest wait for P1-S06
-    if args.group in ("writemode", "actions"):
+    if args.group in ("writemode", "actions", "writeback"):
         built = True
-    if args.group == "writeback":
-        built = command in ("plan", "apply")  # undo waits for P1-S10
     if not built:
         print(f"std {args.group} {command or ''}".rstrip() + ": not implemented in this version")
         return EXIT_NOT_IMPLEMENTED

@@ -43,3 +43,24 @@ Graphs (E1): not used (the plan section, the helpers of P1-S04, S08, S09, S11, S
 - Bookkeeping: new `write_batch` of kind `undo` with an event `writeback.undo` (`events.record`, the `owner_only` flag of that action is `false` in `0001_core.sql`), original batch `status = 'undone'`; no DELETE or UPDATE on history rows (`rows_updated` is the only counter).
 - After an undo, the next `apply` must work: it takes the old content from the previous `done` `id_status`/`in_place` batch only, so the undone batch is not used (history keys of the new batch have no `old_entity` in the test's fixture).
 - Test helper pieces the tests import by name (do not rename): `p1_s09_world` (`world`, `oracle`, `compare`, `assert_all_written`, `assert_unchanged_columns`, `connect`, `scalar`, `work_rows`), `p1_s11_world` (`world`, `entities`, `Unit`, `exact`, `english`, `spellings`, `source_rows`), `p1_s12_world` (`ch_world`, `plant`, `remap`, `read_atomic`, `map_content`, `assert_dictionary_loaded`, ...).
+
+## Implementer
+
+### STATE (2026-11-13)
+
+- Done: `src/standard/writeback/undo.py` (new), refactors in `pg.py` (`row_key_expression`, `between_chunks`) and `ch.py` (`require_dictionary`, `rebuild_map`, shared by apply and undo), `cli.py` (`undo` options, built), unit tests `tests/unit/test_writeback_undo.py`, `tests/unit/test_bindings_actions.py`.
+- Running: nothing yet.
+- Next: bundle to server clone B, run `tests/contract/p1_s10 tests/unit`, then the regression run (p1_s09, p1_s11, p1_s12, unit), guards, final commit.
+
+Graphs (E1): not used; the code was read directly (pg.py, ch.py, ddl.py, actions.py, cli.py).
+
+### Choices (all from the lead's decisions or the simplest reading)
+
+1. No migration: `0009_write_history.sql` already allows `kind='undo'`, status `undone` and UPDATE of `write_batch` by the app user.
+2. Options `--binding --batch --actor --actor-type human`; text `confirm undo <binding> <batch>`; checks (batch exists, belongs to the binding, is `done`, kind id_status/in_place) come before the typed confirmation.
+3. PostgreSQL id_status: per chunk one statement over the batch keys: restore (ID, status) to `old_entity` (NULL if none) where they still equal `new_entity`; a row of a key of the batch that holds neither value counts as skipped (rows that already hold the old value, e.g. restored earlier in the run, are not counted).
+4. In place: the same key statement (rows not replaced) plus a row statement over `write_history` (restores the bound column, ID and status of the key the old value had); skipped = key skips + history rows not put back.
+5. The event `writeback.undo` and the `undo` batch (done, chunks_total = chunks run) are written at the end in one transaction (the event holds `rows_skipped`); a crash in the middle leaves no record, a re-run finishes the work (rows already put back are not counted again). Also `rows_restored` and `undone_batch` in the payload; printed `rows skipped: N`.
+6. ClickHouse: refused when a newer `done` id_status/in_place batch of the binding exists; otherwise the map is rebuilt from the batch's non-NULL `old_entity` values with the same `rebuild_map` as apply.
+7. Mode D wait between chunks: shared `pg.between_chunks`; a timeout stops the undo with an error and no record (re-run).
+8. Known limits (ponytail comments): undoing a batch whose predecessor was undone restores the predecessor's values; ClickHouse restores only keys of the batch.

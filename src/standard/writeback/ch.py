@@ -141,6 +141,49 @@ def dictionary_error(client: Any, name: str, rows: int | None) -> str:
     return " | ".join(p for p in problems if p)
 
 
+def require_dictionary(client: Any, b: int) -> None:
+    if not client.query(DICT_SQL, parameters={"n": f"dict_{b}"}).result_rows:
+        raise ddl.PlanError(
+            f"dictionary std.dict_{b} does not exist or the app user cannot see it. Fix: run "
+            f"`std writeback plan --binding {b}` and give the script to the DBA (mode D)"
+        )
+
+
+def rebuild_map(
+    client: Any, case: ddl.Case, keys: list[str], cells: bool, entities: Mapping[Key, Any]
+) -> None:
+    """Fill `std.map_<b>_new` with `entities`, swap it in, reload the dictionaries and check them
+    (apply steps 3 to 7, and the undo). A failed reload swaps the old map back and raises
+    `pg.WritebackError` with the ClickHouse error."""
+    b = case.row["binding_id"]
+    swapped = False
+    try:
+        client.command(drop_new_statement(b))
+        client.command(ddl.map_table_statement(b, keys, "_new"))
+        items = list(entities.items())
+        for i in range(0, len(items), BLOCK_ROWS):
+            block = arrow_block(keys, items[i : i + BLOCK_ROWS], cells)
+            client.insert_arrow(f"map_{b}_new", block, database="std")
+        client.command(exchange_statement(b))
+        swapped = True
+        wrong = dictionary_error(client, f"dict_{b}", len(items))
+        for d in (case.row["context"] or {}).get("ch_context_dicts", []):
+            wrong = wrong or dictionary_error(client, f"ctx_{b}_{d['name']}", None)
+        if wrong:
+            raise pg.WritebackError(
+                f"the dictionary of binding {b} did not load: {wrong}. The previous map "
+                f"is back. Fix: the DBA checks that {ddl.DICT_USER} can read std.map_{b} "
+                f"(`std writeback plan --binding {b}`), then run the command again"
+            )
+    except Exception:
+        if swapped:
+            client.command(exchange_statement(b))
+            reload(client, f"dict_{b}")  # serve the previous map again; may fail too
+        client.command(drop_new_statement(b))
+        raise
+    client.command(drop_new_statement(b))
+
+
 def refresh(settings: Settings, case: ddl.Case) -> str:
     """`std writeback apply` for a ClickHouse binding whose ALIAS columns exist (steps 1 to 7).
     Raises `pg.WritebackError` with the ClickHouse error when a dictionary does not load; the
@@ -152,11 +195,7 @@ def refresh(settings: Settings, case: ddl.Case) -> str:
     client = ch_connect(case.src)
     try:
         keys = ddl.ch_context(case, client)[0]
-        if not client.query(DICT_SQL, parameters={"n": f"dict_{b}"}).result_rows:
-            raise ddl.PlanError(
-                f"dictionary std.dict_{b} does not exist or the app user cannot see it. Fix: run "
-                f"`std writeback plan --binding {b}` and give the script to the DBA (mode D)"
-            )
+        require_dictionary(client, b)
         with psycopg.connect(settings.std_work_url.get_secret_value(), autocommit=True) as work:
             if not work.execute(pg.LOCK_SQL, [pg.LOCK_CLASS, b]).fetchone()[0]:  # type: ignore[index]
                 raise pg.WritebackError(
@@ -173,37 +212,15 @@ def refresh(settings: Settings, case: ddl.Case) -> str:
                 if map_key(raw, ctx, keys) in before
             }
             batch_id = pg.record_batch(work, b, BLOCK_ROWS, {}, mapping, old)
-            swapped = False
             try:
-                client.command(drop_new_statement(b))
-                client.command(ddl.map_table_statement(b, keys, "_new"))
-                items = list(entities.items())
-                for i in range(0, len(items), BLOCK_ROWS):
-                    block = arrow_block(keys, items[i : i + BLOCK_ROWS], cells)
-                    client.insert_arrow(f"map_{b}_new", block, database="std")
-                client.command(exchange_statement(b))
-                swapped = True
-                wrong = dictionary_error(client, f"dict_{b}", len(items))
-                for d in (case.row["context"] or {}).get("ch_context_dicts", []):
-                    wrong = wrong or dictionary_error(client, f"ctx_{b}_{d['name']}", None)
-                if wrong:
-                    raise pg.WritebackError(
-                        f"the dictionary of binding {b} did not load: {wrong}. The previous map "
-                        f"is back. Fix: the DBA checks that {ddl.DICT_USER} can read std.map_{b} "
-                        f"(`std writeback plan --binding {b}`), then run apply again"
-                    )
+                rebuild_map(client, case, keys, cells, entities)
             except Exception:
-                if swapped:
-                    client.command(exchange_statement(b))
-                    reload(client, f"dict_{b}")  # serve the previous map again; may fail too
-                client.command(drop_new_statement(b))
                 work.execute(pg.SET_STATUS_SQL, ["failed", batch_id])
                 raise
-            client.command(drop_new_statement(b))
             work.execute(pg.DONE_SQL, [batch_id])
     finally:
         client.close()
     return (
-        f"binding {b}: batch {batch_id} done, map std.map_{b} swapped in with {len(items)} rows, "
-        "dictionaries reloaded, source table untouched"
+        f"binding {b}: batch {batch_id} done, map std.map_{b} swapped in with "
+        f"{len(entities)} rows, dictionaries reloaded, source table untouched"
     )

@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from standard.bindings import actions
-from standard.cli import EXIT_NOT_IMPLEMENTED, build_parser, main
+from standard.cli import build_parser
 
 OK: dict[str, Any] = {
     "value_format": "atomic",
@@ -53,6 +53,9 @@ def test_new_commands_parse_their_options() -> None:
         parser.parse_args(["writemode", "confirm", "--db", "x", "--mode", "X"])
 
 
-def test_writeback_undo_is_still_unbuilt(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["writeback", "undo"]) == EXIT_NOT_IMPLEMENTED
-    assert "not implemented in this version" in capsys.readouterr().out
+def test_writeback_undo_parses_its_options() -> None:
+    a = build_parser().parse_args(
+        ["writeback", "undo", "--binding", "3", "--batch", "9", "--actor", "me",
+         "--actor-type", "human"]
+    )  # fmt: skip
+    assert (a.binding, a.batch, a.actor, a.actor_type) == (3, 9, "me", "human")

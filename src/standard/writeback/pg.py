@@ -328,15 +328,21 @@ def update_statement(case: Case, in_place: bool = False) -> sql.Composed:
     )
 
 
+def row_key_expression(case: Case) -> sql.Composable:
+    """The row key of the row `t` as the JSON stored in `write_history.row_key`."""
+    pairs = sql.SQL(", ").join(
+        sql.SQL("{k}, t.{c}").format(k=sql.Literal(k), c=pg_ident(k)) for k in case.row["row_key"]
+    )
+    return sql.SQL("jsonb_build_object({pairs})").format(pairs=pairs)
+
+
 def history_statement(case: Case) -> sql.Composed:
     """The rows of a block range that the in-place UPDATE will change: row key, old value, new
     value. `FOR UPDATE` keeps them from changing until the UPDATE of the same transaction."""
     col = pg_ident(case.row["column_name"])
-    key = sql.SQL(", ").join(
-        sql.SQL("{k}, t.{c}").format(k=sql.Literal(k), c=pg_ident(k)) for k in case.row["row_key"]
-    )
+    key = row_key_expression(case)
     return sql.SQL(
-        "SELECT jsonb_build_object({key}), t.{c}::text, m.name FROM {t} AS t "
+        "SELECT {key}, t.{c}::text, m.name FROM {t} AS t "
         "JOIN pg_temp.std_map m ON m.raw_value = t.{c}::text AND m.context = {ctx} "
         "WHERE t.ctid >= %s::tid AND t.ctid < %s::tid AND m.name IS NOT NULL "
         "AND t.{c}::text IS DISTINCT FROM m.name FOR UPDATE OF t"
@@ -374,6 +380,15 @@ def wait_for_autovacuum(
         if left <= 0:
             return False
         time.sleep(min(POLL_S, left))
+
+
+def between_chunks(case: Case, src: psycopg.Connection[Any], name: str, n: int, after: Any) -> bool:
+    """Mode W vacuums the table; mode D waits for autovacuum (#119). False if mode D timed out."""
+    if case.mode == "W":
+        src.execute(sql.SQL("VACUUM {t}").format(t=table_name(case)))
+        return True
+    cap_s = float(os.environ.get(WAIT_ENV, WAIT_DEFAULT_S))
+    return wait_for_autovacuum(src, name, n, after, cap_s)
 
 
 # --------------------------------------------------------------------------- the command
@@ -504,7 +519,6 @@ def write_back(settings: Settings, case: Case, chunk_rows: int) -> str:
             statement = update_statement(case, in_place)
             history = history_statement(case) if in_place else None
             crash_after = os.environ.get(CRASH_ENV)
-            cap_s = float(os.environ.get(WAIT_ENV, WAIT_DEFAULT_S))
             for i in range(done, total):
                 b0, b1 = chunk_range(i, per_chunk, total, blocks)
                 with src.transaction():
@@ -522,9 +536,7 @@ def write_back(settings: Settings, case: Case, chunk_rows: int) -> str:
                     os._exit(EXIT_CRASH)
                 if i + 1 == total:
                     break
-                if case.mode == "W":
-                    src.execute(sql.SQL("VACUUM {t}").format(t=table))
-                elif not wait_for_autovacuum(src, name, n, committed, cap_s):
+                if not between_chunks(case, src, name, n, committed):
                     work.execute(SET_STATUS_SQL, ["waiting_vacuum", batch_id])
                     raise WaitingVacuum(
                         f"autovacuum has not cleaned {name}; DBA can lower its autovacuum "
