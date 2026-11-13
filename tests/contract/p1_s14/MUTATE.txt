@@ -1,0 +1,9 @@
+# Mutation gate input for P1-S14 (03-test-strategy.md §6). LOCKED.
+# Modules: audit/stats.py, the one core module (02 §2) that the M tests reach (20-phase-1.md P1-S14
+# marks T01 and T02 M). audit/pause.py (core) is not listed: no M test reaches it (T04, the test of
+# the pause, is marked `review`, not M), and a module no M test reaches fails the gate. Open
+# question for the lead (progress.md): mark T04 M for pause.py, or leave the pause to the red team.
+# Tests: the M tests of the step's contract table (T01, T02).
+module src/standard/audit/stats.py
+test P1-S14-T01
+test P1-S14-T02
