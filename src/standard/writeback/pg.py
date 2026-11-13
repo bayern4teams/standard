@@ -80,7 +80,12 @@ ATOMIC_SQL = (
     "WHERE rv.binding_id = %s"
 )
 # The keys whose value is replaced by a name: `resolved` with `exact` (#45).
-EXACT_SQL = ATOMIC_SQL + " AND vm.state = 'resolved' AND vm.match_type = 'exact'"
+EXACT_SQL = (
+    "SELECT rv.raw_value, ov.context FROM work.raw_variant rv "
+    "JOIN work.observed_value ov USING (value_id) "
+    "JOIN work.value_mapping vm ON vm.value_id = ov.value_id AND vm.valid_to IS NULL "
+    "WHERE rv.binding_id = %s AND vm.state = 'resolved' AND vm.match_type = 'exact'"
+)
 NAMES_SQL = (
     "SELECT entity_id, name, lang, name_type, source_kind, trusted FROM ref.entity_name "
     "WHERE entity_id = ANY(%s) AND valid_to IS NULL AND scope_binding_id IS NULL"
@@ -243,7 +248,7 @@ def with_names(
     """The mapping with `name` added to the entity of every key that is `resolved` and `exact`
     (#45) and has a unique name; and the number of such keys that have none and keep their value
     (#44). The names are fixed here, with the batch, so a resumed batch writes the same names."""
-    exact = {key_of(r, c) for r, c, *_ in work.execute(EXACT_SQL, [case.row["binding_id"]])}
+    exact = {key_of(r, c) for r, c in work.execute(EXACT_SQL, [case.row["binding_id"]])}
     wanted = {m[2]["entity_id"] for k, m in mapping.items() if k in exact}
     names = replacement_names(settings, case.row["entity_type"], wanted - {None})
     result, skipped = {}, 0
@@ -295,11 +300,14 @@ def update_statement(case: Case, in_place: bool = False) -> sql.Composed:
     )
     new_id, new_status = ("entity_ids", "statuses") if case.multi else ("entity_id", "status")
     set_name: sql.Composable = sql.SQL("")
-    value = "t.{c}"  # the value the row ends with: itself, or in place the name of its key
+    value = sql.SQL("t.{c}")  # the value a row ends with; in place, the name of its key
     if in_place:
         set_name = sql.SQL(", {c} = coalesce(m.name, t.{c})").format(c=col)
-        value = "coalesce(m.name, t.{c})"
-    differs = sql.SQL("(t.{i}, t.{s}, t.{c}) IS DISTINCT FROM (m.{ni}, m.{ns}, " + value + ")")
+        value = sql.SQL("coalesce(m.name, t.{c})")
+    differs = sql.SQL("(t.{i}, t.{s}, t.{c}) IS DISTINCT FROM (m.{ni}, m.{ns}, {v})").format(
+        i=ids, s=status, c=col, ni=sql.Identifier(new_id), ns=sql.Identifier(new_status),
+        v=value.format(c=col),
+    )  # fmt: skip
     return sql.SQL(
         "WITH u AS (UPDATE {t} AS t SET {i} = m.{ni}, {s} = m.{ns}{set_name} "
         "FROM pg_temp.std_map m "
@@ -316,9 +324,7 @@ def update_statement(case: Case, in_place: bool = False) -> sql.Composed:
         c=col,
         ctx=context_expression(case),
         set_name=set_name,
-        differs=differs.format(
-            i=ids, s=status, c=col, ni=sql.Identifier(new_id), ns=sql.Identifier(new_status)
-        ),
+        differs=differs,
     )
 
 
