@@ -247,14 +247,23 @@ def with_names(
 ) -> tuple[dict[Any, tuple[str, dict[str, Any], dict[str, Any]]], int]:
     """The mapping with `name` added to the entity of every key that is `resolved` and `exact`
     (#45) and has a unique name; and the number of such keys that have none and keep their value
-    (#44). The names are fixed here, with the batch, so a resumed batch writes the same names."""
+    (#44). The names are fixed here, with the batch, so a resumed batch writes the same names.
+    A name that is the raw spelling of a key with another result is not written either (the key
+    keeps its value): rows are found by their current value, so a row written as that name would
+    be matched again by the other key, in this apply or the next (RT-3). Excluding rows written
+    in this batch would not cover the next apply and needs state; this needs none."""
     exact = {key_of(r, c) for r, c in work.execute(EXACT_SQL, [case.row["binding_id"]])}
     wanted = {m[2]["entity_id"] for k, m in mapping.items() if k in exact}
     names = replacement_names(settings, case.row["entity_type"], wanted - {None})
+    spelled: dict[str, set[tuple[Any, Any]]] = {}
+    for raw, _, entity in mapping.values():
+        spelled.setdefault(raw, set()).add((entity.get("entity_id"), entity.get("status")))
     result, skipped = {}, 0
     for key, (raw, context, entity) in mapping.items():
         if key in exact:
             name = names.get(entity["entity_id"])
+            if spelled.get(name, set()) - {(entity["entity_id"], entity["status"])}:
+                name = None
             skipped += name is None
             entity = entity if name is None else entity | {"name": name}
         result[key] = (raw, context, entity)
