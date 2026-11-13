@@ -2,10 +2,11 @@
 
 ## Test writer
 
-### STATE (2026-11-13, tests written, server run pending)
+### STATE (2026-11-13, tests finished; nothing is running on the server)
 
 - Done: `tests/contract/p1_s10/` (`conftest.py`, `p1_s10_world.py`, `test_p1_s10_pg.py` T01 x2, T02, T03, T04; `test_p1_s10_ch.py` T01 x2; `test_p1_s10_refuse.py` 3 extras; `MUTATE.txt`), `P1-S10` in `tests/pending.txt`, ruff clean.
-- Running: nothing yet. Next: bundle, fast-forward clone B, run `b-s10-test-1` (command in the lead's brief), write `TESTS_FAIL.md`, run the guards, final `TEST P1-S10` commit.
+- Server clone B at `1c718b2`: `b-s10-test-1.log`: `10 failed in 47.20s`, all at the unbuilt undo (see `TESTS_FAIL.md`); probe `b-s10-probe-1.log` (T02 body with a hand-made undo) passed. Left on the server: the logs, the untracked `tests/contract/p1_s10/probe_s10_t02.py` in clone B (not collected).
+- Next: nothing for the test writer; the implementer starts from `TESTS_FAIL.md`.
 
 Graphs (E1): not used (the plan section, the helpers of P1-S04, S08, S09, S11, S12 and the write-back code of `pg.py` for the key shapes were read directly).
 
