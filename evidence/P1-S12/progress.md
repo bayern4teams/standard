@@ -2,11 +2,9 @@
 
 ## Implementer
 
-### STATE (2026-11-12, stopped for limit)
+### STATE (2026-11-13, finished)
 
-Done: `src/standard/writeback/ch.py` (map refresh), `ddl.py` (dropped context key, `map_table_statement`, apply dispatch), `pg.py` (`record_batch` shared), unit tests `tests/unit/test_writeback_ch.py`; commit d8e4ccb is on the server clone A.
-Running: on the server, `~/std-run/a-s12-impl-1.log` / `.exit` (`tests/contract/p1_s12 tests/unit`, started once; do not start a second copy while `.exit` is missing). Result: 12 failed (one cause, see choice 9). Fix made; next run is a-s12-impl-2.
-Next: `std-server run 'cat ~/std-run/a-s12-impl-1.exit; tail -n 30 ~/std-run/a-s12-impl-1.log'`; fix failures (likely areas: app user cannot see `system.dictionaries` or run `EXCHANGE TABLES`: add the grant to `ddl.ch_statements`, list it in the choices; Arrow insert into `LowCardinality`). Then run `tests/contract/p1_s08 tests/contract/p1_s09` (regression), guards, final `IMPL P1-S12:` commit that removes only the `P1-S12` line of `tests/pending.txt`, report to `.handoff/P1-S12.impl.md`.
+Done: all of `tests/contract/p1_s12` pass (`a-s12-impl-3`), regression `p1_s12 p1_s08 p1_s09 tests/unit` 524 passed (`a-s12-impl-4`). Final commit made; nothing running.
 
 Graphs (E1): not used (codebase-memory gave only names; code read directly).
 
