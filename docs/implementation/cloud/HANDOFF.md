@@ -34,7 +34,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P1-S07 | Invalid values and recovery suggestions (D10, #28, #121) | built, step-tested (476 passed `a-s07-impl-1.log`; p1_s06 regression 10 passed `a-s07-impl-2.log`); T01 plan conflict is an open owner question | c3971c7
 | P1-S08 | DDL scripts and own DDL (D14, D15, D19, #37, #117, #119, #126) | built, step-tested (`1 failed, 471 passed` `a-s08-impl-1.log`; the failure is a test defect in T05, see Next action; re-run `25 passed` `a-s08-impl-2.log`); ClickHouse mode W `apply` has no test | 2b87847
 | P1-S09 | PostgreSQL chunked write-back (D14, D15, D18 basis, #31, #119) | built, step-tested (488 passed `b-s09-impl-1.log`; regression p1_s08 + p1_s04 35 passed `b-s09-impl-2.log`); red team owed (combined round) | 0062f21
-| P1-S10 | Undo (X1.2) | todo | | |
+| P1-S10 | Undo (X1.2) | tests locked 646a44c (10 failed, `b-s10-test-1.log`); implementer running | 646a44c
 | P1-S11 | In-place correction (D16, D17, #33, #35, #42–#45, #128) | built, step-tested (`524 passed`, p1_s11 + p1_s09 + p1_s04 + regression + unit, `b-s11-impl-3.log`); red team owed (combined round); mutation gate (T04) not run | 110b8c2, 808aaeb
 | P1-S12 | ClickHouse map refresh (D14, #40, #117, #126) | built, step-tested (`524 passed`, p1_s12 + p1_s08 + p1_s09 + unit, `a-s12-impl-4.log`); red team owed (combined round); mode W untested | final IMPL P1-S12 (2026-11-13)
 | P1-S13 | Argilla adapter, hardening, XSS attack (#70, #80, #105) | built except T02 and T05: blocked-owner (Chromium system libraries missing on the test server); `2 failed, 467 passed` `a-s13-impl-4.log`; `P1-S13` stays in `tests/pending.txt` | 1e2a1bb (WIP IMPL)
@@ -69,6 +69,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+**Lead, 2026-11-13, P1-S10 tests locked (646a44c, `10 failed`, lead-checked).** Lead decisions (the test writer's recommendations): the in-place undo restores the ID and status columns in the same UPDATE as the bound column (the plan names only the bound column; T01/T03 need all three; **owner to confirm**); the skipped count is payload key `rows_skipped` and printed `rows skipped: N`; undo of a ClickHouse batch is refused when a newer `done` batch exists (untested; it would wipe later batches); options `--binding ID --batch BATCH_ID` as the plan step says (`02-stack-and-layout.md` line 266 still says `--event`: plan inconsistency, owner question; the plan file is not edited); MUTATE.txt stays.
 
 **Lead, 2026-11-13, P1-S11 built, lead-checked on the server (`524 passed`, exit 0; guards 8 of 8).** Note: the commit named `IMPL P1-S11` (110b8c2) is followed by a WIP code fix (808aaeb, SQL building guard) and a progress note; the tested code is 808aaeb. Known limit (implementer): once a value is replaced in place, a later apply cannot refresh that row's ID or status by raw value. Next: P1-S10 test writer, then implementer; then P1-S14.
 
