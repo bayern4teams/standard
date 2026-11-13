@@ -1,7 +1,7 @@
 # P1-S14 tests fail first (L3)
 
-Run: server clone A at `028db4e6`, `uv run --extra review pytest -q -p no:randomly --runxfail
-tests/contract/p1_s14`, log `~/std-run/a-s14-test-1.log` (on the test server): `17 failed in 61.72s`.
+Run: server clone A at `fa41e9c9`, `uv run --extra review pytest -q -p no:randomly --runxfail
+tests/contract/p1_s14`, log `~/std-run/a-s14-test-2.log` (on the test server): `17 failed in 61.08s`.
 Every failure is the missing behaviour: the `standard.audit` package, the `std audit` commands
 (exit 2 "not implemented in this version"), the table `work.audit_item` and the `.gitignore` rule.
 No failure is an import typo or a fixture error: the Docker stack, the worlds, the planted data

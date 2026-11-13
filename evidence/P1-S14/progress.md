@@ -8,8 +8,8 @@ stdwork migrations and `src/standard/cli.py` were read directly).
 ### STATE
 
 Done: `tests/contract/p1_s14/` (T01-T05, extras X01-X08), `MUTATE.txt`, `P1-S14` in
-`tests/pending.txt`, `TESTS_FAIL.md`; ruff clean. Server clone A at `028db4e6`, log
-`a-s14-test-1.log`: `17 failed in 61.72s` (all for the missing behaviour). Running: nothing.
+`tests/pending.txt`, `TESTS_FAIL.md`; ruff clean. Server clone A at `fa41e9c9`, log
+`a-s14-test-2.log`: `17 failed in 61.08s` (all for the missing behaviour). Running: nothing.
 Next command: none for the test writer (guards, then the final TEST commit).
 
 ### Choices (the plan leaves them open; simplest reading, the lead may overrule)
