@@ -2,12 +2,10 @@
 
 ## Test writer
 
-### STATE (stopped for limit, 2026-11-12)
+### STATE (finished, 2026-11-13)
 
-- Done: `tests/contract/p1_s11/` (conftest, p1_s11_world, test_p1_s11_replace T01 T02 T03 + 2 extras, test_p1_s11_name_sets T04 x3 types, test_p1_s11_refuse T05, MUTATE.txt), `P1-S11` in `tests/pending.txt`, ruff clean.
-- Server clone B at 68ddffbc. First run `~/std-run/b-s11-test-1.log` (at cbaec73): `9 failed in 35.84s`, all at the value assertions (IDs and status as expected, values unchanged); T05 fails at "apply exited 0 for in-place without a key".
-- Running: probe `~/std-run/b-s11-probe-1.log` (exit file `b-s11-probe-1.exit`): `tests/contract/p1_s11/probe_s11_1.py` (untracked, on the server only; local copy in the session scratchpad) simulates the in-place step by hand to check the history, audit and skip-count helpers the failing run did not reach.
-- Next: read `std-server run 'cat ~/std-run/b-s11-probe-1.exit; tail -n 30 ~/std-run/b-s11-probe-1.log'`; fix helpers if it fails; rerun `tests/contract/p1_s11` (log `b-s11-test-2`); write `evidence/P1-S11/TESTS_FAIL.md`, finish this file (Choices, Open questions, What the implementer must know); run `bash scripts/guards/run_all.sh --cloud "$(git merge-base origin/main HEAD)"`; final `TEST P1-S11` commit.
+- Done: tests, `P1-S11` in `tests/pending.txt`, ruff clean. Probe `b-s11-probe-3.log`: `1 passed` (helpers fine; probe 1 and 2 failed on a probe typo, zip of 12 bases with 10 ids, fixed). Run `b-s11-test-2.log` at 5fa424a: `9 failed in 35.97s`. `TESTS_FAIL.md` written. Graphs not used: the tests import nothing from `standard.*`.
+- Next: nothing for the test writer; the implementer starts from `TESTS_FAIL.md`.
 
 ### Choices (taken so far)
 
