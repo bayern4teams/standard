@@ -99,7 +99,8 @@ def keys_statement(case: ddl.Case) -> sql.Composed:
 def rows_statement(case: ddl.Case) -> sql.Composed:
     """One chunk, by row (in place): a row of the history whose bound column still holds the value
     the batch wrote gets its old value back, and its ID and status the old value of the key it had
-    (NULL if none). Returns the number of rows put back."""
+    (NULL if none). Returns (rows put back, rows that already hold their old value: not changed
+    by anyone since, so not skipped)."""
     col = pg_ident(case.row["column_name"])
     return sql.SQL(
         "WITH hist AS (SELECT t.ctid AS tid, h.old_value AS ov, h.new_value AS nv, {ctx} AS cx "
@@ -108,7 +109,9 @@ def rows_statement(case: ddl.Case) -> sql.Composed:
         "u AS (UPDATE {t} AS t SET {c} = hist.ov, {i} = m.old_id, {s} = m.old_status "
         "FROM hist LEFT JOIN pg_temp.std_undo m ON m.raw_value = hist.ov AND m.context = hist.cx "
         "WHERE t.ctid = hist.tid AND t.{c}::text = hist.nv RETURNING 1) "
-        "SELECT count(*) FROM u"
+        "SELECT (SELECT count(*) FROM u), (SELECT count(*) FROM {t} AS t JOIN pg_temp.std_rows h "
+        "ON {key} = h.row_key AND t.{c}::text = h.old_value "
+        "WHERE t.ctid >= %s::tid AND t.ctid < %s::tid)"
     ).format(
         ctx=pg.context_expression(case),
         t=pg.table_name(case),
@@ -170,15 +173,16 @@ def undo_pg(
         history_rows = load_undo(work, src, batch_id)
         keys = keys_statement(case)
         rows = rows_statement(case) if in_place and history_rows else None
-        restored = skipped = restored_rows = 0
+        restored = skipped = restored_rows = held_old = 0
         for i in range(total):
             b0, b1 = pg.chunk_range(i, per_chunk, total, blocks)
             with src.transaction():
                 done, left = src.execute(keys, [f"({b0},0)", f"({b1},0)"]).fetchone() or (0, 0)
                 restored, skipped = restored + done, skipped + left
                 if rows is not None:
-                    [(count,)] = src.execute(rows, [f"({b0},0)", f"({b1},0)"]).fetchall()
+                    [(count, held)] = src.execute(rows, [f"({b0},0)", f"({b1},0)"] * 2).fetchall()
                     restored_rows += count
+                    held_old += held
             committed = src.execute("SELECT clock_timestamp()").fetchone()[0]  # type: ignore[index]
             if i + 1 < total and not pg.between_chunks(case, src, name, n, committed):
                 raise pg.WritebackError(
@@ -186,7 +190,7 @@ def undo_pg(
                     f"{total}. Fix: the DBA can lower its autovacuum thresholds (see `std "
                     f"writeback plan --binding {binding_id}`), then run the undo again"
                 )
-    skipped += history_rows - restored_rows
+    skipped += history_rows - restored_rows - held_old  # held_old: put back before, not skipped
     if restored + restored_rows == 0 and skipped:  # a batch that restored nothing is not undone
         raise pg.WritebackError(
             f"the undo of batch {batch_id} put back no row and skipped {skipped}, so the batch "
