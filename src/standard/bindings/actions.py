@@ -190,6 +190,8 @@ def in_place_reason(row: dict[str, Any]) -> str | None:
         return "no_row_key"
     if row["data_type"] not in IN_PLACE_PG_TYPES:
         return "not_text"
+    if row["column_name"] in row["row_key"]:  # the history finds a row again by its key (RT-2)
+        return "bound_column_in_row_key"
     return None
 
 

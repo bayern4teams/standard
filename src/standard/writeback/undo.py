@@ -191,7 +191,14 @@ def undo_pg(
                     f"{total}. Fix: the DBA can lower its autovacuum thresholds (see `std "
                     f"writeback plan --binding {binding_id}`), then run the undo again"
                 )
-    return total, restored + restored_rows, skipped + history_rows - restored_rows
+    skipped += history_rows - restored_rows
+    if restored + restored_rows == 0 and skipped:  # a batch that restored nothing is not undone
+        raise pg.WritebackError(
+            f"the undo of batch {batch_id} put back no row and skipped {skipped}, so the batch "
+            "stays done. Fix: the rows no longer hold what the batch wrote (changed since, or by "
+            f"a newer batch); undo the newer batch first (work.write_batch, binding {binding_id})"
+        )
+    return total, restored + restored_rows, skipped
 
 
 def undo_ch(work: psycopg.Connection[Any], case: ddl.Case, batch_id: int) -> int:
