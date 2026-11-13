@@ -162,11 +162,6 @@ def undo_pg(
     binding_id = case.row["binding_id"]
     table = pg.table_name(case)
     with pg.connect_source(case.src) as src:
-        if not work.execute(pg.LOCK_SQL, [pg.LOCK_CLASS, binding_id]).fetchone()[0]:  # type: ignore[index]
-            raise pg.WritebackError(
-                f"another `std writeback` command is running for binding {binding_id}. "
-                "Fix: wait for it, then run undo again"
-            )
         name = table.as_string(src)
         if case.mode == "W":  # the app owns the table; mode D leaves ANALYZE to the DBA
             src.execute(sql.SQL("ANALYZE {t}").format(t=table))
@@ -233,6 +228,12 @@ def undo(
         raise pg.WritebackError("std writeback undo needs --actor NAME. Fix: pass your name")
     case = ddl.load(settings, binding_id)
     with psycopg.connect(settings.std_work_url.get_secret_value(), autocommit=True) as work:
+        # one lock for both databases, held until `work` closes: apply holds the same one (RT-5)
+        if not work.execute(pg.LOCK_SQL, [pg.LOCK_CLASS, binding_id]).fetchone()[0]:  # type: ignore[index]
+            raise pg.WritebackError(
+                f"another `std writeback` command is running for binding {binding_id}. "
+                "Fix: wait for it, then run undo again"
+            )
         found = work.execute(BATCH_SQL, [batch_id, binding_id]).fetchone()
         if found is None or found[0] not in ("id_status", IN_PLACE) or found[1] != "done":
             state = "does not exist" if found is None else f"is {found[0]} / {found[1]}"
