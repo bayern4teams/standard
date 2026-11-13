@@ -191,12 +191,12 @@ def audit_world(
         unresolved=unresolved,
     ) as w:  # fmt: skip
         if svc is not None:
-            set_env(
-                w.env,
-                STD_ARGILLA_URL=svc.url,
-                STD_ARGILLA_API_KEY=svc.api_key,
-                STD_ARGILLA_WORKSPACE=svc.env["WORKSPACE"],
-            )
+            keys = {
+                "STD_ARGILLA_URL": svc.url,
+                "STD_ARGILLA_API_KEY": svc.api_key,
+                "STD_ARGILLA_WORKSPACE": svc.env["WORKSPACE"],
+            }
+            set_env(w.env, **keys)
         if audit_rate is not None:
             set_audit_rate(w, audit_rate)
         if offset_ids:
