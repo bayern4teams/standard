@@ -49,8 +49,8 @@ Graphs (E1): not used (the plan section, the helpers of P1-S04, S08, S09, S11, S
 ### STATE (2026-11-13)
 
 - Done: `src/standard/writeback/undo.py` (new), refactors in `pg.py` (`row_key_expression`, `between_chunks`) and `ch.py` (`require_dictionary`, `rebuild_map`, shared by apply and undo), `cli.py` (`undo` options, built), unit tests `tests/unit/test_writeback_undo.py`, `tests/unit/test_bindings_actions.py`.
-- Running: nothing yet.
-- Next: bundle to server clone B, run `tests/contract/p1_s10 tests/unit`, then the regression run (p1_s09, p1_s11, p1_s12, unit), guards, final commit.
+- Running: nothing. `b-s10-impl-1.log`: 495 passed (10 p1_s10 + unit, `--runxfail`). `b-s10-impl-2.log` (regression p1_s09, p1_s11, p1_s12, unit): 523 passed. Guards (`run_all.sh --cloud`): exit 0.
+- Next: nothing; the red team and the lead decide. Not run: `scripts/verify.sh` and the mutation gate (the lead said never to run them here).
 
 Graphs (E1): not used; the code was read directly (pg.py, ch.py, ddl.py, actions.py, cli.py).
 
