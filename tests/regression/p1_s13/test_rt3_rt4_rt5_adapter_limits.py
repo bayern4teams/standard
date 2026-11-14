@@ -92,7 +92,10 @@ def _foreign_dataset(rest: Rest, name: str, field_names: list[str], markdown: bo
             {"name": f, "title": f, "required": True,
              "settings": {"type": "text", "use_markdown": markdown}},
         )  # fmt: skip
-    verdict = {"type": "label_selection", "options": [{"value": "correct", "text": "correct"}]}
+    verdict = {
+        "type": "label_selection",
+        "options": [{"value": v, "text": v} for v in ("correct", "wrong")],  # at least two
+    }
     for q, settings in (("verdict", verdict), ("note", {"type": "text", "use_markdown": False})):
         rest.ok(
             "POST",
