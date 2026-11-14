@@ -32,3 +32,13 @@ failures above.
 Fails for the expected reason: after apply A, remap, apply B and undo A, the undo of B exits 0 (`batch 2 undone, 3007 rows put back,
 rows skipped: 2944`) instead of being refused. The second test (apply B only after A was undone, then undo B) passes before and after: it guards
 against refusing a normal order.
+
+## Red-team regression: RT-10 and RT-9 (2026-11-14)
+
+Server run `~/std-run/b-rt10-1.log`: `2 failed`, both for the expected reason.
+
+- `tests/regression/p1_s10/test_rt10_same_entity_name_undo.py`: the written name `ALPHA ONE` is also a raw spelling of the same entity; undo over
+  several chunks prints `batch 1 undone, 724 rows put back, rows skipped: 176`, the table holds 124 x `alpha one` and 476 x `ALPHA ONE`
+  (loaded 300 and 300).
+- `tests/regression/p1_s10/test_rt9_row_key_changes_after_apply.py`: `row_key` set to `{id,note}` after the apply; undo prints `batch 1 undone,
+  20 rows put back, rows skipped: 20`, exit 0, the table hash differs from the one before the apply.

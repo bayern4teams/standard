@@ -74,3 +74,11 @@ Graphs (E1): not used; the code was read directly (pg.py, ch.py, ddl.py, actions
 - Open (lead): `tests/unit/test_bindings_actions.py::test_in_place_reason[change0..2-None]` fail with `KeyError: 'column_name'`: the RT-2 rule reads `row["column_name"]`, the unit test `OK` dict has no such key (L1: not edited). Needed change: add `"column_name": "skills"` to `OK`.
 - Exact next command: none for the implementer; after the unit test input is added by the lead, run `tests/unit/test_bindings_actions.py` on the server.
 Graphs: not used.
+
+## Implementer, red-team round 2 (2026-11-14): RT-10, RT-9
+
+### STATE
+
+- Done: regression tests `tests/regression/p1_s10/test_rt10_same_entity_name_undo.py` and `test_rt9_row_key_changes_after_apply.py` fail before (`b-rt10-1.log`, 2 failed, see TESTS_FAIL.md).
+- Next: code in `src/standard/writeback/undo.py` (and `pg.row_key_expression` takes the key names of the batch): (RT-10) the key statement skips rows of the history, which the row statement owns; (RT-9) the undo builds the row key from the key names stored in `write_history.row_key`, not from the binding; (both) after the last chunk an in-place undo that left history rows holding the written name is refused (batch stays `done`). Then the final run and the guards.
+- Graphs: not used (the files are small and named in the brief).
