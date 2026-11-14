@@ -64,3 +64,11 @@ Graphs (E1): not used; the code was read directly (pg.py, ch.py, ddl.py, actions
 6. ClickHouse: refused when a newer `done` id_status/in_place batch of the binding exists; otherwise the map is rebuilt from the batch's non-NULL `old_entity` values with the same `rebuild_map` as apply.
 7. Mode D wait between chunks: shared `pg.between_chunks`; a timeout stops the undo with an error and no record (re-run).
 8. Known limits (ponytail comments): undoing a batch whose predecessor was undone restores the predecessor's values; ClickHouse restores only keys of the batch.
+
+## Implementer, red-team round (2026-11-14)
+
+### STATE
+
+- Done: RT-6 regression test committed (fails before, `b-rt6-1.log`). Code (undo_pg held count, RT-6 refusal) in work, not yet run.
+- Next: commit the code, run on the server `tests/regression tests/contract/p1_s09 tests/contract/p1_s10 tests/contract/p1_s11 tests/contract/p1_s12 tests/contract/p1_s04 tests/unit`, then the guards.
+Graphs: not used.

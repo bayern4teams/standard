@@ -25,3 +25,10 @@ failures above.
 | `test_P1_S10_owner_only_the_undo_without_a_terminal_changes_nothing` (extra) | `AssertionError: exit 2: std writeback undo: not implemented in this version` (`assert 2 == 3`) |
 | `test_P1_S10_a_batch_is_undone_once_and_an_unknown_batch_is_refused` (extra) | same as T01: the first undo exits 2 |
 | `test_P1_S10_an_apply_after_an_undo_writes_the_mapping_again` (extra) | same as T01: the undo exits 2 |
+
+## Red-team regression: RT-6 (2026-11-14)
+
+`tests/regression/p1_s10/test_rt6_undo_after_older_undone.py`, server run `~/std-run/b-rt6-1.log`: `1 failed, 1 passed`.
+Fails for the expected reason: after apply A, remap, apply B and undo A, the undo of B exits 0 (`batch 2 undone, 3007 rows put back,
+rows skipped: 2944`) instead of being refused. The second test (apply B only after A was undone, then undo B) passes before and after: it guards
+against refusing a normal order.
