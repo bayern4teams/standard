@@ -113,8 +113,9 @@ class ArgillaAdapter:
         return rg.Record(fields=fields, metadata=metadata, suggestions=suggestions)
 
     def pull(self, dataset_name: str) -> list[dict[str, Any]]:
-        """One item per submitted response: record_id, value_id, user_id, username, status,
-        inserted_at, updated_at, values ({question: value})."""
+        """One item per submitted response: record_id, value_id, batch, user_id, username, status,
+        inserted_at, updated_at, values ({question: value}). `value_id` and `batch` are None for a
+        record that was not pushed by this adapter (no metadata)."""
         dataset = self.client.datasets(name=dataset_name, workspace=self.workspace)
         if dataset is None:
             raise LookupError(
@@ -132,6 +133,7 @@ class ArgillaAdapter:
             resp.raise_for_status()
             items = resp.json()["items"]
             for rec in items:
+                meta = rec.get("metadata") or {}
                 for r in rec.get("responses", []):
                     if r["status"] != "submitted":
                         continue
@@ -143,7 +145,8 @@ class ArgillaAdapter:
                     out.append(
                         {
                             "record_id": rec["id"],
-                            "value_id": rec["metadata"]["value_id"],
+                            "value_id": meta.get("value_id"),
+                            "batch": meta.get("batch"),
                             "user_id": uid,
                             "username": usernames[uid],
                             "status": r["status"],

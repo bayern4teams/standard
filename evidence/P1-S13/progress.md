@@ -175,3 +175,6 @@ Graphs: not used. S13-RT1 (adapter `pull` crashed on a record without metadata):
 `tests/regression/p1_s13/test_rt1_record_without_metadata.py`, failing first as listed in
 `evidence/P1-S14/TESTS_FAIL.md` (one run for both steps). S13-RT2 (two first draws race on the dataset)
 is fixed in `audit/sample.py` (one draw per type at a time); its test is in `tests/regression/p1_s14`.
+STATE: `ArgillaAdapter.pull` reads `metadata` with `.get` and returns `value_id` and `batch` (None for a
+record without them); a caller skips those. Verified by the final server run of both steps (see
+`evidence/P1-S14/progress.md`). Next: none for the implementer.
