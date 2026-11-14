@@ -124,3 +124,29 @@ re-run `uv run --extra review pytest -q -p no:randomly --runxfail tests/contract
 - `uv run --extra review mypy src/standard/review` fails: `import-untyped` for `argilla` (no
   py.typed). Fix needs a mypy override in `pyproject.toml` with a C5 comment (owner approval); I
   did not add it.
+
+## Implementer
+
+Graphs: none used (adapter, tests and Argilla compose read directly).
+
+### STATE (2026-11-14)
+
+Adapter `src/standard/review/argilla_adapter.py` done; 8 of 10 contract tests pass. T02 and T05 fail
+at `switch_to_bulk`: **test-vs-product conflict, not an adapter fault** (Argilla
+`argilla-server:v2.8.0`, `docker/argilla/compose.yml`). Probe (outside the repo,
+`~/std-run/probe_s13/test_probe.py`, logs `probe-s13-1..3.log`, runs the adapter push, logs in as a
+fresh annotator, opens `/dataset/<id>/annotation-mode?_page=1&_status=pending`):
+- Page is fully loaded after 3 s (body: `1 of 25`, `Pending`, fields `value`, `context`,
+  `candidates`, `ai_opinions`; the 25 records are pending for the user). The first screenshot
+  (`bulk-submit.png`) was the Argilla splash, taken before the page was ready.
+- No visible text "Bulk" exists in the annotation view (`get_by_text("Bulk", exact=True)` = 0).
+  The toggle is an icon-only button:
+  `<button aria-label="Switch to Bulk Mode" data-title="Bulk view" class="switch">` (and
+  `aria-label="Switch to Focus Mode" data-title="Focus view"`).
+- Clicking it by `get_by_label("Switch to Bulk Mode")` gives the bulk view: 10 records per page
+  (`1 - 10 of 25`), 43 checkboxes, buttons `⌫ Discard`, `ctrlS Save as draft`, `↵ Submit`.
+  `get_by_role("button", name=/^submit/i)` = 0 (the name is `↵ Submit`), and no "select all N" text.
+So the locked locators (`get_by_text("Bulk", exact=True)`, and probably `name=/^submit/i`) do not
+fit v2.8.0; the product has a bulk view. Reported to the lead; test not edited.
+Next: wait for the lead's decision on the test; then final run, guards, drop `P1-S13` from
+`tests/pending.txt`.
