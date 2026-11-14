@@ -168,3 +168,10 @@ Graphs: not used. STATE: baseline re-run 27 passed; findings S13-RT1, RT2 and on
 `evidence/P1-S13/REDTEAM.md`. The browser probes (35 OWASP payloads, suggestions/agent escape, settings reuse,
 pagination, edge inputs) are written in `evidence/P1-S13/probes/test_rt_s13.py` but NOT RUN. Server clone A has
 no copy of them. Next command: see the end of REDTEAM.md.
+
+## Red-team fixes, round 1 (implementer)
+
+Graphs: not used. S13-RT1 (adapter `pull` crashed on a record without metadata): regression test
+`tests/regression/p1_s13/test_rt1_record_without_metadata.py`, failing first as listed in
+`evidence/P1-S14/TESTS_FAIL.md` (one run for both steps). S13-RT2 (two first draws race on the dataset)
+is fixed in `audit/sample.py` (one draw per type at a time); its test is in `tests/regression/p1_s14`.
