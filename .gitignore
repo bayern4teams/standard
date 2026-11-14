@@ -33,3 +33,6 @@ __pycache__/
 
 # plan files of `std writeback plan` (P1-S08): SQL for the DBA, local
 /writeback-plans/
+
+# P1-S14: audit reports hold value and entity IDs of wrong approvals (owner data)
+/audit-reports/

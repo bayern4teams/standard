@@ -114,6 +114,11 @@ def build_parser() -> argparse.ArgumentParser:
                     add_bindings_arguments(leaf, command)
                 if group in ("writemode", "actions", "writeback"):
                     add_actions_arguments(leaf, group, command)
+                if group == "audit" and command != "pull":
+                    leaf.add_argument("--type", help="entity type, e.g. skill")
+                if (group, command) == ("audit", "resume"):  # owner-only
+                    leaf.add_argument("--actor", help="the owner's name")
+                    leaf.add_argument("--actor-type", help="must be human (owner-only command)")
         elif group == "run":
             group_parser.add_argument("--binding", type=int, help="binding_id (a confirmed one)")
             group_parser.add_argument("--tiers", default="0", help="tiers to run (only 0 so far)")
@@ -541,6 +546,43 @@ def actions_command(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def audit_command(settings: Settings, args: argparse.Namespace) -> int:
+    """`std audit draw|pull|report|resume` (P1-S14). `resume` is owner-only: exit 3 without a
+    terminal."""
+    from standard import vocab  # lazy: it loads httpx through the registry
+    from standard.audit import AuditError, pause, sample
+    from standard.bindings import confirm
+
+    if args.command != "pull" and args.type is None:
+        print(f"error: std audit {args.command} needs --type", file=sys.stderr)
+        return 2
+    try:
+        if args.command == "draw":
+            line = sample.draw(settings, args.type)
+        elif args.command == "pull":
+            line = sample.pull(settings)
+        elif args.command == "report":
+            line = sample.report(settings, args.type)
+        else:
+            line = pause.resume(settings, args.type, args.actor, args.actor_type)
+    except vocab.OwnerOnlyError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return vocab.EXIT_OWNER_ONLY
+    except (AuditError, confirm.BindingError) as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return 1
+    except Exception as exc:  # ponytail: a database or Argilla failure must stay one redacted line
+        print(
+            f"error: std audit {args.command} failed. Fix: run `std db migrate`, start Argilla and "
+            "check STD_WORK_URL, STD_REF_URL and STD_ARGILLA_* in .env. Detail: "
+            f"{type(exc).__name__}: {redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    print(line)
+    return 0
+
+
 def run_command(settings: Settings, args: argparse.Namespace) -> int:
     """`std run --binding ID [--tiers 0]` (P1-S06): tier 0 on a confirmed binding (D8: nothing runs
     on an unconfirmed one)."""
@@ -627,7 +669,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     if args.group == "run":
         built = args.binding is not None  # `std run --db NAME` and the rest wait for P1-S06
-    if args.group in ("writemode", "actions", "writeback"):
+    if args.group in ("writemode", "actions", "writeback", "audit"):
         built = True
     if not built:
         print(f"std {args.group} {command or ''}".rstrip() + ": not implemented in this version")
@@ -651,6 +693,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return run_command(settings, args)
     if args.group in ("writemode", "actions", "writeback"):
         return actions_command(settings, args)
+    if args.group == "audit":
+        return audit_command(settings, args)
     return events_command(settings) if args.group == "events" else db_command(settings, args)
 
 

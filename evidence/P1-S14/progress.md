@@ -86,3 +86,25 @@ Next command: none for the test writer (guards, then the final TEST commit).
   fingerprint, P1-S06 step 5).
 - Not proven by the failing run (it stops at `draw`): the REST answers, the pull, the pause, the
   report text and the pseudo-TTY resume; read T04, T05, X05, X06 and X07 for their exact checks.
+
+## Implementer
+
+Graphs: none used (the plan, `cli.py`, `vocab.py`, `bindings/confirm.py`, `events.py`,
+`review/argilla_adapter.py`, `match/pipeline.py` and the stdwork migrations were read directly).
+
+### STATE
+
+Done: `src/standard/audit/{__init__,stats,sample,pause}.py`, `std audit draw|pull|report|resume` in
+`cli.py`, migration `stdwork/0010_audit.sql`, `.gitignore` rule, mypy override for `scipy.stats`.
+Next: sync to server clone A by bundle and run `tests/contract/p1_s14` (not run yet).
+
+### Choices
+
+1. Migration is `0010_audit.sql` (0006 to 0009 are taken).
+2. `std audit pull` pulls the dataset of every type that has audit items (the adapter cannot list
+   datasets); it pauses a type only when the pull wrote a verdict for it, the status is `paused`
+   and the policy is not paused yet. After a resume, the next pull with a new verdict pauses again
+   while the lower bound stays above the target (the old errors still count).
+3. First submitted response per record counts (`ponytail:` in `sample.py`).
+4. `draw` writes no event and pushes nothing when the sample size is 0.
+5. `mypy` override for `scipy.stats` (no stubs), C5 comment in `pyproject.toml`, owner approval pending.
