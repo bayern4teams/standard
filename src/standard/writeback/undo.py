@@ -34,6 +34,14 @@ NEWER_SQL = (
     "SELECT batch_id FROM work.write_batch WHERE binding_id = %s AND batch_id > %s "
     "AND kind IN ('id_status', 'in_place') AND status = 'done' ORDER BY batch_id LIMIT 1"
 )
+UNDONE_BEFORE_SQL = (  # an older batch undone while this one was `done`: it skipped rows this one changed
+    "SELECT a.batch_id FROM work.write_batch a "
+    "JOIN work.decision_event e ON e.action = 'writeback.undo' "
+    "AND e.payload->>'undone_batch' = a.batch_id::text "
+    "JOIN work.write_batch u ON u.event_id = e.event_id AND u.kind = 'undo' "
+    "WHERE a.binding_id = %s AND a.batch_id < %s AND a.kind IN ('id_status', 'in_place') "
+    "AND a.status = 'undone' AND u.batch_id > %s ORDER BY a.batch_id LIMIT 1"
+)
 OLD_AND_NEW_SQL = (
     "SELECT raw_value, context, old_entity, new_entity FROM work.write_history_key "
     "WHERE batch_id = %s"
@@ -99,8 +107,7 @@ def keys_statement(case: ddl.Case) -> sql.Composed:
 def rows_statement(case: ddl.Case) -> sql.Composed:
     """One chunk, by row (in place): a row of the history whose bound column still holds the value
     the batch wrote gets its old value back, and its ID and status the old value of the key it had
-    (NULL if none). Returns (rows put back, rows that already hold their old value: not changed
-    by anyone since, so not skipped)."""
+    (NULL if none). Returns the number of rows put back."""
     col = pg_ident(case.row["column_name"])
     return sql.SQL(
         "WITH hist AS (SELECT t.ctid AS tid, h.old_value AS ov, h.new_value AS nv, {ctx} AS cx "
@@ -109,9 +116,7 @@ def rows_statement(case: ddl.Case) -> sql.Composed:
         "u AS (UPDATE {t} AS t SET {c} = hist.ov, {i} = m.old_id, {s} = m.old_status "
         "FROM hist LEFT JOIN pg_temp.std_undo m ON m.raw_value = hist.ov AND m.context = hist.cx "
         "WHERE t.ctid = hist.tid AND t.{c}::text = hist.nv RETURNING 1) "
-        "SELECT (SELECT count(*) FROM u), (SELECT count(*) FROM {t} AS t JOIN pg_temp.std_rows h "
-        "ON {key} = h.row_key AND t.{c}::text = h.old_value "
-        "WHERE t.ctid >= %s::tid AND t.ctid < %s::tid)"
+        "SELECT count(*) FROM u"
     ).format(
         ctx=pg.context_expression(case),
         t=pg.table_name(case),
@@ -119,6 +124,18 @@ def rows_statement(case: ddl.Case) -> sql.Composed:
         c=col,
         i=pg_ident(case.id_column),
         s=pg_ident(case.status_column),
+    )
+
+
+def held_statement(case: ddl.Case) -> sql.Composed:
+    """The rows of the history that already hold their old value (put back by an interrupted undo,
+    or never written): not changed by anyone since, so not skipped. Counted once before the first
+    chunk, because a chunk of this run moves the rows it puts back into later block ranges."""
+    return sql.SQL(
+        "SELECT count(*) FROM {t} AS t JOIN pg_temp.std_rows h "
+        "ON {key} = h.row_key AND t.{c}::text = h.old_value"
+    ).format(
+        t=pg.table_name(case), key=pg.row_key_expression(case), c=pg_ident(case.row["column_name"])
     )
 
 
@@ -174,15 +191,16 @@ def undo_pg(
         keys = keys_statement(case)
         rows = rows_statement(case) if in_place and history_rows else None
         restored = skipped = restored_rows = held_old = 0
+        if rows is not None:
+            [(held_old,)] = src.execute(held_statement(case)).fetchall()
         for i in range(total):
             b0, b1 = pg.chunk_range(i, per_chunk, total, blocks)
             with src.transaction():
                 done, left = src.execute(keys, [f"({b0},0)", f"({b1},0)"]).fetchone() or (0, 0)
                 restored, skipped = restored + done, skipped + left
                 if rows is not None:
-                    [(count, held)] = src.execute(rows, [f"({b0},0)", f"({b1},0)"] * 2).fetchall()
+                    [(count,)] = src.execute(rows, [f"({b0},0)", f"({b1},0)"]).fetchall()
                     restored_rows += count
-                    held_old += held
             committed = src.execute("SELECT clock_timestamp()").fetchone()[0]  # type: ignore[index]
             if i + 1 < total and not pg.between_chunks(case, src, name, n, committed):
                 raise pg.WritebackError(
@@ -253,6 +271,14 @@ def undo(
             raise pg.WritebackError(
                 f"batch {newer[0]} of binding {binding_id} is newer than batch {batch_id}. "
                 f"Fix: undo batch {newer[0]} first (a ClickHouse undo restores the whole map)"
+            )
+        older = work.execute(UNDONE_BEFORE_SQL, [binding_id, batch_id, batch_id]).fetchone()
+        if older:  # undo of that batch skipped the rows this batch changed; their old value is stale
+            raise pg.WritebackError(
+                f"batch {older[0]} of binding {binding_id} was undone while batch {batch_id} was "
+                f"done, so batch {batch_id} holds old values that batch {older[0]} already "
+                f"replaced. Fix: batch {batch_id} cannot be undone now; correct the rows by hand "
+                "or apply a new mapping with `std writeback apply`"
             )
         typed(f"confirm undo {binding_id} {batch_id}")
         if is_pg:
