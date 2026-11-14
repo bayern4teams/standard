@@ -20,7 +20,10 @@ import psycopg
 from standard import events
 from standard.audit import AuditError, pause, stats
 from standard.config import Settings
+from standard.writeback import pg
 
+LOCK_CLASS = 0x415544  # first key of the advisory lock of `draw` and `pull`, the type is the second
+HASH_SQL = "SELECT hashtext(%s)"
 POLICY_SQL = "SELECT audit_rate, error_target FROM work.match_policy WHERE entity_type = %s"
 POPULATION_SQL = (
     "SELECT m.mapping_id, m.value_id, m.entity_id, v.display_value, v.context "
@@ -41,7 +44,8 @@ INSERT_ITEM_SQL = (
     "VALUES (%s, %s, %s, %s)"
 )
 OPEN_ITEMS_SQL = (
-    "SELECT value_id, audit_id FROM work.audit_item WHERE entity_type = %s AND verdict IS NULL"
+    "SELECT draw_event, value_id, audit_id FROM work.audit_item "
+    "WHERE entity_type = %s AND verdict IS NULL"
 )
 SET_VERDICT_SQL = (
     "UPDATE work.audit_item SET verdict = %s, reviewer = %s, verdict_event = %s WHERE audit_id = %s"
@@ -71,6 +75,27 @@ def _argilla(settings: Settings) -> Any:
     )
 
 
+def _lock(work: psycopg.Connection[Any], entity_type: str, command: str) -> None:
+    """One `draw` or `pull` at a time per type, held until `work` closes (S14-RT1, RT3). Two at once
+    would count the same answers twice or draw past the audit rate."""
+    key = work.execute(HASH_SQL, [entity_type]).fetchone()[0]  # type: ignore[index]
+    if not work.execute(pg.LOCK_SQL, [LOCK_CLASS, key]).fetchone()[0]:  # type: ignore[index]
+        raise AuditError(
+            f"another `std audit draw` or `std audit pull` is running for type {entity_type!r}. "
+            f"Fix: wait for it, then run `std audit {command}` again"
+        )
+
+
+def _own_key(answer: dict[str, Any]) -> tuple[int, int] | None:
+    """(draw event, value ID) of the record an answer belongs to; None for a record that `draw` did
+    not push (S14-RT4). A verdict belongs to the item of its draw, not to any item of the same
+    value (S14-RT2)."""
+    try:
+        return int(answer["batch"]), int(answer["value_id"])
+    except (TypeError, ValueError):
+        return None
+
+
 def draw(settings: Settings, entity_type: str) -> str:
     """Sample `ceil(audit_rate x approvals) - already audited` approvals, record them under one
     `audit.sample` event with the seed, and push them to Argilla."""
@@ -83,6 +108,7 @@ def draw(settings: Settings, entity_type: str) -> str:
             raise AuditError(
                 f"no match policy for type {entity_type!r}. Fix: check --type, run `std db migrate`"
             )
+        _lock(work, entity_type, "draw")
         population = work.execute(POPULATION_SQL, [entity_type]).fetchall()
         # The sample stays `audit_rate` of all approvals, audited or not, so a draw without new
         # approvals takes 0 items (T03). Exact arithmetic: 201 x 0.05 -> 11.
@@ -157,17 +183,23 @@ def pull(settings: Settings) -> str:
         if types:
             argilla = _argilla(settings)
         for entity_type in sorted(types):
-            open_items: dict[int, int] = dict(
-                work.execute(OPEN_ITEMS_SQL, [entity_type]).fetchall()
-            )
+            _lock(work, entity_type, "pull")
+            open_items = {
+                (draw_event, value_id): audit_id
+                for draw_event, value_id, audit_id in work.execute(OPEN_ITEMS_SQL, [entity_type])
+            }
             # ponytail: the first submitted response of a record counts; a later change or a second
             # reviewer is ignored. Upgrade: an `audit.result` per response and a rule for conflicts.
             answers = sorted(
                 argilla.pull(f"std_audit_{entity_type}"), key=lambda a: a["inserted_at"]
             )
-            written = 0
+            written = foreign = 0
             for a in answers:
-                audit_id = open_items.pop(int(a["value_id"]), None)
+                key = _own_key(a)
+                if key is None:
+                    foreign += 1
+                    continue
+                audit_id = open_items.pop(key, None)
                 if audit_id is None:
                     continue
                 verdict = a["values"]["verdict"]
@@ -178,11 +210,13 @@ def pull(settings: Settings) -> str:
                     "audit",
                     str(audit_id),
                     evidence={"verdict": verdict},
-                    payload={"audit_id": audit_id, "value_id": int(a["value_id"])},
+                    payload={"audit_id": audit_id, "value_id": key[1]},
                 )
                 work.execute(SET_VERDICT_SQL, [verdict, a["username"], event, audit_id])
                 written += 1
             note = f"{entity_type}: {written} new verdicts"
+            if foreign:
+                note += f", {foreign} responses of foreign records skipped"
             if written:
                 fig = figures(work, entity_type)
                 if fig["status"] == "paused" and not pause.is_paused(work, entity_type):

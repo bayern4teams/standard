@@ -130,9 +130,27 @@ Next command: see the end of REDTEAM.md (probes for the NOT RUN list, run on the
 
 ## Red-team fixes, round 1 (implementer; S14-RT1..RT4, S13-RT1, S13-RT2)
 
-Graphs: not used (raw files; four small modules). STATE: regression tests written in
-`tests/regression/p1_s14/` (RT1 two pulls, RT3 two draws, S13-RT2 two first draws, RT2 re-drawn
-value, RT4 foreign records) and `tests/regression/p1_s13/` (S13-RT1 adapter pull without metadata).
-Not run yet. Next: bundle-sync to clone A, run them (must fail), write `TESTS_FAIL.md`, commit
-`TEST P1-S14`, then the IMPL commits (advisory lock per type in `audit/sample.py`; match by
-(batch, value_id); adapter `pull` returns `value_id`/`batch` None for foreign records).
+Graphs: not used (raw files; four small modules).
+
+Choices (the lead's decision of the brief, the rest is the simplest reading):
+
+1. **One advisory lock per type** in `audit/sample.py::_lock`, taken by `draw` (after the policy check)
+   and by `pull` (per type, before it reads the open items). It reuses `writeback/pg.py::LOCK_SQL`
+   (`pg_try_advisory_lock(class, key)`) with class `0x415544` and `hashtext(type)` as the key. The
+   second run does not wait: it exits 1 with "another `std audit draw` or `std audit pull` is running
+   for type X. Fix: wait for it, then run ... again" (as `apply` and `undo` do). Fixes S14-RT1, S14-RT3
+   and, for the audit, S13-RT2 (the dataset is created inside the locked draw). `push_review` has no
+   lock (not part of this step).
+2. **No unique key / migration 0011.** With the lock, one `audit.result` per item holds; a unique key
+   on the event would need the event to carry the item, and the events table is not this step's.
+   ponytail: a writer that skips the lock (direct SQL) can still double an event.
+3. **Match by the item's own draw.** `work.audit_item` has `draw_event`, and every Argilla record has
+   `metadata.batch` = that event, so `pull` keys an open item by `(draw_event, value_id)`. A value drawn
+   again has a new draw event, so it no longer takes the old record's response (S14-RT2). No column or
+   metadata was added.
+4. **Foreign records.** The adapter `pull` returns `value_id` and `batch` as None for a record without
+   metadata; `pull` also treats a non-numeric `value_id` or `batch` as foreign. They are skipped and
+   counted: `<type>: N new verdicts, M responses of foreign records skipped` (S14-RT4, S13-RT1).
+
+Not changed (owner questions of the red team): top-up size, re-pause after resume, first response
+counts, pause at 1 of 5.
