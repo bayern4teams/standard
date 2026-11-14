@@ -178,3 +178,9 @@ is fixed in `audit/sample.py` (one draw per type at a time); its test is in `tes
 STATE: `ArgillaAdapter.pull` reads `metadata` with `.get` and returns `value_id` and `batch` (None for a
 record without them); a caller skips those. Verified by the final server run of both steps (see
 `evidence/P1-S14/progress.md`). Next: none for the implementer.
+
+## Red-team fixes, round 2 (implementer; S13-RT3, RT4, RT5)
+
+Graphs: not used (raw files; one module). STATE: TEST commits efb0110, 3d46f42; the tests fail first
+(`TESTS_FAIL.md`). Next: IMPL commit (adapter), then the final server run `a-lowfix-final.log`
+(see `evidence/P1-S14/progress.md`, same run for both steps).

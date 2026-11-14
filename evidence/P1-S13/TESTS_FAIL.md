@@ -62,3 +62,20 @@ again, never committed; log `~/std-run/s13-mut.log`):
 |---|---|
 | T05: page-size option `25` replaced by `10` (only 10 records selected and submitted) | `AssertionError: 10 of 25 records have exactly one response after one bulk action (40 %)` |
 | T02: payload 7 pushed as `benign text` to the audit dataset, expectation unchanged | `AssertionError: std_audit_... (annotation view): payload not visible as literal: ['[![x](javascript:window.__xss=7)](javascript:window.__xss=8)']` |
+
+## Red-team regression tests (round 2) fail first (L3)
+
+Run: server clone A at `3d46f423` (tests only, adapter unchanged), `uv run --extra review pytest -q
+-p no:randomly --runxfail tests/regression/p1_s13/test_rt3_rt4_rt5_adapter_limits.py`, log
+`~/std-run/a-lowfix-fail2.log`: `6 failed in 24.98s`. (A first run, `a-lowfix-fail.log`, showed the
+same failures for RT3 and RT5; the two RT4 cases failed on my fixture, a label question needs two
+options, fixed in commit 3d46f423 before this run.)
+
+| Test | Failure | Finding |
+|---|---|---|
+| `test_RT3_suggestion_values_are_escaped` | stored `{'note': '<img src=x onerror="window.__xss=1">', ...}` instead of the escaped text | S13-RT3 |
+| `test_RT5_more_candidates_than_labels_are_refused` | `DID NOT RAISE ValueError` (25 candidates pushed) | S13-RT5 |
+| `test_RT5_a_candidate_with_a_line_break_is_refused` | `DID NOT RAISE ValueError` | S13-RT5 |
+| `test_RT5_a_cut_candidate_notes_the_full_length` | `candidates_full_length` missing, metadata `{'value_id': '1', 'batch': '1'}` | S13-RT5 |
+| `test_RT4_..._refused_with_a_fix[other-fields]` | `KeyError: 'value'` | S13-RT4 |
+| `test_RT4_..._refused_with_a_fix[markdown-on]` | `DID NOT RAISE ValueError` (Markdown dataset reused) | S13-RT4 |
