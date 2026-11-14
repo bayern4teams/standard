@@ -83,3 +83,4 @@ Graphs: not used.
 - Next: final run `b-rt10-3` (regression, p1_s09..s12, p1_s04, unit), guards, report `.handoff/P1-S10.impl.md`.
 - Limit: if a key column of the batch was dropped since, the undo fails with a SQL error before it changes anything (no Fix text).
 - Graphs: not used.
+- Final run b-rt10-3: 3 failed (tests/unit/test_writeback_undo.py called keys_statement/rows_statement with the old signature), 559 passed; fixed by making the key names optional; rerun b-rt10-4.

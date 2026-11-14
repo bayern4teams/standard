@@ -67,7 +67,7 @@ UNDONE_SQL = "UPDATE work.write_batch SET status = 'undone' WHERE batch_id = %s 
 IN_PLACE = "in_place"
 
 
-def keys_statement(case: ddl.Case, key_names: list[str] | None) -> sql.Composed:
+def keys_statement(case: ddl.Case, key_names: list[str] | None = None) -> sql.Composed:
     """One chunk, by key: the rows of a block range whose ID and status still equal what the batch
     wrote go back to the old value (NULL if the key had none). Returns (rows put back, rows of a
     key of the batch that hold neither the new nor the old value: changed since, skipped).
@@ -117,7 +117,7 @@ def keys_statement(case: ddl.Case, key_names: list[str] | None) -> sql.Composed:
     )
 
 
-def rows_statement(case: ddl.Case, key_names: list[str]) -> sql.Composed:
+def rows_statement(case: ddl.Case, key_names: list[str] | None = None) -> sql.Composed:
     """One chunk, by row (in place): a row of the history whose bound column still holds the value
     the batch wrote gets its old value back, and its ID and status the old value of the key it had
     (NULL if none). Returns the number of rows put back."""
