@@ -79,6 +79,7 @@ Graphs: not used.
 
 ### STATE
 
-- Done: regression tests `tests/regression/p1_s10/test_rt10_same_entity_name_undo.py` and `test_rt9_row_key_changes_after_apply.py` fail before (`b-rt10-1.log`, 2 failed, see TESTS_FAIL.md).
-- Next: code in `src/standard/writeback/undo.py` (and `pg.row_key_expression` takes the key names of the batch): (RT-10) the key statement skips rows of the history, which the row statement owns; (RT-9) the undo builds the row key from the key names stored in `write_history.row_key`, not from the binding; (both) after the last chunk an in-place undo that left history rows holding the written name is refused (batch stays `done`). Then the final run and the guards.
-- Graphs: not used (the files are small and named in the brief).
+- Done: tests committed (acb3a07, failing before: `b-rt10-1.log`). Code (RT-10: the key statement skips rows of the history, the row statement owns them, so no row is put back by both statements of one chunk and moved into another block range; RT-9: the undo builds the row key from the key names stored in `write_history.row_key`, the history stores them, so no migration; both: an in-place undo that ends with history rows still holding the written name is refused, batch stays `done`). `b-rt10-2.log`: tests/regression + p1_s10 + p1_s11 `31 passed`.
+- Next: final run `b-rt10-3` (regression, p1_s09..s12, p1_s04, unit), guards, report `.handoff/P1-S10.impl.md`.
+- Limit: if a key column of the batch was dropped since, the undo fails with a SQL error before it changes anything (no Fix text).
+- Graphs: not used.

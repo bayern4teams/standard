@@ -339,10 +339,12 @@ def update_statement(case: Case, in_place: bool = False) -> sql.Composed:
     )
 
 
-def row_key_expression(case: Case) -> sql.Composable:
-    """The row key of the row `t` as the JSON stored in `write_history.row_key`."""
+def row_key_expression(case: Case, names: list[str] | None = None) -> sql.Composable:
+    """The row key of the row `t` as the JSON stored in `write_history.row_key`. `names` are the
+    key columns of a batch already written (the undo); the default is the binding's current key."""
     pairs = sql.SQL(", ").join(
-        sql.SQL("{k}, t.{c}").format(k=sql.Literal(k), c=pg_ident(k)) for k in case.row["row_key"]
+        sql.SQL("{k}, t.{c}").format(k=sql.Literal(k), c=pg_ident(k))
+        for k in (names or case.row["row_key"])
     )
     return sql.SQL("jsonb_build_object({pairs})").format(pairs=pairs)
 
