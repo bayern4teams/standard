@@ -1,0 +1,54 @@
+RT13b 01-audit-round0 ["KeyError: 'value'", 'ok']
+RT13b 01-audit-round1 ['InternalServerError: Argilla SDK error: InternalServerError: Internal server error. Details: {"detail":{"code":"argilla.api.errors::GenericSe', 'ok']
+RT13b 01-audit-round2 ['ok', 'InternalServerError: Argilla SDK error: InternalServerError: Internal server error. Details: {"detail":{"code":"argilla.api.errors::GenericSe']
+RT13b 01-audit-round3 ['InternalServerError: Argilla SDK error: InternalServerError: Internal server error. Details: {"detail":{"code":"argilla.api.errors::GenericSe', 'ok']
+RT13b 01-review-round0 ['ok', 'InternalServerError: Argilla SDK error: InternalServerError: Internal server error. Details: {"detail":{"code":"argilla.api.errors::GenericSe']
+RT13b 01-review-round1 ['InternalServerError: Argilla SDK error: InternalServerError: Internal server error. Details: {"detail":{"code":"argilla.api.errors::GenericSe', 'ok']
+RT13b 01-review-round2 ['InternalServerError: Argilla SDK error: InternalServerError: Internal server error. Details: {"detail":{"code":"argilla.api.errors::GenericSe', 'ok']
+RT13b 01-review-round3 ['InternalServerError: Argilla SDK error: InternalServerError: Internal server error. Details: {"detail":{"code":"argilla.api.errors::GenericSe', 'ok']
+RT13b 02a-post (201, "{'items': [{'id': '88a9649a-5c20-404f-985f-b236fddae76b', 'status': 'pending', 'fields': {'value': 's', 'context': '{}',")
+RT13b 02b-pulled 7
+RT13b 02c-keys [("'1'", "'1'"), ('7', 'None'), ('None', '5'), ('None', 'None'), ('None', 'None'), ('None', 'None'), ("['a']", "{'x': 1}")]
+RT13b 02d-statuses ['submitted']
+RT13b 02e-users ['rev2b']
+RT13b 02f-missing-dataset LookupError: no dataset 'std_audit_td7816bd7ce' in workspace 'standard'; push records first (push_audit or push_review)
+RT13c std_audit_t8183be7d7f stored: ['&lt;img src=x onerror=&quot;window.__xss=1&quot;&gt;', '&lt;svg/onload=window.__xss=11&gt;', '&lt;scr&lt;script&gt;ipt&gt;window.__xss=27&lt;/scr&lt;/script&gt;ipt&gt;', '[a](&lt;javascript:window.__xss=30&gt;)', '&lt;script&gt;window.__xss=1&lt;/script&gt;']
+RT13c std_audit_t8183be7d7f 1 text-around: ' Pending value [a](<javascript:window.__xss=30>) context [a](<javascript:window.' injected: [0, 0, 0, 'undefined'] len 358
+RT13c std_audit_t8183be7d7f 2 text-around: 'of 5 Pending value <svg/onload=window.__xss=11> context <svg/onload=window.__xss' injected: [0, 0, 0, 'undefined'] len 343
+RT13c std_audit_t8183be7d7f 3 text-around: ' Pending value <scr<script>ipt>window.__xss=27</scr</script>ipt> context <scr<sc' injected: [0, 0, 0, 'undefined'] len 406
+RT13c std_audit_t8183be7d7f 4 text-around: 'ding value <img src=x onerror="window.__xss=1"> context <img src=x onerror="wind' injected: [0, 0, 0, 'undefined'] len 367
+RT13c std_audit_t8183be7d7f 5 text-around: 't 5 of 5 Pending value <script>window.__xss=1</script> context <script>window.__' injected: [0, 0, 0, 'undefined'] len 352
+RT13c std_review_t8183be7d7f stored: ['&lt;img src=x onerror=&quot;window.__xss=1&quot;&gt;', '&lt;svg/onload=window.__xss=11&gt;', '&lt;scr&lt;script&gt;ipt&gt;window.__xss=27&lt;/scr&lt;/script&gt;ipt&gt;', '[a](&lt;javascript:window.__xss=30&gt;)', '&lt;script&gt;window.__xss=1&lt;/script&gt;']
+RT13c std_review_t8183be7d7f 1 text-around: 'of 5 Pending value <svg/onload=window.__xss=11> context <svg/onload=window.__xss' injected: [0, 0, 0, 'undefined'] len 618
+RT13c std_review_t8183be7d7f 2 text-around: ' Pending value [a](<javascript:window.__xss=30>) context [a](<javascript:window.' injected: [0, 0, 0, 'undefined'] len 638
+RT13c std_review_t8183be7d7f 3 text-around: 'ding value <img src=x onerror="window.__xss=1"> context <img src=x onerror="wind' injected: [0, 0, 0, 'undefined'] len 650
+RT13c std_review_t8183be7d7f 4 text-around: 't 4 of 5 Pending value <script>window.__xss=1</script> context <script>window.__' injected: [0, 0, 0, 'undefined'] len 630
+RT13c std_review_t8183be7d7f 5 text-around: ' Pending value <scr<script>ipt>window.__xss=27</scr</script>ipt> context <scr<sc' injected: [0, 0, 0, 'undefined'] len 702
+RT13d 03a-empty ok std_audit_tfe88838db1
+RT13d 03b-nul ok std_audit_t5ac3999a74
+RT13d 03b2-stored ['a\x00b']
+RT13d 03c-none ERROR TypeError: object of type 'NoneType' has no len()
+RT13d 03d-surrogate ERROR UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 97: surrogates not allowed
+RT13d 03e-value_id-str ok std_audit_ta045f8e6d8
+RT13d 03e2-meta [{'value_id': "1'; DROP", 'batch': '1'}]
+RT13d 03f-unknown-key ERROR KeyError: 'evil'
+RT13d 03g-type-space ok std_audit_a b/c
+RT13d 03h-cut-2001-amp ok std_audit_t956bc2762f
+RT13d 03h2-len-meta-halfentity (10000, {'value_id': '1', 'batch': '1', 'value_full_length': 2001}, True)
+RT13d 03i-surrogate-pair-cut ok std_audit_tbb550e033e
+RT13d 03j-multi-record-one-bad ERROR TypeError: object of type 'NoneType' has no len()
+RT13d 03j2-records-after-partial-failure 0
+RT13d 03k-empty-list ERROR ValueError: No records provided to ingest.
+RT13d 03k2-dataset-after-empty True
+RT13d 02b-suggestion-values-stored ['</textarea><img src=x onerror=window.__xss=3>', '<img src=x onerror="window.__xss=1">', '<svg/onload=window.__xss=2>']
+RT13d 02e-page (1, 'xss in text', [], [0, 0, 'undefined'])
+RT13d 02e-page (2, 'xss in text', [], [0, 0, 'undefined'])
+RT13d 02e-page (3, 'xss in text', [], [0, 0, 'undefined'])
+RT13d 02e-page (4, 'xss in text', [], [0, 0, 'undefined'])
+RT13d 05d-repr-adapter-has-key False
+RT13d 05e-repr-http-headers-has-key True
+RT13d 05f-repr-client-has-key True
+RT13d 04c-stored [click](javascript:window.__xss=1) ![i](x &quot;onerror=window.__xss=2&quot;) &lt;b&gt;bold&lt;/b&gt; **strong**
+RT13d 04e-live-links-and-tags [[], 3, 0]
+RT13d 04f-xss-after-click undefined
+6 passed, 292 warnings in 99.59s (0:01:39)
