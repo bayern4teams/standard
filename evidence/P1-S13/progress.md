@@ -161,3 +161,10 @@ mutation proof in `TESTS_FAIL.md`. Next: none for the test writer; `P1-S13` stay
 `tests/pending.txt` (not edited) until the lead removes it.
 Finding for the lead (D29): the bulk view does not show suggestions, so "prefilled" records are not
 submitted as they are; the reviewer answers the required questions once for all selected records.
+
+## Red team, round 1 (stopped by the usage limit)
+
+Graphs: not used. STATE: baseline re-run 27 passed; findings S13-RT1, RT2 and one OWNER item in
+`evidence/P1-S13/REDTEAM.md`. The browser probes (35 OWASP payloads, suggestions/agent escape, settings reuse,
+pagination, edge inputs) are written in `evidence/P1-S13/probes/test_rt_s13.py` but NOT RUN. Server clone A has
+no copy of them. Next command: see the end of REDTEAM.md.
