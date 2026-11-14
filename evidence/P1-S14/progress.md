@@ -160,3 +160,7 @@ STATE (fixes): TEST commits 737de6a (P1-S14), 4141b93 (P1-S13); IMPL commits 4b0
 `~/std-run/rt-fix-final.exit`. Next command: `std-server run 'cat ~/std-run/rt-fix-final.exit; tail -30
 ~/std-run/rt-fix-final.log'`, then the guards `bash scripts/guards/run_all.sh --cloud "$(git merge-base
 origin/main HEAD)"`, then the report `.handoff/P1-S14.rt-fixes.impl.md`.
+
+Final server run (clone A at ee9905f4): `520 passed, 167 warnings in 399.69s` for tests/regression/p1_s13
+p1_s14, tests/contract/p1_s13 p1_s14, tests/unit; guards 8 of 8. Report: `.handoff/P1-S14.rt-fixes.impl.md`.
+Next: none for the implementer (red team round 2).
