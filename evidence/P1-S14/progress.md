@@ -120,3 +120,10 @@ Next command: sync by bundle, run `tests/contract/p1_s14` again (log `a-s14-impl
 Server run `a-s14-impl-3.log` (clone A at `d6ea693b`): `504 passed in 188.31s` for
 `tests/contract/p1_s14 tests/unit` (the 17 contract tests and the unit tests, no failure, none
 skipped). Done: `P1-S14` removed from `tests/pending.txt`. Next: guards, then the closing commit.
+
+## Red team, round 1 (stopped by the usage limit)
+
+Graphs: not used. STATE: findings S14-RT1..RT4, OWNER OW1..OW4 in `evidence/P1-S14/REDTEAM.md`; probes in
+`evidence/P1-S14/probes/`; unfinished attacks are listed there under "NOT RUN". Server clone A is at 714a45f
+(branch impl/phases-0-3), my probe copies are removed, nothing of mine is running.
+Next command: see the end of REDTEAM.md (probes for the NOT RUN list, run on the server under flock).
