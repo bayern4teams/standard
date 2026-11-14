@@ -150,3 +150,14 @@ So the locked locators (`get_by_text("Bulk", exact=True)`, and probably `name=/^
 fit v2.8.0; the product has a bulk view. Reported to the lead; test not edited.
 Next: wait for the lead's decision on the test; then final run, guards, drop `P1-S13` from
 `tests/pending.txt`.
+
+## Test writer, 2026-11-14 (locator fix)
+
+Graphs not used (one test file; read directly). Lead decision: locators and navigation only.
+Done: `test_p1_s13_browser.py` uses the real Argilla 2.8.0 locators (`set_mode`, `page`/`status`
+URL, page size 25, select all, answer the three required questions once, Submit once; T02 pushes
+one record per call for a stable page order). Server clone A: `10 passed` (`s13-loc-4.log`);
+mutation proof in `TESTS_FAIL.md`. Next: none for the test writer; `P1-S13` stays in
+`tests/pending.txt` (not edited) until the lead removes it.
+Finding for the lead (D29): the bulk view does not show suggestions, so "prefilled" records are not
+submitted as they are; the reviewer answers the required questions once for all selected records.

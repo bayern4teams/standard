@@ -10,9 +10,10 @@ candidates are opened in the annotation view and in the bulk view; after 3 s on 
 T05: 25 pre-filled records are submitted in one bulk action; the server then holds 25 responses,
 each with the reviewer's user ID.
 
-The page selectors are those of the Argilla 2.8.0 UI as documented, not yet run against it in this
-repository (evidence/P1-S13/progress.md, "Open questions"): a failure in a selector must be read
-from the screenshot path in the message before it is blamed on the adapter.
+The page locators are those of the Argilla 2.8.0 UI as it renders (probed 2026-11-14): the bulk
+toggle is an icon button labelled "Switch to Bulk Mode", the bulk view shows 10 records per page and
+its page-size menu offers 25, the select-all box and the "↵ Submit" button sit in the bulk view, and
+the URL parameters are `page` and `status` (the UI rewrites `_page`, `_status`, then ignores them).
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ import pytest
 from p1_s13_world import Rest, adapter, new_type, squash
 
 WAIT_MS = 3000  # the plan: wait 3 s on each page
+LOAD_MS = 60_000  # the UI shows a splash screen before the record view
 PAYLOADS = [
     '<img src=x onerror="window.__xss=1">',
     "<script>window.__xss=2</script>",
@@ -51,15 +53,23 @@ def login(page: Any, svc: Any, reviewer: dict[str, str]) -> None:
 
 
 def dataset_url(svc: Any, dataset_id: str, page_no: int) -> str:
-    return f"{svc.url}/dataset/{dataset_id}/annotation-mode?_page={page_no}&_status=pending"
+    return f"{svc.url}/dataset/{dataset_id}/annotation-mode?page={page_no}&status=pending"
 
 
-def switch_to_bulk(page: Any, shot: Path) -> None:
-    toggle = page.get_by_text("Bulk", exact=True)
-    if toggle.count() == 0:
+def set_mode(page: Any, bulk: bool, shot: Path) -> None:
+    """Put the dataset view in bulk or focus mode; Argilla 2.8.0 has two icon buttons for it.
+
+    Their aria-labels are "Switch to Bulk Mode" and "Switch to Focus Mode"; the UI keeps the choice
+    between pages. The wait covers the splash screen.
+    """
+    toggle = page.get_by_label("Switch to Bulk Mode" if bulk else "Switch to Focus Mode")
+    try:
+        toggle.wait_for(timeout=LOAD_MS)
+    except Exception:
         page.screenshot(path=str(shot))
         pytest.fail(f"no 'Bulk' toggle in the annotation view of {page.url} (screenshot {shot})")
-    toggle.first.click()
+    if "active" not in (toggle.get_attribute("class") or ""):
+        toggle.click()
 
 
 def review_records(count: int, texts: list[str], suggest: bool) -> list[dict[str, Any]]:
@@ -93,10 +103,11 @@ def test_P1_S13_T02_xss_payloads_never_run_and_show_as_literal_text(
         {"value_id": i, "batch": 1, "value": p, "context": p, "approved_entity": p}
         for i, p in enumerate(PAYLOADS, 1)
     ]
-    names = [
-        ad.push_audit(etype, audit),
-        ad.push_review(etype, review_records(len(PAYLOADS), PAYLOADS, suggest=False)),
-    ]
+    review = review_records(len(PAYLOADS), PAYLOADS, suggest=False)
+    # One push per record: records of one batch share a timestamp and the UI pages them in an
+    # unstable order, so the page numbers would show some payloads twice and others never.
+    for a_rec, r_rec in zip(audit, review, strict=True):
+        names = [ad.push_audit(etype, [a_rec]), ad.push_review(etype, [r_rec])]
     reviewer = rest.new_user()
 
     from playwright.sync_api import sync_playwright
@@ -116,8 +127,7 @@ def test_P1_S13_T02_xss_payloads_never_run_and_show_as_literal_text(
                     text = ""
                     for n in range(1, len(PAYLOADS) + 1):
                         page.goto(dataset_url(svc, ds_id, n))
-                        if view == "bulk":
-                            switch_to_bulk(page, tmp_path / f"{name}-bulk-{n}.png")
+                        set_mode(page, view == "bulk", tmp_path / f"{name}-{view}-{n}.png")
                         page.wait_for_timeout(WAIT_MS)
                         xss.append((f"{name}/{view}/{n}", page.evaluate("typeof window.__xss")))
                         text += " " + squash(page.inner_text("body"))
@@ -143,9 +153,8 @@ def test_P1_S13_T05_bulk_submit_of_25_prefilled_records_gives_25_responses(
     rest.wait_ready()
     count = 25
     ad = adapter(svc)
-    name = ad.push_review(
-        new_type(), review_records(count, ["bulk value"], suggest=True), agent="spike-model"
-    )
+    records = review_records(count, ["bulk value"], suggest=True)
+    name = ad.push_review(new_type(), records, agent="spike-model")
     ds_id = rest.must_dataset(name)["id"]
     reviewer = rest.new_user()
 
@@ -158,13 +167,19 @@ def test_P1_S13_T05_bulk_submit_of_25_prefilled_records_gives_25_responses(
             page = browser.new_context().new_page()
             login(page, svc, reviewer)
             page.goto(dataset_url(svc, ds_id, 1))
-            switch_to_bulk(page, shot)
+            set_mode(page, True, shot)
+            # the bulk view shows 10 records per page ("1 - 10 of 25"); its page-size menu has 25
+            page.locator('[data-title="Page size"]').click()
+            page.locator(".page-size__options").get_by_text("25", exact=True).click()
+            page.get_by_text(re.compile(rf"of {count}\b")).first.wait_for(timeout=LOAD_MS)
             page.wait_for_timeout(WAIT_MS)
-            page.get_by_role("checkbox").first.check()  # the "select all" box of the bulk view
-            every = page.get_by_text(re.compile(rf"select all {count}", re.I))
-            if every.count():  # the bulk view pages its records: select the other pages too
-                every.first.click()
-            page.get_by_role("button", name=re.compile(r"^submit", re.I)).first.click()
+            page.locator('[data-title="Select all"] .checkbox__container').click()
+            # the bulk view does not show the suggestions: the required questions are answered once
+            # for all selected records, with the labels the 25 records carry as suggestions
+            for label in records[0]["suggestions"].values():
+                page.get_by_text(label, exact=True).first.click()
+            submit = page.get_by_role("button", name=re.compile("submit", re.I))
+            submit.click(timeout=LOAD_MS)  # waits until the button is enabled
             deadline = time.monotonic() + 60
             while time.monotonic() < deadline:
                 done = [r for r in rest.records(ds_id, "responses") if r.get("responses")]

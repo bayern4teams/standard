@@ -31,3 +31,34 @@ imports `argilla`.
 **Not proven: T02 and T05.** They fail at the missing adapter before a browser starts. Playwright
 Chromium is not installed on the test server, so the UI locators (login, `Bulk` toggle, select-all,
 `Submit`, the page URL) have never run against Argilla's web UI (progress.md, open question 2).
+
+## 2026-11-14: T02 and T05 run against the real UI (locator fix, lead decision)
+
+Before: with Chromium working, the locked locators did not fit Argilla 2.8.0 and both browser tests
+failed on a test defect, not on missing behaviour: `no 'Bulk' toggle in the annotation view of
+http://127.0.0.1:<port>/dataset/<id>/annotation-mode?... (screenshot ...)` (the toggle is an
+icon-only button, `get_by_text("Bulk", exact=True)` finds 0; probe logs `~/std-run/probe-s13-{1,2,3}.log`
+on the server). Only locators and navigation were changed; every assertion and expected value of
+the plan is untouched. What the real UI needed:
+
+- Toggle: `get_by_label("Switch to Bulk Mode")` / `"Switch to Focus Mode"`; the UI keeps the mode.
+- URL parameters are `page` and `status` (the UI rewrites `_page`, `_status` and ignores them, so
+  every page showed the same record).
+- The pages of one pushed batch come in an unstable order (same timestamp), so T02 pushes one
+  record per call; each payload then sits on its own page.
+- Bulk view shows 10 records per page; its page-size menu has 25, so T05 submits all 25 in ONE
+  bulk action (select all, Submit once). No per-page fallback was needed.
+- Product limit for D29: the bulk view does not show the suggestions (no prefilled answers); the
+  required questions (`choice`, `match_type`, `alias_scope`) are empty and "Submit" stays disabled
+  until a reviewer answers them once for all selected records. T05 answers them once with the
+  labels the 25 records carry as suggestions (`c1`, `exact`, `binding`).
+
+Result on the server (clone A, `s13-loc-4.log`): `10 passed, 155 warnings in 162.91s`.
+
+Assertions still bite (L3), two temporary mutations of a server-side copy of the test file (deleted
+again, never committed; log `~/std-run/s13-mut.log`):
+
+| Mutation | Result |
+|---|---|
+| T05: page-size option `25` replaced by `10` (only 10 records selected and submitted) | `AssertionError: 10 of 25 records have exactly one response after one bulk action (40 %)` |
+| T02: payload 7 pushed as `benign text` to the audit dataset, expectation unchanged | `AssertionError: std_audit_... (annotation view): payload not visible as literal: ['[![x](javascript:window.__xss=7)](javascript:window.__xss=8)']` |
