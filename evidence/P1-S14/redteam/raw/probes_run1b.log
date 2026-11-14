@@ -1,0 +1,31 @@
+RT14 01a-rel-error-vs-closed-form 1.329e-11
+RT14 01b-299-298 (0.009969146792899269, 0.010002432437677691)
+RT14 01c-status (0, 0, 'not_yet_certified', 0.0, 1.0)
+RT14 01c-status (0, 1, 'not_yet_certified', 0.0, 0.95)
+RT14 01c-status (1, 1, 'paused', 0.050000000000000044, 1.0)
+RT14 01c-status (1, 2, 'paused', 0.02532056551910363, 0.9746794344808963)
+RT14 01c-status (1, 5, 'paused', 0.010206218313011505, 0.6574083180011386)
+RT14 01c-status (1, 6, 'not_yet_certified', 0.008512444610847127, 0.5818034092520259)
+RT14 01c-status (5, 100, 'paused', 0.019905563662171843, 0.1022533776432745)
+RT14 01c-status (0, 300, 'certified', 0.0, 0.009936081944457708)
+RT14 01c-status (0, 299, 'certified', 0.0, 0.009969146792899269)
+RT14 01c-status (299, 299, 'paused', 0.9900308532071007, 1.0)
+RT14 01c-status (0, 1000000, 'certified', 0.0, 2.9957277863525433e-06)
+RT14 01c-status (1000000, 1000000, 'paused', 0.9999970042722136, 1.0)
+RT14 01d-cdf-identity [(0, 50, 0.05000000000000005, None), (3, 100, 0.0500000000000001, 0.050000000000000024), (17, 100, 0.04999999999999984, 0.049999999999999836), (99, 100, 0.050000000000001654, 0.050000000000000044), (250, 10000, 0.05000000000000022, 0.050000000000000426), (0, 1000000, 0.05000000000000005, None)]
+RT14 01e-garbage-x-gt-n (nan, 1.0)
+RT14 01f-nan-guard True
+RT14 01g-paused-1-of-5 paused
+RT14 01h-boundary ('certified', 'not_yet_certified')
+.RT14 12a-first-draw 1
+RT14 12b-draw-0 (0, 's normalized. Using value 2.  Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] Sending records...: 100%|██████████| 1/1 [00:00<00:00, 17.71batch/s] ')
+RT14 12b-draw-1 (0, 's normalized. Using value 2.  Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] Sending records...: 100%|██████████| 1/1 [00:00<00:00, 21.05batch/s] ')
+RT14 12c-items-vs-allowed (5, 3)
+RT14 12d-sample-events 3
+RT14 12e-argilla-records 5
+.RT14 13a-stray-post (201, "{'items': [{'id': '2d359d9c-e9d5-4b68-a4f9-66aec94d3560', 'status': 'pending', 'fields': {'value': '")
+RT14 13b-stray-nonint-post (201, "{'items': [{'id': '0981fbcb-5f02-4e16-ae9c-5905d2bd6eba', 'status': 'pending', 'fields': {'value': '")
+RT14 13c-pull-with-stray (1, "error: std audit pull failed. Fix: run `std db migrate`, start Argilla and check STD_WORK_URL, STD_REF_URL and STD_ARGILLA_* in .env. Detail: TypeError: 'NoneType' object is not subscriptable ")
+RT14 13d-verdicts-written 0
+.
+3 passed, 10 deselected in 49.33s

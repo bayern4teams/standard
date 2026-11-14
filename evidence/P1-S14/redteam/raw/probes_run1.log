@@ -1,0 +1,147 @@
+RT14 01a-rel-error-vs-closed-form 1.329e-11
+RT14 01b-299-298 (0.009969146792899269, 0.010002432437677691)
+RT14 01c-status (0, 0, 'not_yet_certified', 0.0, 1.0)
+RT14 01c-status (0, 1, 'not_yet_certified', 0.0, 0.95)
+RT14 01c-status (1, 1, 'paused', 0.050000000000000044, 1.0)
+RT14 01c-status (1, 2, 'paused', 0.02532056551910363, 0.9746794344808963)
+RT14 01c-status (1, 5, 'paused', 0.010206218313011505, 0.6574083180011386)
+RT14 01c-status (1, 6, 'not_yet_certified', 0.008512444610847127, 0.5818034092520259)
+RT14 01c-status (5, 100, 'paused', 0.019905563662171843, 0.1022533776432745)
+RT14 01c-status (0, 300, 'certified', 0.0, 0.009936081944457708)
+RT14 01c-status (0, 299, 'certified', 0.0, 0.009969146792899269)
+RT14 01c-status (299, 299, 'paused', 0.9900308532071007, 1.0)
+RT14 01c-status (0, 1000000, 'certified', 0.0, 2.9957277863525433e-06)
+RT14 01c-status (1000000, 1000000, 'paused', 0.9999970042722136, 1.0)
+RT14 01d-cdf-identity [(0, 50, 0.05000000000000005, None), (3, 100, 0.0500000000000001, 0.050000000000000024), (17, 100, 0.04999999999999984, 0.049999999999999836), (99, 100, 0.050000000000001654, 0.050000000000000044), (250, 10000, 0.05000000000000022, 0.050000000000000426), (0, 1000000, 0.05000000000000005, None)]
+RT14 01e-garbage-x-gt-n (nan, 1.0)
+RT14 01f-nan-guard True
+RT14 01g-paused-1-of-5 paused
+RT14 01h-boundary ('certified', 'not_yet_certified')
+FRT14 02a-items-after-3-draws (40, 1)
+RT14 02b-after-2-pulls (40, 40)
+RT14 02c-report-after-second-reviewer audit of skill | n (audited, without unsure): 40 | x (errors): 0 | lower bound (95%, one-sided): 0.000000 | upper bound (95%, one-sided): 0.072158 | target: 0.01 | status: not_yet_certified | unsure (not counted): 0 | 
+RT14 02d-results-events 40
+RT14 02e-verdicts ['correct']
+RT14 02f-reviewers ['rev00046fe0']
+.RT14 03a-new-item-open-before-pull 1
+RT14 03b-records-of-the-value 2
+RT14 03c-items-of-value-after-pull [(1, 'correct', 37), (21, 'correct', 58)]
+RT14 03d-responses-per-record [1, 0]
+.RT14 04a-pull-0 (0, 'skill: 300 new verdicts\n')
+RT14 04a-pull-1 (0, 'skill: 300 new verdicts, tier 0 paused (report audit-reports/skill-2026-11-14.md)\n')
+RT14 04b-result-events 600
+RT14 04c-items-with-verdict 300
+RT14 04d-pause-events-versions (1, 1)
+RT14 04e-orphan-result-events 300
+.RT14 05a-draw-0 (1, '026, 11, 14, 11, 56, 41, 785715), datetime.datetime(2026, 11, 14, 11, 56, 41, 785715), UUID(\'cd73fbdd-9abc-4e26-b327-c21bc5ee62ba\'))]\\n(Background on this error at: https://sqlalche.me/e/20/gkpj)"}}}\n')
+RT14 05a-draw-1 (0, 'tRecords: The provided batch size 256 was normalized. Using value 2.\n\nSending records...:   0%|          | 0/1 [00:00<?, ?batch/s]\nSending records...: 100%|██████████| 1/1 [00:00<00:00, 26.47batch/s]\n')
+RT14 05b-items-vs-expected (2, 2)
+RT14 05c-sample-events 1
+RT14 05d-argilla-records 2
+.RT14 06a-run (0, "std run: binding 1: 10 values evaluated, 10 new; {'invalid': 1, 'resolved': 9}\n")
+RT14 06b-resolved 9
+RT14 06c-draw (0, '(f"Dataset with name {name!r} not found in workspace {workspace.name!r}")\nWARNING:argilla.sdk:DatasetRecords: The provided batch size 256 was normalized. Using value 9.\n\nSending records...:   0%|          | 0/1 [00:00<?, ?batch/s]\nSending records...: 100%|██████████| 1/1 [00:00<00:00, 14.27batch/s]\n')
+RT14 06d-records 9
+RT14 06f-records-with-raw-chars 0
+RT14 06g-value (2000, 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')
+RT14 06g-value (34, '[CLICK](JAVASCRIPT:WINDOW.__XSS=4)')
+RT14 06g-value (52, '&lt;IMG SRC=X ONERROR=&quot;WINDOW.__XSS=1&quot;&gt;')
+RT14 06g-value (25, 'javascript:window.__xss=3')
+RT14 06g-value (54, '&amp;LT;B&amp;GT; &amp;AMP; &amp;#X3C;SCRIPT&amp;#X3E;')
+RT14 06g-value (44, '\u202e&lt;script&gt;window.__xss=5&lt;/script&gt;')
+RT14 06g-value (43, '&quot;&gt;&lt;SVG/ONLOAD=WINDOW.__XSS=2&gt;')
+RT14 06g-value (32, '%S %(X)S {0} {{}} $1 \\X00 \\U0000')
+RT14 06g-value (39, 'x&#x27;; drop table work.audit_item; --')
+.RT14 07a-pull skill: 100 new verdicts, tier 0 paused (report audit-reports/skill-2026-11-14.md)
+
+RT14 07b-paused [False, False, True]
+RT14 07c-report-files ['skill-2026-11-14.md']
+RT14 07d-secrets-found []
+RT14 07e-nsecrets-checked 6
+RT14 07f-resume-wrong-text (1, 3)
+RT14 07g-resume-system (3, 3)
+RT14 07h-resume-unknown-type (3, 'error: owner-only command: run it yourself in a terminal with --actor-type human\n')
+RT14 07i-resume (0, [False, False, True, False])
+RT14 07j-resume-again (1, 'error: tier 0 of skill is not paused. Fix: nothing to do, or check --type\r ')
+RT14 07k-after-pull-no-new-verdict [False, False, True, False]
+RT14 07l-new-items 3
+RT14 07m-after-one-correct-verdict [False, False, True, False, True]
+RT14 07n-report audit of skill | n (audited, without unsure): 101 | x (errors): 5 | lower bound (95%, one-sided): 0.019706 | upper bound (95%, one-sided): 0.101269 | target: 0.01 | status: paused | unsure (not counted): 0 | 
+.RT14 08a-pull skill: 5 new verdicts, tier 0 paused (report audit-reports/skill-2026-11-14.md)
+
+RT14 08b-paused [False, False, True]
+RT14 08c-report audit of skill | n (audited, without unsure): 5 | x (errors): 1 | lower bound (95%, one-sided): 0.010206 | upper bound (95%, one-sided): 0.657408 | target: 0.01 | status: paused | unsure (not counted): 0 | 
+.RT14 09a-pull skill: 30 new verdicts
+
+RT14 09b-report audit of skill | n (audited, without unsure): 0 | x (errors): 0 | lower bound (95%, one-sided): 0.000000 | upper bound (95%, one-sided): 1.000000 | target: 0.01 | status: not_yet_certified | unsure (not counted): 30, value IDs 5002, 5003, 5004, 5005, 5006, 5007, 5008, 5009, 5010, 5011, 5012, 5013, 5
+RT14 09c-paused [False, False]
+RT14 09d-draw-after-all-unsure 30
+.RT14 10a-hostile-type ('draw', '"skill\'; DROP TABLE work.audit_item; --"', 1, 'error: no match policy for type "skill\'; DROP TABLE work.audit_item; --". Fix: check --type, run `std db migrate` ')
+RT14 10a-hostile-type ('report', '"skill\'; DROP TABLE work.audit_item; --"', 1, 'error: no match policy for type "skill\'; DROP TABLE work.audit_item; --". Fix: check --type ')
+RT14 10a-hostile-type ('draw', "'../../tmp/x'", 1, "error: no match policy for type '../../tmp/x'. Fix: check --type, run `std db migrate` ")
+RT14 10a-hostile-type ('report', "'../../tmp/x'", 1, "error: no match policy for type '../../tmp/x'. Fix: check --type ")
+RT14 10a-hostile-type ('draw', "''", 1, "error: no match policy for type ''. Fix: check --type, run `std db migrate` ")
+RT14 10a-hostile-type ('report', "''", 1, "error: no match policy for type ''. Fix: check --type ")
+RT14 10a-hostile-type ('draw', "'SKILL'", 1, "error: no match policy for type 'SKILL'. Fix: check --type, run `std db migrate` ")
+RT14 10a-hostile-type ('report', "'SKILL'", 1, "error: no match policy for type 'SKILL'. Fix: check --type ")
+RT14 10a-hostile-type ('draw', "'skill '", 1, "error: no match policy for type 'skill '. Fix: check --type, run `std db migrate` ")
+RT14 10a-hostile-type ('report', "'skill '", 1, "error: no match policy for type 'skill '. Fix: check --type ")
+RT14 10b-table-still-there 0
+RT14 10c-draw-argilla-down (1, 'error: std audit draw failed. Fix: run `std db migrate`, start Argilla and check STD_WORK_URL, STD_REF_URL and STD_ARGILLA_* in .env. Detail: ConnectError: [Errno 111] Connection refused ')
+RT14 10d-items-after-failed-draw (0, 0)
+RT14 10e-key-in-output False
+RT14 10f-draw-wrong-key (1, ' audit draw failed. Fix: run `std db migrate`, start Argilla and check STD_WORK_URL, STD_REF_URL and STD_ARGILLA_* in .env. Detail: ArgillaCredentialsError: Argilla SDK error: ArgillaCredentialsError: Credentials (api_key and/or api_url) are invalid ')
+RT14 10g-items-after-wrong-key (0, 0)
+RT14 10h-items 10
+RT14 10i-stray-record-post (405, "{'detail': 'Method Not Allowed'}")
+RT14 10j-pull-with-stray (0, 'skill: 3 new verdicts, tier 0 paused (report audit-reports/skill-2026-11-14.md) ')
+RT14 10k-verdicts-written 3
+.RT14 11a-report-file ('audit-reports/skill-2026-11-14.md', '0o664')
+RT14 11b-repo-has-audit-reports-dir False
+.
+=================================== FAILURES ===================================
+__________________ test_rt14_01_stats_closed_forms_and_edges ___________________
+
+    def test_rt14_01_stats_closed_forms_and_edges() -> None:
+        from standard.audit import stats
+    
+        worst = 0.0
+        for n in (1, 2, 5, 10, 50, 100, 298, 299, 300, 1000, 10**5, 10**6, 10**7):
+            closed_upper = 1 - 0.05 ** (1 / n)  # x = 0: (1-p)^n = 0.05
+            closed_lower = 0.05 ** (1 / n)  # x = n: p^n = 0.05
+            worst = max(worst, abs(stats.clopper_pearson_upper(0, n) - closed_upper) / closed_upper)
+            if n >= 2:
+                worst = max(worst, abs(stats.clopper_pearson_lower(n, n) - closed_lower) / closed_lower)
+            # upper(x) must equal the root of P(Bin(n, p) <= x) = 0.05 (checked by the cdf)
+        say("01a-rel-error-vs-closed-form", f"{worst:.3e}")
+        say("01b-299-298", (stats.clopper_pearson_upper(0, 299), stats.clopper_pearson_upper(0, 298)))
+        bad = []
+        for x, n in [(0, 0), (0, 1), (1, 1), (1, 2), (1, 5), (1, 6), (5, 100), (0, 300), (0, 299),
+                     (299, 299), (0, 10**6), (10**6, 10**6)]:
+            bad.append((x, n, stats.status(x, n, 0.01), stats.clopper_pearson_lower(x, n),
+                        stats.clopper_pearson_upper(x, n)))
+        for row in bad:
+            say("01c-status", row)
+        # cdf identity: P(X <= x | p = upper) = 0.05 and P(X >= x | p = lower) = 0.05
+        from scipy.stats import binom
+    
+        ident = []
+        for x, n in [(0, 50), (3, 100), (17, 100), (99, 100), (250, 10**4), (0, 10**6)]:
+            up, lo = stats.clopper_pearson_upper(x, n), stats.clopper_pearson_lower(x, n)
+            ident.append((x, n, float(binom.cdf(x, n, up)), float(binom.sf(x - 1, n, lo)) if x else None))
+        say("01d-cdf-identity", ident)
+        say("01e-garbage-x-gt-n", (stats.clopper_pearson_lower(5, 3), stats.clopper_pearson_upper(5, 3)))
+        say("01f-nan-guard", math.isnan(stats.clopper_pearson_lower(5, 3)))
+        # 1 error in 5: paused at the 1% target (the plan's rule), 1 in 6 is not
+        say("01g-paused-1-of-5", stats.status(1, 5, 0.01))
+        # float vs exact: the status at the boundary of the target
+        t = stats.clopper_pearson_upper(0, 299)
+        say("01h-boundary", (stats.status(0, 299, t), stats.status(0, 299, t * (1 - 1e-12))))
+>       del beta
+            ^^^^
+E       UnboundLocalError: cannot access local variable 'beta' where it is not associated with a value
+
+tests/contract/p1_s14/test_zz_rt_s14.py:96: UnboundLocalError
+=========================== short test summary info ============================
+FAILED tests/contract/p1_s14/test_zz_rt_s14.py::test_rt14_01_stats_closed_forms_and_edges
+1 failed, 10 passed in 163.04s (0:02:43)

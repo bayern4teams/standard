@@ -1,0 +1,54 @@
+...........................                                              [100%]
+=============================== warnings summary ===============================
+tests/contract/p1_s13/test_p1_s13_adapter.py::test_P1_S13_T01_audit_push_pull_escaped_fields_and_reviewer_response
+  /home/template/std-run/standard/.venv/lib/python3.13/site-packages/argilla/_models/_record/_response.py:29: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/
+    class UserResponseModel(BaseModel):
+
+tests/contract/p1_s13/test_p1_s13_adapter.py::test_P1_S13_T01_audit_push_pull_escaped_fields_and_reviewer_response
+  /home/template/std-run/standard/.venv/lib/python3.13/site-packages/argilla/client.py:356: UserWarning: Dataset with name 'std_audit_td7dc16b2d4' not found in workspace 'standard'
+    warnings.warn(f"Dataset with name {name!r} not found in workspace {workspace.name!r}")
+
+tests/contract/p1_s13/test_p1_s13_adapter.py: 66 warnings
+tests/contract/p1_s13/test_p1_s13_browser.py: 69 warnings
+tests/contract/p1_s13/test_p1_s13_guard.py: 9 warnings
+  /home/template/std-run/standard/.venv/lib/python3.13/site-packages/argilla/_resource.py:136: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    self._last_api_call = datetime.utcnow()
+
+tests/contract/p1_s13/test_p1_s13_adapter.py::test_P1_S13_X01_audit_dataset_layout
+  /home/template/std-run/standard/.venv/lib/python3.13/site-packages/argilla/client.py:356: UserWarning: Dataset with name 'std_audit_t6bc7003a56' not found in workspace 'standard'
+    warnings.warn(f"Dataset with name {name!r} not found in workspace {workspace.name!r}")
+
+tests/contract/p1_s13/test_p1_s13_adapter.py::test_P1_S13_X02_review_dataset_layout_and_numbered_candidates
+  /home/template/std-run/standard/.venv/lib/python3.13/site-packages/argilla/client.py:356: UserWarning: Dataset with name 'std_review_t0afc39d9f9' not found in workspace 'standard'
+    warnings.warn(f"Dataset with name {name!r} not found in workspace {workspace.name!r}")
+
+tests/contract/p1_s13/test_p1_s13_adapter.py::test_P1_S13_X03_suggestions_carry_the_agent
+  /home/template/std-run/standard/.venv/lib/python3.13/site-packages/argilla/client.py:356: UserWarning: Dataset with name 'std_review_tf4b5514560' not found in workspace 'standard'
+    warnings.warn(f"Dataset with name {name!r} not found in workspace {workspace.name!r}")
+
+tests/contract/p1_s13/test_p1_s13_adapter.py::test_P1_S13_X04_long_values_are_cut_at_2000_characters_and_the_length_is_noted
+  /home/template/std-run/standard/.venv/lib/python3.13/site-packages/argilla/client.py:356: UserWarning: Dataset with name 'std_audit_t0bcea9a184' not found in workspace 'standard'
+    warnings.warn(f"Dataset with name {name!r} not found in workspace {workspace.name!r}")
+
+tests/contract/p1_s13/test_p1_s13_adapter.py::test_P1_S13_X05_pull_returns_only_submitted_responses_with_their_own_user
+  /home/template/std-run/standard/.venv/lib/python3.13/site-packages/argilla/client.py:356: UserWarning: Dataset with name 'std_audit_ta6ea1db265' not found in workspace 'standard'
+    warnings.warn(f"Dataset with name {name!r} not found in workspace {workspace.name!r}")
+
+tests/contract/p1_s13/test_p1_s13_browser.py::test_P1_S13_T02_xss_payloads_never_run_and_show_as_literal_text
+  /home/template/std-run/standard/.venv/lib/python3.13/site-packages/argilla/client.py:356: UserWarning: Dataset with name 'std_audit_t5b02b7d979' not found in workspace 'standard'
+    warnings.warn(f"Dataset with name {name!r} not found in workspace {workspace.name!r}")
+
+tests/contract/p1_s13/test_p1_s13_browser.py::test_P1_S13_T02_xss_payloads_never_run_and_show_as_literal_text
+  /home/template/std-run/standard/.venv/lib/python3.13/site-packages/argilla/client.py:356: UserWarning: Dataset with name 'std_review_t5b02b7d979' not found in workspace 'standard'
+    warnings.warn(f"Dataset with name {name!r} not found in workspace {workspace.name!r}")
+
+tests/contract/p1_s13/test_p1_s13_browser.py::test_P1_S13_T05_bulk_submit_of_25_prefilled_records_gives_25_responses
+  /home/template/std-run/standard/.venv/lib/python3.13/site-packages/argilla/client.py:356: UserWarning: Dataset with name 'std_review_t6e7c63f2fe' not found in workspace 'standard'
+    warnings.warn(f"Dataset with name {name!r} not found in workspace {workspace.name!r}")
+
+tests/contract/p1_s13/test_p1_s13_guard.py::test_P1_S13_T03_argilla_port_is_loopback_only_on_the_running_stack
+  /home/template/std-run/standard/.venv/lib/python3.13/site-packages/argilla/client.py:356: UserWarning: Dataset with name 'std_audit_t8f0d7a294e' not found in workspace 'standard'
+    warnings.warn(f"Dataset with name {name!r} not found in workspace {workspace.name!r}")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+27 passed, 155 warnings in 240.40s (0:04:00)
