@@ -56,6 +56,37 @@ REVIEW_SETTINGS = {
 }
 
 
+def _signature(settings: Any) -> tuple[list[Any], list[Any]]:
+    """What must match for a dataset to be reused: field names with `use_markdown`, question names
+    with their labels."""
+    return (
+        sorted((f.name, f.use_markdown) for f in settings.fields),
+        sorted((q.name, sorted(getattr(q, "labels", None) or [])) for q in settings.questions),
+    )
+
+
+def _candidates(candidates: list[str]) -> tuple[str, int | None]:
+    """The numbered plain text of the candidates and, when one was cut, the full length of the text
+    (S13-RT5). Refused: more candidates than labels, a line break inside a candidate (it would fake
+    a numbered line). ponytail: the plan sets no limit for a candidate list as a whole; each
+    candidate is cut like any text, so the field holds at most 20 x 2,000 characters."""
+    if len(candidates) > MAX_CANDIDATES:
+        raise ValueError(
+            f"{len(candidates)} candidates, but the review choices stop at c{MAX_CANDIDATES}. "
+            f"Fix: push at most {MAX_CANDIDATES} candidates per record"
+        )
+    for i, cand in enumerate(candidates, 1):
+        if "\n" in cand or "\r" in cand:
+            raise ValueError(
+                f"candidate c{i} contains a line break, which would fake a numbered line. "
+                "Fix: remove the line break from the candidate before the push"
+            )
+    parts = [prepare(c) for c in candidates]
+    text = "\n".join(f"c{i}: {p}" for i, (p, _) in enumerate(parts, 1))
+    full = "\n".join(f"c{i}: {c}" for i, c in enumerate(candidates, 1))
+    return text, (len(full) if any(cut for _, cut in parts) else None)
+
+
 class ArgillaAdapter:
     def __init__(self, url: str, api_key: str, workspace: str) -> None:
         self.workspace = workspace
@@ -76,20 +107,27 @@ class ArgillaAdapter:
     def _push(
         self, name: str, layout: dict[str, Any], records: list[dict[str, Any]], agent: str | None
     ) -> str:
+        built = [self._record(r, agent) for r in records]  # a bad record stops before any dataset
+        # ponytail: value_id, batch and <field>_full_length are extra metadata, so the UI
+        # cannot filter by them; declare them as metadata properties if reviewers need that.
+        settings = rg.Settings(
+            fields=_fields(*layout["fields"]),
+            questions=layout["questions"](),
+            allow_extra_metadata=True,
+        )
         dataset = self.client.datasets(name=name, workspace=self.workspace)
-        if dataset is None:
-            # ponytail: value_id, batch and <field>_full_length are extra metadata, so the UI
-            # cannot filter by them; declare them as metadata properties if reviewers need that.
-            settings = rg.Settings(
-                fields=_fields(*layout["fields"]),
-                questions=layout["questions"](),
-                allow_extra_metadata=True,
+        if dataset is not None and _signature(dataset.settings) != _signature(settings):
+            raise ValueError(
+                f"dataset {name!r} in workspace {self.workspace!r} exists with other settings "
+                f"{_signature(dataset.settings)} than the adapter's {_signature(settings)}. "
+                "Fix: delete or rename that dataset in Argilla, then push again"
             )
+        if dataset is None:
             dataset = rg.Dataset(
                 name=name, workspace=self.workspace, settings=settings, client=self.client
             )
             dataset.create()
-        dataset.records.log([self._record(r, agent) for r in records])
+        dataset.records.log(built)
         return name
 
     @staticmethod
@@ -100,14 +138,15 @@ class ArgillaAdapter:
             if key in ("value_id", "batch", "suggestions"):
                 continue
             if key == "candidates":  # numbered plain text; each candidate is cut and escaped
-                raw = "\n".join(f"c{i}: {prepare(c)[0]}" for i, c in enumerate(raw, 1))
-                fields[key] = raw
+                fields[key], full = _candidates(raw)
+                if full is not None:
+                    metadata[f"{key}_full_length"] = full
                 continue
             fields[key], full = prepare(raw)
             if full is not None:
                 metadata[f"{key}_full_length"] = full
         suggestions = [
-            rg.Suggestion(question_name=q, value=v, agent=agent)
+            rg.Suggestion(question_name=q, value=prepare(v)[0], agent=agent)
             for q, v in (rec.get("suggestions") or {}).items()
         ]
         return rg.Record(fields=fields, metadata=metadata, suggestions=suggestions)

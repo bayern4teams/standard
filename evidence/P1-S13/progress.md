@@ -184,3 +184,6 @@ record without them); a caller skips those. Verified by the final server run of 
 Graphs: not used (raw files; one module). STATE: TEST commits efb0110, 3d46f42; the tests fail first
 (`TESTS_FAIL.md`). Next: IMPL commit (adapter), then the final server run `a-lowfix-final.log`
 (see `evidence/P1-S14/progress.md`, same run for both steps).
+IMPL: `review/argilla_adapter.py` (suggestion values through `prepare`; `_candidates` refuses more
+than 20 candidates or a line break and notes `candidates_full_length` when one was cut; `_push` builds
+the records first and refuses a reused dataset whose fields, `use_markdown` or question labels differ).
