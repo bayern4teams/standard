@@ -15,6 +15,7 @@ OK: dict[str, Any] = {
     "db_kind": "postgres",
     "row_key": ["id"],
     "data_type": "text",
+    "column_name": "skills",
 }
 
 
@@ -34,6 +35,9 @@ OK: dict[str, Any] = {
         ({"value_format": "json_array", "row_key": None}, "not_atomic"),
         ({"db_kind": "clickhouse", "row_key": None}, "not_postgres"),
         ({"row_key": None, "data_type": "jsonb"}, "no_row_key"),
+        # RT-2: the history finds a row again by its key, so the bound column must not be in it
+        ({"row_key": ["skills"]}, "bound_column_in_row_key"),
+        ({"row_key": ["id", "skills"]}, "bound_column_in_row_key"),
     ],
 )
 def test_in_place_reason(change: dict[str, Any], reason: str | None) -> None:
