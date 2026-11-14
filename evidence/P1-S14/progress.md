@@ -169,3 +169,5 @@ Next: none for the implementer (red team round 2).
 
 Graphs: not used (raw files). STATE: TEST commit 8edbce1; the test fails first (`TESTS_FAIL.md`).
 Next: IMPL commit (`audit/sample.py::pull`), then the final server run `a-lowfix-final.log`.
+IMPL: `audit/sample.py::pull` catches the adapter's `LookupError` per type, goes on with the other
+types and raises one `AuditError` at the end that names each missing dataset with a Fix text (exit 1).

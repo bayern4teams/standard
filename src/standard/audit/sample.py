@@ -178,6 +178,7 @@ def pull(settings: Settings) -> str:
     """Write the verdicts of every type that has audit items; pause a type whose status is
     `paused`. A second pull writes nothing again: an item keeps its first verdict."""
     done: list[str] = []
+    failed: list[str] = []
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
         types = [r[0] for r in work.execute("SELECT DISTINCT entity_type FROM work.audit_item")]
         if types:
@@ -190,9 +191,17 @@ def pull(settings: Settings) -> str:
             }
             # ponytail: the first submitted response of a record counts; a later change or a second
             # reviewer is ignored. Upgrade: an `audit.result` per response and a rule for conflicts.
-            answers = sorted(
-                argilla.pull(f"std_audit_{entity_type}"), key=lambda a: a["inserted_at"]
-            )
+            try:
+                answers = sorted(
+                    argilla.pull(f"std_audit_{entity_type}"), key=lambda a: a["inserted_at"]
+                )
+            except LookupError:  # S14-RT5: the other types are still pulled
+                failed.append(
+                    f"{entity_type}: no Argilla dataset std_audit_{entity_type} in workspace "
+                    f"{settings.std_argilla_workspace!r}. Fix: restore it in Argilla (its items "
+                    "are still open here) or check STD_ARGILLA_WORKSPACE, then run `std audit pull`"
+                )
+                continue
             written = foreign = 0
             for a in answers:
                 key = _own_key(a)
@@ -224,6 +233,8 @@ def pull(settings: Settings) -> str:
                     note += f", tier 0 paused (report {path})"
             work.commit()
             done.append(note)
+    if failed:  # the types before and after it are committed; the exit code is non-zero
+        raise AuditError("; ".join([*done, *failed]))
     return "; ".join(done) or "no audit items. Fix: run `std audit draw --type TYPE` first"
 
 
