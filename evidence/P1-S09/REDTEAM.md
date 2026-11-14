@@ -194,3 +194,24 @@ the key-level history working as the plan says, not as a failure. In place the s
 - `scripts/verify.sh`, the mutation gate, tests/contract/p1_s05 (the lead said never).
 
 Counts (Round 2): 6 PASS (RT-1, RT-2 original, RT-3 apply, RT-5, RT-6, RT-7), 2 new FAIL (RT-9, RT-10), 3 new LIMIT (RT-11, RT-12, RT-13), 2 OWNER carried (RT-4 as LIMIT, RT-8), 0 deferred.
+
+## Round 3 (re-check of RT-9 and RT-10; WIP, stopped early for the usage limit)
+
+Code under test: HEAD 714a45f (fixes 81b573b, 614dd32), checked out by bundle into a new git worktree `~/std-run/rt3-wt` on the server (clone B holds the
+implementer's uncommitted copy of the same fix, so it was not touched). Probe: `evidence/P1-S09/redteam/probe_r3.py` (uses `rt2_probes/probe_rt2_rt3.py::late_mapping`).
+Run under `flock /tmp/std-heavy-2.lock`, `uv run pytest -q -p no:randomly --runxfail -s`; raw `PROBE` lines in `redteam/raw/b-rt3-1.probe.txt` (18 passed) and
+`redteam/raw/b-rt3-2.probe.txt` (19 passed). The chunk size of an undo is the one of the apply batch (`write_batch.chunk_rows`), so "chunk" below is the apply's `--chunk-rows`.
+No `std.test=1` container is left. The lead's full run (562 passed) was not repeated. Every number is from my own SQL (table hash and rows of `public.t`, `work.write_batch`, `work.write_history`).
+
+| Finding | Round 3 | Probe and measured result |
+|---|---|---|
+| RT-10 | PASS | Collisions x chunk sizes 1, 7, 300, 100000 (1 and 7 give one block per chunk: 14 to 21 chunks; 14 to 36 blocks, 800 to 1200 rows): same entity, name `ALPHA ONE` = spelling (same1); same entity, 3 spellings, name `Alpha One` (same3); chain alpha->beta->gamma->delta (chain3); each 4 chunk sizes. Cycle, name = `related` spelling of another entity, name = `needs_review` spelling: chunks 7 and 300. All 18: undo exit 0, `batch 1 undone, N rows put back, rows skipped: 0`, 0 rows differ from before the apply, statuses `['undone','done']`. Two batches: batch 1 collision, spelling `alfa one` mapped late, batch 2 writes it (chunks 7, 300): `u2 u1` exit `[0,0]`, 0 rows differ from the loaded table, hash restored; `u1 u2`: u1 exit 0, u2 refused exit 1 (RT-6 rule, `batch 1 ... was undone while batch 2 was done ... Fix:`), batch 2 stays `done`, 200 rows keep batch 2's names (expected under that rule, not a wrong value). |
+| RT-9 | PASS (one LIMIT) | In-place apply (1000 rows, chunks 7 and 100000), then `source_binding.row_key` set to `[id,note]`, `[note]`, `[note,id]`, `[skills]`: `write_history.row_key` names `['id']`; undo exit 0, 1000 rows put back, 0 skipped, 0 rows still holding the written name, table hash equals the one before the apply (all 8). Reverse direction (apply with key `[id,note]` or `[note,id]`, binding key back to `[id]`): history names `['id','note']`, same result (4 runs). LIMIT as the implementer says: key column `id` renamed after the apply: undo exit 1, batch stays `done`, table unchanged, the message is a raw SQL error (caret line) with no Fix text; accidental trigger is a DBA rename, the refusal is safe, so LIMIT (J11). |
+| New refusal "rows left holding the written name" | PASS (not fired wrongly) | Legitimate in-place undos (layouts same1 and same3, 800 and 1200 rows, chunk 7): 7 rows hand-changed, 4 deleted, 3 reset to the old value by hand (ID kept), 5 changed away and back to the written name, 20 new app rows (10 with the written name, 10 with the old spelling, no ID). Undo exit 0, `789 rows put back, rows skipped: 11` (same1), `1189 ... skipped: 11` (same3); 11 = 7 + 4 by my count; 0 history rows still hold the written name; table hash after the undo does not change by a second undo: second undo exit 1 `... is in_place / undone, so it cannot be undone. Fix:`, batch statuses unchanged `['undone','done']`. Not triggered wrongly in any of the 37 probe runs. |
+| RT-6 | NOT RUN | Next command (server): `cd ~/std-run/rt3-wt && flock /tmp/std-heavy-2.lock env PATH=$HOME/.local/bin:$PATH uv run pytest -q -p no:randomly --runxfail -s tests/probe_rt3/test_probe_rt6.py -k "u1 and (test_rt6_pg or test_rt6_inplace)"`. Only indirect evidence: the `u1 u2` refusal above shows the RT-6 rule still fires in place. |
+| RT-7 | NOT RUN (partial) | Next command: same line with `tests/probe_rt3/test_probe_rt5_rt7.py -k test_rt7_inplace_counts`. Indirect: the hand-changed (7) plus deleted (4) rows gave `rows skipped: 11` in both refusal runs above (exact by my count), 0 written names left. |
+
+Carried over, not re-tested: RT-4 (LIMIT), RT-8 (OWNER), RT-11, RT-12, RT-13 (LIMIT).
+
+Round 3 counts: RT-10 PASS, RT-9 PASS (1 LIMIT: renamed key column, no Fix text), new refusal PASS, RT-6 and RT-7 NOT RUN, 0 FAIL, 0 deferred.
+Not run: bigger tables (largest 36 blocks), a real kill of an undo, ClickHouse, mode D, a real profile re-run for RT-9; a concurrent app UPDATE during the undo (a legitimate trigger of the refusal; refusing there is by design).

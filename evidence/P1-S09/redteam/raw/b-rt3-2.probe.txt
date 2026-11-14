@@ -1,0 +1,34 @@
+PROBE R3 two_batches chunk=7 u2 u1: apply batches [(1, 'in_place', 'done'), (2, 'in_place', 'done')]
+PROBE R3 two_batches chunk=7 u2 u1: u2 exit 0: std writeback undo: binding 2: batch 2 undone, 200 rows put back, rows skipped: 0
+PROBE R3 two_batches chunk=7 u2 u1: u1 exit 0: std writeback undo: binding 2: batch 1 undone, 600 rows put back, rows skipped: 0
+PROBE R3 two_batches chunk=7 u2 u1: exit codes [0, 0], statuses ['undone', 'undone', 'done', 'done'], rows differing from loaded 0, hash restored True
+PROBE R3 two_batches chunk=300 u2 u1: apply batches [(1, 'in_place', 'done'), (2, 'in_place', 'done')]
+PROBE R3 two_batches chunk=300 u2 u1: u2 exit 0: std writeback undo: binding 2: batch 2 undone, 200 rows put back, rows skipped: 0
+PROBE R3 two_batches chunk=300 u2 u1: u1 exit 0: std writeback undo: binding 2: batch 1 undone, 600 rows put back, rows skipped: 0
+PROBE R3 two_batches chunk=300 u2 u1: exit codes [0, 0], statuses ['undone', 'undone', 'done', 'done'], rows differing from loaded 0, hash restored True
+PROBE R3 two_batches chunk=7 u1 u2: apply batches [(1, 'in_place', 'done'), (2, 'in_place', 'done')]
+PROBE R3 two_batches chunk=7 u1 u2: u1 exit 0: std writeback undo: binding 2: batch 1 undone, 800 rows put back, rows skipped: 0
+PROBE R3 two_batches chunk=7 u1 u2: u2 exit 1: error: batch 1 of binding 2 was undone while batch 2 was done, so batch 2 holds old values that batch 1 already replaced. Fix: batch 2 cannot be undone now; correct the r
+PROBE R3 two_batches chunk=7 u1 u2: exit codes [0, 1], statuses ['undone', 'done', 'done'], rows differing from loaded 200, hash restored False
+PROBE R3 two_batches chunk=300 u1 u2: apply batches [(1, 'in_place', 'done'), (2, 'in_place', 'done')]
+PROBE R3 two_batches chunk=300 u1 u2: u1 exit 0: std writeback undo: binding 2: batch 1 undone, 800 rows put back, rows skipped: 0
+PROBE R3 two_batches chunk=300 u1 u2: u2 exit 1: error: batch 1 of binding 2 was undone while batch 2 was done, so batch 2 holds old values that batch 1 already replaced. Fix: batch 2 cannot be undone now; correct the r
+PROBE R3 two_batches chunk=300 u1 u2: exit codes [0, 1], statuses ['undone', 'done', 'done'], rows differing from loaded 200, hash restored False
+PROBE R3 rt9 ['id']->['id', 'note'] chunk=7: history key names ['id']; undo exit 0 statuses ['undone', 'done'], rows still holding the written name 0, restored True: std writeback undo: binding 2: batch 1 undone, 1000 rows put back, rows skipped: 0
+PROBE R3 rt9 ['id']->['note'] chunk=7: history key names ['id']; undo exit 0 statuses ['undone', 'done'], rows still holding the written name 0, restored True: std writeback undo: binding 2: batch 1 undone, 1000 rows put back, rows skipped: 0
+PROBE R3 rt9 ['id']->['note', 'id'] chunk=7: history key names ['id']; undo exit 0 statuses ['undone', 'done'], rows still holding the written name 0, restored True: std writeback undo: binding 2: batch 1 undone, 1000 rows put back, rows skipped: 0
+PROBE R3 rt9 ['id']->['skills'] chunk=7: history key names ['id']; undo exit 0 statuses ['undone', 'done'], rows still holding the written name 0, restored True: std writeback undo: binding 2: batch 1 undone, 1000 rows put back, rows skipped: 0
+PROBE R3 rt9 ['id', 'note']->['id'] chunk=7: history key names ['id', 'note']; undo exit 0 statuses ['undone', 'done'], rows still holding the written name 0, restored True: std writeback undo: binding 2: batch 1 undone, 1000 rows put back, rows skipped: 0
+PROBE R3 rt9 ['note', 'id']->['id'] chunk=7: history key names ['id', 'note']; undo exit 0 statuses ['undone', 'done'], rows still holding the written name 0, restored True: std writeback undo: binding 2: batch 1 undone, 1000 rows put back, rows skipped: 0
+PROBE R3 rt9 ['id']->['id', 'note'] chunk=100000: history key names ['id']; undo exit 0 statuses ['undone', 'done'], rows still holding the written name 0, restored True: std writeback undo: binding 2: batch 1 undone, 1000 rows put back, rows skipped: 0
+PROBE R3 rt9 ['id']->['note'] chunk=100000: history key names ['id']; undo exit 0 statuses ['undone', 'done'], rows still holding the written name 0, restored True: std writeback undo: binding 2: batch 1 undone, 1000 rows put back, rows skipped: 0
+PROBE R3 rt9 ['id']->['note', 'id'] chunk=100000: history key names ['id']; undo exit 0 statuses ['undone', 'done'], rows still holding the written name 0, restored True: std writeback undo: binding 2: batch 1 undone, 1000 rows put back, rows skipped: 0
+PROBE R3 rt9 ['id']->['skills'] chunk=100000: history key names ['id']; undo exit 0 statuses ['undone', 'done'], rows still holding the written name 0, restored True: std writeback undo: binding 2: batch 1 undone, 1000 rows put back, rows skipped: 0
+PROBE R3 rt9 ['id', 'note']->['id'] chunk=100000: history key names ['id', 'note']; undo exit 0 statuses ['undone', 'done'], rows still holding the written name 0, restored True: std writeback undo: binding 2: batch 1 undone, 1000 rows put back, rows skipped: 0
+PROBE R3 rt9 ['note', 'id']->['id'] chunk=100000: history key names ['id', 'note']; undo exit 0 statuses ['undone', 'done'], rows still holding the written name 0, restored True: std writeback undo: binding 2: batch 1 undone, 1000 rows put back, rows skipped: 0
+PROBE R3 rt9 key column renamed: undo exit 1 statuses ['done'] table unchanged True:                                                              ^
+PROBE R3 refusal same1: undo exit 0, statuses ['undone', 'done'], history rows not hand-changed still holding the written name 0: std writeback undo: binding 2: batch 1 undone, 789 rows put back, rows skipped: 11
+PROBE R3 refusal same1: second undo exit 1, statuses ['undone', 'done'], table unchanged True: error: batch 1 of binding 2 is in_place / undone, so it cannot be undone. Fix: only a batch of status done that wrote the ID and status columns can be undone; see work.wr
+PROBE R3 refusal same3: undo exit 0, statuses ['undone', 'done'], history rows not hand-changed still holding the written name 0: std writeback undo: binding 2: batch 1 undone, 1189 rows put back, rows skipped: 11
+PROBE R3 refusal same3: second undo exit 1, statuses ['undone', 'done'], table unchanged True: error: batch 1 of binding 2 is in_place / undone, so it cannot be undone. Fix: only a batch of status done that wrote the ID and status columns can be undone; see work.wr
+19 passed, 18 deselected in 84.02s (0:01:24)
