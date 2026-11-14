@@ -70,6 +70,19 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
+**2026-11-14 ~18:15Z, PHASE 1 VERIFY RUN, NOT GREEN; what is left needs the owner.** Newest state; supersedes the paragraphs below for "Next".
+
+- LOW red-team fixes P1-S13/S14 (S13-RT3, RT4, RT5, S14-RT5) done, IMPL 371efb2 and the P1-S13 adapter commit; lead-checked on the server: `527 passed` (`a-lowfix-final.log`), guards 8 of 8. Red team P1-S13/S14 round 2: all earlier fixes PASS, payload set RT-SEC-03 PASS. No round 3 was run on the four LOW fixes (lead decision: regression tests cover them; the owner may ask for it). Limits left for the owner: S14-L1 (`std_app` can UPDATE `work.audit_item.verdict` directly), S14-L2 (an Argilla admin can forge records), no unique key on `audit.result`, `push_review` dataset-creation race (no caller in `src/` yet), `repr()` of the Argilla client shows the API key, S13 RT5(d) edge cases. OWNER: S14-OW1..OW4, S13-OW1 (see each `REDTEAM.md`).
+- Phase 1 verify, clone A at 371efb2 (code equals HEAD), `UV_NO_SYNC=1 PYTEST_XDIST_AUTO_NUM_WORKERS=4 bash scripts/verify.sh --no-gpu`, log `~/std-run/p1-verify.log`: `10 failed, 840 passed, 31 errors in 4366.66s`, `check_contract_ran: FAIL`. Causes:
+  1. 31 errors (P0-S13 full, P0-S14 full, P0-S17 exit, P1-S03 detect T01/T02, all P1-S05): the run created reference volume `std-test-refdb-30613718`, its load never finished, PostgreSQL will not start on it ("could not locate a valid checkpoint record"). OWNER ACTION (B2, the harness says so): `docker volume rm std-test-refdb-30613718`, then a rerun; the load took 35+ min before and hit the seed timeout, so one worker and a longer seed timeout may be needed. Not removed by the lead.
+  2. P1-S01 T02 `value_mapping_only_closes`: PLAN/TEST CONFLICT, OWNER QUESTION. The plan (20-phase-1.md, P1-S14) requires `audit_item.mapping_id REFERENCES work.value_mapping`; with any FK, PostgreSQL refuses `TRUNCATE work.value_mapping` before the append-only trigger fires, so the locked test sees another message. Truncate is still refused. Options: (a) T02 accepts the FK refusal as well (lead recommendation: smallest, keeps the plan's FK); (b) a migration 0011 drops the FK and a trigger keeps the reference. Nothing changed.
+  3. `tests/unit/test_refdata_live.py` (5 tests) and P1-S13 T05: load under 4 workers; alone they pass (`24 passed`; T05 `1 passed`). Rerun the verify with fewer workers.
+  4. P0-S17 T04: owner gate G-SRC (source databases). P0-S12 T06: owner gate G-VOCAB (`docs/vocab/seniority-function.yaml`, handoff 03). P0-S12 T02 (Wikidata queries): cause not read.
+- Mutation gate: not run (it runs only with `--step`). mypy on the Argilla adapter: runs inside verify lint; result not read.
+- Evidence files named `baseline_rerun.log` under `evidence/P1-S13` and `P1-S14` contain the server's home path (already pushed); owner decides whether to scrub.
+
+Next: (1) owner answers items 1, 2, 4; (2) rerun the verify with 1-2 workers; (3) push once with CI at the phase end; (4) Phase 2 session: start prompt of LEAD-RUN §7 with "phase 2", after the owner filled the model keys in `.env` (#255).
+
 **2026-11-14 ~17:10Z.** Red-team fixes P1-S14/S13 done (IMPL ee9905f, 4b03863; 6 regression tests failed before): `draw` and `pull` take an advisory lock per type (S14-RT1, RT3, S13-RT2 audit path), answers match items by (draw event, value), foreign records are skipped and counted. Agent run on clone A: `520 passed`; guards 8 of 8. Left: no unique key on `audit.result` (direct SQL can still double), two `push_review` calls can still race on dataset creation, mypy on the adapter not run. Next: finish the NOT RUN red-team parts of P1-S13 and round 2 of P1-S14, then the Phase 1 verify.
 
 **2026-11-14 ~12:15Z, PAUSED FOR THE 5-HOUR LIMIT (88%, resets 15:30Z; weekly 12%).** Supersedes the "stopped for the weekly limit" paragraph below. Resume: one-shot timer 16:37 CET (session-only), else the start prompt.
