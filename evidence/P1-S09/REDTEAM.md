@@ -111,3 +111,86 @@ Decision for the owner: keep (the batch was confirmed when it started) or refuse
 - `scripts/verify.sh`, the mutation gate (the lead said never to run them).
 
 Counts: 5 FAIL (RT-1, RT-2, RT-3, RT-5, RT-7), 2 LIMIT (RT-4, RT-6 known limit), 1 OWNER (RT-8), 4 PASS and 1 DEFERRED in the attack table.
+
+---
+
+# Round 2 (re-check of the fixes RT-1, RT-2, RT-3, RT-5, RT-6, RT-7), 2026-11-14
+
+Branch `impl/phases-0-3`, server clone B at `29d07df`. Own probes (`rt2_probes/`, not the regression tests), run on throwaway `std.test=1`
+databases of the test containers (testcontainers; none left behind); raw `PROBE` lines in `rt2_probes/raw/b-rt2-N.probe.txt`, server logs
+`~/std-run/b-rt2-4..8.log`. Every number is from my own SQL in the probes (table rows, `pg_locks`, `work.write_batch`). RT-4 and RT-8 are owner
+questions and are not re-tested (carried over unchanged). The lead's full run (560 passed) was not repeated.
+
+## Verdict: FAIL (two new findings, RT-9 and RT-10; all six fixed findings hold on their own reproductions)
+
+| Finding | Round 2 | Probe and measured result |
+|---|---|---|
+| RT-1 | PASS | `probe_rt1.py`: 7 odd cells in one apply (all parts unmapped, mapped + unmapped, unmapped first, same unmapped part twice, part with only a closed mapping, `[]`, unclear cell with an unmapped part): exit 0, `[None, None]/{needs_review,needs_review}`, `[20004, None]/{resolved,needs_review}`, `[None, 20004]/...`, closed mapping not used (`[None]`), `[]` gives `{}`/`{}`. A mapping that arrives later is written by apply 2 (`[88, None]`); undo of batch 2 then batch 1 gives the table hash back. |
+| RT-2 | PASS (original repro) + NEW RT-9 | Row key `[id, skills]`, `[skills, id]`, `[skills]`: `actions confirm --in-place` exit 1 `bound_column_in_row_key ... Fix:`; with `in_place_correction=true` set by hand in stdwork, `apply` exit 1 with a fix text, 0 batches, table hash unchanged (all three). Defence in depth gap: RT-9. |
+| RT-3 | PASS for the apply (wrong IDs 0) + NEW RT-10 (undo) | `probe_rt2_rt3.py`, 300 rows per spelling, `--chunk-rows 300`: chain of 3 (alpha->beta->gamma->delta), cycle (alpha<->beta), name equal to a `needs_review` spelling, name equal to a `related` spelling of another entity: after apply 1 and after apply 2 wrong IDs 0, apply 2 idempotent (hash equal), undo of batch 1 exit 0 and the table hash equals the one before apply. Same-entity spelling (name `ALPHA ONE` = second spelling of the same entity, and the `related` same-entity variant): apply fine (wrong IDs 0, idempotent) but the undo does not restore: RT-10. |
+| RT-5 | PASS | Real races, not a hand-held lock (`probe_rt5_rt7.py`, 40,000 rows, `--chunk-rows 100`): (a) apply B running (`pg_locks` shows the advisory lock), undo of A: exit 1 `another std writeback command is running ... Fix:`, A still `done`, no undo batch, B finishes and every row equals B's mapping (0 differing); (b) undo of B running, apply started: apply exit 1 `another std writeback apply is running`, 2 apply batches, table equals the state after A; (c) two undos of A at once: exit codes `[0, 1]`, 2 undo batches in total. ClickHouse: lock held, undo exit 1 `another ... Fix:`, map content and rows unchanged; after the lock is released the undo works (exit 0). |
+| RT-6 | PASS | 19 sequences (`probe_rt6.py`; 12 PostgreSQL id_status, 7 in-place with some entities that have no unique name, and rows inserted between the batches): every order of 3 applies and their undos, e.g. `A B u1 u2`, `A B u2 u1`, `A B C u2 u3 u1`, `A B u1 C u3 u2`, `A B C u1 u2 u3`, `A u1 B C u2 u3`, `A B u2 a u1 u3`. After every undo: (i) a row-level model (a row holds what the latest `done` batch that wrote it wrote) is compared, (ii) WRONG-ID check: no row holds an ID that no `done` batch maps its loaded value to. 33 undos ran: 0 wrong-ID rows, the reported skipped count equals my own count in every one (e.g. `A B u1 u2`: reported `753 put back, 735 skipped`, model 735). 16 undos were refused, each with the table unchanged and the batch still `done`. `A B u1 u2`: the undo of B is refused (exit 1); in-place the same (exit 1, state unchanged). Note below (not a wrong value). |
+| RT-7 | PASS | In place (`probe_rt5_rt7.py`): 50 rows already put back by hand (an interrupted undo), 7 hand-edited, 4 deleted, 2 reset to the old value by hand with the written ID kept: reported `419 rows put back, rows skipped: 11` = 7 + 4 by my count, 0 written names left, the 2 hand-reset rows lost the written ID. id_status: 100 already put back, 11 hand-changed to ID 123456789: `5841 rows put back, rows skipped: 11`. |
+
+Carried over, not re-tested: RT-4 (LIMIT, plan wording), RT-8 (OWNER).
+
+## New findings
+
+| # | Source | Severity | Status | Finding |
+|---|---|---|---|---|
+| RT-9 | RT-2 route | MEDIUM | FAIL | The row key changes after an in-place apply (a DBA re-keys the table, the profile stores the new `row_key`): the undo marks the batch `undone`, restores only the rows that need no history, and 60 of 120 rows keep the written name. |
+| RT-10 | RT-3 route | HIGH | FAIL | In-place with a name that is another raw spelling of the same entity (the canonical casing, e.g. `Python` for `python` and `Python`): the undo of a multi-chunk table exits 0 and `undone`, but 173 of 300 rows still hold the name. |
+| RT-11 | RT-7 route | LOW | LIMIT | A rerun of an undo whose first run finished the rows but crashed before the bookkeeping is refused when the first run had skipped rows. |
+| RT-12 | RT-1 route | LOW | LIMIT | A raw cell that names a part value ID with no `observed_value` row still crashes `apply` with `KeyError: 987654`. |
+| RT-13 | RT-3 route | LOW | LIMIT | A mapping added after the apply for a spelling that equals a written name (a homonym) rewrites the rows the first apply wrote. |
+
+### RT-9 (MEDIUM)
+
+Reproduction (`probe_rt2_rt3.py::test_rt2_key_changes_after_apply`): in-place world, 120 rows, 3 keys with kept values; apply; then
+`UPDATE work.source_binding SET row_key = '{id,note}'` (what a profile re-run after a re-keying stores; emulated by SQL, not by a real re-profile);
+`std writeback undo`. Output: `batch 1 undone, 60 rows put back, rows skipped: 60`; batch statuses `['undone', 'done']`; 60 rows still hold `canon a`;
+table hash differs from before the apply.
+Cause: `undo.py::rows_statement` builds the key with the current `row_key` (`pg.py::row_key_expression`), the history holds the old shape; no replaced row
+matches. The RT-2 guard `restored + restored_rows == 0 and skipped` does not fire because the 60 kept rows (no unique name) are put back by `keys_statement`.
+The count is honest (60 skipped) but the batch cannot be retried. Fix: compare the key names of `write_history.row_key` with the binding's `row_key` and refuse
+with a fix text, or refuse an `undone` when `history_rows - restored_rows - held_old` is more than the rows changed since (count by value).
+
+### RT-10 (HIGH)
+
+Reproduction (`probe_rt2_rt3.py::test_rt10_same_entity_name_undo`, `std.test=1` databases): one entity with the only name `ALPHA ONE`, one unit with the raw
+spellings `alpha one` and `ALPHA ONE` (exact), 300 rows each, in place. Apply is correct (0 rows keep `alpha one`, all hold the name, ID set; the RT-3 rule lets
+this through because both keys have the same ID and status). Undo, 18 blocks, `--chunk-rows 300`:
+`batch 1 undone, 727 rows put back, rows skipped: 173`; after: `alpha one` 127 rows (loaded 300), `ALPHA ONE` 473 (loaded 300); batch `undone`; table hash differs.
+With `--chunk-rows 100000` (one chunk, 30 blocks) the same undo gives `900 rows put back, rows skipped: 0` and the hash equals the one before the apply.
+Cause (hypothesis, consistent with the one-chunk pass; I did not trace ctids): a replaced row holds `ALPHA ONE`, which is also a raw spelling of a key with the batch's new
+ID; `undo.py::keys_statement` and `undo.py::rows_statement` both act on it in the same chunk, the first UPDATE moves the tuple outside the block range of the chunk
+(or behind it), and the second statement or a later chunk never meets it. Reached by a normal case (the entity's canonical casing is also a spelling in the data);
+not hostile. The skipped count is reported, but the batch is `undone` and a retry is refused (`put back no row` is not raised as 727 were put back).
+Fix: `undo.py`, for an in-place batch make `keys_statement` skip rows that have a `write_history` row (exclude by the row key), or run `rows_statement` first and
+loop until no row of the history is left in the table.
+
+### RT-11, RT-12, RT-13 (LIMIT)
+
+- RT-11: `probe_rt5_rt7.py::test_rt7_inplace_counts`: after an undo that skipped 11 rows, the batch status was set back to `done` by SQL (a crash between the last
+  chunk and the bookkeeping transaction); the rerun: `error: the undo of batch 1 put back no row and skipped 11, so the batch stays done`. Everything restorable
+  was restored; the batch stays `done`, so the next apply takes it as the previous `done` batch. Narrow window, needs a crash and a hand-changed row.
+- RT-12: `probe_rt1.py::test_rt1_dangling_part`: `part_value_ids = {987654}` with no `observed_value`: apply exit 1 `KeyError: 987654` (no fix text). Not checked
+  whether the match pipeline can leave such a cell (the array has no foreign key); RT-1 itself (observed value without mapping) is fixed.
+- RT-13: `probe_rt2_rt3.py::test_rt3_collisions[late_mapping_of_the_name]`: unit `alpha one` -> E0 named `beta one`; the spelling `beta one` has no mapping at apply 1
+  (one loaded row). A mapping `beta one` -> E1 arrives; apply 2 rewrites the 300 rows apply 1 wrote to E1's name and ID (`now ('gamma one', 77, 'resolved')`, want 76),
+  the undo of batch 1 is refused (`put back no row`). The stateless RT-3 rule sees only keys that have a mapping. Needs a homonym (the text is the canonical name of E0
+  and an exact spelling of E1).
+
+## Note on RT-6 (not a wrong value, for the lead)
+
+`A B u1 C u3` (PostgreSQL): after `u3` (undo of C, applied after A was undone while B was `done`) the table equals B's table exactly (0 rows differ from the latest
+`done` batch), but 794 rows differ from the table before C was applied: C's `old_entity` for a key comes from the previous `done` batch (B), not from the row, so rows
+that A had written and `u1` had put back to NULL get B's key value again. Every value is one a `done` batch maps its raw value to (the WRONG-ID check), so I count it as
+the key-level history working as the plan says, not as a failure. In place the same (`A B u1 C u3 u2`, 540 rows).
+
+## Not run
+
+- Mode D variants of the races and of RT-9/RT-10 (only mode W worlds), a real kill (SIGKILL) of an undo mid-run (RT-11 is emulated by SQL), a real profile re-run for RT-9.
+- `scripts/verify.sh`, the mutation gate, tests/contract/p1_s05 (the lead said never).
+
+Counts (Round 2): 6 PASS (RT-1, RT-2 original, RT-3 apply, RT-5, RT-6, RT-7), 2 new FAIL (RT-9, RT-10), 3 new LIMIT (RT-11, RT-12, RT-13), 2 OWNER carried (RT-4 as LIMIT, RT-8), 0 deferred.
