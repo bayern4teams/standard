@@ -35,6 +35,7 @@ NAMES_SQL = (
     "SELECT DISTINCT ON (entity_id) entity_id, name FROM ref.entity_name "
     "WHERE entity_id = ANY(%s) AND valid_to IS NULL ORDER BY entity_id, trusted DESC, name_id"
 )
+COUNT_SQL = "SELECT count(*) FROM work.audit_item WHERE entity_type = %s"
 INSERT_ITEM_SQL = (
     "INSERT INTO work.audit_item (value_id, mapping_id, entity_type, draw_event) "
     "VALUES (%s, %s, %s, %s)"
@@ -71,8 +72,8 @@ def _argilla(settings: Settings) -> Any:
 
 
 def draw(settings: Settings, entity_type: str) -> str:
-    """Sample `ceil(audit_rate x population)` approvals, record them under one `audit.sample` event
-    with the seed, and push them to Argilla."""
+    """Sample `ceil(audit_rate x approvals) - already audited` approvals, record them under one
+    `audit.sample` event with the seed, and push them to Argilla."""
     with (
         psycopg.connect(settings.std_work_url.get_secret_value()) as work,
         psycopg.connect(settings.std_ref_url.get_secret_value()) as ref,
@@ -83,9 +84,17 @@ def draw(settings: Settings, entity_type: str) -> str:
                 f"no match policy for type {entity_type!r}. Fix: check --type, run `std db migrate`"
             )
         population = work.execute(POPULATION_SQL, [entity_type]).fetchall()
-        size = ceil(Decimal(policy[0]) * len(population))  # exact: 201 x 0.05 -> 11
+        # The sample stays `audit_rate` of all approvals, audited or not, so a draw without new
+        # approvals takes 0 items (T03). Exact arithmetic: 201 x 0.05 -> 11.
+        audited = work.execute(COUNT_SQL, [entity_type]).fetchone()
+        done = audited[0] if audited else 0
+        size = min(
+            len(population), max(0, ceil(Decimal(policy[0]) * (len(population) + done)) - done)
+        )
         if size == 0:
-            return f"no tier-0 approval of {entity_type} left to audit"
+            return (
+                f"nothing to draw for {entity_type}: the audited share already meets the audit rate"
+            )
         seed = int.from_bytes(os.urandom(8))
         # The plan fixes random.Random(seed) so that a draw can be replayed from the event; an
         # audit sample needs no cryptographic randomness (C5: S311 is not a risk here, plan P1-S14).

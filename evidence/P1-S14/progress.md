@@ -108,3 +108,11 @@ Next: sync to server clone A by bundle and run `tests/contract/p1_s14` (not run 
 3. First submitted response per record counts (`ponytail:` in `sample.py`).
 4. `draw` writes no event and pushes nothing when the sample size is 0.
 5. `mypy` override for `scipy.stats` (no stubs), C5 comment in `pyproject.toml`, owner approval pending.
+
+Server run `a-s14-impl-2.log` (clone A at `960b9969`): `1 failed, 16 passed`. T03 failed: a second draw
+took 48 more items (5% of the 950 not yet audited). The plan says "sample size = ceil(audit_rate x
+population)" with the population "not audited yet", but T03 (plan: "a second draw with no new
+approvals -> 0 items") needs a top-up reading: size = ceil(rate x (unaudited + audited)) - audited,
+at most the unaudited. Implemented so; open question for the lead (choice 6).
+
+Next command: sync by bundle, run `tests/contract/p1_s14` again (log `a-s14-impl-3`).
