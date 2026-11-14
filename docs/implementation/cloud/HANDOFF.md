@@ -70,6 +70,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
+**2026-11-14 ~17:10Z.** Red-team fixes P1-S14/S13 done (IMPL ee9905f, 4b03863; 6 regression tests failed before): `draw` and `pull` take an advisory lock per type (S14-RT1, RT3, S13-RT2 audit path), answers match items by (draw event, value), foreign records are skipped and counted. Agent run on clone A: `520 passed`; guards 8 of 8. Left: no unique key on `audit.result` (direct SQL can still double), two `push_review` calls can still race on dataset creation, mypy on the adapter not run. Next: finish the NOT RUN red-team parts of P1-S13 and round 2 of P1-S14, then the Phase 1 verify.
+
 **2026-11-14 ~12:15Z, PAUSED FOR THE 5-HOUR LIMIT (88%, resets 15:30Z; weekly 12%).** Supersedes the "stopped for the weekly limit" paragraph below. Resume: one-shot timer 16:37 CET (session-only), else the start prompt.
 
 State (lead-checked on the server unless marked):
