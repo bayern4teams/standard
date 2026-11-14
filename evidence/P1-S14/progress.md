@@ -154,3 +154,9 @@ Choices (the lead's decision of the brief, the rest is the simplest reading):
 
 Not changed (owner questions of the red team): top-up size, re-pause after resume, first response
 counts, pause at 1 of 5.
+
+STATE (fixes): TEST commits 737de6a (P1-S14), 4141b93 (P1-S13); IMPL commits 4b03863 (P1-S13), ee9905f
+(P1-S14). Final server run running (clone A at ee9905f4): log `~/std-run/rt-fix-final.log`, exit file
+`~/std-run/rt-fix-final.exit`. Next command: `std-server run 'cat ~/std-run/rt-fix-final.exit; tail -30
+~/std-run/rt-fix-final.log'`, then the guards `bash scripts/guards/run_all.sh --cloud "$(git merge-base
+origin/main HEAD)"`, then the report `.handoff/P1-S14.rt-fixes.impl.md`.
