@@ -1,0 +1,12 @@
+PROBE RT2 key ['id', 'skills']: confirm --in-place exit 1: error: in-place correction is not possible for binding 2 (bound_column_in_row_key). Fix: confirm without --in-place
+PROBE RT2 key ['id', 'skills']: apply with the flag set by hand exit 1, table unchanged True, batches 0: error: in-place correction is not possible for binding 2 (bound_column_in_row_key). Fix: the owner confirms the column action without --in-place
+.PROBE RT2 key ['skills', 'id']: confirm --in-place exit 1: error: in-place correction is not possible for binding 2 (bound_column_in_row_key). Fix: confirm without --in-place
+PROBE RT2 key ['skills', 'id']: apply with the flag set by hand exit 1, table unchanged True, batches 0: error: in-place correction is not possible for binding 2 (bound_column_in_row_key). Fix: the owner confirms the column action without --in-place
+.PROBE RT2 key ['skills']: confirm --in-place exit 1: error: in-place correction is not possible for binding 2 (bound_column_in_row_key). Fix: confirm without --in-place
+PROBE RT2 key ['skills']: apply with the flag set by hand exit 1, table unchanged True, batches 0: error: in-place correction is not possible for binding 2 (bound_column_in_row_key). Fix: the owner confirms the column action without --in-place
+.PROBE RT2 rowkey changed after apply: undo exit 0, batch statuses ['undone', 'done'], rows still holding the written name 60, table restored False: std writeback undo: binding 2: batch 1 undone, 60 rows put back, rows skipped: 60
+FPROBE RT3 chain3: after apply 1 wrong IDs 0 []; after apply 2 wrong IDs 0 []; apply 2 idempotent True; undo of batch 1 exit 0 table restored True
+.PROBE RT3 cycle: after apply 1 wrong IDs 0 []; after apply 2 wrong IDs 0 []; apply 2 idempotent True; undo of batch 1 exit 0 table restored True
+.PROBE RT3 same_entity_other_case: after apply 1 wrong IDs 0 []; after apply 2 wrong IDs 0 []; apply 2 idempotent True; undo of batch 1 exit 0 table restored False
+FPROBE RT3 name_is_needs_review_spelling: after apply 1 wrong IDs 0 []; after apply 2 wrong IDs 0 []; apply 2 idempotent True; undo of batch 1 exit 0 table restored True
+.FFPROBE RT3 late_mapping_of_the_name: after apply 1 wrong IDs 0 []; after apply 2 wrong IDs 300 ["id 1 loaded 'alpha one' now ('gamma one', 21, 'resolved') want (20, 'resolved')"]; apply 2 idempotent False; undo of batch 1 exit 1 table restored False
