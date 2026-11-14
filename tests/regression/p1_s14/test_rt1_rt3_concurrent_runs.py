@@ -8,6 +8,7 @@ first or refuses with "another ... is running"; the tables stay consistent eithe
 from __future__ import annotations
 
 import math
+import re
 import threading
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -48,7 +49,7 @@ def two_at_once(args: list[str], env: dict[str, str]) -> list[CompletedProcess[s
 def check_serialised(results: list[CompletedProcess[str]]) -> None:
     for r in results:
         text = out(r)
-        assert "Traceback" not in text and "500" not in text, text[-600:]
+        assert "Traceback" not in text and not re.search(r"\b500\b", text), text[-600:]
         assert r.returncode == 0 or "another" in text, f"exit {r.returncode}: {text[-600:]}"
 
 

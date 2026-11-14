@@ -31,3 +31,20 @@ Not proven yet (T04, T05, X06 stop at the first `draw`): the parts after it (the
 reviewer, the pull, the pause, the report, the resume under a pseudo-TTY and the report text
 format). They use the P1-S04 pseudo-TTY helper and the P1-S13 REST helper, which are proven by
 their own steps, but the P1-S14 combination first runs against the implementer's code.
+
+## Red-team regression tests (round 1) fail first (L3)
+
+Run: server clone A at `f4e4a8b2` (before the fix), `uv run --extra review pytest -q -p no:randomly
+--runxfail tests/regression/p1_s13 tests/regression/p1_s14`, log `~/std-run/rt-fix-fail.log`:
+`6 failed in 111.83s` (5 of them in `tests/regression/p1_s14`, 1 in `p1_s13`). Each failure is the
+finding's behaviour. After this run only the check for "500" in the output was tightened to the
+whole word (`\b500\b`: a seed can contain the digits).
+
+| Test | Failure | Finding |
+|---|---|---|
+| `test_rt1_rt3_concurrent_runs.py::test_RT1_two_pulls_at_once_write_one_result_per_item` | `600 audit.result events for 300 items` | S14-RT1 |
+| `..::test_RT3_two_draws_at_once_stay_within_the_audit_rate` | `5 items` (3 allowed) | S14-RT3 |
+| `..::test_RT2_two_first_draws_create_the_dataset_once` | exit 1, Argilla HTTP 500 (`dataset_status_enum` insert) | S13-RT2 (timing dependent, failed in this run) |
+| `test_rt2_redrawn_value.py::test_RT2_a_redrawn_value_does_not_take_the_old_answer` | `assert ('correct' is None)`: the new item got the old verdict | S14-RT2 |
+| `test_rt4_foreign_records.py::test_RT4_pull_skips_and_counts_foreign_records` | exit 1, `TypeError: 'NoneType' object is not subscriptable` | S14-RT4 |
+| `tests/regression/p1_s13/test_rt1_record_without_metadata.py::test_RT1_pull_survives_a_record_without_metadata` | `TypeError: 'NoneType' object is not subscriptable` | S13-RT1 |
