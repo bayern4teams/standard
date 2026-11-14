@@ -70,7 +70,7 @@ Graphs (E1): not used; the code was read directly (pg.py, ch.py, ddl.py, actions
 ### STATE
 
 - Done and committed (893ad6a): RT-7 held count once before the chunks (locked T03 passes again), RT-6 refusal. `b-rt6-1.log`: new test fails before (1 failed, 1 passed); `b-rt6-2.log`: tests/regression + p1_s10 pg `15 passed`.
-- Running: final run `~/std-run/b-rt6-3.log` (exit file `b-rt6-3.exit`): tests/regression and contract p1_s09 p1_s10 p1_s11 p1_s12 p1_s04 and tests/unit.
+- Final run `~/std-run/b-rt6-3.log`: `3 failed, 555 passed in 423.76s`; the 3 are the unit tests below (KeyError), nothing else. Guards `run_all.sh --cloud`: 8 of 8 pass.
 - Open (lead): `tests/unit/test_bindings_actions.py::test_in_place_reason[change0..2-None]` fail with `KeyError: 'column_name'`: the RT-2 rule reads `row["column_name"]`, the unit test `OK` dict has no such key (L1: not edited). Needed change: add `"column_name": "skills"` to `OK`.
-- Exact next command: `std-server run 'cat ~/std-run/b-rt6-3.exit; tail -n 30 ~/std-run/b-rt6-3.log'`, then the guards `bash scripts/guards/run_all.sh --cloud "$(git merge-base origin/main HEAD)"`.
+- Exact next command: none for the implementer; after the unit test input is added by the lead, run `tests/unit/test_bindings_actions.py` on the server.
 Graphs: not used.
