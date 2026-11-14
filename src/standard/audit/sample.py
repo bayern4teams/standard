@@ -16,7 +16,6 @@ from math import ceil
 from typing import Any
 
 import psycopg
-from psycopg.rows import dict_row
 
 from standard import events
 from standard.audit import AuditError, pause, stats
@@ -75,7 +74,7 @@ def draw(settings: Settings, entity_type: str) -> str:
     """Sample `ceil(audit_rate x population)` approvals, record them under one `audit.sample` event
     with the seed, and push them to Argilla."""
     with (
-        psycopg.connect(settings.std_work_url.get_secret_value(), row_factory=dict_row) as work,
+        psycopg.connect(settings.std_work_url.get_secret_value()) as work,
         psycopg.connect(settings.std_ref_url.get_secret_value()) as ref,
     ):
         policy = work.execute(POLICY_SQL, [entity_type]).fetchone()
@@ -84,14 +83,14 @@ def draw(settings: Settings, entity_type: str) -> str:
                 f"no match policy for type {entity_type!r}. Fix: check --type, run `std db migrate`"
             )
         population = work.execute(POPULATION_SQL, [entity_type]).fetchall()
-        size = ceil(Decimal(policy["audit_rate"]) * len(population))  # exact: 201 x 0.05 -> 11
+        size = ceil(Decimal(policy[0]) * len(population))  # exact: 201 x 0.05 -> 11
         if size == 0:
             return f"no tier-0 approval of {entity_type} left to audit"
         seed = int.from_bytes(os.urandom(8))
         # The plan fixes random.Random(seed) so that a draw can be replayed from the event; an
         # audit sample needs no cryptographic randomness (C5: S311 is not a risk here, plan P1-S14).
         rng = random.Random(seed)  # noqa: S311
-        sample = sorted(rng.sample(population, size), key=lambda r: r["mapping_id"])
+        sample = sorted(rng.sample(population, size))  # rows start with mapping_id
         event = events.record(
             work,
             events.Actor("std audit draw", "rule"),
@@ -100,10 +99,10 @@ def draw(settings: Settings, entity_type: str) -> str:
             entity_type,
             evidence={"seed": seed, "population": len(population), "size": size},
         )
-        for r in sample:
-            work.execute(INSERT_ITEM_SQL, [r["value_id"], r["mapping_id"], entity_type, event])
+        for mapping_id, value_id, *_ in sample:
+            work.execute(INSERT_ITEM_SQL, [value_id, mapping_id, entity_type, event])
         names: dict[int, str] = dict(
-            ref.execute(NAMES_SQL, [list({r["entity_id"] for r in sample})]).fetchall()
+            ref.execute(NAMES_SQL, [list({row[2] for row in sample})]).fetchall()
         )
         # ponytail: pushed before the commit, so a failed push leaves no item; a failed commit after
         # a good push leaves records in Argilla that `pull` ignores. Upgrade: a push status column.
@@ -111,13 +110,13 @@ def draw(settings: Settings, entity_type: str) -> str:
             entity_type,
             [
                 {
-                    "value_id": r["value_id"],
+                    "value_id": value_id,
                     "batch": event,
-                    "value": r["display_value"],
-                    "context": json.dumps(r["context"], sort_keys=True, ensure_ascii=False),
-                    "approved_entity": f"{r['entity_id']}: {names.get(r['entity_id'], '?')}",
+                    "value": display_value,
+                    "context": json.dumps(context, sort_keys=True, ensure_ascii=False),
+                    "approved_entity": f"{entity_id}: {names.get(entity_id, '?')}",
                 }
-                for r in sample
+                for _, value_id, entity_id, display_value, context in sample
             ],
         )
     return f"drew {size} of {len(population)} tier-0 approvals of {entity_type} (seed {seed})"
