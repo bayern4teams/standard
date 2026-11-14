@@ -171,3 +171,7 @@ Graphs: not used (raw files). STATE: TEST commit 8edbce1; the test fails first (
 Next: IMPL commit (`audit/sample.py::pull`), then the final server run `a-lowfix-final.log`.
 IMPL: `audit/sample.py::pull` catches the adapter's `LookupError` per type, goes on with the other
 types and raises one `AuditError` at the end that names each missing dataset with a Fix text (exit 1).
+Final server run (clone A at 371efb2f, log `~/std-run/a-lowfix-final.log`): `527 passed, 199 warnings in
+400.99s (0:06:40)` for tests/regression/p1_s13 p1_s14, tests/contract/p1_s13 p1_s14, tests/unit (520
+before, 7 new regression tests). Guards 8 of 8 (local). Not run: mutation gate, `scripts/verify.sh`
+(not allowed), mypy of the adapter (argilla not installed locally). Next: none for the implementer.
