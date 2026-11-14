@@ -1,0 +1,13 @@
+RT14b 30a-pull-blocked-on-row {'ungranted_locks': 1, 'still_running': True}
+RT14b 30b-second-pull-while-first-runs (1, "error: another `std audit draw` or `std audit pull` is running for type 'skill'. Fix: wait for it, then run `std audit pull` again | ")
+RT14b 30c-draw-while-pull-runs (1, "error: another `std audit draw` or `std audit pull` is running for type 'skill'. Fix: wait for it, then run `std audit draw` again | ")
+RT14b 30d-after-kill {'counts(items,verdicts,events,orphans)': (300, 0, 0, 0), 'locks': 0, 'pause_events': 0}
+RT14b 30e-pull-after-crash (0, 'skill: 300 new verdicts, tier 0 paused (report audit-reports/skill-2026-11-14.md) | ')
+RT14b 30f-counts (300, 300, 300, 0)
+RT14b 30g-again (0, 'skill: 0 new verdicts | ', (300, 300, 300, 0), 1)
+RT14b 31a-draw-blocked-on-ref {'ungranted': 1, 'running': True, 'locks': 1}
+RT14b 31b-after-kill {'items': 0, 'sample_events': 0, 'argilla_records': 0, 'locks': 0}
+RT14b 31c-draw-after-crash (0, 30, 1, 30)
+RT14b 32a-pull-while-held (1, "error: another `std audit draw` or `std audit pull` is running for type 'skill'. Fix: wait for it, then run `std audit pull` again | ", (10, 0, 0, 0))
+RT14b 32b-pull-after-holder-died (0, 'skill: 10 new verdicts | ', (10, 10, 10, 0))
+3 passed in 78.91s (0:01:18)

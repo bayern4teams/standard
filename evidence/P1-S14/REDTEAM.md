@@ -70,3 +70,83 @@ tests/contract/p1_s14` on the server: `27 passed, 155 warnings in 240.40s` (10 +
   `~/std-run/standard/tests/contract/p1_s14/test_zz_rt_s14.py` on the server and run
   `flock /tmp/std-heavy.lock env PATH=$HOME/.local/bin:$PATH uv run --extra review pytest -q -p no:randomly --runxfail -s tests/contract/p1_s14/test_zz_rt_s14.py`
   (then delete the copy).
+
+---
+
+# Round 1 (finished) and Round 2 (re-check of ee9905f)
+
+Branch impl/phases-0-3 at c788664 (server clone A at ee9905f). Graphs: not used (raw files; four small
+modules). The text above is the unfinished round 1 as it was (also kept in `redteam/rounds.md`).
+Probes, run by hand on the server as untracked `test_zz_*.py` copies under `flock`, removed afterwards:
+`redteam/probes/test_rt_s14.py` (round 1; its probes 03, 04, 05, 10, 12 and 13 re-run unchanged against
+the fix), `test_rt2_s14.py` (lock bypass, redraw variants, foreign records, ghost type, grants),
+`test_rt3_s14.py` (deterministic crash tests). Raw output: `redteam/raw/probes_round2_old.log`,
+`probes_round2.log`, `probes_round2c.log`. Every number below was read with my own SQL as `std_admin`
+(`work.audit_item`, `work.decision_event`, `work.match_policy_version`, `pg_locks`) and, for Argilla,
+with REST, not from the CLI text.
+
+**Verdict, round 2: the five fixes hold (S14-RT1, RT2, RT3, RT4 and S13-RT2 for the audit path: all
+PASS; I could not bypass the lock, crash or foreign-record handling). One new LOW finding (S14-RT5:
+one type's missing dataset blocks `std audit pull` for the types after it) and two LIMITs. Overall:
+FAIL (1 LOW).**
+
+## Round 2: re-check of the five fixes
+
+| Finding | Attack and measured result | Verdict |
+|---|---|---|
+| S14-RT1 two `pull` at once | Round-1 probe 04 unchanged (300 items, 300 answers, 30 wrong): `04a-pull-0 (0, 'skill: 300 new verdicts, tier 0 paused')`, `04a-pull-1 (1, 'another ... is running for type skill. Fix: wait for it...')`; `04b-result-events 300`, `04c-items-with-verdict 300`, `04e-orphan-result-events 0`, `04d (1, 1)` pause events and policy versions. Three at once (`28`): 2 refused, 1 wrote 300; counts `(300, 300, 300, 0)`, 1 pause event, 1 policy version; a later pull writes 0 | PASS |
+| S14-RT3 two `draw` at once (top-up) | Round-1 probe 12 unchanged: `12b-draw-0` exit 1 "another ... is running", `12b-draw-1` exit 0; `12c (3, 3)` items vs allowed, 2 `audit.sample` events, 3 Argilla records. Three at once (`29b (3, 3, 2, 3)`) | PASS |
+| S13-RT2 first draws, no dataset | Probe 05 unchanged: one draw refused, one ok: `05b (2, 2)`, `05c 1` sample event, `05d 2` records. (Adapter itself: see S13 REDTEAM, LIMIT) | PASS (audit path) |
+| S14-RT2 re-drawn value takes the old answer | Round-1 probe 03 unchanged: `03c [(1,'correct',37), (21, None, None)]`, `03d [1, 0]`: the new item stays open. Variants (`23`, 3 values whose mapping was replaced and redrawn): old answered + new answered (5002) gives `(22,'wrong_entity')` and `(23,'invalid_value')`; old unanswered + new answered (5003) gives `(22, None)` and `(23,'wrong_match_type')`; old answered + new unanswered (5004) gives `(22,'correct')` and `(23, None)`. 4 verdicts, 4 events, 0 orphans, a second pull writes 0 | PASS |
+| S14-RT4 / S13-RT1 record without metadata | Probe 13 unchanged: `13c (0, 'skill: 3 new verdicts, 2 responses of foreign records skipped')`. Mixed set (`24`): 184 foreign records (120 with no metadata, 60 `value_id "abc"`, one with `value_id` and no `batch`, one with only `batch`, one with empty strings, one with `null`s), all answered `wrong_entity` BEFORE the own records answered `correct`: `24c (0, 'skill: 10 new verdicts, 184 responses of foreign records skipped')`, `24d (10, (10, 10, 10, 0))`, `24f 0` wrong_entity from strays: the skip never dropped an own record and never wrote a foreign one | PASS |
+
+## Lock bypass attempts (round 2, my own)
+
+| Attack | Verdict | Raw excerpt |
+|---|---|---|
+| `--type` spellings while the lock is held: `SKILL`, `skill ` (trailing space), ` skill`, `skİll` (dotted capital I), `skill\n`; and `report` | PASS | `21b ... (['draw','--type','SKILL'], 1, "no match policy for type 'SKILL'")` and the same for the others: the policy lookup is an exact match before the lock, so a spelling cannot reach a second lock key; `report` takes no lock and exits 0 |
+| Lock held by another process, `draw` | PASS | `21a 1` lock in `pg_locks`; `21b (['draw','--type','skill'], 1, "another `std audit draw` or `std audit pull` is running for type 'skill'. Fix: wait for it, then run `std audit draw` again")`; `21c (0, 0)` items and events |
+| Lock held, `pull` with items | PASS | `32a (1, "another ... Fix: wait ...", (10, 0, 0, 0))`: refused, nothing written |
+| `draw` and `pull` at once on a world with 10 new approvals and 30 answered items | PASS | `21g-draw-vs-pull-0 (0, ...)` drew, `21g-...-1 (1, "another ...")`; `21h (40, 0, 0, 0)`; the next pull wrote exactly 30: `21i (0, 'skill: 30 new verdicts', (40, 30, 30, 0))` |
+| Crashed holder (`SIGKILL` of the lock holder) | PASS | `21d-lock-after-kill 0`, `21e-draw-after-crash (0, ..., 30)`: the next draw runs |
+| Holder terminated from outside (`pg_terminate_backend` of the advisory-lock backend) | PASS | `21f-lock-after-terminate 0` |
+| `pull` killed (`SIGKILL`) while blocked on an `audit_item` row after it had processed earlier items (a second session held `FOR UPDATE` on item 150 of 300; the first run of this attack, `22`, was inconclusive: the pull finished before the kill) | PASS | `30a {'ungranted_locks': 1, 'still_running': True}`; while it runs: second pull and a draw are refused (`30b`, `30c` exit 1); after the kill `30d {'counts(items,verdicts,events,orphans)': (300, 0, 0, 0), 'locks': 0, 'pause_events': 0}`: the whole type rolled back; `30e (0, 'skill: 300 new verdicts, tier 0 paused')`, `30f (300, 300, 300, 0)`, `30g` a third pull writes 0, 1 pause event |
+| `draw` killed after it inserted its event and items, before the Argilla push (blocked on `ref.entity_name` with an `ACCESS EXCLUSIVE` lock) | PASS | `31a {'ungranted': 1, 'running': True, 'locks': 1}`; `31b {'items': 0, 'sample_events': 0, 'argilla_records': 0, 'locks': 0}`; `31c (0, 30, 1, 30)` redraw: 30 items, 1 event, 30 records |
+| `draw` killed AFTER the Argilla push and before the commit | NOT RUN | cannot be timed without a stall inside the SDK call; the implementer's `ponytail:` in `sample.py` names it (records without an item that `pull` ignores: the key parses, `open_items.pop` finds nothing). Reviewers would still see them in the UI |
+| A writer outside the CLI (direct SQL, another program) ignores the advisory lock | LIMIT | declared by the implementer (choice 2, `ponytail:`); the lock is advisory |
+
+## New findings and LIMITs
+
+| ID | Sev | Reproduction | Measured | Verdict |
+|---|---|---|---|---|
+| S14-RT5 | LOW | Two types have audit items; the dataset of one was deleted in Argilla (probe `26`: one item re-typed `aaa_ghost` by SQL, no dataset) | `std audit pull` sorts the types, `ArgillaAdapter.pull` raises `LookupError` for the missing dataset, the whole run exits 1. Ghost type sorting first: `26a (1, ...)`, `26b (6, 0, 0, 0)` no verdict for the healthy type. Ghost sorting last: `26c (1, ...)`, `26d (6, 5, 5, 0)`: the earlier type is committed, exit still 1. The fix text says "run `std db migrate`, start Argilla and check STD_WORK_URL, STD_REF_URL and STD_ARGILLA_*"; only the `Detail:` part names the missing dataset (J11). Locks are free afterwards (`26e 0`) | FAIL (LOW): skip and report the type whose dataset is missing, or say which dataset to restore |
+| S14-L1 | LIMIT | As `std_app` (the app role) `UPDATE work.audit_item SET verdict='correct', reviewer='forged'` | `27a allowed, 1 row(s)`; `27e [('correct', 'forged', None), ...]`: a verdict with no `verdict_event`, counted by the report (`27f n 1, x 0`). `DELETE` on the item and `UPDATE`/`DELETE` on `work.decision_event` are refused (`27b`, `27c`, `27d permission denied`). The grant is in `0010_audit.sql` (all columns). Needs the app credentials and hostile SQL, which the CLI never issues; a `CHECK ((verdict IS NULL) = (verdict_event IS NULL))` would close it | LIMIT |
+| S14-L2 | LIMIT | An Argilla admin adds records whose metadata copies an own item's `batch` with a lenient `value_id` (probe `25`) | `int()` accepts `5_002`, ` 5003 `, Arabic-Indic digits `٥٠٠٤` and `+5006`, and an exact duplicate `(batch, value_id)`; these answers were written as verdicts (`25g`: five items got `wrong_entity` from the stray records' reviewer; only item 5005 got the real reviewer's `correct`, because its stray copy `5005.0` is not an integer string and was skipped: `25e ... 1 responses of foreign records skipped`). Creating records needs the Argilla owner/admin role; an annotator cannot. `value_id` `Infinity` is refused by Argilla (`25c` HTTP 500) so `int(inf)` (OverflowError) cannot arrive | LIMIT (hostile admin; same family as S14-OW4, any workspace user's answer counts) |
+
+## NOT RUN of round 1, now run
+
+| Attack | Verdict | Raw excerpt |
+|---|---|---|
+| Pull with one type's dataset deleted while another has items | FAIL (LOW) S14-RT5 | see above |
+| Crash in the middle of `pull`, then a second pull | PASS | `30d`/`30e`/`30f` above |
+| `UPDATE work.audit_item SET verdict` as `std_app` | LIMIT S14-L1 | `27a` |
+| Multi-type pull | PASS | `26c-26d`: two types, the first one written and committed, the second failed on its dataset (types are independent transactions) |
+| `unsure` bias, mutation gate, `scripts/verify.sh` | not run | `unsure` is out of n by the plan (S14 round 1 `09b`); design question carried with OWNER S14-OW1..OW4. The gate and verify.sh are not allowed in this round |
+
+## Tests of the fixes
+
+| Check | Verdict | Note |
+|---|---|---|
+| `tests/regression/p1_s14/test_rt1_rt3_concurrent_runs.py` | PASS | asserts 300 events, `verdict_event` equals the event IDs, `items == ceil(0.003 x 1000)`, 2 sample events, no traceback or HTTP 500 in the output, exit 0 or "another"; expected values come from the rate and the test's own data. Timing dependent by nature (two real processes), as it was in my round 1 where the same set-up gave 600 events |
+| `test_rt2_redrawn_value.py` | PASS, weak (LOW) | asserts only that the NEW item stays open; an implementation that never writes a verdict for a value drawn twice would pass, and the old item's verdict is not asserted. My probe `23` covers the three combinations and all hold |
+| `test_rt4_foreign_records.py` | PASS | asserts 3 own verdicts, 0 `wrong_entity`, the count `2 ... foreign` in the output |
+| Hidden skips | PASS | no `skip`, `xfail` or `importorskip` in the four regression files; `# fmt: skip` is a formatter marker |
+
+## OWNER (carried over, not re-tested)
+
+S14-OW1 (`resume` is undone by the next pull with a new verdict), S14-OW2 (pause at 1 of 5), S14-OW3
+(top-up size, plan text), S14-OW4 (first response counts), and S13-OW1 (bulk answer for N records).
+
+## Final run (I4)
+
+Re-run by me, once, on the server (clone A at ee9905f): `flock /tmp/std-heavy.lock env PATH=$HOME/.local/bin:$PATH uv run --extra review pytest -q -p no:randomly --runxfail --ignore-glob="*test_zz_*" tests/regression/p1_s13 tests/regression/p1_s14 tests/contract/p1_s13 tests/contract/p1_s14`. Last line: `33 passed, 167 warnings in 319.32s (0:05:19)` (6 regression + 10 S13 + 17 S14 contract tests; my probe copies were excluded and are removed). Log kept on the server, not in the repository.

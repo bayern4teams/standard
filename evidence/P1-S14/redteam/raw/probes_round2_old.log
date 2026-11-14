@@ -1,0 +1,49 @@
+RT14 03a-new-item-open-before-pull 1
+RT14 03b-records-of-the-value 2
+RT14 03c-items-of-value-after-pull [(1, 'correct', 37), (21, None, None)]
+RT14 03d-responses-per-record [1, 0]
+RT14 04a-pull-0 (0, 'skill: 300 new verdicts, tier 0 paused (report audit-reports/skill-2026-11-14.md)\n')
+RT14 04a-pull-1 (1, "error: another `std audit draw` or `std audit pull` is running for type 'skill'. Fix: wait for it, then run `std audit pull` again\n")
+RT14 04b-result-events 300
+RT14 04c-items-with-verdict 300
+RT14 04d-pause-events-versions (1, 1)
+RT14 04e-orphan-result-events 0
+RT14 05a-draw-0 (0, 'tRecords: The provided batch size 256 was normalized. Using value 2.\n\nSending records...:   0%|          | 0/1 [00:00<?, ?batch/s]\nSending records...: 100%|██████████| 1/1 [00:00<00:00, 25.68batch/s]\n')
+RT14 05a-draw-1 (1, "error: another `std audit draw` or `std audit pull` is running for type 'skill'. Fix: wait for it, then run `std audit draw` again\n")
+RT14 05b-items-vs-expected (2, 2)
+RT14 05c-sample-events 1
+RT14 05d-argilla-records 2
+RT14 10a-hostile-type ('draw', '"skill\'; DROP TABLE work.audit_item; --"', 1, 'error: no match policy for type "skill\'; DROP TABLE work.audit_item; --". Fix: check --type, run `std db migrate` ')
+RT14 10a-hostile-type ('report', '"skill\'; DROP TABLE work.audit_item; --"', 1, 'error: no match policy for type "skill\'; DROP TABLE work.audit_item; --". Fix: check --type ')
+RT14 10a-hostile-type ('draw', "'../../tmp/x'", 1, "error: no match policy for type '../../tmp/x'. Fix: check --type, run `std db migrate` ")
+RT14 10a-hostile-type ('report', "'../../tmp/x'", 1, "error: no match policy for type '../../tmp/x'. Fix: check --type ")
+RT14 10a-hostile-type ('draw', "''", 1, "error: no match policy for type ''. Fix: check --type, run `std db migrate` ")
+RT14 10a-hostile-type ('report', "''", 1, "error: no match policy for type ''. Fix: check --type ")
+RT14 10a-hostile-type ('draw', "'SKILL'", 1, "error: no match policy for type 'SKILL'. Fix: check --type, run `std db migrate` ")
+RT14 10a-hostile-type ('report', "'SKILL'", 1, "error: no match policy for type 'SKILL'. Fix: check --type ")
+RT14 10a-hostile-type ('draw', "'skill '", 1, "error: no match policy for type 'skill '. Fix: check --type, run `std db migrate` ")
+RT14 10a-hostile-type ('report', "'skill '", 1, "error: no match policy for type 'skill '. Fix: check --type ")
+RT14 10b-table-still-there 0
+RT14 10c-draw-argilla-down (1, 'error: std audit draw failed. Fix: run `std db migrate`, start Argilla and check STD_WORK_URL, STD_REF_URL and STD_ARGILLA_* in .env. Detail: ConnectError: [Errno 111] Connection refused ')
+RT14 10d-items-after-failed-draw (0, 0)
+RT14 10e-key-in-output False
+RT14 10f-draw-wrong-key (1, ' audit draw failed. Fix: run `std db migrate`, start Argilla and check STD_WORK_URL, STD_REF_URL and STD_ARGILLA_* in .env. Detail: ArgillaCredentialsError: Argilla SDK error: ArgillaCredentialsError: Credentials (api_key and/or api_url) are invalid ')
+RT14 10g-items-after-wrong-key (0, 0)
+RT14 10h-items 10
+RT14 10i-stray-record-post (405, "{'detail': 'Method Not Allowed'}")
+RT14 10j-pull-with-stray (0, 'skill: 3 new verdicts, tier 0 paused (report audit-reports/skill-2026-11-14.md) ')
+RT14 10k-verdicts-written 3
+RT14 12a-first-draw 1
+RT14 12b-draw-0 (1, "error: another `std audit draw` or `std audit pull` is running for type 'skill'. Fix: wait for it, then run `std audit draw` again ")
+RT14 12b-draw-1 (0, 's normalized. Using value 2.  Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] Sending records...: 100%|██████████| 1/1 [00:00<00:00, 18.88batch/s] ')
+RT14 12c-items-vs-allowed (3, 3)
+RT14 12d-sample-events 2
+RT14 12e-argilla-records 3
+RT14 13a-stray-post (201, "{'items': [{'id': 'd3c3141c-dac1-4ecc-bb89-3e2fe0f0fe64', 'status': 'pending', 'fields': {'value': '")
+RT14 13b-stray-nonint-post (201, "{'items': [{'id': '71eb4909-9c78-43ef-bf99-5762eed94ef3', 'status': 'pending', 'fields': {'value': '")
+RT14 13c-pull-with-stray (0, 'skill: 3 new verdicts, 2 responses of foreign records skipped ')
+RT14 13d-verdicts-written 3
+RT14 10c-draw-argilla-down (1, 'error: std audit draw failed. Fix: run `std db migrate`, start Argilla and check STD_WORK_URL, STD_REF_URL and STD_ARGILLA_* in .env. Detail: ConnectError: [Errno 111] Connection refused ')
+RT14 10d-items-after-failed-draw (0, 0)
+RT14 10f-draw-wrong-key (1, ' audit draw failed. Fix: run `std db migrate`, start Argilla and check STD_WORK_URL, STD_REF_URL and STD_ARGILLA_* in .env. Detail: ArgillaCredentialsError: Argilla SDK error: ArgillaCredentialsError: Credentials (api_key and/or api_url) are invalid ')
+6 passed, 7 deselected in 132.91s (0:02:12)
