@@ -164,3 +164,8 @@ origin/main HEAD)"`, then the report `.handoff/P1-S14.rt-fixes.impl.md`.
 Final server run (clone A at ee9905f4): `520 passed, 167 warnings in 399.69s` for tests/regression/p1_s13
 p1_s14, tests/contract/p1_s13 p1_s14, tests/unit; guards 8 of 8. Report: `.handoff/P1-S14.rt-fixes.impl.md`.
 Next: none for the implementer (red team round 2).
+
+## Red-team fixes, round 2 (implementer; S14-RT5, with S13-RT3, RT4, RT5)
+
+Graphs: not used (raw files). STATE: TEST commit 8edbce1; the test fails first (`TESTS_FAIL.md`).
+Next: IMPL commit (`audit/sample.py::pull`), then the final server run `a-lowfix-final.log`.

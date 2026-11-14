@@ -48,3 +48,13 @@ whole word (`\b500\b`: a seed can contain the digits).
 | `test_rt2_redrawn_value.py::test_RT2_a_redrawn_value_does_not_take_the_old_answer` | `assert ('correct' is None)`: the new item got the old verdict | S14-RT2 |
 | `test_rt4_foreign_records.py::test_RT4_pull_skips_and_counts_foreign_records` | exit 1, `TypeError: 'NoneType' object is not subscriptable` | S14-RT4 |
 | `tests/regression/p1_s13/test_rt1_record_without_metadata.py::test_RT1_pull_survives_a_record_without_metadata` | `TypeError: 'NoneType' object is not subscriptable` | S13-RT1 |
+
+## Red-team regression test (round 2) fails first (L3)
+
+Run: server clone A at `8edbce12` (tests only, code unchanged), `uv run --extra review pytest -q
+-p no:randomly --runxfail tests/regression/p1_s14/test_rt5_missing_dataset.py`, log
+`~/std-run/a-lowfix-fail.log`: failed for the missing behaviour.
+
+| Test | Failure | Finding |
+|---|---|---|
+| `test_rt5_missing_dataset.py::test_RT5_a_type_without_a_dataset_is_reported_and_the_others_are_pulled` | `assert 0 == (10 - 1)`: no verdict of the healthy type was written | S14-RT5 |
