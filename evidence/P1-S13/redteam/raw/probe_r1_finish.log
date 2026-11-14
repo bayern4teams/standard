@@ -1,0 +1,41 @@
+RT13 01a-payloads 35
+RT13 01b-dialogs []
+RT13 01c-xss-ran []
+RT13 01d-payload-text-not-visible-as-literal [('std_audit_tdf3f08bd62', 1), ('std_audit_tdf3f08bd62', 2), ('std_audit_tdf3f08bd62', 3), ('std_audit_tdf3f08bd62', 4), ('std_audit_tdf3f08bd62', 5), ('std_audit_tdf3f08bd62', 6), ('std_audit_tdf3f08bd62', 7), ('std_audit_tdf3f08bd62', 8), ('std_audit_tdf3f08bd62', 9), ('std_audit_tdf3f08bd62', 10), ('std_audit_tdf3f08bd62', 11), ('std_audit_tdf3f08bd62', 12), ('std_audit_tdf3f08bd62', 13), ('std_audit_tdf3f08bd62', 14), ('std_audit_tdf3f08bd62', 15), ('std_audit_tdf3f08bd62', 16), ('std_audit_tdf3f08bd62', 17), ('std_audit_tdf3f08bd62', 18), ('std_audit_tdf3f08bd62', 19), ('std_audit_tdf3f08bd62', 20), ('std_audit_tdf3f08bd62', 21), ('std_audit_tdf3f08bd62', 22), ('std_audit_tdf3f08bd62', 23), ('std_audit_tdf3f08bd62', 24), ('std_audit_tdf3f08bd62', 25), ('std_audit_tdf3f08bd62', 26), ('std_audit_tdf3f08bd62', 28), ('std_audit_tdf3f08bd62', 29), ('std_audit_tdf3f08bd62', 30), ('std_audit_tdf3f08bd62', 31), ('std_audit_tdf3f08bd62', 32), ('std_audit_tdf3f08bd62', 33), ('std_audit_tdf3f08bd62', 34), ('std_audit_tdf3f08bd62', 35), ('std_review_tdf3f08bd62', 1), ('std_review_tdf3f08bd62', 2), ('std_review_tdf3f08bd62', 3), ('std_review_tdf3f08bd62', 4), ('std_review_tdf3f08bd62', 5), ('std_review_tdf3f08bd62', 6), ('std_review_tdf3f08bd62', 7), ('std_review_tdf3f08bd62', 8), ('std_review_tdf3f08bd62', 9), ('std_review_tdf3f08bd62', 10), ('std_review_tdf3f08bd62', 12), ('std_review_tdf3f08bd62', 13), ('std_review_tdf3f08bd62', 14), ('std_review_tdf3f08bd62', 15), ('std_review_tdf3f08bd62', 16), ('std_review_tdf3f08bd62', 17), ('std_review_tdf3f08bd62', 18), ('std_review_tdf3f08bd62', 19), ('std_review_tdf3f08bd62', 20), ('std_review_tdf3f08bd62', 21), ('std_review_tdf3f08bd62', 22), ('std_review_tdf3f08bd62', 23), ('std_review_tdf3f08bd62', 24), ('std_review_tdf3f08bd62', 25), ('std_review_tdf3f08bd62', 26), ('std_review_tdf3f08bd62', 27), ('std_review_tdf3f08bd62', 28), ('std_review_tdf3f08bd62', 29), ('std_review_tdf3f08bd62', 30), ('std_review_tdf3f08bd62', 31), ('std_review_tdf3f08bd62', 32), ('std_review_tdf3f08bd62', 33), ('std_review_tdf3f08bd62', 34), ('std_review_tdf3f08bd62', 35)]
+RT13 02a-push-error Argilla SDK error: UnprocessableEntityError: UnprocessableEntityError('Unprocessable entity. The server cannot process the request. Details: {"detail":{"code":"argilla.api.errors::ValidationError","params":{"errors":[{"type":"string_pattern_mismatch","loc":["body","items",0,"suggestions",0,"agent"],
+RT13 02a-push-error Argilla SDK error: UnprocessableEntityError: UnprocessableEntityError('Unprocessable entity. The server cannot process the request. Details: {"detail":{"code":"argilla.api.errors::ValidationError","params":{"errors":[{"type":"string_pattern_mismatch","loc":["body","items",0,"suggestions",0,"agent"],
+RT13 02a-push-error Argilla SDK error: UnprocessableEntityError: UnprocessableEntityError('Unprocessable entity. The server cannot process the request. Details: {"detail":{"code":"argilla.api.errors::ValidationError","params":{"errors":[{"type":"string_pattern_mismatch","loc":["body","items",0,"suggestions",0,"agent"],
+RT13 02a-push-error Argilla SDK error: UnprocessableEntityError: UnprocessableEntityError('Unprocessable entity. The server cannot process the request. Details: {"detail":{"code":"argilla.api.errors::ValidationError","params":{"errors":[{"type":"string_pattern_mismatch","loc":["body","items",0,"suggestions",0,"agent"],
+RT13 02a-push-error Argilla SDK error: UnprocessableEntityError: UnprocessableEntityError('Unprocessable entity. The server cannot process the request. Details: {"detail":{"code":"argilla.api.errors::ValidationError","params":{"errors":[{"type":"string_pattern_mismatch","loc":["body","items",0,"suggestions",0,"agent"],
+RT13 02a-push-error Argilla SDK error: UnprocessableEntityError: UnprocessableEntityError('Unprocessable entity. The server cannot process the request. Details: {"detail":{"code":"argilla.api.errors::ValidationError","params":{"errors":[{"type":"string_pattern_mismatch","loc":["body","items",0,"suggestions",0,"agent"],
+RT13 02a-push-error Argilla SDK error: UnprocessableEntityError: UnprocessableEntityError('Unprocessable entity. The server cannot process the request. Details: {"detail":{"code":"argilla.api.errors::ValidationError","params":{"errors":[{"type":"string_pattern_mismatch","loc":["body","items",0,"suggestions",0,"agent"],
+RT13 02a-push-error Argilla SDK error: UnprocessableEntityError: UnprocessableEntityError('Unprocessable entity. The server cannot process the request. Details: {"detail":{"code":"argilla.api.errors::ValidationError","params":{"errors":[{"type":"string_pattern_mismatch","loc":["body","items",0,"suggestions",0,"agent"],
+RT13 02b-suggestions-stored-raw []
+RT13 02c-agent-stored-raw []
+RT13 03b-nul-char ERROR KeyError: 'ai_opinions'
+RT13 03c-none-value ERROR TypeError: object of type 'NoneType' has no len()
+RT13 03d-lone-surrogate ERROR KeyError: 'ai_opinions'
+RT13 03e-25-candidates ok std_review_t61ec86a721
+RT13 03f-candidates-field-of-25 25
+RT13 03f2-has-c21-line True
+RT13 03g-newline-spoof ok std_review_t2072cdae51
+RT13 03h-spoofed-field 'c1: Alpha\nc2: Beta\nc1: Gamma (spoofed)'
+RT13 03i-big-candidates ok std_review_t183d960fd6
+RT13 03j-big-field-len 160110
+RT13 03k-value-id-str ERROR KeyError: 'ai_opinions'
+RT13 03l-missing-key ERROR UnprocessableEntityError: Argilla SDK error: UnprocessableEntityError: Unprocessable entity. The server cannot process the request. Details: {"detail":"Record at position 0 is not valid because missing required value for field
+RT13 03m-unknown-key ERROR KeyError: 'ai_opinions'
+RT13 03n-fields-of-unknown-key-record []
+RT13 03o-long-type ERROR UnprocessableEntityError: Argilla SDK error: UnprocessableEntityError: Unprocessable entity. The server cannot process the request. Details: {"detail":{"code":"argilla.api.errors::ValidationError","params":{"errors":[{"type":"
+RT13 03p-type-with-space ERROR KeyError: 'ai_opinions'
+RT13 03q-pull-missing-dataset ERROR LookupError: no dataset 'std_audit_nonexistent' in workspace 'standard'; push records first (push_audit or push_review)
+RT13 03r-escape-literal ok x
+RT13 03s-cut ERROR KeyError: 'ai_opinions'
+RT13 04a-pull-450 (450, 450, 450, '0.1s')
+RT13 04b-distinct-record-inserted_at 450
+RT13 04c-reused-fields-use_markdown {'value': True, 'context': True, 'approved_entity': True}
+RT13 04d-mismatch-push error KeyError: 'context'
+RT13 05a-log-lines 392
+RT13 05b-key-in-log False
+RT13 05c-repr-of-adapter True
+2 failed, 3 passed, 329 warnings in 366.24s (0:06:06)
