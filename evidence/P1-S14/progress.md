@@ -127,3 +127,12 @@ Graphs: not used. STATE: findings S14-RT1..RT4, OWNER OW1..OW4 in `evidence/P1-S
 `evidence/P1-S14/probes/`; unfinished attacks are listed there under "NOT RUN". Server clone A is at 714a45f
 (branch impl/phases-0-3), my probe copies are removed, nothing of mine is running.
 Next command: see the end of REDTEAM.md (probes for the NOT RUN list, run on the server under flock).
+
+## Red-team fixes, round 1 (implementer; S14-RT1..RT4, S13-RT1, S13-RT2)
+
+Graphs: not used (raw files; four small modules). STATE: regression tests written in
+`tests/regression/p1_s14/` (RT1 two pulls, RT3 two draws, S13-RT2 two first draws, RT2 re-drawn
+value, RT4 foreign records) and `tests/regression/p1_s13/` (S13-RT1 adapter pull without metadata).
+Not run yet. Next: bundle-sync to clone A, run them (must fail), write `TESTS_FAIL.md`, commit
+`TEST P1-S14`, then the IMPL commits (advisory lock per type in `audit/sample.py`; match by
+(batch, value_id); adapter `pull` returns `value_id`/`batch` None for foreign records).
