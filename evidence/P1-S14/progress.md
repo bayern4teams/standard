@@ -116,3 +116,7 @@ approvals -> 0 items") needs a top-up reading: size = ceil(rate x (unaudited + a
 at most the unaudited. Implemented so; open question for the lead (choice 6).
 
 Next command: sync by bundle, run `tests/contract/p1_s14` again (log `a-s14-impl-3`).
+
+Server run `a-s14-impl-3.log` (clone A at `d6ea693b`): `504 passed in 188.31s` for
+`tests/contract/p1_s14 tests/unit` (the 17 contract tests and the unit tests, no failure, none
+skipped). Done: `P1-S14` removed from `tests/pending.txt`. Next: guards, then the closing commit.
