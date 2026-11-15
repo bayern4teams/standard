@@ -70,6 +70,15 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
+**2026-11-15 09:53Z (read from the clock), Phase 2 lead: RESUMED (5-hour 6%, weekly 36%); third Phase 1 verify failed on a damaged reference volume; reload and fourth verify running.** Verify results passed on by the Phase 1 lead; not re-read by this session.
+
+- **Third verify (clone A at 371efb2, 2 workers, `~/std-run/p1-verify3.log`):** `5 failed, 852 passed, 155 warnings, 24 errors in 5197.22s`, `check_contract_ran: FAIL`. No "No space left" in the log. All 24 errors (P1-S05 planted and world, P0-S13 T02/T03, P0-S17 T02, P1-S03 T01/T02) share one cause: `refdb: container stopped while starting`, PostgreSQL log `startup process ... was terminated by signal 6: Aborted` on the volume `std-test-refdb-30613718`. Phase 1 lead's reading, not confirmed: the volume was damaged when the disk filled during the second run.
+- **The 5 failures:** P0-S12 T06 (gate G-VOCAB), P0-S12 T02 (Wikidata, cause not read), P0-S17 T04 (gate G-SRC), P0-S17 T01 (cause not read), P1-S01 T02 (run predates e2edf90; passes alone, `5 passed`). The exit file `p1-verify3.exit` was written by hand with 1, because the Phase 1 lead's own mistaken `pkill` killed the wrapper shell.
+- **Owner (chat, 2026-11-15): "Yes, remove and reload".** The Phase 1 lead removed `std-test-refdb-30613718` (label and no-use rechecked), moved clone A to e2edf90 and started at 09:50Z, under `/tmp/std-heavy.lock`, `~/std-run/p1-run4.sh`: a single-worker reload (`p1-preload4.log`, `p1-preload4.exit`), then `verify.sh --no-gpu` with 2 workers (`p1-verify4.log`, `p1-verify4.exit`). Expected about 2.5 hours.
+- **Until the Phase 1 lead sends the result:** do not touch clone A, its lock or any `std-test-refdb` volume; in clone B run nothing that loads the full reference data (fixture `refdb_loaded`): two loads at once is what filled the disk.
+- **Checked by this session at 09:51Z:** `/home` on the server has 156 GB free; the P2-S01 and P2-S02 tests use the empty `refdb` fixture, not `refdb_loaded` (grep of the test files).
+- **Phase 2 now:** the P2-S02 implementer starts on the locked tests ab97412, with the decisions in the 05:45Z paragraph below.
+
 **2026-11-15 06:57Z (read from the clock), Phase 2 lead: server disk freed, third Phase 1 verify running.** Passed on by the Phase 1 lead; not re-read by this session. Owner (chat, 2026-11-15): "Yes, remove all 3". The Phase 1 lead removed `std-test-refdb-c9a15dad`, `std-test-refdb-5abfbb36` and `std-test-refdb-8a70d674` (each checked: label `std.test=1`, no container). `std-test-refdb-30613718` stays. `/home` now has 123 GB free. This replaces the "remove nothing, no run that loads reference data" line in the paragraph below.
 
 - **Third verify:** clone A, still at 371efb2 (so P1-S01 T02 fails in it once more), 2 workers, lock `/tmp/std-heavy.lock`, log `~/std-run/p1-verify3.log`, exit file `~/std-run/p1-verify3.exit`, started 06:56Z. The Phase 1 lead reads the result and passes it on. Do not touch clone A or its lock until then.
