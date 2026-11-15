@@ -70,6 +70,11 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
+**2026-11-15 06:57Z (read from the clock), Phase 2 lead: server disk freed, third Phase 1 verify running.** Passed on by the Phase 1 lead; not re-read by this session. Owner (chat, 2026-11-15): "Yes, remove all 3". The Phase 1 lead removed `std-test-refdb-c9a15dad`, `std-test-refdb-5abfbb36` and `std-test-refdb-8a70d674` (each checked: label `std.test=1`, no container). `std-test-refdb-30613718` stays. `/home` now has 123 GB free. This replaces the "remove nothing, no run that loads reference data" line in the paragraph below.
+
+- **Third verify:** clone A, still at 371efb2 (so P1-S01 T02 fails in it once more), 2 workers, lock `/tmp/std-heavy.lock`, log `~/std-run/p1-verify3.log`, exit file `~/std-run/p1-verify3.exit`, started 06:56Z. The Phase 1 lead reads the result and passes it on. Do not touch clone A or its lock until then.
+- **Clone B is free** for Phase 2 step runs. Phase 2 state is unchanged: next item is the P2-S02 implementer.
+
 **2026-11-15 06:47Z (read from the clock), Phase 2 lead: Phase 1 verify rerun FAILED, cause: server disk full.** Read by the Phase 1 lead and passed on; not re-read by this session. Preload: exit 0, `6 passed in 2841.13s`. Verify (`verify.sh --no-gpu`, clone A at 371efb2, 2 workers): exit 1, `7 failed, 837 passed, 155 warnings, 38 errors in 3774.69s`, `check_contract_ran: FAIL`, and `verify.sh: a test secret appears in a log or in evidence/ (02 §3.2)` (log line 3047, cause not read).
 
 - **Cause of the errors:** `std refdata seed: event 106 failed: DiskFull ... No space left on device`, then PostgreSQL in recovery mode. `/home` on the server: 9.8 GB free (95% used).
