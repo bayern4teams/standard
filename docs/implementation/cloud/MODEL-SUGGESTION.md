@@ -1,10 +1,10 @@
-# Model suggestion: one embedding model and one reranker
+# Model suggestion: embedding model, reranker and decision model
 
 Status: suggestion for the owner, 2026-11-15. Nothing is downloaded. Linked from [HANDOFF.md](HANDOFF.md).
 
-The owner asked (chat, 2026-11-15) for one embedding model and one reranker for the skipped part of Phase 2 (P2-S04, P2-S05): "not very large one", "not have very low accuracy", "for other except llm we have 16GB VRAM". No LLM is suggested here.
+The owner asked (chat, 2026-11-15) for one embedding model and one reranker for the skipped part of Phase 2 (P2-S04, P2-S05): "not very large one", "not have very low accuracy", "for other except llm we have 16GB VRAM". Later the same day the owner added: "i don't have decision model for now" and "suggest decision model too" (§7). No LLM is suggested here.
 
-**Recommendation:** embedding model `Qwen/Qwen3-Embedding-0.6B`, reranker `Qwen/Qwen3-Reranker-4B`. Both are Apache-2.0. Together their weights need about 9.2 GB at fp16, which leaves about 6.8 GB of the 16 GB for batches.
+**Recommendation:** embedding model `Qwen/Qwen3-Embedding-0.6B`, reranker `Qwen/Qwen3-Reranker-4B`, decision model `vllm-sr/Vela-2.0-0.8B`. All three are Apache-2.0. The first two need about 9.2 GB of weights at fp16; with the decision model (about 3 GB) all three need about 12.2 GB, which leaves about 3.8 GB of the 16 GB for batches (§7).
 
 ## 1. How to read the numbers
 
@@ -100,3 +100,44 @@ std model register --key qwen3-reranker-4b --role reranker --family qwen --serve
 - **Instructions.** Both Qwen models are trained with a one-line task instruction on the query side; the embedding card reports a drop of about 1% to 5% in retrieval without it. The plan's client sends the value as plain `input` (P2-S02). Whether to add an instruction is a design choice for P2-S04 and P2-S05, to be measured in P2-S09. The reranker template above uses a web-search default instruction when none is sent.
 - **llama.cpp.** The plan marks llama.cpp's rerank response shape as unverified (P2-S02 T04). The commands above use vLLM, whose `/v1/rerank` shape is the one the plan expects.
 - **Not checked today:** the live MTEB leaderboard (a newer small model may exist), throughput of both models on a 16 GB GPU, and peak memory under batches.
+
+## 7. Decision model (tier 2)
+
+Tier 2 asks a System-One decision model one `choice` question per candidate, with the 5 match-type options, through `POST <STD_DECISION_URL>/systemone`, and stores the option probabilities (P2-S02, P2-S06). The model must answer `choice` questions with probabilities, read short multilingual values, and be of a different family than the tier-3 LLM (D26). Tier 2 stays skipped in the build until the owner starts a decision server.
+
+| Model id | Parameters | GPU memory for weights | Max tokens | Languages | Score | Licence | Last update |
+|---|---|---|---|---|---|---|---|
+| **`vllm-sr/Vela-2.0-0.8B`** | 756M | about 3 GB (FP32) | 16,384 | 17 listed | Jev Decision Index: not stated on its card | Apache-2.0 | 2026-10-07 |
+| `vllm-sr/Vela-2.0-4B` | 4.2B | about 17 GB (FP32) | 16,384 | 17 listed | Jev Decision Index 0.2.1: 31.91 | Apache-2.0 | 2026-10-07 |
+| `vllm-sr/Vela-2.0-9B` | 7.9B | about 32 GB (FP32) | 16,384 | 17 listed | Jev Decision Index 0.2.1: 41.63 | Apache-2.0 | 2026-10-07 |
+| `convaiinnovations/laya-multilingual` | 322M | 0.6 GB at fp16 (this file's calculation) | 1024 (up to 8,192) | 100+ | No index score on its card. Its own card reports macro ECE 0.387 on MASSIVE (51 languages); [models.md](../../models.md) §6 records an independent AUC of 0.48 to 0.51 for Laya | Apache-2.0 | 2026-10-03 |
+
+Sources: [Vela-2.0-0.8B card](https://huggingface.co/vllm-sr/Vela-2.0-0.8B), [Vela-2.0-4B card](https://huggingface.co/vllm-sr/Vela-2.0-4B) and its [USAGE.md](https://huggingface.co/vllm-sr/Vela-2.0-4B/blob/main/USAGE.md), [Vela-2.0-9B card](https://huggingface.co/vllm-sr/Vela-2.0-9B), [laya-multilingual card](https://huggingface.co/convaiinnovations/laya-multilingual). The Vela memory figures are the cards' own ("GPU parameter memory", FP32, runtime allocations excluded); the cards say fp16 is not supported. The Vela languages are the 17 in the card metadata (ar, zh, cs, nl, en, fr, de, hi, it, ja, ko, pl, pt, ru, es, sv, th). All scores are vendor-reported; the index is a community leaderboard whose editions cannot be compared (models.md §6).
+
+**Why `vllm-sr/Vela-2.0-0.8B`, and its limit:**
+
+- **Fit.** It is the only model of the Vela 2.0 family that fits: the 4B model needs about 17 GB for its weights alone, more than the whole 16 GB, and the 9B about 32 GB. The 27B and 35B models of models.md §6 (d3, JEV-35B) are far outside. With the embedding model and the reranker loaded, about 3.8 GB stays free; the runtime memory of the three servers together is not checked.
+- **Interface.** Its repository ships `vela2_serve.py`, which serves `POST /v1/systemone` with `choice` questions and probabilities, the request the plan's client sends. Its family (Qwen3.5-based per the 4B card's licence note; the 0.8B base is `vllm-sr/Decision-2.0-Eos-0.8B`) must differ from the tier-3 LLM's family: check this against the LLM in use before registering.
+- **Limit: its accuracy for our task is unknown.** The card gives no Decision Index for the 0.8B model, and the larger 4B scores 31.91. No decision model is trained on the exact / broader / narrower distinction (models.md §6). So this is the model that fits, not a model shown to be accurate. The plan handles this: tier 2 is switched on per type only if the P2-S09 benchmark shows that it helps (P2-S09 step 5); otherwise tier 1 feeds tier 3 directly. A decision model of the accuracy of Vela-2.0-9B needs a GPU with about 40 GB.
+- The phases run one at a time (`std run --phase`), so the three models never have to answer at the same moment; but even alone, the 4B model does not fit in 16 GB.
+
+Download and serve (commands from the card and USAGE.md, **not run**):
+
+```bash
+hf download vllm-sr/Vela-2.0-0.8B --local-dir ~/models/Vela-2.0-0.8B   # about 2.0 GB of weights
+pip install torch "transformers>=5.17" safetensors tokenizers numpy fastapi uvicorn
+cd ~/models/Vela-2.0-0.8B && python vela2_serve.py --model . --device cuda --port 8003
+```
+
+Model page: <https://huggingface.co/vllm-sr/Vela-2.0-0.8B>. The model loads with `trust_remote_code` (its own Python files run on the GPU machine): read them before the first start. The server ignores the `Authorization` header unless `VELA2_API_KEY` is set; `model` in a request must equal the served name.
+
+```text
+STD_DECISION_URL=http://<gpu-host>:8003/v1
+STD_DECISION_MODEL=vllm-sr/Vela-2.0-0.8B
+```
+
+```bash
+std model register --key vela-2.0-0.8b --role decision --family qwen --served-name vllm-sr/Vela-2.0-0.8B --licence Apache-2.0
+```
+
+Not checked: whether `vela2_serve.py` answers `GET /v1/models` (the plan's client checks the served model there, P2-S02 T03 and T06); the family value `qwen` (taken from the 4B card's note, not stated for the 0.8B base); speed.
