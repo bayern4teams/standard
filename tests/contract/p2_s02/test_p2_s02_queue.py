@@ -29,7 +29,6 @@ def _send(env: Path, binding_id: int, url: str) -> tuple[int, str]:
         env,
         STD_LLM_URL=url,
         STD_LLM_MODEL="p2s02-test-model",
-        STD_GPU_API_KEY="",
         STD_GPU_MAX_RETRIES="2",
         STD_GPU_CONNECT_TIMEOUT_S="1",
         STD_GPU_READ_TIMEOUT_S=str(READ_TIMEOUT_S),
@@ -44,7 +43,8 @@ def test_P2_S02_T07_closed_port_is_retried_then_queued(
     env = write_env(tmp_path / "env", refdb=refdb, work_db=work_db.name)
     binding_id, *value_ids = plant_values(work_db)
     code, printed = _send(env, binding_id, CLOSED_PORT_URL)
-    check_retried_then_queued(work_db, value_ids, code, printed)
+    assert code == 0, f"`std model send` exited {code}:\n{printed[-2000:]}"
+    check_retried_then_queued(work_db, value_ids, printed)
 
 
 def test_P2_S02_T08_slow_endpoint_times_out_then_queues(
@@ -67,7 +67,8 @@ def test_P2_S02_T08_slow_endpoint_times_out_then_queues(
     finally:
         server.kill()
         server.wait()
-    check_retried_then_queued(work_db, value_ids, code, printed)
+    assert code == 0, f"`std model send` exited {code}:\n{printed[-2000:]}"
+    check_retried_then_queued(work_db, value_ids, printed)
     # The server was reached (this is a read timeout, not a refused connection) ...
     assert log.exists() and log.read_text(encoding="utf-8").strip(), (
         "the slow server got no request"

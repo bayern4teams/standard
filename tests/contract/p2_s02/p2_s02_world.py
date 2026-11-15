@@ -147,9 +147,8 @@ def queued(work: WorkDb) -> list[tuple[int, str]]:
     return [(int(r[0]), str(r[1])) for r in rows]
 
 
-def check_retried_then_queued(work: WorkDb, value_ids: list[int], code: int, printed: str) -> None:
-    """The T07 and T08 outcome: 2 retries, the values queued as `gpu_unavailable`, exit 0."""
-    assert code == 0, f"`std model send` exited {code}:\n{printed[-2000:]}"
+def check_retried_then_queued(work: WorkDb, value_ids: list[int], printed: str) -> None:
+    """The T07 and T08 outcome: 2 retries, the values queued as `gpu_unavailable` (the caller checks exit 0)."""
     n = len(value_ids)
     assert re.search(rf"\b{n} values queued\b", printed), (
         f"no '{n} values queued':\n{printed[-2000:]}"
