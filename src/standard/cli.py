@@ -11,6 +11,7 @@ import argparse
 import re
 import sys
 from collections.abc import Sequence
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -122,6 +123,13 @@ def build_parser() -> argparse.ArgumentParser:
                     leaf.add_argument("--served-name")
                     leaf.add_argument("--dims", type=int, help="embedders only")
                     leaf.add_argument("--licence")
+                    leaf.add_argument("--actor", help="the owner's name")
+                    leaf.add_argument("--actor-type", help="must be human (owner-only command)")
+                if (group, command) == ("policy", "approve"):  # owner-only
+                    # ponytail: the needed options are checked in policy_command, as for `model`.
+                    leaf.add_argument("--report", type=Path, help="folder of `std bench report`")
+                    leaf.add_argument("--type", help="entity type, e.g. occupation")
+                    leaf.add_argument("--error-target", type=Decimal, help="new error target (D5)")
                     leaf.add_argument("--actor", help="the owner's name")
                     leaf.add_argument("--actor-type", help="must be human (owner-only command)")
                 if (group, command) == ("model", "send"):
@@ -723,6 +731,36 @@ def model_command(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def policy_command(settings: Settings, args: argparse.Namespace) -> int:
+    """`std policy approve` (owner-only, exit 3 without a terminal; P2-S10)."""
+    from standard import vocab
+    from standard.bindings.confirm import BindingError
+    from standard.match import policy
+
+    if missing := [f"--{n}" for n in ("report", "type") if getattr(args, n) is None]:
+        print(f"error: std policy approve needs {', '.join(missing)}", file=sys.stderr)
+        return 2
+    try:
+        line = policy.approve(
+            settings, args.report, args.type, args.error_target, args.actor, args.actor_type
+        )
+    except vocab.OwnerOnlyError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return vocab.EXIT_OWNER_ONLY
+    except (policy.PolicyError, BindingError) as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return 1
+    except psycopg.Error as exc:
+        print(
+            "error: std policy approve failed. Fix: run `std db migrate` and check STD_WORK_URL "
+            f"in .env. Detail: {redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"std policy approve: {line}")
+    return 0
+
+
 def status_command(settings: Settings, report: bool = False) -> int:
     """`std refdata status [--report]`: the releases of every source with their status, and with
     --report the size report of P0-S17."""
@@ -756,6 +794,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "vocab",
         "bindings",
         "model",
+        "policy",
     ) and not (args.group == "refdata" and command not in REFDATA_BUILT)
     if args.group == "run":
         built = args.binding is not None  # `std run --db NAME` and the rest wait for P1-S06
@@ -781,6 +820,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return bindings_command(settings, args)
     if args.group == "model":
         return model_command(settings, args)
+    if args.group == "policy":
+        return policy_command(settings, args)
     if args.group == "run":
         return run_command(settings, args)
     if args.group in ("writemode", "actions", "writeback"):

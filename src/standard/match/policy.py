@@ -1,0 +1,140 @@
+"""`std policy approve` (30-phase-2.md P2-S10; design.md D30a, D5, #86): the owner approves the
+recommendation of a benchmark report and it becomes the next policy version of the type.
+
+This module and `audit/pause.py` are the only code paths that insert a policy version. The pause
+changes only `tier0_paused`; this command writes the models, k, the tier 3 band and the calibration.
+The report is the folder of `std bench report` (P2-S09): `metrics.json` and `recommendation.json`,
+both keyed by entity type, and `run.json` with their SHA-256 under `sha256`.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import psycopg
+from psycopg.types.json import Jsonb
+
+from standard import events
+from standard.bindings import confirm
+from standard.config import Settings
+from standard.vocab import require_owner
+
+REPORT_FILES = ("metrics.json", "recommendation.json")
+COLUMNS = (
+    "k", "enabled_tiers", "tier2_model", "tier3_model", "embedder_model", "reranker_model",
+    "tier3_band_low", "tier3_band_high", "calibration",
+)  # fmt: skip
+MODEL_COLUMNS = ("tier2_model", "tier3_model", "embedder_model", "reranker_model")
+# The next version: everything of the current one, but the columns the report decides (and the
+# error target when the owner passes one). tier0_paused and audit_rate are carried over.
+NEW_VERSION_SQL = (
+    "INSERT INTO work.match_policy_version (entity_type, version, error_target, audit_rate, k, "
+    "enabled_tiers, tier2_model, tier3_model, embedder_model, reranker_model, tier3_band_low, "
+    "tier3_band_high, calibration, tier0_paused, trgm_threshold, event_id) "
+    "SELECT entity_type, version + 1, COALESCE(%s::numeric, error_target), audit_rate, %s, "
+    "%s::smallint[], %s, %s, %s, %s, %s, %s, %s, tier0_paused, trgm_threshold, %s "
+    "FROM work.match_policy WHERE entity_type = %s RETURNING version"
+)
+MODELS_SQL = "SELECT model_key FROM work.model WHERE model_key = ANY(%s)"
+
+
+class PolicyError(Exception):
+    """A command that cannot go on. The message says how to fix it (J11)."""
+
+
+Report = tuple[dict[str, Any], dict[str, Any], dict[str, str]]
+
+
+def _report(folder: Path, entity_type: str) -> Report:
+    """The recommendation and the metrics of the type, and the SHA-256 of both files, after the
+    check against `run.json`. The hashes are those of the bytes that were parsed."""
+    fix = "Fix: pass the folder `std bench report` wrote, unchanged since the run"
+    try:
+        raw = {name: (folder / name).read_bytes() for name in (*REPORT_FILES, "run.json")}
+        recorded = json.loads(raw["run.json"])["sha256"]
+    except OSError as exc:
+        raise PolicyError(f"cannot read the report {folder} ({exc.strerror}). {fix}") from exc
+    except (ValueError, KeyError, TypeError) as exc:
+        raise PolicyError(f"{folder / 'run.json'} has no `sha256` object. {fix}") from exc
+    shas = {name: hashlib.sha256(raw[name]).hexdigest() for name in REPORT_FILES}
+    for name in REPORT_FILES:
+        if not isinstance(recorded, dict) or recorded.get(name) != shas[name]:
+            raise PolicyError(
+                f"{name} does not match the SHA-256 in run.json: the file changed after the run. "
+                f"{fix}"
+            )
+    try:
+        recommendation = json.loads(raw["recommendation.json"])[entity_type]
+        metrics = json.loads(raw["metrics.json"])[entity_type]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise PolicyError(
+            f"the report has no entry for {entity_type!r} in metrics.json and "
+            f"recommendation.json. Fix: check --type, or run the benchmark for this type"
+        ) from exc
+    if missing := [c for c in COLUMNS if c not in recommendation]:
+        raise PolicyError(
+            f"the recommendation for {entity_type!r} lacks {', '.join(missing)}. "
+            "Fix: run the benchmark again with `std bench run`"
+        )
+    return recommendation, metrics, shas
+
+
+def approve(
+    settings: Settings,
+    report: Path,
+    entity_type: str,
+    error_target: Decimal | None,
+    actor: str | None,
+    actor_type: str | None,
+) -> str:
+    """Owner-only: after the owner types `approve policy <type> <sha8>`, write the recommendation
+    of the report as the next policy version of the type, with the events `benchmark.approve` and
+    `policy.change`, in one transaction."""
+    require_owner(actor_type)
+    if not actor:
+        raise PolicyError("std policy approve needs --actor NAME. Fix: pass your name")
+    if error_target is not None and not Decimal(0) < error_target < Decimal(1):
+        raise PolicyError(
+            f"--error-target {error_target} is not between 0 and 1. Fix: pass a rate such as 0.01"
+        )
+    rec, metrics, shas = _report(report, entity_type)
+    with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
+        named = sorted({rec[c] for c in MODEL_COLUMNS if rec[c] is not None})
+        known = {r[0] for r in work.execute(MODELS_SQL, [named])}
+        if unknown := [m for m in named if m not in known]:
+            raise PolicyError(
+                f"the recommendation names models that are not registered: {', '.join(unknown)}. "
+                "Fix: register them first with `std model register`"
+            )
+        print(f"Recommendation for {entity_type}:\n{json.dumps(rec, indent=2)}")
+        print(f"Metrics for {entity_type}:\n{json.dumps(metrics, indent=2)}", flush=True)
+        sha8 = shas["recommendation.json"][:8]
+        confirm.typed(f"approve policy {entity_type} {sha8}")
+        who = events.Actor(actor, "human")
+        events.record(
+            work, who, "benchmark.approve", "benchmark", entity_type,
+            payload={"metrics_sha256": shas["metrics.json"],
+                     "recommendation_sha256": shas["recommendation.json"]},
+        )  # fmt: skip
+        event = events.record(
+            work, who, "policy.change", "policy", entity_type,
+            reason="the owner approved the benchmark recommendation",
+            payload={**{c: rec[c] for c in COLUMNS},
+                     "error_target": None if error_target is None else str(error_target)},
+        )  # fmt: skip
+        row = work.execute(
+            NEW_VERSION_SQL,
+            [error_target, rec["k"], rec["enabled_tiers"], rec["tier2_model"], rec["tier3_model"],
+             rec["embedder_model"], rec["reranker_model"], rec["tier3_band_low"],
+             rec["tier3_band_high"], Jsonb(rec["calibration"]), event, entity_type],
+        ).fetchone()  # fmt: skip
+        if row is None:
+            raise PolicyError(
+                f"{entity_type!r} has no policy to change. Fix: check --type, and run "
+                "`std db migrate`"
+            )
+    return f"policy of {entity_type} is now version {row[0]} (report {sha8})"
