@@ -32,6 +32,7 @@ from standard.models.client import GpuUnavailable, ModelClient  # noqa: E402
 from standard.models.gpuqueue import send  # noqa: E402
 from standard.models.systemone import ask  # noqa: E402
 
+KEYENV = {"STD_GPU_API_KEY": KEY}  # the fake probe key of round 1, never a real key
 REPO = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
 
@@ -104,7 +105,7 @@ def test_r1_unconfirmed(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> Non
     env = write_env(tmp_path / "env", refdb=refdb, work_db=work_db.name)
     sv = Srv(good)
     set_env(env, STD_LLM_URL=sv.url, STD_LLM_MODEL="m", STD_EMBED_URL=sv.url, STD_EMBED_MODEL="m",
-            STD_GPU_API_KEY=KEY)  # fmt: skip
+            **KEYENV)  # fmt: skip
     for role in ("llm", "embed"):
         for bid in (str(b2), "999999", "-1", "1e3", "abc"):
             d = run_std(["model", "send", "--role", role, "--binding", bid], env)
@@ -365,7 +366,7 @@ def test_r3_cli(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
     }.items():
         sv = Srv(fn)
         set_env(env, STD_LLM_URL=sv.url, STD_LLM_MODEL="m", STD_EMBED_URL=sv.url, STD_EMBED_MODEL="m",
-                STD_GPU_API_KEY=KEY, STD_GPU_MAX_RETRIES="1")  # fmt: skip
+                **KEYENV, STD_GPU_MAX_RETRIES="1")  # fmt: skip
         role = "llm" if label.startswith("llm") else "embed"
         d = run_std(["model", "send", "--role", role, "--binding", str(b)], env)
         out = d.stdout + d.stderr
@@ -373,7 +374,7 @@ def test_r3_cli(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
         sv.close()
     emit("R3-cli", f"queue rows for the binding: {q(work_db, 'SELECT count(*) FROM work.work_queue WHERE value_id=ANY(%s)', [ids])[0][0]}")  # fmt: skip
     for url in (f"http://[::1/{URL_TOKEN}", f"http://127.0.0.1:99999/{URL_TOKEN}"):
-        set_env(env, STD_LLM_URL=url, STD_LLM_MODEL="m", STD_GPU_API_KEY=KEY)
+        set_env(env, STD_LLM_URL=url, STD_LLM_MODEL="m", **KEYENV)
         d = run_std(["model", "send", "--role", "llm", "--binding", str(b)], env)
         out = d.stdout + d.stderr
         emit("R3-cli", f"bad URL: exit={d.returncode} traceback={'Traceback' in out} leak={[t for t in (KEY, URL_TOKEN) if t in out]} out={out.strip()[-170:]!r}")  # fmt: skip
@@ -392,7 +393,7 @@ def test_r4_concurrency(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> Non
     env = write_env(tmp_path / "env", refdb=refdb, work_db=work_db.name)
     b, _ = plant(work_db, 2)
     for value in ("0", "-1", "abc", "1.5", "", " 0 ", "00", "+0"):
-        set_env(env, STD_GPU_MAX_CONCURRENCY=value, STD_LLM_URL=f"http://127.0.0.1:9/{URL_TOKEN}", STD_LLM_MODEL="m", STD_GPU_API_KEY=KEY)  # fmt: skip
+        set_env(env, STD_GPU_MAX_CONCURRENCY=value, STD_LLM_URL=f"http://127.0.0.1:9/{URL_TOKEN}", STD_LLM_MODEL="m", **KEYENV)  # fmt: skip
         t0 = time.monotonic()
         d = run_std(["model", "send", "--role", "llm", "--binding", str(b)], env, timeout=60)
         out = d.stdout + d.stderr
@@ -427,7 +428,7 @@ def test_r6_secrets(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
     for label, (role, bid, status, body, tok) in cases.items():
         sv = Srv(lambda m, p, bd, st=status, bo=body: (st, bo, 0))
         set_env(env, STD_LLM_URL=f"{sv.url}/{tok}", STD_LLM_MODEL="m", STD_EMBED_URL=f"{sv.url}/{tok}", STD_EMBED_MODEL="m",
-                STD_GPU_API_KEY=KEY, STD_GPU_MAX_RETRIES="1", STD_GPU_MAX_CONCURRENCY="2")  # fmt: skip
+                **KEYENV, STD_GPU_MAX_RETRIES="1", STD_GPU_MAX_CONCURRENCY="2")  # fmt: skip
         d = run_std(["model", "send", "--role", role, "--binding", str(bid)], env)
         out = d.stdout + d.stderr
         outs.append(out)
