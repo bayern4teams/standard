@@ -5,6 +5,7 @@ verdict, so that every probe runs and prints; they only fail on a probe error.""
 
 from __future__ import annotations
 
+import os
 import sys
 import threading
 from pathlib import Path
@@ -12,6 +13,7 @@ from typing import Any
 
 import psycopg
 
+os.environ["TESTCONTAINERS_RYUK_DISABLED"] = "true"  # as tests/conftest.py (not loaded here)
 HERE = Path(__file__).resolve()
 sys.path[:0] = [str(HERE.parents[3] / "tests"), str(HERE.parents[3] / "tests/contract/p2_s01")]
 
