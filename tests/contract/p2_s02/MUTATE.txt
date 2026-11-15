@@ -1,0 +1,8 @@
+# Mutation gate input for P2-S02 (03-test-strategy.md §6). LOCKED.
+# Modules: models/gpuqueue.py, the module the M test reaches (30-phase-2.md P2-S02 marks T09 M:
+# `gpuqueue.backoff(n, rng)`, a pure function). client.py and systemone.py are reached only by gpu
+# tests (never M, 03 §6); the implementer's unit tests cover them. The path follows the plan; the
+# implementer's decision on the package name of `standard/models` (a package next to `models.py`,
+# progress.md question 1) applies to it.
+module src/standard/models/gpuqueue.py
+test P2-S02-T09
