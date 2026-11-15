@@ -142,7 +142,11 @@ def test_P1_S01_T02_value_mapping_only_closes(request: pytest.FixtureRequest) ->
         # Deleting and truncating fail, for the superuser too (statement triggers, D35).
         with pytest.raises(errors.RaiseException, match="append-only table value_mapping"):
             conn.execute("DELETE FROM work.value_mapping WHERE mapping_id = %s", [first])
-        with pytest.raises(errors.RaiseException, match="append-only table value_mapping"):
+        # Owner 2026-11-15 (option a): the audit_item foreign key may make PostgreSQL refuse first.
+        with pytest.raises(
+            (errors.RaiseException, errors.FeatureNotSupported),
+            match="append-only table value_mapping|cannot truncate a table referenced in a foreign",
+        ):
             conn.execute("TRUNCATE work.value_mapping")
         assert conn.execute("SELECT count(*) FROM work.value_mapping").fetchone() == (1,)
 
