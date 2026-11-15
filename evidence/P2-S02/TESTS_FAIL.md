@@ -1,6 +1,6 @@
 # P2-S02 tests: failure before the implementation
 
-Run on the server clone at commit 4e31af7 with `--runxfail` (the step is in `tests/pending.txt`):
+Run on the server clone at commit a9047c6 (re-run after the guard fixes: the same 9 failures) with `--runxfail` (the step is in `tests/pending.txt`):
 `9 failed`. The GPU endpoints other than the LLM are down on the server for now, so T01, T02, T04
 and T06 would fail on "endpoint down" once the module exists; today they stop earlier, at the
 missing module, which is the missing behaviour of the step.
