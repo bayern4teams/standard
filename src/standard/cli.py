@@ -38,6 +38,7 @@ PLANNED: dict[str, tuple[str, ...]] = {
     "review": ("push", "pull"),
     "audit": ("draw", "pull", "report", "resume"),
     "vocab": ("load", "approve"),
+    "model": ("register",),
     "bench": ("run", "report"),
     "policy": ("approve",),
     "release": ("daily", "impact", "apply"),
@@ -105,6 +106,17 @@ def build_parser() -> argparse.ArgumentParser:
                 if group == "vocab":
                     leaf.add_argument("--file", type=Path, help="the vocabulary YAML file")
                 if (group, command) == ("vocab", "approve"):
+                    leaf.add_argument("--actor", help="the owner's name")
+                    leaf.add_argument("--actor-type", help="must be human (owner-only command)")
+                if (group, command) == ("model", "register"):  # owner-only
+                    # ponytail: the needed options are checked in model_command, so that
+                    # `std model register` alone still parses (tests/unit/test_cli.py).
+                    leaf.add_argument("--key")
+                    leaf.add_argument("--role", choices=("embedder", "reranker", "decision", "llm"))
+                    leaf.add_argument("--family")
+                    leaf.add_argument("--served-name")
+                    leaf.add_argument("--dims", type=int, help="embedders only")
+                    leaf.add_argument("--licence")
                     leaf.add_argument("--actor", help="the owner's name")
                     leaf.add_argument("--actor-type", help="must be human (owner-only command)")
                 if (group, command) == ("profile", "run"):
@@ -639,6 +651,36 @@ def vocab_command(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def model_command(settings: Settings, args: argparse.Namespace) -> int:
+    """`std model register` (owner-only, exit 3 without a terminal; P2-S01)."""
+    from standard import models, vocab
+
+    needed = ("key", "role", "family", "served_name", "licence")
+    if missing := [f"--{n.replace('_', '-')}" for n in needed if getattr(args, n) is None]:
+        print(f"error: std model register needs {', '.join(missing)}", file=sys.stderr)
+        return 2
+    try:
+        line = models.register(
+            settings, args.key, args.role, args.family, args.served_name, args.dims,
+            args.licence, args.actor, args.actor_type,
+        )  # fmt: skip
+    except vocab.OwnerOnlyError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return vocab.EXIT_OWNER_ONLY
+    except models.ModelError as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return 1
+    except psycopg.Error as exc:
+        print(
+            "error: std model register failed. Fix: run `std db migrate` and check STD_WORK_URL "
+            f"in .env. Detail: {redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"std model register: {line}")
+    return 0
+
+
 def status_command(settings: Settings, report: bool = False) -> int:
     """`std refdata status [--report]`: the releases of every source with their status, and with
     --report the size report of P0-S17."""
@@ -664,9 +706,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     # ponytail: leaves of unbuilt steps accept any arguments until their step defines them.
     args, rest = parser.parse_known_args(argv)
     command = getattr(args, "command", None)
-    built = args.group in ("db", "events", "refdata", "profile", "vocab", "bindings") and not (
-        args.group == "refdata" and command not in REFDATA_BUILT
-    )
+    built = args.group in (
+        "db",
+        "events",
+        "refdata",
+        "profile",
+        "vocab",
+        "bindings",
+        "model",
+    ) and not (args.group == "refdata" and command not in REFDATA_BUILT)
     if args.group == "run":
         built = args.binding is not None  # `std run --db NAME` and the rest wait for P1-S06
     if args.group in ("writemode", "actions", "writeback", "audit"):
@@ -689,6 +737,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return vocab_command(settings, args)
     if args.group == "bindings":
         return bindings_command(settings, args)
+    if args.group == "model":
+        return model_command(settings, args)
     if args.group == "run":
         return run_command(settings, args)
     if args.group in ("writemode", "actions", "writeback"):
