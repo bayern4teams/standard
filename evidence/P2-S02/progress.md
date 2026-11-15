@@ -27,3 +27,20 @@
 - Round 1 done: step check re-run on the server (`4 failed, 512 passed`, as claimed), 11 probes in `redteam/test_rt_p2s02.py` (raw: `redteam/raw/`), `REDTEAM.md` written. Verdict FAIL: S02-RT1 (unconfirmed binding processed, blocking), S02-RT2 to S02-RT7 non-blocking.
 - Next: round 2 re-checks only the round-1 FAILs after the implementer's fixes.
 - Open for the lead: the thread pool and "queued values first at `--phase`" are deferrals; C5 needs a recorded approval for the thread pool. Mutation gate and `verify.sh` not run.
+
+## Implementer, fix round 1 (S02-RT1..RT7)
+
+- Graphs: not used (3 small modules, read directly). Regression tests were committed first (`67f6120fd`) and run on the server before any fix: `25 failed, 46 passed in 13.91s` (`test_models_http.py`, `test_gpuqueue.py`, `test_config.py`; each failure was the missing behaviour: DID NOT RAISE, raw KeyError/IndexError/InvalidURL, HTTP 507 not retried).
+- Final run (`-p no:randomly -n 4 tests/contract/p2_s02 tests/contract/p2_s01 tests/unit evidence/P2-S02/redteam/test_rt_p2s02.py`): `5 failed, 563 passed in 81.46s`. The failures are T01, T02, T04, T06 (endpoints down) and the red-team probe `test_d8_concurrency`, which sets `STD_GPU_MAX_CONCURRENCY=0` and now gets the new `ValidationError` (the behaviour S02-RT4 asked for).
+
+| Finding | Status | Test (fails before, passes after) |
+|---|---|---|
+| S02-RT1 | fixed: `gpuqueue.send` calls `require_confirmed` after the role check and before reading values; `std model send` also catches `BindingError` (exit 1, same message as `std run`) | `test_gpuqueue.py::test_a_binding_that_is_not_confirmed_sends_and_queues_nothing[suggested\|rejected]` (DID NOT RAISE BindingError), `::test_std_model_send_on_an_unconfirmed_binding_exits_1_with_the_confirm_error` |
+| S02-RT2 | fixed: `client.retryable(status)` is 429 and 500-599 except 501 | `test_models_http.py::test_status_429_and_5xx_except_501_are_retryable[505..599]` (ModelError instead of GpuUnavailable), `test_gpuqueue.py::test_send_retries_a_507_after_the_backoff_wait_and_records_the_retry` |
+| S02-RT3 | fixed: `parse_embeddings(body, n)` checks the count; `parse_rerank` checks finite scores; one helper `client.shaped` turns KeyError/IndexError/TypeError/ValueError/AttributeError of a 200 body into `ModelError` with a Fix line (embed, chat, models, engine); `httpx.InvalidURL` becomes `ModelError` naming `STD_<ROLE>_URL` | `test_models_http.py::test_a_malformed_200_body_is_a_model_error_with_a_fix[10 cases]`, `::test_an_unparsable_url_is_a_model_error_that_names_the_setting`, `test_gpuqueue.py::test_embeddings_that_do_not_match_the_values_are_an_error_and_not_queued` |
+| S02-RT4 | fixed in `Settings` (`field_validator` on `std_gpu_max_concurrency`, so the CLI refuses at start) | `test_config.py::test_gpu_concurrency_below_one_is_refused_with_a_fix[0\|-1]` |
+| S02-RT5 | fixed: tests for request bodies (embed, rerank, chat plain and vLLM schema, systemone), Bearer header, connect and read timeout from settings, the retry status set, the real backoff wait (0.45 s to 2 s gap between two requests) and the `gpu.retry` payload; real stdlib server in `tests/unit/model_server.py` | `tests/unit/test_models_http.py`, `tests/unit/test_gpuqueue.py` (new tests; those that passed before the fix guard the behaviour the red team found untested) |
+| S02-RT6 | fixed: `ENGINES` removed from `client.py` (nothing used it) | none needed (ruff, no reference left) |
+| S02-RT7 | no change: `work_queue.attempts` has no documented meaning in `0011_ai.sql`, `30-phase-2.md` or `design.md` (only the column name); the unit test follows the implementation (retries per failed batch). Owner decision needed before a consumer relies on it | n/a |
+
+- Not done (recorded as owner/limit items by the lead): the thread pool, "queued values first" at `--phase`, a batch size in `send`.
