@@ -38,7 +38,7 @@ PLANNED: dict[str, tuple[str, ...]] = {
     "review": ("push", "pull"),
     "audit": ("draw", "pull", "report", "resume"),
     "vocab": ("load", "approve"),
-    "model": ("register",),
+    "model": ("register", "send"),
     "bench": ("run", "report"),
     "policy": ("approve",),
     "release": ("daily", "impact", "apply"),
@@ -119,6 +119,10 @@ def build_parser() -> argparse.ArgumentParser:
                     leaf.add_argument("--licence")
                     leaf.add_argument("--actor", help="the owner's name")
                     leaf.add_argument("--actor-type", help="must be human (owner-only command)")
+                if (group, command) == ("model", "send"):
+                    # ponytail: the options are checked in model_command, as for `register`.
+                    leaf.add_argument("--role", choices=("embed", "llm"))
+                    leaf.add_argument("--binding", type=int, help="the binding ID")
                 if (group, command) == ("profile", "run"):
                     leaf.add_argument("--db", help="NAME of the SRC_<NAME>_* block in .env")
                     leaf.add_argument("--schema", help="profile only this schema")
@@ -652,8 +656,29 @@ def vocab_command(settings: Settings, args: argparse.Namespace) -> int:
 
 
 def model_command(settings: Settings, args: argparse.Namespace) -> int:
-    """`std model register` (owner-only, exit 3 without a terminal; P2-S01)."""
+    """`std model register` (owner-only, exit 3 without a terminal; P2-S01) and `std model send`
+    (a batch to a model endpoint; failures are retried, then queued; P2-S02)."""
     from standard import models, vocab
+    from standard.models import gpuqueue
+
+    if args.command == "send":
+        if args.role is None or args.binding is None:
+            print("error: std model send needs --role and --binding", file=sys.stderr)
+            return 2
+        try:
+            line = gpuqueue.send(settings, args.role, args.binding)
+        except models.ModelError as exc:
+            print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+            return 1
+        except psycopg.Error as exc:
+            print(
+                "error: std model send failed. Fix: run `std db migrate` and check STD_WORK_URL "
+                f"in .env. Detail: {redact(str(exc), settings)}",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"std model send: {line}")
+        return 0
 
     needed = ("key", "role", "family", "served_name", "licence")
     if missing := [f"--{n.replace('_', '-')}" for n in needed if getattr(args, n) is None]:

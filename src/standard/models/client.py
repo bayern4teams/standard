@@ -1,0 +1,183 @@
+"""HTTP client of the model endpoints (30-phase-2.md P2-S02, D28): embeddings, rerank, chat and
+System-One over httpx, synchronously.
+
+One call is one HTTP request. A request that may succeed later (connect error, timeout, HTTP 429
+or 5xx) raises `GpuUnavailable`; `gpuqueue` retries per batch and queues what still fails. Any
+other failure raises `ModelError`. Messages never carry a URL or a key (02 §3.2).
+"""
+
+from __future__ import annotations
+
+import threading
+from typing import Any
+
+import httpx
+
+from standard.config import Settings
+from standard.models import ModelError
+
+ROLES = ("embed", "rerank", "decision", "llm")
+ENGINES = ("llamacpp", "vllm")
+SEED = 0  # chat is deterministic: temperature 0 and a fixed seed (the plan, Determinism)
+RETRYABLE_STATUS = (429, 500, 502, 503, 504)  # not 501: "not implemented" never gets better
+
+
+class GpuUnavailable(ModelError):
+    """The endpoint did not answer in a way that a retry may fix."""
+
+
+def detect_engine(body: dict[str, Any]) -> str | None:
+    """`llamacpp` or `vllm` from the `/models` body: llama.cpp entries have `architecture`, vLLM
+    entries `max_model_len` (the plan; `owned_by` is also checked). None when neither matches."""
+    for entry in body.get("data") or []:
+        owner = str(entry.get("owned_by", "")).lower()
+        if owner == "vllm" or "max_model_len" in entry:
+            return "vllm"
+        if owner == "llamacpp" or "architecture" in entry:
+            return "llamacpp"
+    return None
+
+
+def response_format(engine: str, schema: dict[str, Any]) -> dict[str, Any]:
+    """The structured-output field of the engine: vLLM wraps the schema, llama.cpp does not."""
+    if engine == "vllm":
+        return {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}}
+    return {"type": "json_schema", "schema": schema}
+
+
+def parse_embeddings(body: dict[str, Any]) -> list[list[float]]:
+    """`data[].embedding` in input order (sorted by `index`)."""
+    return [d["embedding"] for d in sorted(body["data"], key=lambda d: d.get("index", 0))]
+
+
+def parse_rerank(body: dict[str, Any], n: int) -> list[float]:
+    """`results[].relevance_score` in document order (by `index`); another shape is an error."""
+    try:
+        scores = {r["index"]: float(r["relevance_score"]) for r in body["results"]}
+        return [scores[i] for i in range(n)]
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ModelError(
+            "rerank shape differs: ask owner (expected results[].index and relevance_score)"
+        ) from exc
+
+
+class ModelClient:
+    """The endpoints of `Settings`, by role: `embed`, `rerank`, `decision` or `llm`."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+        key = settings.std_gpu_api_key.get_secret_value()
+        self._http = httpx.Client(
+            headers={"Authorization": f"Bearer {key}"} if key else {},
+            timeout=httpx.Timeout(
+                settings.std_gpu_read_timeout_s, connect=settings.std_gpu_connect_timeout_s
+            ),
+        )
+        self._engines: dict[str, str] = {}  # by endpoint URL: detected once
+        self._slots: dict[str, threading.Semaphore] = {}  # by endpoint URL: requests in flight
+        self._lock = threading.Lock()
+
+    def _endpoint(self, role: str) -> tuple[str, str]:
+        url = str(getattr(self.settings, f"std_{role}_url", "")).rstrip("/")
+        model = str(getattr(self.settings, f"std_{role}_model", ""))
+        if role not in ROLES or not url:
+            raise ModelError(
+                f"no endpoint for role {role!r}. Fix: set STD_{role.upper()}_URL and "
+                f"STD_{role.upper()}_MODEL in .env (roles: {', '.join(ROLES)})"
+            )
+        return url, model
+
+    def _send(self, role: str, method: str, path: str, body: Any = None) -> httpx.Response:
+        url, _ = self._endpoint(role)
+        with self._lock:
+            slots = self._slots.setdefault(
+                url, threading.Semaphore(self.settings.std_gpu_max_concurrency)
+            )
+        with slots:
+            try:
+                return self._http.request(method, url + path, json=body)
+            except httpx.TransportError as exc:  # connect error, timeout, reset
+                raise GpuUnavailable(
+                    f"{role} endpoint did not answer ({type(exc).__name__}). Fix: start the "
+                    f"{role} model, or check STD_{role.upper()}_URL and the timeouts in .env"
+                ) from exc
+
+    def request(self, role: str, method: str, path: str, body: Any = None) -> dict[str, Any]:
+        """One request, the JSON object of the answer."""
+        response = self._send(role, method, path, body)
+        if response.status_code in RETRYABLE_STATUS:
+            raise GpuUnavailable(f"{role} endpoint answered HTTP {response.status_code} on {path}")
+        if response.status_code != 200:
+            raise ModelError(
+                f"{role} endpoint answered HTTP {response.status_code} on {path}. "
+                f"Fix: check STD_{role.upper()}_MODEL and STD_GPU_API_KEY in .env"
+            )
+        try:
+            result = response.json()
+        except ValueError as exc:
+            raise ModelError(f"{role} endpoint answered with no JSON on {path}") from exc
+        if not isinstance(result, dict):
+            raise ModelError(f"{role} endpoint answered with no JSON object on {path}")
+        return result
+
+    def health(self, role: str) -> bool:
+        """`/health` (llama.cpp, vLLM), else `/models`: 200 is up."""
+        try:
+            return (
+                self._send(role, "GET", "/health").status_code == 200
+                or self._send(role, "GET", "/models").status_code == 200
+            )
+        except GpuUnavailable:
+            return False
+
+    def models(self, role: str) -> list[str]:
+        """The model IDs of `/models`; the configured model must be among them."""
+        _, model = self._endpoint(role)
+        ids = [str(d["id"]) for d in self.request(role, "GET", "/models").get("data") or []]
+        if model not in ids:
+            raise ModelError(
+                f"endpoint serves {', '.join(ids) or 'no model'}, expected {model}. "
+                f"Fix: set STD_{role.upper()}_MODEL in .env to a served model"
+            )
+        return ids
+
+    def engine(self, role: str) -> str:
+        url, _ = self._endpoint(role)
+        if url not in self._engines:
+            found = detect_engine(self.request(role, "GET", "/models"))
+            if found is None:
+                raise ModelError(
+                    f"the {role} endpoint is neither llama.cpp nor vLLM: stop and ask the owner"
+                )
+            self._engines[url] = found
+        return self._engines[url]
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        _, model = self._endpoint("embed")
+        body = {"model": model, "input": texts, "encoding_format": "float"}
+        return parse_embeddings(self.request("embed", "POST", "/embeddings", body))
+
+    def rerank(self, query: str, documents: list[str]) -> list[float]:
+        _, model = self._endpoint("rerank")
+        body = {"model": model, "query": query, "documents": documents, "top_n": len(documents)}
+        return parse_rerank(self.request("rerank", "POST", "/rerank", body), len(documents))
+
+    def chat(
+        self,
+        messages: list[dict[str, Any]],
+        schema: dict[str, Any] | None = None,
+        tools: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """`choices[0].message`: JSON content for a schema, or `tool_calls`."""
+        _, model = self._endpoint("llm")
+        body: dict[str, Any] = {
+            "model": model,
+            "messages": messages,
+            "temperature": 0,
+            "seed": SEED,
+        }
+        if schema is not None:
+            body["response_format"] = response_format(self.engine("llm"), schema)
+        if tools is not None:
+            body["tools"] = tools
+        return dict(self.request("llm", "POST", "/chat/completions", body)["choices"][0]["message"])
