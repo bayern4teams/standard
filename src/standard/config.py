@@ -97,6 +97,15 @@ class Settings(BaseSettings):
         check_env_file_mode(ENV_FILE)
         super().__init__(**values)
 
+    @field_validator("std_gpu_max_concurrency")
+    @classmethod
+    def _concurrency_at_least_one(cls, value: int) -> int:
+        if value < 1:  # a semaphore of 0 would wait forever
+            raise ValueError(
+                "STD_GPU_MAX_CONCURRENCY must be at least 1. Fix: set it to 1 or more in .env"
+            )
+        return value
+
     @model_validator(mode="before")
     @classmethod
     def _collect_sources(cls, data: dict[str, Any]) -> dict[str, Any]:

@@ -659,6 +659,7 @@ def model_command(settings: Settings, args: argparse.Namespace) -> int:
     """`std model register` (owner-only, exit 3 without a terminal; P2-S01) and `std model send`
     (a batch to a model endpoint; failures are retried, then queued; P2-S02)."""
     from standard import models, vocab
+    from standard.bindings.confirm import BindingError
     from standard.models import gpuqueue
 
     if args.command == "send":
@@ -667,7 +668,7 @@ def model_command(settings: Settings, args: argparse.Namespace) -> int:
             return 2
         try:
             line = gpuqueue.send(settings, args.role, args.binding)
-        except models.ModelError as exc:
+        except (models.ModelError, BindingError) as exc:
             print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
             return 1
         except psycopg.Error as exc:

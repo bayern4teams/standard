@@ -29,7 +29,7 @@ def test_embeddings_come_back_in_input_order_whatever_the_response_order() -> No
         ]
     }
 
-    assert parse_embeddings(body) == [[1.0], [2.0], [3.0]]
+    assert parse_embeddings(body, 3) == [[1.0], [2.0], [3.0]]
 
 
 def test_rerank_scores_come_back_in_document_order() -> None:

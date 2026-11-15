@@ -14,6 +14,7 @@ import psycopg
 from tenacity import RetryCallState, Retrying, retry_if_exception_type, stop_after_attempt
 
 from standard import events
+from standard.bindings.confirm import require_confirmed
 from standard.config import Settings
 from standard.models import ModelError
 from standard.models.client import GpuUnavailable, ModelClient
@@ -52,6 +53,7 @@ def send(settings: Settings, role: str, binding_id: int) -> str:
     }
     if role not in calls:
         raise ModelError(f"std model send serves the roles {', '.join(calls)}, not {role!r}")
+    require_confirmed(settings, binding_id)  # D8: nothing is read or sent for any other binding
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
         rows = work.execute(VALUES_SQL, [binding_id]).fetchall()
         if not rows:
