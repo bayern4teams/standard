@@ -14,7 +14,7 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 | step | title | state | last commit | lead verdict |
 |---|---|---|---|---|
-| P2-S01 | Schema | todo | | |
+| P2-S01 | Schema | built, step-tested (`6 passed` `p2s01-impl-1.log`; with p1_s01, p0_s03-05, p0_s12, unit: `2 failed, 527 passed` `p2s01-impl-final.log`, both failures are the P0-S12 owner gates G-VOCAB and Wikidata); red team round 1 PASS (2 low findings open: S01-RT1, S01-RT2) | 3d90621 | TEST 3bb90ae, IMPL 3d90621, REDTEAM 59fb8fd. Migration is `stdwork/0011_ai.sql` (plan says 0007, taken). 5-hour usage 41% before the implementer, 45% after; red team see paragraph of 2026-11-15 |
 | P2-S02 | Model client, System-One adapter, retries, queue (D28, models.md §7, #66, #107) | todo | | |
 | P2-S03 | Tier 1 lexical retrieval (S1, D32, #88) | todo | | |
 | P2-S04 | Embedding index and vector retrieval (D32, #89) | todo | | |
@@ -69,6 +69,18 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 | P0-S17 | Phase-0 exit (X0.1–X0.3) and read-only acceptance | todo | | |
 
 ## Next action
+
+**2026-11-15 ~06:10Z, Phase 2 lead session (this session leads Phase 2; context 12% at start).** Decisions taken with the recommended option while the owner is away, and facts measured today:
+- **Scope (owner, chat, 2026-11-15):** "implement everything except that part need embedding and reranker"; "only llm model is available for now. but for other model skips"; "i don't have decision model for now". Lead's reading, per step: **in scope** P2-S01, P2-S02 (see below), P2-S03, tier 3 of P2-S06, P2-S07, P2-S08 (phases tier0, tier1 lexical, tier3), P2-S09 (T01-T04, T06), P2-S10. **Skipped:** P2-S04 (needs the embedder), P2-S05 (needs the reranker), tier 2 of P2-S06 (needs the decision server `STD_DECISION_URL`, not running), the `rerank` and `tier2` phases of P2-S08 and its T01, P2-S09 T05 (G-GT and the embedder), P2-S11 (G-GT, full GPU verify). Not started: Phase 3.
+- **P2-S02 (lead decision):** the test writer writes all of T01-T09 and the implementer writes every call of the plan's table, including `embeddings`, `rerank` and `systemone` (a few lines each, the plan gives the shapes). T01, T02, T04 (embedder, reranker) and T06 (decision server) cannot run and stay failing: `blocked-owner` for those four tests only (GUIDE §8: a gpu test is never skipped or deselected).
+- **LLM on the server** (Phase 1 lead's check, no value printed, relayed 2026-11-15): both clones' `.env` have `STD_LLM_URL` and `STD_LLM_MODEL`; `GET /models` 200 and lists the model; a small `POST /chat/completions` 200. `STD_GPU_API_KEY` is empty and the endpoint answers without a key. Live LLM tests may run in both clones.
+- **Migration numbers (lead decision):** the plan's file numbers are taken, so each Phase 2 migration takes the next free number: `stdwork/0011_ai.sql` (plan: 0007). `stdref/0005_embedding.sql` creates no table and is not written (P2-S04 skipped).
+- **P2-S01 done:** TEST 3bb90ae, IMPL 3d90621, REDTEAM 59fb8fd (round 1 PASS). Open low findings, not fixed (lead decision: they do not block; the plan asks for neither): **S01-RT1** `std model register` accepts an embedder without `--dims`, dims 0 or negative, dims on a non-embedder and an empty `--key` (fix belongs with P2-S04, which builds the halfvec table from `dims`); **S01-RT2 (owner)** as `std_admin`, `TRUNCATE work.suggestion` works and `work.model` rows can be changed; the plan's trigger covers UPDATE and DELETE only. Options: (a) add a TRUNCATE trigger like `decision_event` (recommended), (b) leave as the plan says.
+- **Model suggestion for the skipped part:** [MODEL-SUGGESTION.md](MODEL-SUGGESTION.md): embedding `Qwen/Qwen3-Embedding-0.6B`, reranker `Qwen/Qwen3-Reranker-4B`, with sources, download and serving commands. Nothing downloaded. No decision-model suggestion (the owner is being asked by the Phase 1 session).
+- **Server runs:** `scratchpad/srv-test.sh <tag> <pytest args>` (recreate: bundle `origin/main..impl/phases-0-3`, `std-server run 'cat > ~/std-run/p2.bundle'`, in clone B `git fetch ~/std-run/p2.bundle impl/phases-0-3 && git checkout -B impl/phases-0-3 FETCH_HEAD`, then under `flock /tmp/std-heavy-2.lock` with `PATH=$HOME/.local/bin:$PATH`: `UV_NO_SYNC=1 uv run --extra review pytest <args> > ~/std-run/<tag>.log`). Step verify in server mode is the step's tests plus the neighbouring steps and `tests/unit`; `verify.sh --step` and the mutation gate are not run.
+- **Phase 1 verify rerun:** at 06:05Z the preload (`p0_s14` full, `-n 0`, started 04:54Z) was still running on clone A; `p1-preload.exit` and `p1-verify2.exit` do not exist yet. Result not recorded yet.
+- **Owner item (delete needs a yes):** an untracked 18 MB file `string` in the repository root, an ImageMagick screen capture made at 05:30Z when an agent typed Python's `import string` into the shell. Not committed, not deleted. Command: `rm /home/bayern/Projects/standard/string`. Server leftover: `~/std-run/p2.bundle` (rewritten by every run).
+- **Usage:** 5-hour 23% at session start, 49% now (resets 09:50Z); weekly 27%. Next: P2-S02 test writer, then implementer, red team; then P2-S03.
 
 **2026-11-15 ~05:40Z, owner decisions and the hand-over to the Phase 2 session.** Owner, chat, 2026-11-15:
 
