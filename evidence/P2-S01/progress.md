@@ -18,3 +18,4 @@ Graphs not used (small, known files; read directly). Server mode: tests run only
 - Done: `src/standard/migrations/stdwork/0011_ai.sql` (plan DDL, six action types, grants), `src/standard/models.py` (`std model register`, owner-only, typed confirmation `register model <key>`, 4,000-dimension refusal), `src/standard/cli.py` (group `model`), `P2-S01` removed from `tests/pending.txt`.
 - Step tests: `srv-test.sh p2s01-impl-1 ... tests/contract/p2_s01`: 6 passed.
 - Docs: none (no TECHNICAL_IMPLEMENTATION.md or ARCHITECTURE.md exists yet).
+- Final: `srv-test.sh p2s01-impl-final -q -p no:randomly -n 4 tests/contract/{p2_s01,p1_s01,p0_s03,p0_s04,p0_s05,p0_s12} tests/unit`: `2 failed, 527 passed`; the 2 failures are P0-S12 owner-data gates (`docs/vocab/seniority-function.yaml` and the wikidata release missing on the server), not this step.
