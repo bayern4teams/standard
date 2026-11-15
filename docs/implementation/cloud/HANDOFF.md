@@ -70,6 +70,8 @@ States (60-cloud-run.md §6): `todo` · `in-progress` · `cloud-accepted` · `cl
 
 ## Next action
 
+**2026-11-15 ~15:00Z, Phase 1 failure causes read (Haiku, read-only):** (1) P0-S12 T02: release `wikidata/<date>` not on disk, test message says run `std refdata fetch --source wikidata`; external-data fault, gated by handoff-02 terms (#214), left open. (2) P0-S17 T01: "phase 0 cannot exit while a gate is open": G-NACE nace2, nace21, and wikidata terms (#214); gate fault, the test does its job. (3) P0-S17 T02: ERROR at setup, `Timeout (>3600.0s)` in the `report` fixture (`tests/contract/p0_s17/test_p0_s17_exit.py:173`, loop over `db migrate --target stdwork` and `refdata seed`, `tests/support/cli.py:104`); cause not clear (hang or wait on missing releases). Plan: rerun P0-S17 T02 alone after the P2-S03 reference load ends (one load at a time) and read where it waits. Deletions by this session so far: none.
+
 **13:49Z (read from the clock), Phase 2 lead: NEW OWNER INSTRUCTIONS for the overnight run (owner chat, 2026-11-15, relayed by the Phase 1 lead; the owner is away until tomorrow).** Still paused for the 5-hour limit (84%, resets 14:50Z); work resumes at the wake-up.
 
 - **REMINDER of what "finalized" leaves open (the owner asked for this: "you must remember me this choice. i will forget it."):** "finalized" = **"Green except my gates"**: a phase is finalized when its verify passes except the tests waiting on gate G-VOCAB, gate G-SRC and the missing models (embedder, reranker, decision model). Every phase-end paragraph and the final report open with this reminder and name what stays open.
