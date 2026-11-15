@@ -1,0 +1,109 @@
+RT01a model cols_equal=True extra=set() missing=set()
+RT01a suggestion cols_equal=True extra=set() missing=set()
+RT01a candidate_set cols_equal=True extra=set() missing=set()
+RT01a work_queue cols_equal=True extra=set() missing=set()
+RT01b policy_added_present=True
+RT01c ('work.model', 'c', "CHECK ((role = ANY (ARRAY['embedder'::text, 'reranker'::text, 'decision'::text, 'llm'::text])))")
+RT01c ('work.model', 'f', 'FOREIGN KEY (event_id) REFERENCES work.decision_event(event_id)')
+RT01c ('work.model', 'p', 'PRIMARY KEY (model_key)')
+RT01c ('work.suggestion', 'c', "CHECK ((match_type = ANY (ARRAY['exact'::text, 'value_narrower'::text, 'value_broader'::text, 'related'::text, 'none'::text])))")
+RT01c ('work.suggestion', 'c', 'CHECK ((tier = ANY (ARRAY[1, 2, 3])))')
+RT01c ('work.suggestion', 'f', 'FOREIGN KEY (event_id) REFERENCES work.decision_event(event_id)')
+RT01c ('work.suggestion', 'f', 'FOREIGN KEY (model_key) REFERENCES work.model(model_key)')
+RT01c ('work.suggestion', 'f', 'FOREIGN KEY (run_id) REFERENCES work.run(run_id)')
+RT01c ('work.suggestion', 'f', 'FOREIGN KEY (value_id) REFERENCES work.observed_value(value_id)')
+RT01c ('work.suggestion', 'p', 'PRIMARY KEY (suggestion_id)')
+RT01c ('work.candidate_set', 'c', "CHECK ((stage = ANY (ARRAY['retrieved'::text, 'reranked'::text])))")
+RT01c ('work.candidate_set', 'f', 'FOREIGN KEY (value_id) REFERENCES work.observed_value(value_id)')
+RT01c ('work.candidate_set', 'p', 'PRIMARY KEY (value_id, ref_fingerprint, stage)')
+RT01c ('work.work_queue', 'c', "CHECK ((phase = ANY (ARRAY['tier1'::text, 'rerank'::text, 'tier2'::text, 'tier3'::text])))")
+RT01c ('work.work_queue', 'c', "CHECK ((reason = ANY (ARRAY['waiting_phase'::text, 'gpu_unavailable'::text])))")
+RT01c ('work.work_queue', 'f', 'FOREIGN KEY (enqueued_event) REFERENCES work.decision_event(event_id)')
+RT01c ('work.work_queue', 'f', 'FOREIGN KEY (value_id) REFERENCES work.observed_value(value_id)')
+RT01c ('work.work_queue', 'p', 'PRIMARY KEY (value_id, phase)')
+RT01d CREATE TRIGGER suggestion_append_only BEFORE DELETE OR UPDATE ON work.suggestion FOR EACH ROW EXECUTE FUNCTION work.forbid_change()
+RT01e CREATE UNIQUE INDEX suggestion_pkey ON work.suggestion USING btree (suggestion_id)
+RT01e CREATE INDEX suggestion_value ON work.suggestion USING btree (value_id, tier)
+RT01f ('model_key', 'text', 'NO', None)
+RT01f ('role', 'text', 'NO', None)
+RT01f ('family', 'text', 'NO', None)
+RT01f ('served_name', 'text', 'NO', None)
+RT01f ('dims', 'integer', 'YES', None)
+RT01f ('licence', 'text', 'NO', None)
+RT01f ('event_id', 'bigint', 'NO', None)
+RT01f ('suggestion_id', 'bigint', 'NO', None)
+RT01f ('value_id', 'bigint', 'NO', None)
+RT01f ('run_id', 'bigint', 'YES', None)
+RT01f ('tier', 'smallint', 'NO', None)
+RT01f ('model_key', 'text', 'NO', None)
+RT01f ('prompt_sha256', 'text', 'YES', None)
+RT01f ('entity_id', 'bigint', 'YES', None)
+RT01f ('match_type', 'text', 'YES', None)
+RT01f ('probability', 'double precision', 'YES', None)
+RT01f ('rank', 'integer', 'YES', None)
+RT01f ('evidence', 'jsonb', 'NO', "'{}'::jsonb")
+RT01f ('ref_fingerprint', 'text', 'NO', None)
+RT01f ('event_id', 'bigint', 'NO', None)
+RT01f ('created_at', 'timestamp with time zone', 'NO', 'now()')
+RT01g actions=[('benchmark.final', False), ('benchmark.run', False), ('index.build', False), ('model.register', False), ('phase.end', False), ('phase.start', False)]
+.RT02 admin UPDATE: refused RaiseException: append-only table suggestion: UPDATE is not allowed (design.md D35)
+RT02 admin DELETE: refused RaiseException: append-only table suggestion: DELETE is not allowed (design.md D35)
+RT02 admin TRUNCATE: ALLOWED
+RT02 admin UPDATE model: ALLOWED
+RT02 admin DELETE model: ALLOWED
+RT02 admin tier=4 insert: refused CheckViolation: new row for relation "suggestion" violates check constraint "suggestion_tier_check"
+RT02 admin match_type bad: refused CheckViolation: new row for relation "suggestion" violates check constraint "suggestion_match_type_check"
+RT02 admin unknown model_key: refused ForeignKeyViolation: insert or update on table "suggestion" violates foreign key constraint "suggestion_model_k
+RT02 suggestion_rows_after=(0,)
+RT02 app UPDATE suggestion: refused InsufficientPrivilege
+RT02 app DELETE suggestion: refused InsufficientPrivilege
+RT02 app TRUNCATE suggestion: refused InsufficientPrivilege
+RT02 app UPDATE model: refused InsufficientPrivilege
+RT02 app DELETE model: refused InsufficientPrivilege
+RT02 app TRUNCATE queue: refused InsufficientPrivilege
+RT02 app DELETE queue: refused InsufficientPrivilege
+RT02 app DELETE candidate_set: refused InsufficientPrivilege
+RT02 app INSERT action_type: refused InsufficientPrivilege
+RT02g ('audit_item', 'INSERT,SELECT,UPDATE')
+RT02g ('candidate_set', 'INSERT,SELECT,UPDATE')
+RT02g ('merge_suggestion', 'INSERT,SELECT,UPDATE')
+RT02g ('model', 'INSERT,SELECT')
+RT02g ('recovery_suggestion', 'INSERT,SELECT,UPDATE')
+RT02g ('suggestion', 'INSERT,SELECT')
+RT02g ('work_queue', 'INSERT,SELECT,UPDATE')
+RT02g ('write_history', 'INSERT,SELECT')
+.RT03 dims4001: exit=1 new_rows=0 new_events=0 last='error: 4001 dimensions are too many: pgvector halfvec HNSW indexes allow at most 4,000 dimensions. Fix: use at'
+RT03 dims4000: exit=0 new_rows=1 new_events=1 last='std model register: d4000 registered (embedder)'
+RT03 reranker_dims9999: exit=0 new_rows=1 new_events=1 last='std model register: r9999 registered (reranker)'
+RT03 llm_dims5000: exit=0 new_rows=1 new_events=1 last='std model register: l5000 registered (llm)'
+RT03 embedder_nodims: exit=0 new_rows=1 new_events=1 last='std model register: enodims registered (embedder)'
+RT03 embedder_dims0: exit=0 new_rows=1 new_events=1 last='std model register: e0 registered (embedder)'
+RT03 embedder_dimsneg: exit=0 new_rows=1 new_events=1 last='std model register: eneg registered (embedder)'
+RT03 reranker_dims_int4overflow: exit=1 new_rows=0 new_events=0 last='error: std model register failed. Fix: run `std db migrate` and check STD_WORK_URL in .env. Detail: integer ou'
+RT03 empty_key: exit=0 new_rows=1 new_events=1 last='std model register:  registered (embedder)'
+RT03 sqlkey: exit=0 new_rows=1 new_events=1 last="std model register: x'); DROP TABLE work.model;-- registered (embedder)"
+RT03 empty_family: exit=0 new_rows=1 new_events=1 last='std model register: efam registered (embedder)'
+RT03 newline_key: exit=1 new_rows=0 new_events=0 last="error: not registered: the confirmation was not 'register model a\\nb'. Fix: run it again"
+RT03 bad_role: exit=2 new_rows=0 new_events=0 last="std model register: error: argument --role: invalid choice: 'wizard' (choose from 'embedder', 'reranker', 'dec"
+RT03 final rows=[('', 'embedder', None), ('d4000', 'embedder', 4000), ('e0', 'embedder', 0), ('efam', 'embedder', None), ('eneg', 'embedder', -5), ('enodims', 'embedder', None), ('l5000', 'llm', 5000), ('r9999', 'reranker', 9999), ("x'); DROP TABLE work.model;--", 'embedder', 8)]
+RT03e ('', '', 'human', {'dims': None, 'role': 'embedder', 'family': 'bge', 'served_name': ''})
+RT03e ('d4000', 'd4000', 'human', {'dims': 4000, 'role': 'embedder', 'family': 'bge', 'served_name': 'd4000'})
+RT03e ('e0', 'e0', 'human', {'dims': 0, 'role': 'embedder', 'family': 'bge', 'served_name': 'e0'})
+RT03e ('efam', 'efam', 'human', {'dims': None, 'role': 'embedder', 'family': '', 'served_name': 'efam'})
+RT03e ('eneg', 'eneg', 'human', {'dims': -5, 'role': 'embedder', 'family': 'bge', 'served_name': 'eneg'})
+RT03e ('enodims', 'enodims', 'human', {'dims': None, 'role': 'embedder', 'family': 'bge', 'served_name': 'enodims'})
+RT03e ('l5000', 'l5000', 'human', {'dims': 5000, 'role': 'llm', 'family': 'bge', 'served_name': 'l5000'})
+RT03e ('r9999', 'r9999', 'human', {'dims': 9999, 'role': 'reranker', 'family': 'bge', 'served_name': 'r9999'})
+RT03e ("x'); DROP TABLE work.model;--", "x'); DROP TABLE work.model;--", 'human', {'dims': 8, 'role': 'embedder', 'family': 'bge', 'served_name': "x'); DROP TABLE work.model;--"})
+.RT04 wrong: exit=1 rows+=0 events+=0 msg="error: not registered: the confirmation was not 'register model c1'. Fix: run it again"
+RT04 empty: exit=1 rows+=0 events+=0 msg="error: not registered: the confirmation was not 'register model c1'. Fix: run it again"
+RT04 eof: exit=1 rows+=0 events+=0 msg="> error: not registered: the confirmation was not 'register model c1'. Fix: run it again"
+RT04 prefix_space: exit=1 rows+=0 events+=0 msg="error: not registered: the confirmation was not 'register model c1'. Fix: run it again"
+RT04 trailing_space: exit=1 rows+=0 events+=0 msg="error: not registered: the confirmation was not 'register model c1'. Fix: run it again"
+RT04 uppercase: exit=1 rows+=0 events+=0 msg="error: not registered: the confirmation was not 'register model c1'. Fix: run it again"
+RT04 notty_human: exit=3 rows+=0 events+=0 err='error: owner-only command: run it yourself in a terminal with --actor-type human'
+RT04 notty_system: exit=3 rows+=0 events+=0 err='error: owner-only command: run it yourself in a terminal with --actor-type human'
+RT04 no_actor_type: exit=3 rows+=0 events+=0 err='error: owner-only command: run it yourself in a terminal with --actor-type human'
+RT04 empty_actor: exit=1 state=([], 0) last='error: std model register needs --actor NAME. Fix: pass your name'
+.RT05 exits=[0, 1, 1, 1] rows=[('race', 's0', 13)] events=[(13, 'race')]
+RT05 orphan_events=[]
