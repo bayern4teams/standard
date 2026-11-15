@@ -14,3 +14,4 @@
   4. T05: `org_key` strips at most one form, never leaves an empty name, and the tests do not cover punctuation ("Corp." against an ELF abbreviation "Corp"), a name that is only a form, or both a prefix and a suffix. The plan says only "whole tokens at the end or start".
   5. `legal_forms` is assumed to read the active release of `gleif_elf` and to return abbreviations, local name and transliterated name; inactive forms are not tested.
   6. T03 control: "paris" without context must have a candidate outside FR; T03 also asserts that Paris, France (GeoNames 2988507) is among the FR candidates. T04 expects GeoNames 524901 (Moskva) in the loaded GeoNames release.
+- Guards: `run_all.sh --cloud` 8 of 8 pass; ruff check and format clean.
