@@ -519,25 +519,13 @@ def test_d8_concurrency(tmp_path: Path) -> None:
     [t.join(20) for t in ts]
     emit("D8", f"8 threads, max_concurrency=2: server peak in flight={sv.peak} took={time.monotonic() - t0:.1f}s")
     sv.close()
-    # max_concurrency=0
-    s0 = settings_for(tmp_path, std_embed_url="http://127.0.0.1:9", std_embed_model="m", std_gpu_max_concurrency=0)
-    res: list[str] = []
-
-    def hang() -> None:
+    # round 2: 0 and -1 are refused when the settings load (S02-RT4 fixed), so no call can hang
+    for bad in (0, -1):
         try:
-            ModelClient(s0).embed(["a"])
+            settings_for(tmp_path, std_embed_url="http://127.0.0.1:9", std_embed_model="m", std_gpu_max_concurrency=bad)
+            emit("D8", f"max_concurrency={bad}: ACCEPTED (finding open)")
         except Exception as e:
-            res.append(type(e).__name__)
-
-    t = threading.Thread(target=hang, daemon=True)
-    t.start()
-    t.join(4)
-    emit("D8", f"max_concurrency=0: finished within 4 s? {not t.is_alive()} result={res}")
-    s_neg = settings_for(tmp_path, std_embed_url="http://127.0.0.1:9", std_embed_model="m", std_gpu_max_concurrency=-1)
-    try:
-        ModelClient(s_neg).embed(["a"])
-    except Exception as e:
-        emit("D8", f"max_concurrency=-1: {type(e).__name__}: {e}")
+            emit("D8", f"max_concurrency={bad}: refused at start: {type(e).__name__}")
 
 
 def test_d9_big_batch_and_hostile_values(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
