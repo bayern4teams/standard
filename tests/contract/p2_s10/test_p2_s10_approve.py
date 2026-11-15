@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -73,7 +74,7 @@ def test_P2_S10_T01_without_a_tty_exit_3(refdb: PgServer, work_db: WorkDb, tmp_p
     ],
 )
 def test_P2_S10_T01_wrong_confirmation_changes_nothing(
-    refdb: PgServer, work_db: WorkDb, tmp_path: Path, wrong
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path, wrong: Callable[[str], str]
 ) -> None:
     env, report = _world(refdb, work_db, tmp_path)
     before = policy_rows(work_db)
