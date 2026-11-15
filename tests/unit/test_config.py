@@ -219,3 +219,13 @@ def test_collect_sources_does_not_change_its_input() -> None:
     collect_sources(data, {"std_ref_url"})
 
     assert data == {"src_a_kind": "postgres", "std_ref_url": "u"}
+
+
+@pytest.mark.parametrize("value", ["0", "-1"])
+def test_gpu_concurrency_below_one_is_refused_with_a_fix(tmp_path: Path, value: str) -> None:
+    with pytest.raises(ValidationError) as excinfo:
+        load(tmp_path, {**URLS, "STD_GPU_MAX_CONCURRENCY": value})
+
+    text = str(excinfo.value)
+    assert "STD_GPU_MAX_CONCURRENCY must be at least 1" in text
+    assert "Fix:" in text
