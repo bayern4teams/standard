@@ -41,7 +41,7 @@ def register(
     if role == "embedder" and dims is not None and dims > MAX_DIMS:
         raise ModelError(
             f"{dims} dimensions are too many: pgvector halfvec HNSW indexes allow at most "
-            f"{MAX_DIMS:,} dimensions. Fix: register an embedder with at most {MAX_DIMS:,} dimensions"
+            f"{MAX_DIMS:,} dimensions. Fix: use at most {MAX_DIMS:,} dimensions"
         )
     expected = f"register model {key}"
     print(f"To register {key}, type exactly: {expected}", flush=True)
