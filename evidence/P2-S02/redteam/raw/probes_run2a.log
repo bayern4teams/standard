@@ -1,0 +1,137 @@
+RT2 R1 constraint: [("CHECK (((value_format <> 'delimited'::text) OR (delimiter IS NOT NULL)))",), ("CHECK ((status = ANY (ARRAY['suggested'::text, 'confirmed'::text, 'rejected'::text])))",), ("CHECK ((value_format = ANY (ARRAY['atomic'::text, 'json_array'::text, 'delimited'::text, 'native_array'::text])))",)]
+RT2 R1 role=llm status=suggested: {'live': 'RAW BindingError: binding not confirmed: binding 1 is suggested. Fix: the owner confirms it in a t', 'down': 'RAW BindingError: binding not confirmed: binding 1 is suggested. Fix: the owner confirms it in a t'} | endpoint requests=0 queue_rows=0 gpu_events=0 observed_value scans before=3 after=3
+RT2 R1 role=llm status=rejected: {'live': 'RAW BindingError: binding not confirmed: binding 2 is rejected. Fix: the owner confirms it in a te', 'down': 'RAW BindingError: binding not confirmed: binding 2 is rejected. Fix: the owner confirms it in a te'} | endpoint requests=0 queue_rows=0 gpu_events=0 observed_value scans before=3 after=3
+RT2 R1 role=embed status=suggested: {'live': 'RAW BindingError: binding not confirmed: binding 3 is suggested. Fix: the owner confirms it in a t', 'down': 'RAW BindingError: binding not confirmed: binding 3 is suggested. Fix: the owner confirms it in a t'} | endpoint requests=0 queue_rows=0 gpu_events=0 observed_value scans before=3 after=3
+RT2 R1 role=embed status=rejected: {'live': 'RAW BindingError: binding not confirmed: binding 4 is rejected. Fix: the owner confirms it in a te', 'down': 'RAW BindingError: binding not confirmed: binding 4 is rejected. Fix: the owner confirms it in a te'} | endpoint requests=0 queue_rows=0 gpu_events=0 observed_value scans before=3 after=3
+RT2 R1 control confirmed: OK '2 values sent to the llm endpoint' requests=1 scans 3->4
+RT2 R1 unknown 999999: RAW BindingError: no binding 999999. Fix: take an ID from `std bindings list` (`std bindings sugge
+RT2 R1 negative -1: RAW BindingError: no binding -1. Fix: take an ID from `std bindings list` (`std bindings suggest -
+RT2 R1 rerank + unconfirmed: ModelError(std model send serves the roles embed, llm, not 'rerank')
+RT2 R1 CLI role=llm binding=6: exit=1 traceback=False out='e owner confirms it in a terminal with `std bindings confirm --binding 6 --type T --format atomic --actor NAME --actor-type human`'
+RT2 R1 CLI role=llm binding=999999: exit=1 traceback=False out='error: no binding 999999. Fix: take an ID from `std bindings list` (`std bindings suggest --db NAME` creates them)'
+RT2 R1 CLI role=llm binding=-1: exit=1 traceback=False out='error: no binding -1. Fix: take an ID from `std bindings list` (`std bindings suggest --db NAME` creates them)'
+RT2 R1 CLI role=llm binding=1e3: exit=2 traceback=False out=": std model send [-h] [--role {embed,llm}] [--binding BINDING]\nstd model send: error: argument --binding: invalid int value: '1e3'"
+RT2 R1 CLI role=llm binding=abc: exit=2 traceback=False out=": std model send [-h] [--role {embed,llm}] [--binding BINDING]\nstd model send: error: argument --binding: invalid int value: 'abc'"
+RT2 R1 CLI role=embed binding=6: exit=1 traceback=False out='e owner confirms it in a terminal with `std bindings confirm --binding 6 --type T --format atomic --actor NAME --actor-type human`'
+RT2 R1 CLI role=embed binding=999999: exit=1 traceback=False out='error: no binding 999999. Fix: take an ID from `std bindings list` (`std bindings suggest --db NAME` creates them)'
+RT2 R1 CLI role=embed binding=-1: exit=1 traceback=False out='error: no binding -1. Fix: take an ID from `std bindings list` (`std bindings suggest --db NAME` creates them)'
+RT2 R1 CLI role=embed binding=1e3: exit=2 traceback=False out=": std model send [-h] [--role {embed,llm}] [--binding BINDING]\nstd model send: error: argument --binding: invalid int value: '1e3'"
+RT2 R1 CLI role=embed binding=abc: exit=2 traceback=False out=": std model send [-h] [--role {embed,llm}] [--binding BINDING]\nstd model send: error: argument --binding: invalid int value: 'abc'"
+RT2 R1 after the CLI runs: endpoint requests=0 paths=[]
+RT2 R1 flip failed: ProgrammingError the last operation didn't produce records (command status: UPDATE 1)
+RT2 R1 status flipped to rejected 0.4 s into the request: OK '2 values sent to the llm endpoint' requests=1
+.RT2 R2 retry set == plan set (429, 5xx except 501): True; retried=100 not-retried-but-expected=[] retried-but-unexpected=[]
+RT2 R2 ModelError (no retry) count=106 includes 501=True includes 408=True; other outcomes=[]
+RT2 R2 send HTTP 429: requests=2 gpu.retry=1 gpu.queue=1 queue_rows=2 took=0.7s out="OK '2 values queued as gpu_unavailable: llm endpoint answered HTTP 429"
+RT2 R2 send HTTP 500: requests=2 gpu.retry=1 gpu.queue=1 queue_rows=2 took=1.3s out="OK '2 values queued as gpu_unavailable: llm endpoint answered HTTP 500"
+RT2 R2 send HTTP 501: requests=1 gpu.retry=0 gpu.queue=0 queue_rows=0 took=0.1s out='ModelError(llm endpoint answered HTTP 501 on /chat/completions. Fix: c'
+RT2 R2 send HTTP 507: requests=2 gpu.retry=1 gpu.queue=1 queue_rows=2 took=0.9s out="OK '2 values queued as gpu_unavailable: llm endpoint answered HTTP 507"
+RT2 R2 send HTTP 529: requests=2 gpu.retry=1 gpu.queue=1 queue_rows=2 took=0.8s out="OK '2 values queued as gpu_unavailable: llm endpoint answered HTTP 529"
+RT2 R2 send HTTP 599: requests=2 gpu.retry=1 gpu.queue=1 queue_rows=2 took=1.6s out="OK '2 values queued as gpu_unavailable: llm endpoint answered HTTP 599"
+RT2 R2 send HTTP 400: requests=1 gpu.retry=0 gpu.queue=0 queue_rows=0 took=0.0s out='ModelError(llm endpoint answered HTTP 400 on /chat/completions. Fix: c'
+RT2 R2 send HTTP 404: requests=1 gpu.retry=0 gpu.queue=0 queue_rows=0 took=0.0s out='ModelError(llm endpoint answered HTTP 404 on /chat/completions. Fix: c'
+RT2 R2 send HTTP 408: requests=1 gpu.retry=0 gpu.queue=0 queue_rows=0 took=0.1s out='ModelError(llm endpoint answered HTTP 408 on /chat/completions. Fix: c'
+RT2 R2 529 then 200: OK '2 values sent to the llm endpoint' requests=2 gpu.retry=1 queue_rows=0
+.RT2 R3-embed ok: OK [[0.0], [1.0], [2.0]]
+RT2 R3-embed 0 vectors: ModelError(embed endpoint answered 0 vectors for 3 inputs. Fix: check that STD_EMBED_MODEL is an embedding model and the )
+RT2 R3-embed 1 of 3: ModelError(embed endpoint answered 1 vectors for 3 inputs. Fix: check that STD_EMBED_MODEL is an embedding model and the )
+RT2 R3-embed 2 of 3: ModelError(embed endpoint answered 2 vectors for 3 inputs. Fix: check that STD_EMBED_MODEL is an embedding model and the )
+RT2 R3-embed 4 for 3: ModelError(embed endpoint answered 4 vectors for 3 inputs. Fix: check that STD_EMBED_MODEL is an embedding model and the )
+RT2 R3-embed no embedding key: ModelError(embed endpoint answered a body of another shape on /embeddings (expected data[].embedding). Fix: check that ST)
+RT2 R3-embed embedding is a string: OK ['abc', 'abc', 'abc']
+RT2 R3-embed embedding null: OK [[], [], []]
+RT2 R3-embed indexes 5,6,7: OK [[5.0], [6.0], [7.0]]
+RT2 R3-embed duplicate indexes 0,0,0: OK [[1.0], [2.0], [3.0]]
+RT2 R3-embed indexes 0,0,2: OK [[1.0], [2.0], [3.0]]
+RT2 R3-embed indexes as strings: OK [[0.0], [1.0], [2.0]]
+RT2 R3-embed no index at all: OK [[1.0], [2.0], [3.0]]
+RT2 R3-embed ragged dimensions: OK [[1.0], [1.0, 2.0], []]
+RT2 R3-embed NaN component: OK [[nan], [1.0], [2.0]]
+RT2 R3-embed data is an object: ModelError(embed endpoint answered a body of another shape on /embeddings (expected data[].embedding). Fix: check that ST)
+RT2 R3-embed data null: ModelError(embed endpoint answered a body of another shape on /embeddings (expected data[].embedding). Fix: check that ST)
+RT2 R3-embed top-level list: ModelError(embed endpoint answered with no JSON object on /embeddings)
+RT2 R3-embed 400-digit integer: OK [[1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+.RT2 R3-rerank ok: OK [0.1, 0.2, 0.3]
+RT2 R3-rerank indexes 1,2,3: ModelError(rerank shape differs: ask owner (expected results[].index and relevance_score))
+RT2 R3-rerank duplicate 0,0,1: ModelError(rerank shape differs: ask owner (expected results[].index and relevance_score))
+RT2 R3-rerank 0,1,1,2 (dup, 4 entries): OK [0.1, 0.9, 0.3]
+RT2 R3-rerank 0,1,2,3 (extra): OK [0.1, 0.2, 0.3]
+RT2 R3-rerank 2 of 3: ModelError(rerank shape differs: ask owner (expected results[].index and relevance_score))
+RT2 R3-rerank index strings: ModelError(rerank shape differs: ask owner (expected results[].index and relevance_score))
+RT2 R3-rerank NaN literal: ModelError(rerank shape differs: ask owner (expected results[].index and relevance_score))
+RT2 R3-rerank Infinity literal: ModelError(rerank shape differs: ask owner (expected results[].index and relevance_score))
+RT2 R3-rerank -Infinity literal: ModelError(rerank shape differs: ask owner (expected results[].index and relevance_score))
+RT2 R3-rerank null score: ModelError(rerank shape differs: ask owner (expected results[].index and relevance_score))
+RT2 R3-rerank true as score: OK [1.0, 0.2, 0.3]
+RT2 R3-rerank score string 0.5: OK [0.5, 0.2, 0.3]
+RT2 R3-rerank score list: ModelError(rerank shape differs: ask owner (expected results[].index and relevance_score))
+RT2 R3-rerank missing score: ModelError(rerank shape differs: ask owner (expected results[].index and relevance_score))
+RT2 R3-rerank results is an object: ModelError(rerank shape differs: ask owner (expected results[].index and relevance_score))
+RT2 R3-rerank no results: ModelError(rerank shape differs: ask owner (expected results[].index and relevance_score))
+RT2 R3-rerank 400-digit score: RAW OverflowError: int too large to convert to float
+.RT2 R3-systemone ok: OK {'q1': {'yes': 0.7, 'no': 0.3}, 'q2': {'yes': 0.5, 'no': 0.5}}
+RT2 R3-systemone q2 missing: ModelError(systemone answer shape differs: ask owner (expected answers[id].probabilities))
+RT2 R3-systemone answers null: ModelError(systemone answer shape differs: ask owner (expected answers[id].probabilities))
+RT2 R3-systemone answers list: ModelError(systemone answer shape differs: ask owner (expected answers[id].probabilities))
+RT2 R3-systemone no answers key: ModelError(systemone answer shape differs: ask owner (expected answers[id].probabilities))
+RT2 R3-systemone q1 has no probabilities: ModelError(systemone answer shape differs: ask owner (expected answers[id].probabilities))
+RT2 R3-systemone sum 0.9: OK {'q1': {'yes': 0.45, 'no': 0.45}, 'q2': {'yes': 0.5, 'no': 0.5}}
+RT2 R3-systemone sum 1.8: OK {'q1': {'yes': 0.9, 'no': 0.9}, 'q2': {'yes': 0.5, 'no': 0.5}}
+RT2 R3-systemone sum 0: OK {'q1': {'yes': 0.0, 'no': 0.0}, 'q2': {'yes': 0.5, 'no': 0.5}}
+RT2 R3-systemone NaN probability: OK {'q1': {'yes': nan, 'no': 0.3}, 'q2': {'yes': 0.5, 'no': 0.5}}
+RT2 R3-systemone negative, sum 1: OK {'q1': {'yes': 1.5, 'no': -0.5}, 'q2': {'yes': 0.5, 'no': 0.5}}
+RT2 R3-systemone unknown option maybe: OK {'q1': {'maybe': 1.0}, 'q2': {'yes': 0.5, 'no': 0.5}}
+RT2 R3-systemone one option missing: OK {'q1': {'yes': 1.0}, 'q2': {'yes': 0.5, 'no': 0.5}}
+RT2 R3-systemone empty probabilities: OK {'q1': {}, 'q2': {'yes': 0.5, 'no': 0.5}}
+RT2 R3-systemone probabilities null: ModelError(systemone answer shape differs: ask owner (expected answers[id].probabilities))
+RT2 R3-systemone strings: OK {'q1': {'yes': 0.7, 'no': 0.3}, 'q2': {'yes': 0.5, 'no': 0.5}}
+RT2 R3-systemone extra answer id ignored: OK {'q1': {'yes': 0.7, 'no': 0.3}, 'q2': {'yes': 0.5, 'no': 0.5}}
+RT2 R3-systemone 400-digit probability: RAW OverflowError: int too large to convert to float
+.RT2 R3-chat ok: OK {'content': 'x'}
+RT2 R3-chat no choices: ModelError(llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check t)
+RT2 R3-chat choices empty: ModelError(llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check t)
+RT2 R3-chat choices [{}]: ModelError(llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check t)
+RT2 R3-chat message null: ModelError(llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check t)
+RT2 R3-chat message string: ModelError(llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check t)
+RT2 R3-chat choices object: ModelError(llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check t)
+RT2 R3-chat choices null: ModelError(llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check t)
+RT2 R3-models data is an object: ModelError(llm endpoint answered a body of another shape on /models (expected data[].id). Fix: check that STD_LLM_URL is )
+RT2 R3-engine data is an object: ModelError(llm endpoint answered a body of another shape on /models (expected data[]). Fix: check that STD_LLM_URL is a l)
+RT2 R3-models data null: models=ModelError(llm endpoint answered a body of another shape on /models (expected data[].id). Fix: check that STD_LLM_URL is ) engine=ModelError(the llm endpoint is neither llama.cpp nor vLLM: stop and ask the owner)
+RT2 R3-models data strings: models=ModelError(llm endpoint answered a body of another shape on /models (expected data[].id). Fix: check that STD_LLM_URL is ) engine=ModelError(llm endpoint answered a body of another shape on /models (expected data[]). Fix: check that STD_LLM_URL is a l)
+RT2 R3-models id null: models=ModelError(endpoint serves None, expected m. Fix: set STD_LLM_MODEL in .env to a served model) engine=ModelError(the llm endpoint is neither llama.cpp nor vLLM: stop and ask the owner)
+RT2 R3-models no data: models=ModelError(llm endpoint answered a body of another shape on /models (expected data[].id). Fix: check that STD_LLM_URL is ) engine=ModelError(the llm endpoint is neither llama.cpp nor vLLM: stop and ask the owner)
+RT2 R3-transport 200 with Content-Encoding gzip and a body that is not gzip: RAW DecodingError: Error -3 while decompressing data: incorrect header check
+RT2 R3-transport 200 with invalid UTF-8 body: ModelError(llm endpoint answered with no JSON on /models)
+RT2 R3-transport not HTTP: GpuUnavailable(llm endpoint did not answer (RemoteProtocolError). Fix: start the llm model, or )
+.RT2 R3-cli embed count mismatch: exit=1 traceback=False fix=True leak=[] out='error: embed endpoint answered 1 vectors for 3 inputs. Fix: check that STD_EMBED_MODEL is an embedding model and the endpoint is not overloaded'
+RT2 R3-cli embed body echoes secrets: exit=1 traceback=False fix=True leak=[] out='d endpoint answered a body of another shape on /embeddings (expected data[].embedding). Fix: check that STD_EMBED_URL is a embed server and that it serves STD_EMBED_MODEL'
+RT2 R3-cli llm no choices: exit=1 traceback=False fix=True leak=[] out='endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL'
+RT2 R3-cli queue rows for the binding: 0
+RT2 R3-cli bad URL: exit=1 traceback=False leak=[] out='error: the llm endpoint URL is not valid. Fix: set STD_LLM_URL in .env to http://HOST:PORT/v1'
+RT2 R3-cli bad URL: exit=0 traceback=False leak=[] out='std model send: 3 values queued as gpu_unavailable: llm endpoint did not answer (ConnectError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env'
+.RT2 R4 0: ValidationError std_gpu_max_concurrency
+RT2 R4 -1: ValidationError std_gpu_max_concurrency
+RT2 R4 1: accepted
+RT2 R4 2: accepted
+RT2 R4 1000000000: accepted
+RT2 R4 CLI STD_GPU_MAX_CONCURRENCY='0': exit=1 took=0.2s traceback=False leak=[] out='currency\n  Value error, STD_GPU_MAX_CONCURRENCY must be at least 1. Fix: set it to 1 or more in .env [type=value_error]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error'
+RT2 R4 CLI STD_GPU_MAX_CONCURRENCY='-1': exit=1 took=0.2s traceback=False leak=[] out='currency\n  Value error, STD_GPU_MAX_CONCURRENCY must be at least 1. Fix: set it to 1 or more in .env [type=value_error]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error'
+RT2 R4 CLI STD_GPU_MAX_CONCURRENCY='abc': exit=1 took=0.2s traceback=False leak=[] out='ings\nstd_gpu_max_concurrency\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing'
+RT2 R4 CLI STD_GPU_MAX_CONCURRENCY='1.5': exit=1 took=0.2s traceback=False leak=[] out='ings\nstd_gpu_max_concurrency\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing]\n    For further information visit https://errors.pydantic.dev/2.14/v/int_parsing'
+RT2 R4 CLI STD_GPU_MAX_CONCURRENCY='': exit=0 took=32.7s traceback=False leak=[] out='std model send: 2 values queued as gpu_unavailable: llm endpoint did not answer (ConnectError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env'
+RT2 R4 CLI STD_GPU_MAX_CONCURRENCY=' 0 ': exit=1 took=0.2s traceback=False leak=[] out='currency\n  Value error, STD_GPU_MAX_CONCURRENCY must be at least 1. Fix: set it to 1 or more in .env [type=value_error]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error'
+RT2 R4 CLI STD_GPU_MAX_CONCURRENCY='00': exit=1 took=0.2s traceback=False leak=[] out='currency\n  Value error, STD_GPU_MAX_CONCURRENCY must be at least 1. Fix: set it to 1 or more in .env [type=value_error]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error'
+RT2 R4 CLI STD_GPU_MAX_CONCURRENCY='+0': exit=1 took=0.1s traceback=False leak=[] out='currency\n  Value error, STD_GPU_MAX_CONCURRENCY must be at least 1. Fix: set it to 1 or more in .env [type=value_error]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error'
+RT2 R4 8 threads, cap 2: server peak in flight=2
+.RT2 R6 embed count mismatch, body echoes: exit=1 traceback=False leak=[] out='error: embed endpoint answered 0 vectors for 3 inputs. Fix: check that STD_EMBED_MODEL is an embedding model and the endpoint is not overloaded'
+RT2 R6 llm malformed 200 echoes: exit=1 traceback=False leak=[] out='body of another shape on /chat/completions (expected choices[0].message). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL'
+RT2 R6 llm 507 echoes: exit=0 traceback=False leak=[] out='std model send: 3 values queued as gpu_unavailable: llm endpoint answered HTTP 507 on /chat/completions'
+RT2 R6 llm 501 echoes: exit=1 traceback=False leak=[] out='error: llm endpoint answered HTTP 501 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env'
+RT2 R6 unconfirmed binding: exit=1 traceback=False leak=[] out='s suggested. Fix: the owner confirms it in a terminal with `std bindings confirm --binding 2 --type T --format atomic --actor NAME --actor-type human`'
+RT2 R6 DB scan decision_event + work_queue (4294 chars): key=False url_token=False
+RT2 R6 all CLI output: key=False url_token=False
+RT2 R6 gpu events for the unconfirmed binding=0
+RT2 R6 in-process texts leak: [] texts=['ModelError(embed endpoint answered 0 vectors for 1 inputs. Fix: check that STD_EMBED_MODEL is an embedding model and the )', 'ModelError(llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check t)', 'ModelError(endpoint serves no model, expected m. Fix: set STD_LLM_MODEL in .env to a served model)']
+.
+9 passed in 213.20s (0:03:33)
