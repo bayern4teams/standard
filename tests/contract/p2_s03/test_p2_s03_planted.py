@@ -55,8 +55,6 @@ def test_P2_S03_T06_other_bindings_and_rejected_candidates_never_appear(refdb: P
 def test_P2_S03_X02_one_candidate_per_entity_best_first_at_most_fifty_saved(
     refdb: PgServer,
 ) -> None:
-    from standard.match.tier1 import save_retrieved
-
     rng = random.Random(SEED)
     print(f"P2-S03 X02 seed={SEED}")  # L6
     with sandbox(refdb) as box:
@@ -70,7 +68,6 @@ def test_P2_S03_X02_one_candidate_per_entity_best_first_at_most_fifty_saved(
             box.entity(TYPE, [(q + " " + "".join(rng.choices(string.ascii_lowercase, k=k)), True)])
             for k in [1 + i % 6 for i in range(56)]
         ]
-        got = retrieve(box.ref, box.work, TYPE, q)
         best = {
             int(e): float(score)
             for e, score in box.ref.execute(
@@ -79,15 +76,17 @@ def test_P2_S03_X02_one_candidate_per_entity_best_first_at_most_fifty_saved(
                 [q, [twice, untrusted, *others]],
             ).fetchall()
         }
-        # The saved output.
-        value_id = box.value(TYPE, q)
+        value_id = box.value(TYPE, q)  # the value the output is saved for
+        twice_name = box.name_id(twice, q)
+        from standard.match.tier1 import save_retrieved  # after the plants: a missing module fails
+
+        got = retrieve(box.ref, box.work, TYPE, q)
         save_retrieved(box.work, value_id, "fp-p2s03", got)
         saved = box.work.execute(
             "SELECT stage, candidates FROM work.candidate_set WHERE value_id = %s AND "
             "ref_fingerprint = 'fp-p2s03'",
             [value_id],
         ).fetchall()
-        twice_name = box.name_id(twice, q)
 
     ids = ids_of(got)
     assert len(ids) == len(set(ids)) == LIMIT, f"expected {LIMIT} distinct entities, got {len(ids)}"

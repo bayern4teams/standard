@@ -113,6 +113,10 @@ def test_P2_S03_X01_legal_forms_of_one_country_or_of_all(refdb: PgServer) -> Non
         ).fetchone()
         for n, (country, local, translit, abbr) in enumerate(PLANTED_FORMS):
             box.ref.execute(ELF_SQL, [release[0], n, f"P2S3{n}", country, local, translit, abbr])
+        from standard.match.tier1 import (
+            legal_forms,  # after the plants: a missing module is the failure
+        )
+
         assert set(legal_forms(box.ref, "XA")) == expected(PLANTED_FORMS[:1])
         assert set(legal_forms(box.ref, "XB")) == expected(PLANTED_FORMS[1:])
         assert set(legal_forms(box.ref, None)) == expected(PLANTED_FORMS)
