@@ -1,0 +1,7 @@
+# Mutation gate input for P2-S03 (03-test-strategy.md §6). LOCKED.
+# Modules: match/tier1.py (30-phase-2.md P2-S03 "File match/tier1.py"), the module the M test reaches.
+# Tests: the M test of the step's contract table: T05 (`org_key(value, forms)`, a pure function with
+# generated forms and names). The other tests need a database; the implementer's unit tests cover the
+# search itself. The step has no model call (03 §6).
+module src/standard/match/tier1.py
+test P2-S03-T05
