@@ -7,3 +7,12 @@
 - Run only needs the empty `refdb` and `work_db`; no `refdb_loaded`.
 - Choices the plan leaves open (listed in `p2_s10_world.py`): recommendation.json keyed by entity type with the column names as keys; run.json as `{"sha256": {file: hex}}`; confirmation shape `approve policy <type> <8 hex>` (which hash is the sha8 is not tested); the grep guard reads `*.py` only; the tampered-report test proves the refusal by approving the restored report.
 - Open questions: see the lead report.
+
+## Implementer
+
+- Graphs: not used (one command, one module; code found by grep and reading `models/__init__.py`, `bindings/confirm.py`, `audit/pause.py`, `vocab.py`, the stdwork migrations).
+- Done: `src/standard/match/policy.py` (`approve`), `policy_command` and the `policy approve` options in `src/standard/cli.py`, the step line removed from `tests/pending.txt`.
+- Reused, not moved: `vocab.py::require_owner` (owner gate, exit 3), `bindings/confirm.py::typed` (typed confirmation), `events.py::record`.
+- `audit/pause.py` is unchanged; its `NEW_VERSION_SQL` copies only error_target, audit_rate, k, tier2/tier3 model, enabled_tiers (not the embedder, reranker, band, calibration, trgm_threshold), so a pause after an approval writes a version with those columns NULL. Question to the lead (the plan says the pause changes only `tier0_paused`).
+- Server runs (srv-test.sh): `p2s10-impl-1`, `tests/contract/p2_s10` with `--runxfail`: 10 passed. `p2s10-impl-final` (p2_s10, p2_s01, p2_s02, p2_s03 orgkey and planted, p1_s14, unit): 592 passed, 10 failed: P2-S02 T01, T02, T04, T06 (model endpoints not running, expected) and six P1-S14 audit tests ("the Argilla client is not installed. Fix: run `uv sync --extra review`", server environment, not this step).
+- Not run: `scripts/verify.sh --cloud --step P2-S10` and the mutation gate (lead's instruction: tests run on the server only).
