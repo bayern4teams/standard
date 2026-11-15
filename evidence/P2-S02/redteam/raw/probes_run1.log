@@ -1,0 +1,102 @@
+RT A1 embed out=[[0.0], [1.0], [2.0]] (expect [[0.0],[1.0],[2.0]]) path=/embeddings body={'model': 'em', 'input': ['a', 'bb', 'ccc'], 'encoding_format': 'float'}
+RT A1 auth='Bearer KEYSECRETRT0123456789' (expect 'Bearer <key>': True)
+RT A2 rerank scores=[1.0, 3.0, 2.0] (doc order, expect [1.0,3.0,2.0]) body={'model': 'rm', 'query': 'q', 'documents': ['a', 'bbb', 'cc'], 'top_n': 3}
+RT A3 chat no schema path=/chat/completions body={'model': 'm', 'messages': [{'role': 'user', 'content': 'hi'}], 'temperature': 0, 'seed': 0}
+RT A3 chat schema+tools (vllm) body={'model': 'm', 'messages': [{'role': 'user', 'content': 'hi'}], 'temperature': 0, 'seed': 0, 'response_format': {'type': 'json_schema', 'json_schema': {'name': 'answer', 'schema': {'type': 'object'}}}, 'tools': [{'type': 'function'}]}
+RT A3 engine detected once: GET /models count=1 (expect 1)
+RT A4 systemone out={'q1': {'yes': 0.7, 'no': 0.3}} path=/systemone body={'model': 'dm', 'state': 'state', 'questions': [{'id': 'q1', 'type': 'choice', 'criteria': {'yes': 'y', 'no': 'n'}}]}
+RT A4 decision url with trailing slash -> path '/systemone'
+RT A5 timeouts connect=3.0 read=7.0 write=7.0 pool=7.0
+RT A6 models mismatch -> ModelError: endpoint serves m, expected other. Fix: set STD_LLM_MODEL in .env to a served model
+RT A7 llamacpp response_format={'type': 'json_schema', 'schema': {'type': 'object'}}
+RT A8 health200: health=True requests=['GET /health']
+RT A8 health404_models200: health=True requests=['GET /health', 'GET /models']
+RT A8 both500: health=False requests=['GET /health', 'GET /models']
+RT A8 health503_models200: health=True requests=['GET /health', 'GET /models']
+RT A8 closed port: health=False
+RT A9 no key configured -> auth header None
+RT A10 role='nope': ModelError: no endpoint for role 'nope'. Fix: set STD_NOPE_URL and STD_NOPE_MODEL in .env (roles: embed, rerank, decision, llm)
+RT A10 role='rerank': ModelError: no endpoint for role 'rerank'. Fix: set STD_RERANK_URL and STD_RERANK_MODEL in .env (roles: embed, rerank, decision, llm)
+RT B1 HTTP 400: NO-RETRY(ModelError)
+RT B1 HTTP 401: NO-RETRY(ModelError)
+RT B1 HTTP 403: NO-RETRY(ModelError)
+RT B1 HTTP 404: NO-RETRY(ModelError)
+RT B1 HTTP 408: NO-RETRY(ModelError)
+RT B1 HTTP 422: NO-RETRY(ModelError)
+RT B1 HTTP 429: RETRY(GpuUnavailable)
+RT B1 HTTP 500: RETRY(GpuUnavailable)
+RT B1 HTTP 501: NO-RETRY(ModelError)
+RT B1 HTTP 502: RETRY(GpuUnavailable)
+RT B1 HTTP 503: RETRY(GpuUnavailable)
+RT B1 HTTP 504: RETRY(GpuUnavailable)
+RT B1 HTTP 505: NO-RETRY(ModelError)
+RT B1 HTTP 507: NO-RETRY(ModelError)
+RT B1 HTTP 508: NO-RETRY(ModelError)
+RT B1 HTTP 511: NO-RETRY(ModelError)
+RT B1 HTTP 520: NO-RETRY(ModelError)
+RT B1 HTTP 522: NO-RETRY(ModelError)
+RT B1 HTTP 524: NO-RETRY(ModelError)
+RT B1 HTTP 529: NO-RETRY(ModelError)
+RT B2 200 not-json: ModelError: llm endpoint answered with no JSON on /models
+RT B2 200 list: ModelError: llm endpoint answered with no JSON object on /models
+RT B2 200 empty-obj: accepted
+RT B3 chat {}: raised KeyError: 'choices'
+RT B3 chat choices=[]: raised IndexError: list index out of range
+RT B3 embed {}: raised KeyError: 'data'
+RT B3 embed data=[]: returned []
+RT B3 embed 1 of 3: returned [[1.0]]
+RT B3 embed missing index: returned [[2.0], [1.0]]
+RT B3 models data[]no id: raised KeyError: 'id'
+RT B3 rerank 2 of 3: raised ModelError: rerank shape differs: ask owner (expected results[].index and relevance_score)
+RT B3 rerank dup index: raised ModelError: rerank shape differs: ask owner (expected results[].index and relevance_score)
+RT B3 rerank nan: returned [nan]
+RT C1 backoff n=1..12 x 2000 seeds: 0 outside [min(60,base*2^(n-1)*0.5), min(60,..*1.5)]
+RT C2 backoff(0) = 0.3171821220562006
+RT C2 backoff(-1) = 0.1585910610281003
+RT C2 backoff(1024) = 60.0
+RT C2 backoff(1100) raised OverflowError: int too large to convert to float
+RT C2 backoff(5000) raised OverflowError: int too large to convert to float
+RT D1 status=suggested: send returned '2 values sent to the llm endpoint'; endpoint got 1 request(s): {'model': 'm', 'messages': [{'role': 'user', 'content': 'v0\nv1'}], 'temperature': 0, 'seed': 0}
+RT D1 status=rejected: send returned '2 values sent to the llm endpoint'; endpoint got 1 request(s): {'model': 'm', 'messages': [{'role': 'user', 'content': 'v0\nv1'}], 'temperature': 0, 'seed': 0}
+RT D1 unconfirmed + closed port: '2 values queued as gpu_unavailable: llm endpoint did not answer (ConnectError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env'; queue rows=[(2,)]
+RT D2 HTTP 503: requests=3 gaps=[0.62, 2.55] retry_ev=2 queue_ev=1 queue_rows=3 took=3.5s out='3 values queued as gpu_unavailable: llm endpoint answered HTTP 503 on /chat/completions'
+RT D2 HTTP 429: requests=3 gaps=[1.17, 2.74] retry_ev=2 queue_ev=1 queue_rows=3 took=4.0s out='3 values queued as gpu_unavailable: llm endpoint answered HTTP 429 on /chat/completions'
+RT D2 HTTP 500: requests=3 gaps=[1.32, 1.9] retry_ev=2 queue_ev=1 queue_rows=3 took=3.5s out='3 values queued as gpu_unavailable: llm endpoint answered HTTP 500 on /chat/completions'
+RT D2 HTTP 400: requests=1 gaps=[] retry_ev=0 queue_ev=0 queue_rows=0 took=0.5s out='RAISED ModelError: llm endpoint answered HTTP 400 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_A'
+RT D2 HTTP 401: requests=1 gaps=[] retry_ev=0 queue_ev=0 queue_rows=0 took=0.5s out='RAISED ModelError: llm endpoint answered HTTP 401 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_A'
+RT D2 HTTP 501: requests=1 gaps=[] retry_ev=0 queue_ev=0 queue_rows=0 took=0.5s out='RAISED ModelError: llm endpoint answered HTTP 501 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_A'
+RT D2 HTTP 507: requests=1 gaps=[] retry_ev=0 queue_ev=0 queue_rows=0 took=0.5s out='RAISED ModelError: llm endpoint answered HTTP 507 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_A'
+RT D2 HTTP 529: requests=1 gaps=[] retry_ev=0 queue_ev=0 queue_rows=0 took=0.5s out='RAISED ModelError: llm endpoint answered HTTP 529 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_A'
+RT D2 503 then 200 (embed): out='3 values sent to the embed endpoint' retry_ev=1 queue_ev=0 requests=['POST /embeddings', 'POST /embeddings']
+RT D2 503,503,400: out='RAISED ModelError: llm endpoint answered HTTP 400 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env' retry_ev=2 queue_ev=0 queue_rows=0
+RT D2 event ('gpu.retry', 'llm endpoint answered HTTP 503 on /chat/completions', '{"role": "llm", "retry": 2}')
+RT D2 event ('gpu.retry', 'llm endpoint answered HTTP 503 on /chat/completions', '{"role": "llm", "retry": 1}')
+RT D2 event ('gpu.retry', 'embed endpoint answered HTTP 503 on /embeddings', '{"role": "embed", "retry": 1}')
+RT D2 event ('gpu.queue', 'llm endpoint answered HTTP 500 on /chat/completions', '{"role": "llm", "values": 3}')
+RT D3 chat 200 {}: "RAISED KeyError: 'choices'"
+RT D3 chat 200 choices=[]: 'RAISED IndexError: list index out of range'
+RT D3 embed returns 0 vectors for 3 values: send says '3 values sent to the embed endpoint'; queue_rows=0
+RT D3 embed returns 1 vector for 3 values: send says '3 values sent to the embed endpoint'
+RT D4 closed port: exit=0 traceback=False leak_in_output=[] out='el send: 3 values queued as gpu_unavailable: llm endpoint did not answer (ConnectError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env'
+RT D4 503 echo body: exit=0 traceback=False leak_in_output=[] out='std model send: 3 values queued as gpu_unavailable: llm endpoint answered HTTP 503 on /chat/completions'
+RT D4 bad ipv6: exit=1 traceback=True leak_in_output=[] out='b/python3.13/site-packages/httpx/_urlparse.py", line 411, in normalize_port\n    raise InvalidURL(f"Invalid port: {port!r}")\nhttpx.InvalidURL: Invalid port: \':1\''
+RT D4 bad port: exit=0 traceback=False leak_in_output=[] out='el send: 3 values queued as gpu_unavailable: llm endpoint did not answer (ConnectError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env'
+RT D4 ftp scheme: exit=0 traceback=False leak_in_output=[] out=': 3 values queued as gpu_unavailable: llm endpoint did not answer (UnsupportedProtocol). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env'
+RT D4 no scheme: exit=0 traceback=False leak_in_output=[] out=': 3 values queued as gpu_unavailable: llm endpoint did not answer (UnsupportedProtocol). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env'
+RT D4 userinfo: exit=0 traceback=False leak_in_output=[] out='el send: 3 values queued as gpu_unavailable: llm endpoint did not answer (ConnectError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env'
+RT D4 DB scan of decision_event + work_queue (7467 chars): key=False url_token=False
+RT D4 all CLI output: key=False url_token=False
+RT D5 after 2 more failing runs: queue rows for the binding=[(3, 6, 3)]
+RT D5 unknown binding: exit=1 'error: binding 999999 has no observed values. Fix: run `std run --binding 999999` first'
+RT D6 6 concurrent sends: errors=[] queue rows=[(50, 50, 0)] queue_events=6
+RT D7 std_app sessions while the HTTP call is in flight: [('std_app', 'idle in transaction', True)]
+RT D8 8 threads, max_concurrency=2: server peak in flight=2 took=1.7s
+RT D8 max_concurrency=0: finished within 4 s? False result=[]
+RT D8 max_concurrency=-1: ValueError: semaphore initial value must be >= 0
+RT D9 20000 values: '20000 values sent to the embed endpoint' requests=['POST /embeddings'] first body input length=20000 took=0.1s
+RT D9 hostile values round-trip byte-exact to the endpoint: True (order by value_id)
+RT D9 hostile values queued: '8 values queued as gpu_unavailable: llm ' queue_rows=8 work_queue table still there
+RT D10 closed port, max_retries=2: took 3.50s (expect between 1.5 and 4.5 s: waits 0.5-1.5 then 1-3)
+RT D10 gpu.retry events: [('{"role": "llm", "retry": 1}', 'llm endpoint did not answer (ConnectError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env'), ('{"role": "llm", "retry": 2}', 'llm endpoint did not answer (ConnectError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env')]
+RT D10 queue attempts=[(2, 'tier3', 'gpu_unavailable', True)]
+11 passed in 127.16s (0:02:07)

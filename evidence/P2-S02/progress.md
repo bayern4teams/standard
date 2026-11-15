@@ -20,3 +20,10 @@
 - Choices the plan did not make (small, local): the queue phase of a role (`embed` tier1, `rerank` rerank, `decision` tier2, `llm` tier3); `send` supports the roles `embed` (embeddings of the values) and `llm` (one chat message of the values); `next_try_at` keeps its default `now()`; HTTP 501 is not retried (not implemented); engine detection checks `owned_by` and the fields `architecture` (llama.cpp) and `max_model_len` (vLLM), and T03 passed on the LLM endpoint.
 - Measured on the server (`-p no:randomly -n 4 tests/contract/p2_s02 tests/contract/p2_s01 tests/unit`): `4 failed, 512 passed in 53.42s`. T03, T05, T07, T08, T09 pass. T01, T02, T04 fail with "GPU endpoint embed/rerank unreachable or not configured" and T06 with the same for decision (the owner has not started those servers).
 - Not done: the thread pool of the concurrency rule (the client limits requests in flight per endpoint with a semaphore; the pool arrives with the first multi-batch caller); processing queued values first at the next `--phase` command (no `--phase` command exists yet); the rerank and System-One request shapes are untested against a live server; the mutation gate was not run (the lead ran the tests on the server only).
+
+## Red team
+
+- Graphs: not used (3 small modules, read directly).
+- Round 1 done: step check re-run on the server (`4 failed, 512 passed`, as claimed), 11 probes in `redteam/test_rt_p2s02.py` (raw: `redteam/raw/`), `REDTEAM.md` written. Verdict FAIL: S02-RT1 (unconfirmed binding processed, blocking), S02-RT2 to S02-RT7 non-blocking.
+- Next: round 2 re-checks only the round-1 FAILs after the implementer's fixes.
+- Open for the lead: the thread pool and "queued values first at `--phase`" are deferrals; C5 needs a recorded approval for the thread pool. Mutation gate and `verify.sh` not run.

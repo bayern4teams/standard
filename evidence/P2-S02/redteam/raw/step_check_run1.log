@@ -1,0 +1,8 @@
+FAILED tests/contract/p2_s02/test_p2_s02_gpu.py::test_P2_S02_T04_rerank_response_shape
+FAILED tests/contract/p2_s02/test_p2_s02_gpu.py::test_P2_S02_T06_systemone_probabilities_sum_to_one
+4 failed, 512 passed in 49.32s
+26:FAILED tests/contract/p2_s02/test_p2_s02_gpu.py::test_P2_S02_T01_embeddings_for_three_inputs
+27:FAILED tests/contract/p2_s02/test_p2_s02_gpu.py::test_P2_S02_T02_rerank_puts_the_query_text_first
+28:FAILED tests/contract/p2_s02/test_p2_s02_gpu.py::test_P2_S02_T04_rerank_response_shape
+29:FAILED tests/contract/p2_s02/test_p2_s02_gpu.py::test_P2_S02_T06_systemone_probabilities_sum_to_one
+30:4 failed, 512 passed in 49.32s
