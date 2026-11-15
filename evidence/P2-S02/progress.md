@@ -44,3 +44,10 @@
 | S02-RT7 | no change: `work_queue.attempts` has no documented meaning in `0011_ai.sql`, `30-phase-2.md` or `design.md` (only the column name); the unit test follows the implementation (retries per failed batch). Owner decision needed before a consumer relies on it | n/a |
 
 - Not done (recorded as owner/limit items by the lead): the thread pool, "queued values first" at `--phase`, a batch size in `send`.
+
+## Red team, round 2
+
+- Graphs: not used (fix diff is 9 files, read directly).
+- Done: step check re-run on the server (`4 failed, 553 passed`, as claimed); probes `redteam/test_rt2_p2s02.py` (R1 to R4, R6) and in-memory mutants (`redteam/mutants_plugin.py`, R5), raw in `redteam/raw/probes_run2a.log` and `mutants_run2b.log`; round 1 probe `test_d8_concurrency` updated to the new refusal. Guards 8 of 8. `REDTEAM.md` has a "Round 2" section (round 1 stays above it at the lead's request).
+- Verdict round 2: PASS. RT1 to RT6 closed. New LOW non-blocking: S02-RT8 (embed indexes and vector values unchecked), S02-RT9 (System-One probabilities unchecked), S02-RT10 (`httpx.DecodingError` raw). S02-RT7 and the thread pool stay OWNER; "queued values first" and the batch size stay LIMIT.
+- Not checked: live endpoints, mutation gate, `verify.sh`, `mypy`.

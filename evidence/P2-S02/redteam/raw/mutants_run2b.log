@@ -1,0 +1,45 @@
+RT2 R5 mutant none (control, no mutation): rc=0 took=38s summary='56 passed in 37.20s'
+RT2 R5 mutant retry_old_set (RETRYABLE = 429,500,502,503,504 (round 1 set)): rc=1 took=27s summary='8 failed, 33 passed in 26.76s'
+RT2 R5    killed by tests/unit/test_models_http.py::test_status_429_and_5xx_except_501_are_retryable[505]
+RT2 R5    killed by tests/unit/test_models_http.py::test_status_429_and_5xx_except_501_are_retryable[507]
+RT2 R5    killed by tests/unit/test_models_http.py::test_status_429_and_5xx_except_501_are_retryable[508]
+RT2 R5    killed by tests/unit/test_models_http.py::test_status_429_and_5xx_except_501_are_retryable[511]
+RT2 R5    killed by tests/unit/test_models_http.py::test_status_429_and_5xx_except_501_are_retryable[520]
+RT2 R5    killed by tests/unit/test_models_http.py::test_status_429_and_5xx_except_501_are_retryable[529]
+RT2 R5 mutant retry_none (nothing is retryable on a status): rc=1 took=27s summary='13 failed, 28 passed in 26.24s'
+RT2 R5    killed by tests/unit/test_models_http.py::test_status_429_and_5xx_except_501_are_retryable[429]
+RT2 R5    killed by tests/unit/test_models_http.py::test_status_429_and_5xx_except_501_are_retryable[500]
+RT2 R5    killed by tests/unit/test_models_http.py::test_status_429_and_5xx_except_501_are_retryable[502]
+RT2 R5    killed by tests/unit/test_models_http.py::test_status_429_and_5xx_except_501_are_retryable[503]
+RT2 R5    killed by tests/unit/test_models_http.py::test_status_429_and_5xx_except_501_are_retryable[504]
+RT2 R5    killed by tests/unit/test_models_http.py::test_status_429_and_5xx_except_501_are_retryable[505]
+RT2 R5 mutant retry_501 (501 also retried): rc=1 took=28s summary='1 failed, 40 passed in 27.26s'
+RT2 R5    killed by tests/unit/test_models_http.py::test_other_statuses_are_errors_that_no_retry_fixes[501]
+RT2 R5 mutant retry_4xx_408 (408 also retried): rc=0 took=28s summary='41 passed in 27.57s'
+RT2 R5 mutant no_wait (backoff returns 0 (no sleep)): rc=1 took=18s summary='2 failed, 8 passed in 17.14s'
+RT2 R5    killed by tests/unit/test_gpuqueue.py::test_send_retries_a_507_after_the_backoff_wait_and_records_the_retry
+RT2 R5    killed by contract/p2_s02/test_p2_s02_backoff.py::test_P2_S02_T09_backoff_schedule_is_exponential_with_jitter_and_capped
+RT2 R5 mutant flat_wait (backoff returns a constant 1.0 s (no exponent)): rc=1 took=21s summary='1 failed, 9 passed in 20.40s'
+RT2 R5    killed by contract/p2_s02/test_p2_s02_backoff.py::test_P2_S02_T09_backoff_schedule_is_exponential_with_jitter_and_capped
+RT2 R5 mutant no_count_check (parse_embeddings without the count check): rc=1 took=27s summary='3 failed, 50 passed in 26.72s'
+RT2 R5    killed by tests/unit/test_models_http.py::test_a_malformed_200_body_is_a_model_error_with_a_fix[<lambda>-reply0]
+RT2 R5    killed by tests/unit/test_models_http.py::test_a_malformed_200_body_is_a_model_error_with_a_fix[<lambda>-reply1]
+RT2 R5    killed by tests/unit/test_gpuqueue.py::test_embeddings_that_do_not_match_the_values_are_an_error_and_not_queued
+RT2 R5 mutant no_shaped (shaped() is a pass-through): rc=1 took=17s summary='6 failed, 28 passed in 16.90s'
+RT2 R5    killed by tests/unit/test_models_http.py::test_a_malformed_200_body_is_a_model_error_with_a_fix[<lambda>-reply2]
+RT2 R5    killed by tests/unit/test_models_http.py::test_a_malformed_200_body_is_a_model_error_with_a_fix[<lambda>-reply3]
+RT2 R5    killed by tests/unit/test_models_http.py::test_a_malformed_200_body_is_a_model_error_with_a_fix[<lambda>-reply4]
+RT2 R5    killed by tests/unit/test_models_http.py::test_a_malformed_200_body_is_a_model_error_with_a_fix[<lambda>-reply5]
+RT2 R5    killed by tests/unit/test_models_http.py::test_a_malformed_200_body_is_a_model_error_with_a_fix[<lambda>-reply6]
+RT2 R5    killed by tests/unit/test_models_http.py::test_a_malformed_200_body_is_a_model_error_with_a_fix[<lambda>-reply7]
+RT2 R5 mutant rerank_nan_ok (parse_rerank without the finite check): rc=1 took=17s summary='2 failed, 44 passed in 16.35s'
+RT2 R5    killed by tests/unit/test_models_http.py::test_a_malformed_200_body_is_a_model_error_with_a_fix[<lambda>-reply8]
+RT2 R5    killed by tests/unit/test_models_http.py::test_a_malformed_200_body_is_a_model_error_with_a_fix[<lambda>-reply9]
+RT2 R5 mutant auth_removed (no Authorization header): rc=1 took=17s summary='1 failed, 33 passed in 16.85s'
+RT2 R5    killed by tests/unit/test_models_http.py::test_embed_request_is_the_plan_body_with_the_bearer_key
+RT2 R5 mutant no_confirm (require_confirmed is a no-op): rc=1 took=12s summary='3 failed, 4 passed in 11.72s'
+RT2 R5    killed by tests/unit/test_gpuqueue.py::test_a_binding_that_is_not_confirmed_sends_and_queues_nothing[suggested]
+RT2 R5    killed by tests/unit/test_gpuqueue.py::test_a_binding_that_is_not_confirmed_sends_and_queues_nothing[rejected]
+RT2 R5    killed by tests/unit/test_gpuqueue.py::test_std_model_send_on_an_unconfirmed_binding_exits_1_with_the_confirm_error
+.
+1 passed in 279.36s (0:04:39)
