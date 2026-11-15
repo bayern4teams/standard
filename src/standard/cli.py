@@ -71,6 +71,11 @@ def add_refdata_arguments(leaf: argparse.ArgumentParser, command: str) -> None:
         return
     if command == "seed":
         leaf.add_argument("--type", help="seed only this entity type, e.g. occupation (02 §4)")
+        leaf.add_argument(
+            "--backfill-translit",
+            action="store_true",
+            help="only fill ref.entity_name.translit_name of names seeded before stdref/0009",
+        )
         return
     if command == "suggest":
         return
@@ -317,7 +322,7 @@ def refdata_command(settings: Settings, args: argparse.Namespace) -> int:
     if args.command == "status":
         return status_command(settings, args.report)
     if args.command == "seed":
-        return seed_command(settings, args.type)
+        return seed_command(settings, args.type, args.backfill_translit)
     if args.command == "suggest":
         return suggest_command(settings)
     missing = [f"--{n}" for n in REFDATA_BUILT[args.command] if getattr(args, n) is None]
@@ -383,10 +388,18 @@ def suggest_command(settings: Settings) -> int:
     return 0
 
 
-def seed_command(settings: Settings, entity_type: str | None) -> int:
-    """`std refdata seed [--type T]`: build the canonical entities of the active releases."""
+def seed_command(settings: Settings, entity_type: str | None, backfill_translit: bool) -> int:
+    """`std refdata seed [--type T | --backfill-translit]`: build the canonical entities of the
+    active releases, or only fill the translit keys of names seeded before stdref/0009."""
     from standard.refdata import seed, stage
 
+    if backfill_translit and entity_type is not None:
+        print(
+            "error: --backfill-translit fills every name and takes no --type. "
+            "Fix: run it without --type",
+            file=sys.stderr,
+        )
+        return 2
     if entity_type is not None and entity_type not in seed.ENTITY_TYPES:
         print(
             f"error: --type {entity_type!r} is not a seeded entity type. Fix: use one of "
@@ -395,7 +408,10 @@ def seed_command(settings: Settings, entity_type: str | None) -> int:
         )
         return 2
     try:
-        print(f"std refdata seed:\n{seed.run(settings, entity_type)}")
+        if backfill_translit:
+            print(f"std refdata seed:\n{seed.backfill_translit(settings)}")
+        else:
+            print(f"std refdata seed:\n{seed.run(settings, entity_type)}")
     except stage.LoadError as exc:
         print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
         return 1

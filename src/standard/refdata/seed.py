@@ -25,12 +25,13 @@ import psycopg
 
 from standard import events
 from standard.config import Settings
-from standard.norm import norm_value
+from standard.norm import norm_value, translit_key
 from standard.refdata import crosswalk
 
 ACTOR = events.Actor(name="std refdata seed", type="system")
 ID_CHUNK = 1_000_000  # entity IDs allocated per call, so that 13M GeoNames features fit in memory
 BATCH = 2000  # concepts whose names are written per COPY
+TRANSLIT_BATCH = 50_000  # names given their translit key per transaction by the backfill
 # Concepts per INSERT statement. PostgreSQL queues one foreign-key check per inserted row and
 # foreign key until the end of the statement, in the backend's memory: one INSERT for the 3.5M
 # GLEIF concepts took 3.9 GB and the 4 GB refdb container was killed (P0-S17). The event stays one
@@ -282,7 +283,18 @@ NAMES_SQL = (
 )
 NAMES_COPY = (
     "COPY ref.entity_name (entity_id, entity_type, name, norm_name, lang, name_type, "
-    "source_kind, trusted, source_concept_id, source_release_id, event_id) FROM STDIN"
+    "source_kind, trusted, source_concept_id, source_release_id, event_id, translit_name) "
+    "FROM STDIN"
+)
+# `std refdata seed --backfill-translit` (P2-S03): the keyset on name_id keeps a batch from being
+# read twice and uses the primary key, so the run does not rescan the table.
+TRANSLIT_TODO_SQL = (
+    "SELECT name_id, name FROM ref.entity_name WHERE name_id > %s AND translit_name IS NULL "
+    "ORDER BY name_id LIMIT %s"
+)
+TRANSLIT_SET_SQL = (
+    "UPDATE ref.entity_name n SET translit_name = u.key "
+    "FROM unnest(%s::bigint[], %s::text[]) AS u(name_id, key) WHERE n.name_id = u.name_id"
 )
 INSERT_ATTRIBUTES_SQL = (
     "INSERT INTO ref.entity_attribute (entity_id, key, value, source_concept_id) "
@@ -503,8 +515,19 @@ def write_names(ref: psycopg.Connection[Any], event_id: int, release_id: int) ->
                                 concept_id,
                                 release_id,
                                 event_id,
+                                translit_key(n["text"]),
                             )
                         )
+
+
+def backfill_translit_batch(ref: psycopg.Connection[Any], after: int, size: int) -> tuple[int, int]:
+    """Give the next `size` names after `name_id` > `after` that have no translit key theirs.
+    Returns the last `name_id` read and the number of names read (0: done). The caller commits."""
+    rows = ref.execute(TRANSLIT_TODO_SQL, [after, size]).fetchall()
+    if rows:
+        ids = [name_id for name_id, _ in rows]
+        ref.execute(TRANSLIT_SET_SQL, [ids, [translit_key(name) for _, name in rows]])
+    return (rows[-1][0] if rows else after), len(rows)
 
 
 def register() -> None:
@@ -560,3 +583,16 @@ def run(settings: Settings, only: str | None = None) -> str:
             stage.apply_until_done(ref, work, f"std refdata seed {authority}")
             lines.append(f"{authority}: {new} entities, {len(attach)} attached")
     return "\n".join(lines) or "nothing to seed"
+
+
+def backfill_translit(settings: Settings) -> str:
+    """`std refdata seed --backfill-translit`: fill `translit_name` of the names seeded before
+    stdref/0009. One transaction per batch, so a stopped run continues where it stopped."""
+    done, after = 0, 0
+    with psycopg.connect(settings.std_ref_url.get_secret_value()) as ref:
+        while True:
+            after, n = backfill_translit_batch(ref, after, TRANSLIT_BATCH)
+            ref.commit()
+            if not n:
+                return f"translit_name: {done} names filled"
+            done += n
