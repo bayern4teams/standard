@@ -1,0 +1,13 @@
+step tests round 2 (srv-test.sh rt2-p2s10-step -q -p no:randomly tests/contract/p2_s10 tests/contract/p1_s14 tests/unit)
+E       AssertionError: `std audit draw --type skill` exited 1:
+E       error: the Argilla client is not installed. Fix: run `uv sync --extra review`
+
+tests/contract/p1_s14/p1_s14_world.py:215: AssertionError
+=========================== short test summary info ============================
+FAILED tests/contract/p1_s14/test_p1_s14_audit.py::test_P1_S14_T03_draw_takes_5_percent_once_and_records_the_seed
+FAILED tests/contract/p1_s14/test_p1_s14_audit.py::test_P1_S14_X03_sample_size_is_the_rounded_up_rate_and_the_selection_is_random
+FAILED tests/contract/p1_s14/test_p1_s14_audit.py::test_P1_S14_X04_population_is_the_current_tier0_approvals_only
+FAILED tests/contract/p1_s14/test_p1_s14_audit.py::test_P1_S14_T04_five_wrong_in_100_pause_tier0_until_the_owner_resumes
+FAILED tests/contract/p1_s14/test_p1_s14_audit.py::test_P1_S14_T05_unsure_verdicts_are_not_counted_and_are_listed_separately
+FAILED tests/contract/p1_s14/test_p1_s14_audit.py::test_P1_S14_X06_pull_twice_writes_each_result_and_the_pause_once
+6 failed, 588 passed in 224.06s (0:03:44)

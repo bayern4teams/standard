@@ -1,0 +1,186 @@
+RT2 setup.approve exit=0
+RT2 base.v3 {"tier3_band_low": "0.35", "tier3_band_high": "0.875", "embedder_model": "bge-m3", "reranker_model": "qwen3-reranker-4b", "calibration": "{\"tier2\": {\"x\": [0.0, 0.5, 1.0], \"y\": [0.0, 0.625, 1.0]}}", "trgm_threshold": "0.42"}
+RT2 P01.plain_pause v3->v4 paused=true changed=nothing
+RT2 P02.nullable_default.view_stale v4->v5 paused=true changed={'ex': ('custom', None)}
+RT2 P02.nullable_default.view_refreshed v4->v5 paused=true changed=nothing
+RT2 P02.notnull_default.view_stale PAUSE FAILED NotNullViolation: null value in column "ex" of relation "match_policy_version" violates not-null constraint
+RT2 P02.notnull_default.view_refreshed v4->v5 paused=true changed=nothing
+RT2 P02.generated_stored.view_stale PAUSE FAILED GeneratedAlways: cannot insert a non-DEFAULT value into column "ex"
+RT2 P02.generated_stored.view_refreshed PAUSE FAILED GeneratedAlways: cannot insert a non-DEFAULT value into column "ex"
+RT2 P02.identity_always.view_stale PAUSE FAILED GeneratedAlways: cannot insert a non-DEFAULT value into column "ex"
+RT2 P02.identity_always.view_refreshed PAUSE FAILED GeneratedAlways: cannot insert a non-DEFAULT value into column "ex"
+RT2 P02.identity_by_default.view_stale PAUSE FAILED NotNullViolation: null value in column "ex" of relation "match_policy_version" violates not-null constraint
+RT2 P02.identity_by_default.view_refreshed v3->v4 paused=true changed=nothing
+RT2 P03.dropped_column_gap v4->v5 paused=true changed=nothing
+RT2 P04.type.numeric_30_25 v4->v5 paused=true changed=nothing
+RT2 P04.type.numeric_nan v4->v5 paused=true changed=nothing
+RT2 P04.type.numeric_huge v4->v5 paused=true changed=nothing
+RT2 P04.type.timestamptz_us v4->v5 paused=true changed=nothing
+RT2 P04.type.timestamptz_infinity v4->v5 paused=true changed=nothing
+RT2 P04.type.timestamp_bc v4->v5 paused=true changed=nothing
+RT2 P04.type.date_infinity v4->v5 paused=true changed=nothing
+RT2 P04.type.interval v4->v5 paused=true changed=nothing
+RT2 P04.type.text_array_hostile v4->v5 paused=true changed=nothing
+RT2 P04.type.int_array_2d v4->v5 paused=true changed=nothing
+RT2 P04.type.int_array_lower_bound v4->v5 paused=true changed={'ex': ('[0:1]={1,2}', '{1,2}')}
+RT2 P04.type.int_array_empty v4->v5 paused=true changed=nothing
+RT2 P04.type.bytea v4->v5 paused=true changed=nothing
+RT2 P04.type.float8_sum v4->v5 paused=true changed=nothing
+RT2 P04.type.float8_negzero v4->v5 paused=true changed={'ex': ('-0', '0')}
+RT2 P04.type.float8_nan v4->v5 paused=true changed=nothing
+RT2 P04.type.float8_inf v4->v5 paused=true changed=nothing
+RT2 P04.type.float8_tiny v4->v5 paused=true changed=nothing
+RT2 P04.type.float4 v4->v5 paused=true changed=nothing
+RT2 P04.type.jsonb_json_null v4->v5 paused=true changed={'ex': ('null', None)}
+RT2 P04.type.jsonb_nested_null v4->v5 paused=true changed=nothing
+RT2 P04.type.jsonb_string v4->v5 paused=true changed=nothing
+RT2 P04.type.jsonb_number_bignum v4->v5 paused=true changed=nothing
+RT2 P04.type.json v4->v5 paused=true changed={'ex': ('{ "a" : 1 }', '{"a": 1}')}
+RT2 P04.type.int4range v4->v5 paused=true changed=nothing
+RT2 P04.type.bit8 v4->v5 paused=true changed=nothing
+RT2 P04.type.money v4->v5 paused=true changed=nothing
+RT2 P04.type.inet v4->v5 paused=true changed=nothing
+RT2 P04.type.uuid v4->v5 paused=true changed=nothing
+RT2 P04.type.tsvector v4->v5 paused=true changed=nothing
+RT2 P04.type.char5_padding v4->v5 paused=true changed=nothing
+RT2 P04.type.text_unicode v4->v5 paused=true changed=nothing
+RT2 P05.type.enum v4->v5 paused=true changed=nothing
+RT2 P05.type.composite v4->v5 paused=true changed=nothing
+RT2 P06.band_0.1+0.2 v4->v5 paused=true changed=nothing
+RT2 P06.band_nan_inf v4->v5 paused=true changed=nothing
+RT2 P06.calibration_json_null v4->v5 paused=true changed={'calibration': ('null', None)}
+RT2 P06.calibration_sql_null v4->v5 paused=true changed=nothing
+RT2 P06.calibration_scalar v4->v5 paused=true changed=nothing
+RT2 P06.enabled_tiers_2d v4->v5 paused=true changed=nothing
+RT2 P06.enabled_tiers_null_element v4->v5 paused=true changed=nothing
+RT2 P06.enabled_tiers_empty v4->v5 paused=true changed=nothing
+RT2 P06.models_hostile_text v4->v5 paused=true changed=nothing
+RT2 P06.error_target_precision v4->v5 paused=true changed=nothing
+RT2 P06.k_max v4->v5 paused=true changed=nothing
+RT2 P07.extra_float_digits_0 v4->v5 paused=true changed=nothing
+RT2 P08.resume exit=0 :: tier 0 of occupation resumed
+RT2 P08.chain versions 3..6 (version, paused, event_id) = [(3, 'false', '18'), (4, 'true', '77'), (5, 'false', '78'), (6, 'true', '79')]
+RT2 P08.final_vs_approved_v3 changed=nothing
+RT2 P08.step_v3_v4 changed=nothing
+RT2 P08.step_v4_v5 changed=nothing
+RT2 P08.step_v5_v6 changed=nothing
+RT2 P09.two_pauses B result: UniqueViolation: duplicate key value violates unique constraint "match_policy_version_pkey"; top version 6->7; audit.pause events +1 (1 expected: B rolled back)
+RT2 done pause copy probes ran
+.RT2 R01.rate['0.01 '] ACCEPT '0.01' (len 4) 0.00s
+RT2 R01.rate[' 0.01'] ACCEPT '0.01' (len 4) 0.00s
+RT2 R01.rate['+.5'] ACCEPT '0.5' (len 3) 0.00s
+RT2 R01.rate['1e-2'] ACCEPT '0.01' (len 4) 0.00s
+RT2 R01.rate['١'] ACCEPT '1' (len 1) 0.00s
+RT2 R01.rate['٠.٥'] ACCEPT '0.5' (len 3) 0.00s
+RT2 R01.rate['１'] ACCEPT '1' (len 1) 0.00s
+RT2 R01.rate['0,01'] ArgumentTypeError: "'0,01' is not a number. Fix: pass a rate such as 0.01" (len 53) 0.00s
+RT2 R01.rate['True'] ArgumentTypeError: "'True' is not a number. Fix: pass a rate such as 0.01" (len 53) 0.00s
+RT2 R01.rate['-0'] ACCEPT '-0' (len 2) 0.00s
+RT2 R01.rate['-0.0'] ACCEPT '-0.0' (len 4) 0.00s
+RT2 R01.rate['+0'] ACCEPT '0' (len 1) 0.00s
+RT2 R01.rate['0.999999999999999999999'] ACCEPT '0.999999999999999999999' (len 23) 0.00s
+RT2 R01.rate['<42 chars>'] ACCEPT '0.99999999999999999999999999999999999999' (len 42) 0.00s
+RT2 R01.rate['1E-3'] ACCEPT '0.001' (len 5) 0.00s
+RT2 R01.rate['1_0'] ACCEPT '10' (len 2) 0.00s
+RT2 R01.rate[''] ArgumentTypeError: "'' is not a number. Fix: pass a rate such as 0.01" (len 49) 0.00s
+RT2 R01.rate[' '] ArgumentTypeError: "' ' is not a number. Fix: pass a rate such as 0.01" (len 50) 0.00s
+RT2 R01.rate['inf'] ArgumentTypeError: "'inf' is not a number. Fix: pass a rate such as 0.01" (len 52) 0.00s
+RT2 R01.rate['-inf'] ArgumentTypeError: "'-inf' is not a number. Fix: pass a rate such as 0.01" (len 53) 0.00s
+RT2 R01.rate['+Infinity'] ArgumentTypeError: "'+Infinity' is not a number. Fix: pass a rate such as 0.01" (len 58) 0.00s
+RT2 R01.rate['nan'] ArgumentTypeError: "'nan' is not a number. Fix: pass a rate such as 0.01" (len 52) 0.00s
+RT2 R01.rate['-nan'] ArgumentTypeError: "'-nan' is not a number. Fix: pass a rate such as 0.01" (len 53) 0.00s
+RT2 R01.rate['snan'] ArgumentTypeError: "'snan' is not a number. Fix: pass a rate such as 0.01" (len 53) 0.00s
+RT2 R01.rate['.'] ArgumentTypeError: "'.' is not a number. Fix: pass a rate such as 0.01" (len 50) 0.00s
+RT2 R01.rate['1e'] ArgumentTypeError: "'1e' is not a number. Fix: pass a rate such as 0.01" (len 51) 0.00s
+RT2 R01.rate['e1'] ArgumentTypeError: "'e1' is not a number. Fix: pass a rate such as 0.01" (len 51) 0.00s
+RT2 R01.rate['0x10'] ArgumentTypeError: "'0x10' is not a number. Fix: pass a rate such as 0.01" (len 53) 0.00s
+RT2 R01.rate['%s %(x)s %d'] ArgumentTypeError: "'%s %(x)s %d' is not a number. Fix: pass a rate such as 0.01" (len 60) 0.00s
+RT2 R01.rate['<100000 chars>'] ACCEPT '1111111111111111111111111111111111111111' (len 100000) 0.00s
+RT2 R01.rate['<1000002 chars>'] ACCEPT '0.11111111111111111111111111111111111111' (len 1000002) 0.01s
+RT2 R01.rate['<5006 chars>'] ACCEPT '9.99999999999999999999999999999999999999' (len 5007) 0.00s
+RT2 R01.rate['1e999999999999999999'] ACCEPT '1E+999999999999999999' (len 21) 0.00s
+RT2 R01.rate['1e-999999999999999999'] ACCEPT '1E-999999999999999999' (len 21) 0.00s
+RT2 R01.rate['0.5\n'] ACCEPT '0.5' (len 3) 0.00s
+RT2 R01.rate['½'] ArgumentTypeError: "'½' is not a number. Fix: pass a rate such as 0.01" (len 50) 0.00s
+RT2 R01.rate['٣'] ACCEPT '3' (len 1) 0.00s
+RT2 R01.rate['0.5 0.5'] ArgumentTypeError: "'0.5 0.5' is not a number. Fix: pass a rate such as 0.01" (len 56) 0.00s
+RT2 R02.parse['-0'] ACCEPT Decimal('-0')
+RT2 R02.parse['-.5'] ACCEPT Decimal('-0.5')
+RT2 R02.parse['-1e-2'] exit=2 :: std policy approve: error: argument --error-target: expected one argument
+RT2 R02.parse['-nan'] exit=2 :: std policy approve: error: argument --error-target: expected one argument
+RT2 R02.parse['--x'] exit=2 :: std policy approve: error: argument --error-target: expected one argument
+RT2 R02.parse['-'] exit=2 :: std policy approve: error: argument --error-target: '-' is not a number. Fix: pass a rate such as 0.01
+RT2 R02.percent_in_message exit=2 :: std policy approve: error: argument --error-target: '%s %(x)s %d' is not a number. Fix: pass a rate such as 0.01
+RT2 R03.cli['0.01 '] exit=0 versions+1 events+2 :: > approve policy occupation e871b68e | std policy approve: policy of occupation is now version 2 (report e871b68e)
+RT2 R03.cli['0.01 '].stored version 2 error_target='0.01' (len 4)
+RT2 R03.cli['+.5'] exit=0 versions+1 events+2 :: > approve policy occupation e871b68e | std policy approve: policy of occupation is now version 3 (report e871b68e)
+RT2 R03.cli['+.5'].stored version 3 error_target='0.5' (len 3)
+RT2 R03.cli['1e-2'] exit=0 versions+1 events+2 :: > approve policy occupation e871b68e | std policy approve: policy of occupation is now version 4 (report e871b68e)
+RT2 R03.cli['1e-2'].stored version 4 error_target='0.01' (len 4)
+RT2 R03.cli['٠.٥'] exit=0 versions+1 events+2 :: > approve policy occupation e871b68e | std policy approve: policy of occupation is now version 5 (report e871b68e)
+RT2 R03.cli['٠.٥'].stored version 5 error_target='0.5' (len 3)
+RT2 R03.cli['١'] exit=1 versions+0 events+0 :: error: --error-target 1 is not between 0 and 1. Fix: pass a rate such as 0.01
+RT2 R03.cli['0.999999999999999999999'] exit=0 versions+1 events+2 :: > approve policy occupation e871b68e | std policy approve: policy of occupation is now version 6 (report e871b68e)
+RT2 R03.cli['0.999999999999999999999'].stored version 6 error_target='0.999999999999999999999' (len 23)
+RT2 R03.cli['1e-100000'] exit=1 versions+0 events+0 :: error: std policy approve failed. Fix: run `std db migrate` and check STD_WORK_URL in .env. Detail: value overflows numeric format | CONTEXT:  unnamed portal parameter $1 = '...'
+RT2 R03.cli['-0'] exit=1 versions+0 events+0 :: error: --error-target -0 is not between 0 and 1. Fix: pass a rate such as 0.01
+RT2 R03.cli['<20002 chars>'] exit=1 versions+0 events+0 :: error: std policy approve failed. Fix: run `std db migrate` and check STD_WORK_URL in .env. Detail: value overflows numeric format | CONTEXT:  unnamed portal parameter $1 = '...'
+RT2 R03.cli['<20003 chars>'] exit=1 versions+0 events+0 :: error: std policy approve failed. Fix: run `std db migrate` and check STD_WORK_URL in .env. Detail: value overflows numeric format | CONTEXT:  unnamed portal parameter $1 = '...'
+RT2 R03.cli['1E-16384'] exit=1 versions+0 events+0 :: error: std policy approve failed. Fix: run `std db migrate` and check STD_WORK_URL in .env. Detail: value overflows numeric format | CONTEXT:  unnamed portal parameter $1 = '...'
+RT2 R03.cli['1e-16383'] exit=0 versions+1 events+2 :: > approve policy occupation e871b68e | std policy approve: policy of occupation is now version 7 (report e871b68e)
+RT2 R03.cli['1e-16383'].stored version 7 error_target='0.000000000000000000000000000000000000000000000000' (len 16385)
+RT2 R03.payload_of_last ('1E-16383',)
+RT2 F00.register[g-up,'Gemma'] exit=0
+RT2 F00.register[g-sp,'gemma '] exit=0
+RT2 F00.register[g-ver,'gemma-3'] exit=0
+RT2 F00.register[g-blank1,''] exit=0
+RT2 F00.register[g-blank2,''] exit=0
+RT2 F00.register[q-ok,'qwen'] exit=0
+RT2 F00.register[g-other-decision,'gemma'] exit=0
+RT2 F01.case_Gemma exit=0 versions+1 events+2 :: > approve policy occupation c24822d4 | std policy approve: policy of occupation is now version 8 (report c24822d4)
+RT2 F01.case_Gemma.stored v8 tier2='gemma-3-27b' tier3='g-up' enabled={0,1,2,3}
+RT2 F02.trailing_space_family exit=0 versions+1 events+2 :: > approve policy occupation f2f010ee | std policy approve: policy of occupation is now version 9 (report f2f010ee)
+RT2 F02.trailing_space_family.stored v9 tier2='gemma-3-27b' tier3='g-sp' enabled={0,1,2,3}
+RT2 F03.gemma-3_vs_gemma exit=0 versions+1 events+2 :: > approve policy occupation 19839394 | std policy approve: policy of occupation is now version 10 (report 19839394)
+RT2 F03.gemma-3_vs_gemma.stored v10 tier2='gemma-3-27b' tier3='g-ver' enabled={0,1,2,3}
+RT2 F04.both_blank_family exit=1 versions+0 events+0 :: error: tier 3 must use a different model family than tier 2 (D26). Fix: register a model of another family and run the benchmark again
+RT2 F05.other_family_ok exit=0 versions+1 events+2 :: > approve policy occupation c6a321d5 | std policy approve: policy of occupation is now version 11 (report c6a321d5)
+RT2 F05.other_family_ok.stored v11 tier2='gemma-3-27b' tier3='q-ok' enabled={0,1,2,3}
+RT2 F06.tier2_disabled_same_family exit=1 versions+0 events+0 :: error: tier 3 must use a different model family than tier 2 (D26). Fix: register a model of another family and run the benchmark again
+RT2 F07.both_disabled_same_family exit=1 versions+0 events+0 :: error: tier 3 must use a different model family than tier 2 (D26). Fix: register a model of another family and run the benchmark again
+RT2 F08.tier3_missing_but_enabled exit=0 versions+1 events+2 :: > approve policy occupation 984bed25 | std policy approve: policy of occupation is now version 12 (report 984bed25)
+RT2 F08.tier3_missing_but_enabled.stored v12 tier2='gemma-3-27b' tier3=None enabled={0,1,2,3}
+RT2 F09.tier2_missing_tier3_set exit=0 versions+1 events+2 :: > approve policy occupation 0c96b85f | std policy approve: policy of occupation is now version 13 (report 0c96b85f)
+RT2 F09.tier2_missing_tier3_set.stored v13 tier2=None tier3='gpt-oss-120b' enabled={0,1,2,3}
+RT2 F10.both_missing_tiers_enabled exit=0 versions+1 events+2 :: > approve policy occupation 3afce628 | std policy approve: policy of occupation is now version 14 (report 3afce628)
+RT2 F10.both_missing_tiers_enabled.stored v14 tier2=None tier3=None enabled={0,1,2,3}
+RT2 F11.same_model_twice exit=1 versions+0 events+0 :: error: tier 3 must use a different model family than tier 2 (D26). Fix: register a model of another family and run the benchmark again
+RT2 F12.tier3_is_the_embedder exit=0 versions+1 events+2 :: > approve policy occupation 81b37932 | std policy approve: policy of occupation is now version 15 (report 81b37932)
+RT2 F12.tier3_is_the_embedder.stored v15 tier2='gemma-3-27b' tier3='bge-m3' enabled={0,1,2,3}
+RT2 C01.calibration_null_in_report exit=0 versions+1 events+2 :: > approve policy occupation e44db4df | std policy approve: policy of occupation is now version 16 (report e44db4df)
+RT2 C01.stored v16 sql_null=False text='null' type='null'
+RT2 done cli probes ran
+.RT2 U00.existing_constraints [('match_policy_version_audit_rate_check', 'c'), ('match_policy_version_error_target_check', 'c'), ('match_policy_version_event_id_fkey', 'f'), ('match_policy_version_pkey', 'p')] indexes=[('match_policy_version_pkey',)]
+RT2 U01.first_approval exit=0 versions+1 events+2 :: > approve policy occupation e871b68e | std policy approve: policy of occupation is now version 2 (report e871b68e)
+RT2 U02.second_approval_other_constraint exit=1 versions+0 approve-events+0 change-events+0 :: > approve policy occupation e871b68e | error: another approval of 'occupation' was written first; nothing was changed. Fix: read the current version, then retry `std policy approve`
+RT2 Q01.extra_float_digits=0 band equal=False trgm equal=False band-0.30000000000000004=-5.55111512312578e-17
+RT2 Q01.extra_float_digits=-15 band equal=False trgm equal=False band-0.30000000000000004=-6e-17
+RT2 Q01.extra_float_digits=3 band equal=True trgm equal=True band-0.30000000000000004=0.0
+RT2 Q02.psycopg_reads jsonb 'null' -> None; SQL NULL -> None
+RT2 Q04.approve_behind_pause exit=1 versions+1 (1 = the pause only) approve-events+0 :: > approve policy occupation 69703e21 | error: another approval of 'occupation' was written first; nothing was changed. Fix: read the current version, then retry `std policy approve`
+RT2 T01.entry_null exit=1 versions+0 events+0 TRACEBACK ::                                          ^^^^^^^^^^^^^^^^^^^^^^^ | TypeError: argument of type 'NoneType' is not iterable
+RT2 T02.entry_list exit=1 versions+0 events+0 :: error: the recommendation for 'occupation' lacks k, enabled_tiers, tier2_model, tier3_model, embedder_model, reranker_model, tier3_band_low, tier3_band_high, calibration. Fix: run the benchmark again with `std bench run`
+RT2 T03.entry_string exit=1 versions+0 events+0 :: error: the recommendation for 'occupation' lacks enabled_tiers, tier2_model, tier3_model, embedder_model, reranker_model, tier3_band_low, tier3_band_high, calibration. Fix: run the benchmark again with `std bench run`
+RT2 T04.entry_number exit=1 versions+0 events+0 TRACEBACK ::                                          ^^^^^^^^^^^^^^^^^^^^^^^ | TypeError: argument of type 'int' is not iterable
+RT2 T05.tier2_model_int exit=1 versions+0 events+0 TRACEBACK ::     named = sorted({rec[c] for c in MODEL_COLUMNS if rec[c] is not None}) | TypeError: '<' not supported between instances of 'int' and 'str'
+RT2 T06.tier2_model_list exit=1 versions+0 events+0 TRACEBACK ::                     ~~~^^^ | TypeError: unhashable type: 'list'
+RT2 T07.tier2_model_empty_string exit=1 versions+0 events+0 :: error: the recommendation names models that are not registered: . Fix: register them first with `std model register`
+RT2 T08.band_low_string exit=1 versions+0 events+0 :: error: std policy approve failed. Fix: run `std db migrate` and check STD_WORK_URL in .env. Detail: invalid input syntax for type double precision: "x" | CONTEXT:  unnamed portal parameter $8 = '...'
+RT2 T09.band_low_bool exit=1 versions+0 events+0 ::                                                              ^ | HINT:  You will need to rewrite or cast the expression.
+RT2 T10.k_2_pow_40 exit=1 versions+0 events+0 :: > approve policy occupation 522b4782 | error: std policy approve failed. Fix: run `std db migrate` and check STD_WORK_URL in .env. Detail: integer out of range
+RT2 T11.k_bool exit=1 versions+0 events+0 :: error: `k` in the recommendation is True, not an integer. Fix: run the benchmark again with `std bench run`
+RT2 T12.enabled_dupes exit=0 versions+1 events+2 :: > approve policy occupation 08d2dac0 | std policy approve: policy of occupation is now version 4 (report 08d2dac0)
+RT2 T13.enabled_unsorted_with_4 exit=0 versions+1 events+2 :: > approve policy occupation c658224b | std policy approve: policy of occupation is now version 5 (report c658224b)
+RT2 T14.calibration_huge_nested exit=0 versions+1 events+2 :: > approve policy occupation 41578791 | std policy approve: policy of occupation is now version 6 (report 41578791)
+RT2 T15.embedder_model_int exit=1 versions+0 events+0 TRACEBACK ::     named = sorted({rec[c] for c in MODEL_COLUMNS if rec[c] is not None}) | TypeError: '<' not supported between instances of 'int' and 'str'
+RT2 Q03.quoted_column_name v3->v4 paused=true changed=nothing
