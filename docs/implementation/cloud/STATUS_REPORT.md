@@ -71,8 +71,8 @@ Nothing from this branch is merged to `main`.
 | P2-S03 | Tier 1 lexical retrieval for all types | Built, red team open: fix round 1 done (4e4aecf); T01-T04 pass on real data; round 2 red team not run | Matching tier 1, text search |
 | P2-S04 | Tier 1 embedding index and vector retrieval | Skipped for models: needs the embedder | Matching tier 1 for concept taxonomies |
 | P2-S05 | Reranking and the k cut | Skipped for models: needs the reranker | Candidate list size per type |
-| P2-S06 | Tier 2 decision model and tier 3 reasoning model with tools | Built, red team open: tier 3 built (c883457), red team running; tier 2 skipped for models | Matching tiers 2 and 3 |
-| P2-S07 | Review queue, bulk confirm, alias growth, new entities, relation suggestions | Built, red team open: IMPL 381f49f; red team running | Human review and learning of new names |
+| P2-S06 | Tier 2 decision model and tier 3 reasoning model with tools | Built, red team open: tier 3 built (c883457); red team round 1 and 2 FAILED (medium findings, fixes in work: round 1 fixed 1231e8a, round 2 tests being written); tier 2 skipped for models | Matching tiers 2 and 3 |
+| P2-S07 | Review queue, bulk confirm, alias growth, new entities, relation suggestions | Built, red team open: IMPL 381f49f; red team round 1 FAILED (2 high, 3 medium, 0976... see REDTEAM.md); fix round 1 tests edc05b4 and IMPL in work | Human review and learning of new names |
 | P2-S08 | Phase commands and run orchestration | Not started | Runs the phases end to end |
 | P2-S09 | Benchmark harness on ground truth | Not started. Whether G-GT blocks it: not checked | Measures each tier per type |
 | P2-S10 | Owner approval of the benchmark result as `match_policy` | Done: red team round 3, 9 pass, 0 fail (b0cce8a); owner items open | Sets the live matching policy |
@@ -100,7 +100,7 @@ Nothing from this branch is merged to `main`.
 - Tier 1 lexical retrieval (P2-S03): built. Tests pass on real reference data. Red team round 2 not run.
 - Model client (P2-S02): red team passed. The embedder, reranker and decision model are not available.
 - Owner approval of the policy (P2-S10): red team passed.
-- Tier 3 reasoning with tools (P2-S06) and the review queue (P2-S07): built. Red team running.
+- Tier 3 reasoning with tools (P2-S06) and the review queue (P2-S07): built. Red team found medium and high faults; fixes are in work.
 
 ## What does not exist yet
 
