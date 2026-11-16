@@ -29,7 +29,7 @@ from standard.config import Settings
 from standard.match import pipeline, tier1
 from standard.match.policy import FAMILY_RULE, MODELS_SQL, same_family
 from standard.models import ModelError
-from standard.models.client import GpuUnavailable, ModelClient
+from standard.models.client import GpuUnavailable, ModelClient, shaped
 from standard.models.gpuqueue import queue, retrying_for
 from standard.norm import norm_value
 
@@ -266,6 +266,43 @@ def _result_ids(result: dict[str, Any]) -> list[int]:
 # --------------------------------------------------------------------------- one value
 
 
+def _loads(text: Any) -> Any:
+    """`json.loads` that refuses `NaN` and `Infinity`: Postgres jsonb cannot store them."""
+
+    def refuse(constant: str) -> Any:
+        raise ValueError(f"{constant} is not JSON")
+
+    return json.loads(text, parse_constant=refuse)
+
+
+def _clean(value: Any) -> Any:
+    """`value` with every NUL character replaced: Postgres text and jsonb cannot store NUL, and
+    model output (a search text, an argument, a reason) must fail at most its own value."""
+    if isinstance(value, str):
+        return value.replace("\x00", "\ufffd")
+    if isinstance(value, dict):
+        return {_clean(k): _clean(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_clean(v) for v in value]
+    return value
+
+
+def _tool_calls(reply: Mapping[str, Any]) -> list[tuple[str, str, str, list[Any]]]:
+    """(id, tool, raw arguments, the call) of each tool call of a reply; a `ModelError` when a
+    call lacks its id or function, or its arguments are not a string."""
+
+    def parse() -> list[tuple[str, str, str, list[Any]]]:
+        found = []
+        for call in reply.get("tool_calls") or []:
+            raw = call["function"].get("arguments") or "{}"
+            if not isinstance(raw, str):
+                raise TypeError("arguments must be a string")
+            found.append((str(call["id"]), str(call["function"]["name"]), raw, call))
+        return found
+
+    return shaped("llm", "/chat/completions", "tool_calls[].id and .function.name", parse)
+
+
 def _log(**event: Any) -> None:
     print(json.dumps(event, ensure_ascii=False), file=sys.stderr, flush=True)
 
@@ -301,7 +338,7 @@ def _answer(content: Any, known: set[int]) -> tuple[int | None, str, dict[str, A
     """(entity_id, match_type, evidence fields) of the final answer. An answer that does not fit
     the schema, or names an entity no tool returned and no candidate lists, counts as `none`."""
     try:
-        body = json.loads(content)
+        body = _loads(content)
         entity_id, match_type = body["entity_id"], body["match_type"]
         if match_type not in MATCH_TYPES or not (entity_id is None or type(entity_id) is int):
             raise ValueError("outside the schema")
@@ -332,19 +369,22 @@ def _decide(
     known, transcript, executed = set(names), [], 0
     while executed < settings.std_tier3_max_tool_calls:
         reply = _chat(settings, client, "tier3", value_id, messages, tools=TOOLS)
-        calls = reply.get("tool_calls") or []
+        calls = _tool_calls(reply)
         if not calls:
             messages.append({"role": "assistant", "content": reply.get("content") or ""})
             break
         messages.append(
-            {"role": "assistant", "content": reply.get("content") or "", "tool_calls": calls}
+            {
+                "role": "assistant",
+                "content": reply.get("content") or "",
+                "tool_calls": [c[3] for c in calls],
+            }
         )
-        for call in calls:
-            tool, raw = call["function"]["name"], call["function"].get("arguments") or "{}"
+        for call_id, tool, raw, _ in calls:
             try:
-                arguments = json.loads(raw)
+                arguments = _clean(_loads(raw))
             except ValueError:
-                arguments = raw  # call_tool answers that it is not a JSON object
+                arguments = _clean(raw)  # call_tool answers that it is not a JSON object
             if executed >= settings.std_tier3_max_tool_calls:
                 result = {"error": "tool call limit reached; answer with what you have"}
             else:
@@ -356,7 +396,7 @@ def _decide(
                     {"tool": tool, "arguments": arguments, "result": _transcript_result(result)}
                 )
             messages.append(
-                {"role": "tool", "tool_call_id": call["id"], "content": json.dumps(result)}
+                {"role": "tool", "tool_call_id": call_id, "content": json.dumps(result)}
             )
     messages.append({"role": "user", "content": FINAL_PROMPT})
     final = _chat(
@@ -364,7 +404,7 @@ def _decide(
         schema=ANSWER_SCHEMA, tools=TOOLS, tool_choice="none",
     )  # fmt: skip
     entity_id, match_type, fields = _answer(final.get("content"), known)
-    return entity_id, match_type, {"transcript": transcript, **fields}, prompt_sha
+    return entity_id, match_type, _clean({"transcript": transcript, **fields}), prompt_sha
 
 
 def _transcript_result(result: dict[str, Any]) -> Any:
