@@ -437,7 +437,8 @@ def seed_command(settings: Settings, entity_type: str | None, backfill_translit:
     except psycopg.Error as exc:
         print(
             "error: std refdata seed failed. Fix: start docker/refdb, run `std db migrate`, and "
-            f"check STD_REF_URL and STD_WORK_URL in .env. Detail: {redact(str(exc), settings)}",
+            "check STD_REF_URL, STD_WORK_URL and STD_ADMIN_URL in .env. Detail: "
+            f"{redact(str(exc), settings)}",
             file=sys.stderr,
         )
         return 1

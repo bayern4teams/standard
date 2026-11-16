@@ -80,12 +80,17 @@ def org_key(value: str, forms: Iterable[str]) -> str:
     name with no form, or that is only a form, keeps all its tokens (the key is never empty)."""
     key = norm_value(value)
     known = {f for form in forms if (f := _squash(form))}
-    # ponytail: a punctuation-only token (a lone "&") is a token here, so no form matches across it.
     tokens = key.split()
-    squashed = [re.sub(r"\W", "", t) for t in tokens]
-    longest = min(max(map(len, known), default=0), len(tokens) - 1)  # keep one token at least
+    # A punctuation-only token (the "&" of "GmbH & Co. KG") belongs to a form but never counts as
+    # a word: match on the word tokens only and cut the rest at the nearest word.
+    words = [(i, w) for i, t in enumerate(tokens) if (w := re.sub(r"\W", "", t))]
+    squashed = [w for _, w in words]
+    longest = min(max(map(len, known), default=0), len(words) - 1)  # keep one word at least
     for k in range(longest, 0, -1):  # suffix before prefix; at most one form is removed
-        for rest, tail in ((tokens[:-k], squashed[-k:]), (tokens[k:], squashed[:k])):
+        for rest, tail in (
+            (tokens[: words[-k - 1][0] + 1], squashed[-k:]),
+            (tokens[words[k][0] :], squashed[:k]),
+        ):
             if tuple(tail) in known and (out := " ".join(rest).strip(" ,;")):
                 return out
     return key
