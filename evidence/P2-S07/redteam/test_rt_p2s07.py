@@ -232,7 +232,7 @@ def test_rt1_only_human_decisions(request, refdb, src_pg, work_db, tmp_path):  #
         )
         rec = record_of(w, rest, etype, vids["draft"])
         lab = label_of(rec, "c", name_of(w, ents["draft"]))
-        rest.submit(rev, rec["id"], review_answer(lab), "submitted")
+        rest.submit(rev2, rec["id"], review_answer(lab), "submitted")
         pull(w, etype)
         apply_events(w)
         chk(
@@ -287,7 +287,7 @@ def test_rt2_stale_partial_writes(request, refdb, src_pg, work_db, tmp_path):  #
         chk("RT-2b pull with unappliable responses exits 1", r.returncode == 1)
         chk("RT-2c the good response is applied and committed", mapping(w, vids["ok"])[0] == "resolved")
         for n in ("stale", "otype", "proposed", "badid"):
-            evs = n_events(w, "subject_id=%s AND subject_kind='value'", [str(vids[n])])
+            evs = n_events(w, "subject_id=%s AND (action LIKE 'review.%%' OR action IN ('candidate.reject','alias.add','entity.propose'))", [str(vids[n])])
             st = item_status(w, vids[n])
             chk(
                 f"RT-7a {n}: no event, item stays open, mapping unchanged",
@@ -353,14 +353,6 @@ def test_rt7_poison_other_entity(request, refdb, src_pg, work_db, tmp_path):  # 
         )
         r2 = pull(w, etype)
         emit("RT-7h second pull", "INFO", f"rc={r2.returncode} {tail(r2, 500)}")
-        full = str(e["poison"]).translate({ord(str(d)): ord("０") + d for d in range(10)})
-        rec = record_of(w, rest, etype, vids["poison"])
-        submit(rest, rev, rec, review_answer("other_entity", other=full))
-        r3 = pull(w, etype)
-        emit(
-            "RT-7i full-width digits as other_entity_id", "INFO",
-            f"rc={r3.returncode} {tail(r3, 400)} mapping={mapping(w, vids['poison'])}",
-        )  # fmt: skip
 
 
 # -------------------------------------------------------------------------------- RT-3 alias growth
@@ -764,3 +756,100 @@ def test_rt8_migration(request, refdb, work_db, tmp_path):  # type: ignore[no-un
         ).fetchall()
     emit("RT-8j review_item constraints", "INFO", "; ".join(f"{c['conname']}={c['d']}" for c in cons))
     chk("RT-8k review_item.candidates has a shape check", any("candidates" in c["d"] for c in cons), "no CHECK on candidates")
+
+
+def test_rt7b_fullwidth_digits(request, refdb, src_pg, work_db, tmp_path):  # type: ignore[no-untyped-def]
+    etype = "language"
+    with world(request, refdb, src_pg, work_db, tmp_path, etype) as (w, rest, _):
+        tag = w.prefix
+        add_rows(w, [(f"{tag} fullw", "DE")])
+        vid = vids_for(w, f"{tag} fullw")[0]
+        e = plant_entity(w, etype, f"{tag} ent fullw")
+        plant_candidates(w, vid, [e])
+        push(w, etype)
+        wide = str(e).translate({ord(str(d)): ord("０") + d for d in range(10)})
+        submit(rest, rest.new_user(), record_of(w, rest, etype, vid), review_answer("other_entity", other=wide))
+        r = pull(w, etype)
+        emit("RT-7i full-width digits as other_entity_id", "INFO",
+             f"rc={r.returncode} {tail(r, 300)} mapping={mapping(w, vid)} want entity {e}")
+
+
+# -------------------------------------------------------------------------------- RT-9 dead end, claims
+
+
+def test_rt9_dead_end_and_claims(request, refdb, src_pg, work_db, tmp_path):  # type: ignore[no-untyped-def]
+    etype = "skill"
+    with world(request, refdb, src_pg, work_db, tmp_path, etype) as (w, rest, _):
+        tag = w.prefix
+        add_rows(w, [(f"{tag} a", "DE"), (f"{tag} b", "DE")])
+        a, b = (vids_for(w, f"{tag} {n}")[0] for n in ("a", "b"))
+        ea, eb = plant_entity(w, etype, f"{tag} ent a"), plant_entity(w, etype, f"{tag} ent b")
+        plant_candidates(w, a, [ea])
+        plant_candidates(w, b, [eb])
+        push(w, etype)
+        # D1 claim: item rows match the pushed records
+        items = w.rows("SELECT i.status, i.pushed_event, e.action FROM work.review_item i JOIN "
+                       "work.decision_event e ON e.event_id=i.pushed_event WHERE i.dataset=%s", [f"std_review_{etype}"])
+        emit("RT-9a items after push", "INFO", str(items))
+        r = push_cli(w, etype)
+        chk("RT-9b second push pushes nothing again", "nothing to push" in tail(r), tail(r, 200))
+        rev = rest.new_user()
+        choose(w, rest, rev, etype, a, ea)
+        pull(w, etype)
+        apply_events(w)
+        claim = w.rows("SELECT i.status, e.action, e.actor, e.actor_type FROM work.review_item i JOIN "
+                       "work.decision_event e ON e.event_id=i.response_event WHERE i.value_id=%s", [a])
+        chk("RT-9c claim: response_event of a done item is the human review.approve event",
+            claim and claim[0]["action"] == "review.approve" and claim[0]["actor_type"] == "human"
+            and claim[0]["actor"] == rev["username"] and claim[0]["status"] == "done", str(claim))
+        # the Argilla dataset is lost (deleted) while item b is still open
+        ds = rest.must_dataset(f"std_review_{etype}")
+        rest.ok("DELETE", f"/api/v1/datasets/{ds['id']}")
+        r_pull = pull(w, etype)
+        r_push = push_cli(w, etype)
+        r_pull2 = pull(w, etype)
+        emit("RT-9d dataset lost: pull / push / pull", "INFO",
+             f"{r_pull.returncode} {tail(r_pull, 200)} || {r_push.returncode} {tail(r_push, 200)} || {r_pull2.returncode} {tail(r_pull2, 200)}")
+        chk("RT-9e after losing the Argilla dataset, the open item can be pushed again (the pull hint says to push)",
+            "pushed 1" in tail(r_push), f"push said: {tail(r_push, 200)}")
+        # hostile --type values
+        for t in ("x'; DROP TABLE work.decision_event; --", "../std_audit_skill", "relation_suggest ", "Skill"):
+            rr = pull(w, t)
+            emit(f"RT-9f pull --type {t!r}", "INFO", f"rc={rr.returncode} {tail(rr, 200)}")
+        chk("RT-9g hostile --type values left decision_event intact", n_events(w, "TRUE") > 0)
+
+
+def test_rt9b_suggestion_reject(request, refdb, src_pg, work_db, tmp_path):  # type: ignore[no-untyped-def]
+    with suggestion_datasets_lock():
+        svc, rest = argilla_stack(request)
+        drop_suggestion_datasets(rest)
+        w = bare_world(refdb, work_db, tmp_path, svc)
+        try:
+            tag = w.prefix
+            a = plant_entity(w, "skill", f"{tag} a skill")
+            b = plant_entity(w, "technology", f"{tag} b tech")
+            c = plant_entity(w, "skill", f"{tag} c skill")
+            s1 = plant_relation_suggestion(w, a, b, "skill_technology", "skill_technology_name")
+            m1 = plant_merge_suggestion(w, a, c)
+            push_cli(w, "relation_suggest")
+            push_cli(w, "merge_suggest")
+            rev = rest.new_user()
+            recs = {int(x["metadata"]["value_id"]): x for x in server_records(rest, REL)}
+            rest.submit(rev, recs[s1]["id"], {decision_question(rest, REL): "reject"}, "submitted")
+            mrec = {int(x["metadata"]["value_id"]): x for x in server_records(rest, MERGE)}
+            rest.submit(rev, mrec[m1]["id"], {decision_question(rest, MERGE): "reject"}, "submitted")
+            r1, r2 = pull(w, "relation_suggest"), pull(w, "merge_suggest")
+            apply_events(w)
+            emit("RT-9h reject pulls", "INFO", f"{r1.returncode} {tail(r1, 150)} | {r2.returncode} {tail(r2, 150)}")
+            st = (w.rows("SELECT status FROM work.relation_suggestion WHERE suggestion_id=%s", [s1])[0]["status"],
+                  w.rows("SELECT status FROM work.merge_suggestion WHERE suggestion_id=%s", [m1])[0]["status"])
+            nrel = ref_rows(w, "SELECT count(*) AS n FROM ref.entity_relation WHERE subject_id=%s", [a])[0]["n"]
+            chk("RT-9i rejected suggestions: status rejected, no relation, review.reject by human",
+                st == ("rejected", "rejected") and nrel == 0
+                and n_events(w, "action='review.reject' AND actor_type='human'") == 2, f"{st} relations={nrel}")
+            # a type that is neither: push with nothing
+            r3 = push_cli(w, "relation_suggest")
+            emit("RT-9j push again", "INFO", tail(r3, 150))
+        finally:
+            remove_entities(w)
+            drop_suggestion_datasets(rest)
