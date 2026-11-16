@@ -180,8 +180,11 @@ def test_rt_p2s10(refdb: PgServer, work_db: WorkDb, tmp_path: Path, monkeypatch:
          f"{sha256(rep / 'recommendation.json')[:8]} of-metrics={sha_m}")
     base = report(tmp_path / "r4")
 
+    counter = [0]
+
     def run_edit(f: Callable[[dict[str, Any]], Any]) -> Path:
-        p = report(tmp_path / "r4x")
+        counter[0] += 1
+        p = report(tmp_path / f"r4x{counter[0]}")
         run = json.loads((p / "run.json").read_text())
         out = f(run)
         (p / "run.json").write_text(out if isinstance(out, str) else json.dumps(run))
@@ -250,7 +253,8 @@ def test_rt_p2s10(refdb: PgServer, work_db: WorkDb, tmp_path: Path, monkeypatch:
                        ("type_trailing_space", "occupation ")):  # fmt: skip
         p = report(tmp_path / "r6", key=key)
         go(env, work_db, f"RT-6.{label}", approve_args(p, key))
-    go(env, work_db, "RT-6.type_absent_from_report", approve_args(rep, "skill"))
+    go(env, work_db, "RT-6.type_in_report_skill_is_approved", approve_args(rep, "skill"))
+    go(env, work_db, "RT-6.type_absent_from_report", approve_args(rep, "job_title"))
     with psycopg.connect(work_db.admin_url(), autocommit=True) as conn:
         emit("RT-6.decision_event_table_still_there",
              str(conn.execute("SELECT count(*) FROM work.decision_event").fetchone()))
