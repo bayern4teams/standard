@@ -122,7 +122,10 @@ def approve(
         if (
             rec["tier2_model"]
             and rec["tier3_model"]
-            and (known[rec["tier2_model"]] == known[rec["tier3_model"]])
+            and (
+                known[rec["tier2_model"]].strip().casefold()
+                == known[rec["tier3_model"]].strip().casefold()
+            )
         ):
             raise PolicyError(
                 "tier 3 must use a different model family than tier 2 (D26). "
