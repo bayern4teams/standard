@@ -69,3 +69,20 @@ code, the other five Y03 cases fail.
 | `Y02[inf_in_evidence]`, `[neg_inf_in_evidence]`, `[inf_in_evidence_list]` (answer) | `the value after the bad one was never processed` (`InvalidTextRepresentation: Token "Infinity"/"-Infinity" is invalid`; run `failed`) |
 | `Y02[inf_in_arguments]`, `[neg_inf_in_arguments]`, `[inf_as_entity_id_argument]` (tool arguments) | same (`Token "Infinity" is invalid` at the transcript in the evidence INSERT) |
 | `Y03[content-50000]`, `[evidence-5000]`, `[evidence-50000]`, `[arguments-5000]`, `[arguments-50000]` | `the run row stays 'running' after the run ended` (`RecursionError: maximum recursion depth exceeded ...` out of `json.loads` or `Jsonb`; rc 1, wrong Fix) |
+
+## Fix round 3 (Z-series, `tests/contract/p2_s06/test_p2_s06_fix3.py`)
+
+Red-team round 3 finding F14 (REDTEAM.md, medium; F15 to F17 and R3-17 are accepted lows: no test).
+Run on server clone B (`4 failed`). The fake LLM answers every chat request with garbage (own stdlib
+server in the test file, because `tests/unit/model_server.py` fixes its headers): a body with
+`Content-Encoding: gzip` that is not gzip (`httpx.DecodingError`) and a 200 body nested 100,000 deep
+(`RecursionError`). Oracle: the same class (HTTP 400/401/302, non-JSON 200, `choices: []`) already
+fails the run (REDTEAM.md R3-08), with a `Fix:` naming the model endpoint (X01). A single bad
+answer stays that value's `invalid_answer` (X02, Y01 to Y03 unchanged).
+
+| Test | Failure reason |
+|---|---|
+| `Z01[gzip_bad_body]` | `the run is done, not failed` (run `done`, rc 0, 3 values stored `invalid_answer` with `DecodingError: Error -3 while decompressing data`) |
+| `Z01[json_nested_100000_deep]` | same, error `RecursionError: maximum recursion depth exceeded while decoding a JSON array` |
+| `Z02[gzip_bad_body]` | `endpoint garbage was stored as an invalid_answer for 3 value(s); the fingerprint skip would never retry them` (the healed rerun is only reached after the fix) |
+| `Z02[json_nested_100000_deep]` | same |
