@@ -361,13 +361,23 @@ OFFLINE_PROGRAM = (
 )
 
 
+def _shutdown(sock: socket.socket) -> bool:
+    try:
+        sock.shutdown(socket.SHUT_RDWR)
+    except OSError:  # the peer has already closed it
+        return False
+    return True
+
+
 def _pipe(src: socket.socket, dst: socket.socket) -> None:
-    with contextlib.suppress(OSError):
+    try:
         while data := src.recv(65536):
             dst.sendall(data)
-    for s in (src, dst):
-        with contextlib.suppress(OSError):
-            s.shutdown(socket.SHUT_RDWR)
+    except OSError:  # a closed connection ends the copy
+        return
+    finally:
+        _shutdown(src)
+        _shutdown(dst)
 
 
 class SocketForward:
@@ -541,9 +551,12 @@ def log_lines(stderr: str, event: str) -> list[dict[str, Any]]:
     """The JSON lines of std's stderr with this `event`."""
     out = []
     for line in stderr.splitlines():
-        if line.startswith("{"):
-            with contextlib.suppress(ValueError):
-                obj = json.loads(line)
-                if isinstance(obj, dict) and obj.get("event") == event:
-                    out.append(obj)
+        if not line.startswith("{"):
+            continue
+        try:
+            obj = json.loads(line)
+        except ValueError:  # a line that only starts with a brace is not a log line
+            continue
+        if isinstance(obj, dict) and obj.get("event") == event:
+            out.append(obj)
     return out

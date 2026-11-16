@@ -1,0 +1,14 @@
+# P2-S06 progress
+
+## Test writer (tier 3 only)
+
+- Graphs: not used (the code is small; `match/tier1.py`, `match/pipeline.py`, `models/client.py`, the P2-S02/S03/S10 tests read directly).
+- Done: `tests/contract/p2_s06/` (T03 `test_p2_s06_family.py`, T05 and T06 `test_p2_s06_tools.py`, T02 and T04 `test_p2_s06_gpu.py`, `p2_s06_world.py`), `P2-S06` in `tests/pending.txt`, `TESTS_FAIL.md`. Tier 2 (T01) skipped by the owner's scope.
+- Questions for the lead (the plan names no surface; all documented at the top of `p2_s06_world.py`):
+  1. `call_tool(ref, client, name, arguments) -> {"result": ...} | {"error": str}` in `standard.match.tier3`; list results hold dicts with `entity_id`. Recommended: keep.
+  2. `std run --binding ID --phase tier3`; the refusal exits non-zero. Today `std run` ignores `--phase`.
+  3. `evidence["transcript"]` = `[{tool, arguments, result}]`; stderr JSON lines `{"event": "tool_call", value_id, tool, arguments}` and, with `STD_LOG_PROMPTS=1`, `{"event": "request", phase, value_id, prompt}`.
+  4. Tier-3 input = `value_mapping` (current, `needs_review`) plus `candidate_set` for `pipeline.fingerprint(ref, work, policy_version)`; the gpu tests plant these.
+  5. T04 reads "no tier-2 probability or answer string" as: no stored tier-2 probability (repr and 4 decimals), no tier-2 model name, no "p(exact)" or "tier 2". The tier-2 answer is an entity ID that is in the top k anyway.
+  6. T05 also asserts the error for an unknown tool names the tool; `limit` above 50 gives 50 and `limit` 7 gives 7.
+- T02 and T04 run only with the real endpoints (`gpu`); T04 is blocked on the decision model (owner 2026-11-15, review 2026-11-30).
