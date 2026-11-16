@@ -16,3 +16,8 @@
 - `audit/pause.py` is unchanged; its `NEW_VERSION_SQL` copies only error_target, audit_rate, k, tier2/tier3 model, enabled_tiers (not the embedder, reranker, band, calibration, trgm_threshold), so a pause after an approval writes a version with those columns NULL. Question to the lead (the plan says the pause changes only `tier0_paused`).
 - Server runs (srv-test.sh): `p2s10-impl-1`, `tests/contract/p2_s10` with `--runxfail`: 10 passed. `p2s10-impl-final` (p2_s10, p2_s01, p2_s02, p2_s03 orgkey and planted, p1_s14, unit): 592 passed, 10 failed: P2-S02 T01, T02, T04, T06 (model endpoints not running, expected) and six P1-S14 audit tests ("the Argilla client is not installed. Fix: run `uv sync --extra review`", server environment, not this step).
 - Not run: `scripts/verify.sh --cloud --step P2-S10` and the mutation gate (lead's instruction: tests run on the server only).
+
+## Red team (round 1)
+
+- Graphs: not used. Done: `evidence/P2-S10/redteam/test_rt_p2s10.py` (probes, run on the server twice; the second run fixed my own folder reuse in the run.json cases), `redteam/raw/probes_run2.log`, `REDTEAM.md` (10 pass, 6 fail, 2 limit, 0 owner, 2 deferred). Step tests plus unit on the server: 564 passed.
+- Open for the lead: F1 `audit/pause.py` column loss (high), F2 same-family models, F3 unchecked recommendation values, F4 Decimal traceback, F5 race message, F6 `policy.change` has no report link. Deferred: `verify.sh --cloud --step P2-S10`, `scripts/mutation_gate.py --step P2-S10`.

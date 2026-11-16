@@ -1,0 +1,107 @@
+RT setup extra same-family model registered exit=0
+RT RT-2.valid_1e-1 exit=0 versions+1 events+2 :: > approve policy occupation e871b68e | std policy approve: policy of occupation is now version 2 (report e871b68e)
+RT RT-2.valid_1e-1.row version=2 error_target=0.1
+RT RT-7.old_versions_unchanged 12/12 old rows identical
+RT RT-7.event ('benchmark.approve', 'test-owner', 'human', True, 'benchmark', 'occupation', '{"metrics_sha256": "c1ed45e9dfd5bf3e77d69def1ac824ba51906c9c883e0b09b95b522421e33eb1", "recommendation_sha256": "e871b68e7a7822f7958786a35b70f92e2175498e897554f45fa8603f176c700d"}', None)
+RT RT-7.event ('policy.change', 'test-owner', 'human', True, 'policy', 'occupation', '{"k": 20, "calibration": {"tier2": {"x": [0.0, 0.5, 1.0], "y": [0.0, 0.625, 1.0]}}, "tier2_model": "gemma-3-27b", "tier3_model": "gpt-oss-120b", "error_target": "0.1", "enabled_tiers": [0, 1, 2, 3], "embedder_model": "bge-m3", "reranker_model": "qwen3-reranker-4b", "tier3_band_low": 0.35, "tier3_band_high": 0.875}', 'the owner approved the benchmark recommendation')
+RT RT-7.v2_event_links_to policy.change sha8-in-payload=False (full sha in payload: False)
+RT RT-7.app_write denied: permission denied for table match_policy_version
+RT RT-7.app_write denied: permission denied for table match_policy_version
+RT RT-1.pause version 2 -> 3 paused=True
+RT RT-1.lost_columns ['embedder_model', 'reranker_model', 'tier3_band_low', 'tier3_band_high', 'calibration']
+RT RT-1.kept k: 20 -> 20
+RT RT-1.kept tier2_model: 'gemma-3-27b' -> 'gemma-3-27b'
+RT RT-1.kept tier3_model: 'gpt-oss-120b' -> 'gpt-oss-120b'
+RT RT-1.kept enabled_tiers: [0, 1, 2, 3] -> [0, 1, 2, 3]
+RT RT-1.kept error_target: Decimal('0.1') -> Decimal('0.1')
+RT RT-1.kept audit_rate: Decimal('0.05') -> Decimal('0.05')
+RT RT-1.detail embedder_model: 'bge-m3' -> None
+RT RT-1.detail reranker_model: 'qwen3-reranker-4b' -> None
+RT RT-1.detail tier3_band_low: 0.35 -> None
+RT RT-1.detail tier3_band_high: 0.875 -> None
+RT RT-1.detail calibration: {'tier2': {'x': [0.0, 0.5, 1.0], 'y': [0.0, 0.625, 1.0]}} -> None
+RT RT-2.error_target['0'] exit=1 versions+0 events+0 :: error: --error-target 0 is not between 0 and 1. Fix: pass a rate such as 0.01
+RT RT-2.error_target['1'] exit=1 versions+0 events+0 :: error: --error-target 1 is not between 0 and 1. Fix: pass a rate such as 0.01
+RT RT-2.error_target['-0.5'] exit=1 versions+0 events+0 :: error: --error-target -0.5 is not between 0 and 1. Fix: pass a rate such as 0.01
+RT RT-2.error_target['-1e-1'] exit=2 versions+0 events+0 ::                           [--actor-type ACTOR_TYPE] | std policy approve: error: argument --error-target: expected one argument
+RT RT-2.error_target['NaN'] exit=1 versions+0 events+0 TRACEBACK ::                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | decimal.InvalidOperation: [<class 'decimal.InvalidOperation'>]
+RT RT-2.error_target['sNaN'] exit=1 versions+0 events+0 TRACEBACK ::                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | decimal.InvalidOperation: [<class 'decimal.InvalidOperation'>]
+RT RT-2.error_target['Infinity'] exit=1 versions+0 events+0 :: error: --error-target Infinity is not between 0 and 1. Fix: pass a rate such as 0.01
+RT RT-2.error_target['-Infinity'] exit=2 versions+0 events+0 ::                           [--actor-type ACTOR_TYPE] | std policy approve: error: argument --error-target: expected one argument
+RT RT-2.error_target['abc'] exit=1 versions+0 events+0 TRACEBACK ::     result = type_func(arg_string) | decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+RT RT-2.error_target[''] exit=1 versions+0 events+0 TRACEBACK ::     result = type_func(arg_string) | decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+RT RT-2.error_target['1e-400'] exit=0 versions+1 events+2 :: > approve policy occupation e871b68e | std policy approve: policy of occupation is now version 4 (report e871b68e)
+RT RT-2.error_target['1.5'] exit=1 versions+0 events+0 :: error: --error-target 1.5 is not between 0 and 1. Fix: pass a rate such as 0.01
+RT RT-2.error_target['0x1'] exit=1 versions+0 events+0 TRACEBACK ::     result = type_func(arg_string) | decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+RT RT-2.error_target['1_0'] exit=1 versions+0 events+0 :: error: --error-target 10 is not between 0 and 1. Fix: pass a rate such as 0.01
+RT RT-2.error_target[' 0.5'] exit=0 versions+1 events+2 :: > approve policy occupation e871b68e | std policy approve: policy of occupation is now version 5 (report e871b68e)
+RT RT-4.typed_sha8_of_metrics_instead exit=1 versions+0 events+0 :: > approve policy occupation c1ed45e9 | error: not confirmed: the text was not 'approve policy occupation e871b68e'. Fix: run it again
+RT RT-4.prompt_is_sha8_of_recommendation exit=0 versions+1 events+2 :: > approve policy occupation e871b68e | std policy approve: policy of occupation is now version 6 (report e871b68e)
+RT RT-4.prompt_sha8 approve policy occupation e871b68e expected-sha8-of-recommendation=e871b68e of-metrics=c1ed45e9
+RT RT-4.run_sha_wrong_rec exit=1 versions+0 events+0 :: error: recommendation.json does not match the SHA-256 in run.json: the file changed after the run. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT RT-4.run_sha_wrong_metrics exit=1 versions+0 events+0 :: error: metrics.json does not match the SHA-256 in run.json: the file changed after the run. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT RT-4.run_sha_uppercase exit=1 versions+0 events+0 :: error: metrics.json does not match the SHA-256 in run.json: the file changed after the run. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT RT-4.run_sha_missing_metrics exit=1 versions+0 events+0 :: error: /tmp/pytest-of-USER/pytest-217/test_rt_p2s100/r4x4/run.json has no `sha256` object. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT RT-4.run_sha_is_list exit=1 versions+0 events+0 :: error: metrics.json does not match the SHA-256 in run.json: the file changed after the run. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT RT-4.run_sha_is_null exit=1 versions+0 events+0 :: error: metrics.json does not match the SHA-256 in run.json: the file changed after the run. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT RT-4.run_sha_is_string exit=1 versions+0 events+0 :: error: metrics.json does not match the SHA-256 in run.json: the file changed after the run. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT RT-4.run_no_sha_key exit=1 versions+0 events+0 :: error: /tmp/pytest-of-USER/pytest-217/test_rt_p2s100/r4x8/run.json has no `sha256` object. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT RT-4.run_json_invalid exit=1 versions+0 events+0 :: error: /tmp/pytest-of-USER/pytest-217/test_rt_p2s100/r4x9/run.json has no `sha256` object. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT RT-4.run_json_list exit=1 versions+0 events+0 :: error: /tmp/pytest-of-USER/pytest-217/test_rt_p2s100/r4x10/run.json has no `sha256` object. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT RT-4.run_json_empty exit=1 versions+0 events+0 :: error: /tmp/pytest-of-USER/pytest-217/test_rt_p2s100/r4x11/run.json has no `sha256` object. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT RT-4.missing_run.json exit=1 versions+0 events+0 :: error: cannot read the report /tmp/pytest-of-USER/pytest-217/test_rt_p2s100/r4m (No such file or directory). Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT RT-4.missing_metrics.json exit=1 versions+0 events+0 :: error: cannot read the report /tmp/pytest-of-USER/pytest-217/test_rt_p2s100/r4m (No such file or directory). Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT RT-4.missing_recommendation.json exit=1 versions+0 events+0 :: error: cannot read the report /tmp/pytest-of-USER/pytest-217/test_rt_p2s100/r4m (No such file or directory). Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT RT-4.folder_missing exit=1 versions+0 events+0 :: error: cannot read the report /tmp/pytest-of-USER/pytest-217/test_rt_p2s100/nope (No such file or directory). Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT RT-4.metrics_is_a_directory exit=1 versions+0 events+0 :: error: cannot read the report /tmp/pytest-of-USER/pytest-217/test_rt_p2s100/r4d (Is a directory). Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT RT-4.forged_pair_consistent run.json is not itself signed; consistent forged pair is accepted (by design: no signature exists in the plan)
+RT RT-5.actor_type_rule exit=3 versions+0 events+0 :: error: owner-only command: run it yourself in a terminal with --actor-type human
+RT RT-5.actor_type_agent exit=3 versions+0 events+0 :: error: owner-only command: run it yourself in a terminal with --actor-type human
+RT RT-5.actor_type_HUMAN exit=3 versions+0 events+0 :: error: owner-only command: run it yourself in a terminal with --actor-type human
+RT RT-5.actor_type_missing exit=3 versions+0 events+0 :: error: owner-only command: run it yourself in a terminal with --actor-type human
+RT RT-5.actor_missing exit=1 versions+0 events+0 :: error: std policy approve needs --actor NAME. Fix: pass your name
+RT RT-5.actor_empty exit=1 versions+0 events+0 :: error: std policy approve needs --actor NAME. Fix: pass your name
+RT RT-5.report_missing_arg exit=2 versions+0 events+0 :: error: std policy approve needs --report
+RT RT-6.type_not_in_policy exit=1 versions+0 events+0 :: > approve policy not_a_type ee52134c | error: 'not_a_type' has no policy to change. Fix: check --type, and run `std db migrate`
+RT RT-6.type_hostile_sql exit=1 versions+0 events+0 :: > approve policy x'; DROP TABLE work.decision_event; -- ad4ece6d | error: "x'; DROP TABLE work.decision_event; --" has no policy to change. Fix: check --type, and run `std db migrate`
+RT RT-6.type_case_variant exit=1 versions+0 events+0 :: > approve policy Occupation c3381bd2 | error: 'Occupation' has no policy to change. Fix: check --type, and run `std db migrate`
+RT RT-6.type_empty exit=1 versions+0 events+0 :: > approve policy  14f8ee0f | error: '' has no policy to change. Fix: check --type, and run `std db migrate`
+RT RT-6.type_trailing_space exit=1 versions+0 events+0 :: > approve policy occupation  63cffb27 | error: 'occupation ' has no policy to change. Fix: check --type, and run `std db migrate`
+RT RT-6.type_in_report_skill_is_approved exit=0 versions+0 events+2 :: > approve policy skill e871b68e | std policy approve: policy of skill is now version 2 (report e871b68e)
+RT RT-6.type_absent_from_report exit=1 versions+0 events+0 :: error: the report has no entry for 'job_title' in metrics.json and recommendation.json. Fix: check --type, or run the benchmark for this type
+RT RT-6.decision_event_table_still_there (28,)
+RT RT-3.race[A] exit=0 TB=False :: > approve policy occupation f679c5bd | std policy approve: policy of occupation is now version 7 (report f679c5bd)
+RT RT-3.race[B] exit=1 TB=False :: error: std policy approve failed. Fix: run `std db migrate` and check STD_WORK_URL in .env. Detail: duplicate key value violates unique constraint "match_policy_version_pkey" | DETAIL:  Key (entity_type, version)=(occupation, 7) already exists.
+RT RT-3.race.result versions+1 approve-events+1 change-events+1 new (version,k)=[(7, 21)]
+RT RT-3.race0 exits=[1, 0] versions+1 approve-events+1 change-events+1 msgs=['DETAIL:  Key (entity_type, version)=(occupation, 8) already exists.', 'std policy approve: policy of occupation is now version 8 (report 69703e21)']
+RT RT-3.race1 exits=[0, 1] versions+1 approve-events+1 change-events+1 msgs=['std policy approve: policy of occupation is now version 9 (report f679c5bd)', 'DETAIL:  Key (entity_type, version)=(occupation, 9) already exists.']
+RT RT-3.race2 exits=[1, 0] versions+1 approve-events+1 change-events+1 msgs=['DETAIL:  Key (entity_type, version)=(occupation, 10) already exists.', 'std policy approve: policy of occupation is now version 10 (report 69703e21)']
+RT RT-own1.tier2_tier3_same_family exit=0 versions+1 events+2 :: > approve policy occupation 6876942d | std policy approve: policy of occupation is now version 11 (report 6876942d)
+RT RT-own1.tier2_tier3_same_family.stored v11 {"k": 20, "enabled_tiers": [0, 1, 2, 3], "tier2_model": "gemma-3-27b", "tier3_model": "gemma-3-12b", "embedder_model": "bge-m3", "tier3_band_low": 0.35, "tier3_band_high": 0.875, "calibration": {"tier2": {"x": [0.0, 0.5, 1.0], "y": [0.0, 0.625, 1.0]}}}
+RT RT-own2.k_negative exit=0 versions+1 events+2 :: > approve policy occupation aa12d6c9 | std policy approve: policy of occupation is now version 12 (report aa12d6c9)
+RT RT-own2.k_negative.stored v12 {"k": -5, "enabled_tiers": [0, 1, 2, 3], "tier2_model": "gemma-3-27b", "tier3_model": "gpt-oss-120b", "embedder_model": "bge-m3", "tier3_band_low": 0.35, "tier3_band_high": 0.875, "calibration": {"tier2": {"x": [0.0, 0.5, 1.0], "y": [0.0, 0.625, 1.0]}}}
+RT RT-own2.k_zero exit=0 versions+1 events+2 :: > approve policy occupation 1f972983 | std policy approve: policy of occupation is now version 13 (report 1f972983)
+RT RT-own2.k_zero.stored v13 {"k": 0, "enabled_tiers": [0, 1, 2, 3], "tier2_model": "gemma-3-27b", "tier3_model": "gpt-oss-120b", "embedder_model": "bge-m3", "tier3_band_low": 0.35, "tier3_band_high": 0.875, "calibration": {"tier2": {"x": [0.0, 0.5, 1.0], "y": [0.0, 0.625, 1.0]}}}
+RT RT-own2.k_string exit=0 versions+1 events+2 :: > approve policy occupation b274b73f | std policy approve: policy of occupation is now version 14 (report b274b73f)
+RT RT-own2.k_string.stored v14 {"k": 20, "enabled_tiers": [0, 1, 2, 3], "tier2_model": "gemma-3-27b", "tier3_model": "gpt-oss-120b", "embedder_model": "bge-m3", "tier3_band_low": 0.35, "tier3_band_high": 0.875, "calibration": {"tier2": {"x": [0.0, 0.5, 1.0], "y": [0.0, 0.625, 1.0]}}}
+RT RT-own2.k_float exit=0 versions+1 events+2 :: > approve policy occupation 5263ef28 | std policy approve: policy of occupation is now version 15 (report 5263ef28)
+RT RT-own2.k_float.stored v15 {"k": 20, "enabled_tiers": [0, 1, 2, 3], "tier2_model": "gemma-3-27b", "tier3_model": "gpt-oss-120b", "embedder_model": "bge-m3", "tier3_band_low": 0.35, "tier3_band_high": 0.875, "calibration": {"tier2": {"x": [0.0, 0.5, 1.0], "y": [0.0, 0.625, 1.0]}}}
+RT RT-own3.band_inverted exit=0 versions+1 events+2 :: > approve policy occupation 80ebc2af | std policy approve: policy of occupation is now version 16 (report 80ebc2af)
+RT RT-own3.band_inverted.stored v16 {"k": 20, "enabled_tiers": [0, 1, 2, 3], "tier2_model": "gemma-3-27b", "tier3_model": "gpt-oss-120b", "embedder_model": "bge-m3", "tier3_band_low": 0.9, "tier3_band_high": 0.1, "calibration": {"tier2": {"x": [0.0, 0.5, 1.0], "y": [0.0, 0.625, 1.0]}}}
+RT RT-own3.band_outside_0_1 exit=0 versions+1 events+2 :: > approve policy occupation f2d44ff5 | std policy approve: policy of occupation is now version 17 (report f2d44ff5)
+RT RT-own3.band_outside_0_1.stored v17 {"k": 20, "enabled_tiers": [0, 1, 2, 3], "tier2_model": "gemma-3-27b", "tier3_model": "gpt-oss-120b", "embedder_model": "bge-m3", "tier3_band_low": -3.0, "tier3_band_high": 7.0, "calibration": {"tier2": {"x": [0.0, 0.5, 1.0], "y": [0.0, 0.625, 1.0]}}}
+RT RT-own4.embedder_is_a_decision_model exit=0 versions+1 events+2 :: > approve policy occupation 6069a4e7 | std policy approve: policy of occupation is now version 18 (report 6069a4e7)
+RT RT-own4.embedder_is_a_decision_model.stored v18 {"k": 20, "enabled_tiers": [0, 1, 2, 3], "tier2_model": "gemma-3-27b", "tier3_model": "gpt-oss-120b", "embedder_model": "gemma-3-27b", "tier3_band_low": 0.35, "tier3_band_high": 0.875, "calibration": {"tier2": {"x": [0.0, 0.5, 1.0], "y": [0.0, 0.625, 1.0]}}}
+RT RT-own4.tier2_is_the_embedder exit=0 versions+1 events+2 :: > approve policy occupation c78e6ae1 | std policy approve: policy of occupation is now version 19 (report c78e6ae1)
+RT RT-own4.tier2_is_the_embedder.stored v19 {"k": 20, "enabled_tiers": [0, 1, 2, 3], "tier2_model": "bge-m3", "tier3_model": "gpt-oss-120b", "embedder_model": "bge-m3", "tier3_band_low": 0.35, "tier3_band_high": 0.875, "calibration": {"tier2": {"x": [0.0, 0.5, 1.0], "y": [0.0, 0.625, 1.0]}}}
+RT RT-own5.tier2_3_enabled_models_null exit=0 versions+1 events+2 :: > approve policy occupation 3afce628 | std policy approve: policy of occupation is now version 20 (report 3afce628)
+RT RT-own5.tier2_3_enabled_models_null.stored v20 {"k": 20, "enabled_tiers": [0, 1, 2, 3], "tier2_model": null, "tier3_model": null, "embedder_model": "bge-m3", "tier3_band_low": 0.35, "tier3_band_high": 0.875, "calibration": {"tier2": {"x": [0.0, 0.5, 1.0], "y": [0.0, 0.625, 1.0]}}}
+RT RT-own5.enabled_tiers_9 exit=0 versions+1 events+2 :: > approve policy occupation 7e00808d | std policy approve: policy of occupation is now version 21 (report 7e00808d)
+RT RT-own5.enabled_tiers_9.stored v21 {"k": 20, "enabled_tiers": [9], "tier2_model": "gemma-3-27b", "tier3_model": "gpt-oss-120b", "embedder_model": "bge-m3", "tier3_band_low": 0.35, "tier3_band_high": 0.875, "calibration": {"tier2": {"x": [0.0, 0.5, 1.0], "y": [0.0, 0.625, 1.0]}}}
+RT RT-own5.enabled_tiers_empty exit=0 versions+1 events+2 :: > approve policy occupation e6469f22 | std policy approve: policy of occupation is now version 22 (report e6469f22)
+RT RT-own5.enabled_tiers_empty.stored v22 {"k": 20, "enabled_tiers": [], "tier2_model": "gemma-3-27b", "tier3_model": "gpt-oss-120b", "embedder_model": "bge-m3", "tier3_band_low": 0.35, "tier3_band_high": 0.875, "calibration": {"tier2": {"x": [0.0, 0.5, 1.0], "y": [0.0, 0.625, 1.0]}}}
+RT RT-own5.enabled_tiers_string exit=1 versions+0 events+0 :: error: std policy approve failed. Fix: run `std db migrate` and check STD_WORK_URL in .env. Detail: invalid input syntax for type smallint: "x" | CONTEXT:  unnamed portal parameter $3 = '...'
+RT RT-own6.calibration_not_object exit=0 versions+1 events+2 :: > approve policy occupation 646cfb4c | std policy approve: policy of occupation is now version 23 (report 646cfb4c)
+RT RT-own6.calibration_not_object.stored v23 {"k": 20, "enabled_tiers": [0, 1, 2, 3], "tier2_model": "gemma-3-27b", "tier3_model": "gpt-oss-120b", "embedder_model": "bge-m3", "tier3_band_low": 0.35, "tier3_band_high": 0.875, "calibration": 7}
+RT RT-own6.unknown_model exit=1 versions+0 events+0 :: error: the recommendation names models that are not registered: no-such-model. Fix: register them first with `std model register`
+RT done all probes ran
