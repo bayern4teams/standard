@@ -134,16 +134,16 @@ class Run:
         register_secret(CANARY)
         self.server = model_server(self._answer)
         self.env = write_env(tmp / "env", refdb=refdb, work_db=work.name)
-        set_env(
-            self.env,
-            STD_LLM_URL=self.server.url,
-            STD_LLM_MODEL=self.model,
-            STD_GPU_API_KEY=CANARY,
-            STD_GPU_MAX_RETRIES="0",
-            STD_GPU_CONNECT_TIMEOUT_S="2",
-            STD_LOG_PROMPTS="1",
+        values = {
+            "STD_LLM_URL": self.server.url,
+            "STD_LLM_MODEL": self.model,
+            "STD_GPU_API_KEY": CANARY,
+            "STD_GPU_MAX_RETRIES": "0",
+            "STD_GPU_CONNECT_TIMEOUT_S": "2",
+            "STD_LOG_PROMPTS": "1",
             **(extra or {}),
-        )
+        }
+        set_env(self.env, **values)
         self.world: Any = None
 
     def _answer(self, method: str, path: str, body: Any) -> tuple[int, Any]:
