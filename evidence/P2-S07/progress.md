@@ -34,3 +34,7 @@
 - Graphs: not used (about 1,000 lines read directly).
 - Round 1 done: probes `evidence/P2-S07/redteam/test_rt_p2s07.py` (13 pass on the server), `std review` contract and guard tests (23 pass), `REDTEAM.md`: 33 pass, 10 fail, 1 deferred. Findings F1 and F2 high, F3 to F5 medium (fix cycle), F6 to F9 low.
 - Open: mutation gate (DEFERRED, local), `verify.sh --cloud` not run by the red team (lead's rule: `srv-test.sh` only). Round 2: re-run the FAIL probes (`-k rt2 or rt3 or rt4 or rt5 or rt7 or rt9` as separate runs, quoting breaks in `srv-test.sh`: run the whole file).
+
+## Red team round 3 (narrow, after IMPL 2b0dcdd)
+
+Done: round-2 probes re-run (F10, F11 closed), new probe file `redteam/test_rt3_p2s07.py`, contract suite 31 passed. Result in `REDTEAM.md` "Round 3": 16 pass, 0 fail, 4 limit, 0 owner, 1 deferred (mutation gate). New low observation F15 (alias in an earlier pull, `new_entity` in a later one: two global holders, LIMIT). Graphs not used.

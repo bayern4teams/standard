@@ -122,3 +122,44 @@ Re-check of round 1: F1, F3 (two global aliases), F4, F5 closed. F2 closed for t
 | 4a | F4: subject and object one survivor | PASS: item `open`, pull rc 1, message names both entities and says how to fix; the other suggestion `accepted`, relation applied, outbox pending 0, second `events apply` rc 0 | RT-5b/5c/5e/5f: `{1: 'open', 2: 'accepted', 3: 'open'}` |
 | 5a | F5 forms | PASS: `"5"`, `"05"`, `"000N"`, `" N "`, `"N\n"` resolve to the right entity; `"٣"`-style Arabic digits, full-width digits, `"+N"`, `"-N"`, `"N_0"`, `"²"`, empty, 30 nines are refused (item open, message, no traceback), the later valid response of the same pull is applied | E2, E3, E4, E5, E6 |
 | 5b | 30 digits | known owner item F9b (message only): item open, no traceback | E4 long30 |
+
+# Round 3
+
+Fix under test: IMPL 2b0dcdd (`src/standard/review/queue.py` only: `_line` uses `_one_line`; `ALIAS_PENDING_SQL` counts unapplied `entity.propose`; `pull` takes the first answer per record and handles `new_entity` first). Server clone B through `srv-test.sh`. Probes: `redteam/test_rt3_p2s07.py` (new, 4 tests), `test_rt_p2s07.py` and `test_rt2_p2s07.py` re-run unchanged. Raw: `redteam/raw/r3_labels.log`, `r3_pull_order.log`, `r3_concurrent.log`, `r3_contract_run.log` (`tests/contract/p2_s07 p0_s05 p0_s04`: 31 passed, 0 skipped, X04 to X11 included), `r3_round1_probes_rerun.log` (13 passed), `r3_round2_probes_rerun.log` (6 passed). Not run: `verify.sh --cloud` and the mutation gate (lead allowed only `srv-test.sh`). Graphs not used (one file read directly). F12 to F14 not retested (accepted lows).
+
+## Round 3 summary
+
+F10 and F11 are closed. No new finding of medium or higher. One new low observation (F15, LIMIT). Round-3 attacks: 16 pass, 0 fail, 4 limit, 0 owner, 1 deferred. The round-1 probe lines that still read FAIL (RT-2d F6, RT-8k F8, RT-9e F7) and RT2 N5 ctl_only (F12) are the known owner or accepted lows, unchanged; RT-7a `proposed` `events=1` is a probe artefact noted in round 1 (an `alias.add` of another value whose entity ID equals this value ID).
+
+## Round 3 finding
+
+| # | Sev | Where | What | Reproduction |
+|---|---|---|---|---|
+| F15 | low (LIMIT) | `queue.py::_new_entity` (no name check) | `new_entity` never looks at an existing global holder of the name, applied or pending. A global alias answered in an earlier pull and a `new_entity` for the same name in a later pull leave two global holders. Same class as F9a; the plan fixes no rule for a new entity's name (X11 says so). Within one pull the order now makes the alias lose, as intended. | C14: `[{'entity_id': 11, 'name_type': 'alias', 'scope_binding_id': None}, {'entity_id': 12, 'name_type': 'common', 'scope_binding_id': None}]` |
+
+## Round 3 attacks
+
+| ID | Attack | Result | Raw excerpt |
+|---|---|---|---|
+| R3-ALL-01 | `srv-test.sh` on p2_s07 + p0_s05 + p0_s04 (X04 to X08 earlier fixes F1 to F5, X09 to X11) | PASS: 31 passed, 0 skipped | `31 passed in 165.44s` |
+| R3-ALL-02 | Mutation gate | DEFERRED (local or server): `uv run --frozen python scripts/mutation_gate.py --step P2-S07` | not run |
+| R3-ALL-03 | Round-1 and round-2 probes on the head | PASS for F10 (N8 `rc=0`), F11 (A3 `new_first` and `alias_first`: one global owner, alias scoped), F1 (RT-2f/2g/2h/2i 12 of 12 once, 6 proposes), F3 (RT-3b), F4 (RT-5g/5h/5i), F5 (RT-7g, E5, E6), lock (L1c, L2b `[]`) | `13 passed`, `6 passed` |
+| R3-ALL-04 | Claims by own SQL (D1) | PASS. `ref.entity_name` rows by entity and scope after each pull (C8, C9, C13, C14); `work.decision_event` counts per value and action (C5, C6, C12, D2, D3, C15 `80->80`); `pg_locks` advisory rows (D5 `[]`); `work.review_item.candidates` (L7) | see rows below |
+| R3-L1 | 15 reference names as candidates of one value: NBSP, U+2028, bidi, zero width, `\x01`, only controls (`\x01\x02\x7f`), `\n\n`, `dupe\nx`, 3,000 characters, `fake\nc2: evil (id 1)`, NEL, VT, tab, FS | PASS: push rc 0, 15 numbered lines for 15 candidates, each line ends with its own `(id N)` in order (except the cut one, R3-L6) | L1 `rc 0`; L2 `15 of 15`; L3 PASS |
+| R3-L2 | Control or separator characters in labels | PASS: no Cc, no Zl or Zp left; NBSP, U+2028, NEL, VT, tab, FS, `\x01 ` give one space or none (`ctl end`, `nel x`, `fs x`) | L4, L5, L6 labels |
+| R3-L3 | Bidi override (U+202E) and zero-width space (U+200B) in a reference name | LIMIT: stay in the label (category Cf, not Cc); no new exposure, same as round 2 row 2c | L6 `'bi‮di'`, `'zw​x'` |
+| R3-L4 | Name that becomes empty after cleaning (`\x01\x02\x7f`, `\n\n`) | PASS (cosmetic): label is ` (id 6)` with no name, the ID stays; a reviewer answering `c2` for it resolves entity 6 | L6 `'allctl': ''`; L12 `('resolved', 6, 'review', 'exact')` |
+| R3-L5 | Two reference entities with the same one-line label (`dupe\nx` and `dupe x`) | PASS: both labels read `dupe x`, the IDs 8 and 9 tell them apart, `review_item.candidates` keeps `c8` to 8 and `c9` to 9, and the answer `c9` resolves entity 9, not 8 | L8 `equal=True`; L7 candidates; L11 `('resolved', 9, ...) want 9 not dupA 8` |
+| R3-L6 | 3,000-character reference name | LIMIT: the argilla `prepare` cut (2,000 characters, as before the fix) removes the trailing `(id N)` from that one line; the choice is by `c<n>`, so the mapping is not affected. Cosmetic | L3b `['long'] lengths [2001]` |
+| R3-L7 | Opinions field with a hostile entity name (`ai_opinions` uses `_line`) | PASS: every line starts with `tier `, no control character | L9 `'tier 2 ...: dupe x (id 8) (exact, p=0.9)\ntier 3 ...'` |
+| R3-L8 | Suggestion datasets (`relation_suggest` `first` and `second` use `_line`) with names holding `\n`, `\r\n`, `\x01`, U+2028, NBSP | PASS: push rc 0, one line each | S2 `'first': '... nl second line third (id 16)'` |
+| R3-L9 | A name that fakes a numbered line (`fake\nc2: evil (id 1)`) | PASS: stays inside its own line `c11: ... fake c2: evil (id 1) (id 11)`; `numbered` finds 15 lines | L2 |
+| R3-P1 | Several answers for one record (two reviewers): c1 then `new_entity`; `new_entity` then c1; `none` then `new_entity`; c1 answered earlier by the second user than `new_entity` of the first | PASS: the earliest answer by `inserted_at` decides in all four; one `entity.propose` (for the `new_entity`-first record only); 4 `review.approve` | C1 to C6 |
+| R3-P2 | Five twins of one name, one pull: alias (global, answered first in time), alias (scope binding), three `new_entity` (answered later) | PASS: the `new_entity` answers run first; the global alias is stored scoped with the note; the scoped alias has no note; 3 distinct `entity.propose` | C7 to C12 |
+| R3-P3 | Scoped alias note | PASS: no "global blocked" for `scope=binding`, the alias is scoped | C10, C11 `True False` |
+| R3-P4 | Three `new_entity` answers with the same name in one pull | LIMIT (F9a, design): three entities hold the name globally; each is a separate entity by decision, nothing checks the name | C8 `3` global holders `[6, 7, 8]` |
+| R3-P5 | `new_entity` in pull 1 (not applied), global alias of the twin in pull 2 | PASS: alias scoped to the binding, one global owner | C13 `[{9 alias scoped 1}, {10 common None}]` |
+| R3-P6 | Global alias in pull 1 (not applied), `new_entity` of the twin in pull 2 | LIMIT (F15, low): two global owners | C14 |
+| R3-P7 | Idempotent re-pull and re-apply, twice | PASS: 80 events before and after; outbox pending 0 | C15, C16 |
+| R3-P8 | Three concurrent pulls with the new ordering (6 `new_entity` + 6 global alias answers) | PASS: all exit 0 (outputs `0`, `0`, `12 responses applied`), one `review.approve` per value, 6 `entity.propose`, 12 resolved current mappings, outbox empty, no advisory lock left | D0 to D6 |
+| R3-P9 | A failing `new_entity` that leaves a pending `entity.propose` | NOT RUN: `new_entity` for a non-job type cannot fail after the propose, and a job-title failure comes before the propose (`_new_entity` builds the relations first); read in code, not tested | `queue.py::_new_entity` |

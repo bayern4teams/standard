@@ -1,0 +1,8 @@
+RT3 D0 three concurrent pulls INFO [(0, 'field_of_study: 0 responses applied'), (0, 'field_of_study: 0 responses applied'), (0, 'field_of_study: 12 responses applied')]
+RT3 D1 every pull exits 0 PASS [0, 0, 0]
+RT3 D2 one review.approve per value PASS {2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1, 12: 1, 13: 1}
+RT3 D3 six entity.propose PASS 6
+RT3 D4 apply rc 0, outbox empty PASS std events apply: 18 applied, 0 already applied
+RT3 D5 no advisory lock left PASS []
+RT3 D6 twelve current mappings, all resolved PASS [('resolved',), ('resolved',), ('resolved',), ('resolved',), ('resolved',), ('resolved',), ('resolved',), ('resolved',), ('resolved',), ('resolved',), ('resolved',), ('resolved',)]
+1 passed, 3 deselected in 36.75s

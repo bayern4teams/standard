@@ -1,0 +1,17 @@
+RT3 L1 push with 15 hostile reference names rc 0 PASS RNING:argilla.sdk:DatasetRecords: The provided batch size 256 was normalized. Using value 2. |  | Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] | Sending records...: 100%|██████████| 1/1 [00:00<00:00,  6.37batch/s] | Sending records...: 100%|██████████| 1/1 [00:00<00:00,  6.37batch/s]
+RT3 L2 one numbered line per candidate PASS 15 of 15
+RT3 L3b lines with no trailing (id N) INFO ['long'] lengths [2001]
+RT3 L3 every other line ends with its own entity ID, in order PASS [(1, ' zz4be2cbfa nb sp (id 1)'), (2, ' zz4be2cbfa ls sp (id 2)'), (3, ' zz4be2cbfa bi\u202edi (id 3)')]
+RT3 L4 no control character in any label PASS {}
+RT3 L5 no Zl/Zp separator left in a label PASS {}
+RT3 L6 labels INFO {'nbsp': 'zz4be2cbfa nb sp', 'ls': 'zz4be2cbfa ls sp', 'bidi': 'zz4be2cbfa bi\u202edi', 'zw': 'zz4be2cbfa zw\u200bx', 'ctl': 'zz4be2cbfa ctl end', 'allctl': '', 'nlonly': '', 'dupA': 'zz4be2cbfa dupe x', 'dupB': 'zz4be2cbfa dupe x', 'long': '<missing>', 'fake': 'zz4be2cbfa fake c2: evil (id 1)', 'nel': 'zz4be2cbfa nel x', 'vt': 'zz4be2cbfa vt x', 'tab': 'zz4be2cbfa tab x', 'fs': 'zz4be2cbfa fs x'}
+RT3 L7 review_item.candidates keeps c<n> -> entity IDs in order PASS {'c1': 1, 'c2': 2, 'c3': 3, 'c4': 4, 'c5': 5, 'c6': 6, 'c7': 7, 'c8': 8, 'c9': 9, 'c10': 10, 'c11': 11, 'c12': 12, 'c13': 13, 'c14': 14, 'c15': 15}
+RT3 L8 dupA/dupB labels INFO 'zz4be2cbfa dupe x' vs 'zz4be2cbfa dupe x' equal=True
+RT3 L9 ai_opinions: every line starts with `tier ` (no fake line from a name) PASS 'tier 2 p2s07-decision: zz4be2cbfa dupe x (id 8) (exact, p=0.9)\ntier 3 p2s07-llm: zz4be2cbfa dupe x (id 8) (exact, p=0.9)'
+RT3 L9b ai_opinions: no control char PASS []
+RT3 L10 pull of the answer for the second identical label rc 0 PASS seniority: 1 responses applied
+RT3 L11 the answer c<n> resolves the entity of that position (dupB), not its twin PASS ('resolved', 9, 'review', 'exact') want 9 not dupA 8
+RT3 L12 choose the entity whose label became empty by number PASS rc=0 ('resolved', 6, 'review', 'exact')
+RT3 L13 long label length in the field INFO 2001
+RT3 L14 second push rc 0 PASS rds: The provided batch size 256 was normalized. Using value 1. |  | Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] | Sending records...: 100%|██████████| 1/1 [00:00<00:00, 15.88batch/s]
+1 passed, 3 deselected in 37.70s

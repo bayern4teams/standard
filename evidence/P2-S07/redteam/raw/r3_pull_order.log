@@ -1,0 +1,18 @@
+RT3 C0 pull INFO rc=0 industry: 4 responses applied
+RT3 C1 r1: first answer c1 wins, no entity for the later new_entity PASS ('resolved', 1, 'review', 'exact')
+RT3 C2 r2: first answer new_entity wins (new entity, not z1) PASS ('resolved', 3, 'review', 'exact')
+RT3 C3 r3: first answer none wins (needs_review, no entity) PASS ('needs_review', None, 'review', 'none')
+RT3 C4 r4: first answer c1 wins PASS ('resolved', 2, 'review', 'exact')
+RT3 C5 exactly one entity.propose (r2 only) PASS propose={3}
+RT3 C6 one review.approve per record PASS 4
+RT3 C7 pull and apply rc 0 PASS 0 industry: 5 responses applied; value 14: global blocked: name not unique | std events apply: 12 applied, 0 already applied
+RT3 C8 three new_entity of one name: global holders INFO 3 [{'entity_id': 4, 'name_type': 'alias', 'scope_binding_id': 1}, {'entity_id': 5, 'name_type': 'alias', 'scope_binding_id': 1}, {'entity_id': 6, 'name_type': 'common', 'scope_binding_id': None}, {'entity_id': 7, 'name_type': 'common', 'scope_binding_id': None}, {'entity_id': 8, 'name_type': 'common', 'scope_binding_id': None}]
+RT3 C9 global alias for z3 is blocked: scoped to the binding, one row PASS [{'entity_id': 4, 'name_type': 'alias', 'scope_binding_id': 1}]
+RT3 C10 scoped alias for z4 stays scoped, no blocked note PASS [{'entity_id': 5, 'name_type': 'alias', 'scope_binding_id': 1}]
+RT3 C11 note on the blocked global alias, none on the scoped alias PASS True False
+RT3 C12 three entity.propose, three distinct entities PASS 3
+RT3 C13 new_entity pulled earlier (unapplied), global alias later: alias scoped PASS [{'entity_id': 9, 'name_type': 'alias', 'scope_binding_id': 1}, {'entity_id': 10, 'name_type': 'common', 'scope_binding_id': None}] rc 0 0
+RT3 C14 global alias in pull 1, new_entity in pull 2 (any apply order): global owners INFO 2 [{'entity_id': 11, 'name_type': 'alias', 'scope_binding_id': None}, {'entity_id': 12, 'name_type': 'common', 'scope_binding_id': None}]
+RT3 C15 two more pulls and applies add no event PASS 80->80 industry: 0 responses applied
+RT3 C16 outbox fully applied PASS 0
+1 passed, 3 deselected in 64.06s (0:01:04)
