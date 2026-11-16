@@ -405,3 +405,50 @@ def test_rt4_runs_exit5(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> Non
         emit("4.exit.models_badgzip.PROBE_ERROR", f"{type(exc).__name__}: {short(exc, 200)}")
     finally:
         srv.close()
+
+
+def test_rt4_client_heal(tmp_path: Path) -> None:
+    """Transient network errors are retried by the gpuqueue policy: RST twice then 200; refused until the server starts."""
+    from tenacity import Retrying, retry_if_exception_type, stop_after_attempt, wait_fixed
+
+    def policy() -> Retrying:
+        return Retrying(stop=stop_after_attempt(6), wait=wait_fixed(0.3), retry=retry_if_exception_type(GpuUnavailable), reraise=True)
+
+    msgs = [{"role": "user", "content": "x"}]
+    srv = RawServer(lambda n, p, s: s.sendall(reply(MODELS)) if p.endswith("/models") else (rst(s) or "close") if n < 3 else s.sendall(reply(CHAT_OK)))
+    try:
+        cl = ModelClient(settings(srv.url, tmp_path))
+        emit("4.heal.rst_twice_then_200", f"{short(policy()(cl.chat, msgs), 70)} requests={srv.count}")
+    finally:
+        srv.close()
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+    cl = ModelClient(settings(f"http://127.0.0.1:{port}", tmp_path))
+    started: list[RawServer] = []
+
+    def start_later() -> None:
+        time.sleep(0.8)
+        sv = RawServer.__new__(RawServer)
+        started.append(sv)
+
+    # the server comes up on the same port after ~1 s
+    def boot() -> None:
+        time.sleep(1.0)
+        class H(socketserver.BaseRequestHandler):
+            def handle(self) -> None:
+                self.request.recv(65536)
+                self.request.sendall(reply(CHAT_OK))
+        class S(socketserver.ThreadingTCPServer):
+            allow_reuse_address = True
+            daemon_threads = True
+        sv = S(("127.0.0.1", port), H)
+        started.append(sv)
+        sv.serve_forever()
+
+    threading.Thread(target=boot, daemon=True).start()
+    try:
+        emit("4.heal.refused_then_up", short(policy()(cl.chat, msgs), 70))
+    except Exception as exc:
+        emit("4.heal.refused_then_up", f"FAIL {type(exc).__name__}: {short(exc, 120)}")
+    for sv in started:
+        with contextlib.suppress(Exception):
+            sv.shutdown()
