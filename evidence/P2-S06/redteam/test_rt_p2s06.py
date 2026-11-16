@@ -673,7 +673,7 @@ def test_rt11_huge_get_entity(refdb: PgServer, work_db: WorkDb, tmp_path: Path) 
     with planted(refdb) as p, psycopg.connect(refdb.admin_url("stdref"), autocommit=True) as c:
         c.execute(
             "INSERT INTO ref.entity_attribute (entity_id, key, value) "
-            "SELECT %s, 'k' || (i % 7), repeat('v', 40) || i FROM generate_series(1, 20000) i",
+            "SELECT %s, 'domain', repeat('v', 40) || i FROM generate_series(1, 20000) i",
             [p.org],
         )
         with psycopg.connect(refdb.app_url("stdref"), autocommit=True) as ref:
