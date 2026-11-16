@@ -20,3 +20,17 @@ fails at the first call of the missing behaviour, `std review push`:
 
 No test needs the embedder, reranker or decision model; none is `gpu` or blocked-owner.
 Assertions after the push were not reached; they were checked only by reading (not run).
+
+## Fix round 1
+
+New file `tests/contract/p2_s07/test_p2_s07_fix1.py` (X04 to X08, findings F1 to F5 of `REDTEAM.md`; F6 to F9 are owner items and have no test). Run on server clone B at the WIP head `be4f7fa` (`srv-test.sh`, small fixtures only): `5 failed in 56.99s`. P2-S07 is not in `tests/pending.txt` (the step is implemented), and it is not added: adding it would make the passing locked tests strict XPASS. Each test fails at the assertion of the missing behaviour, after its world, push, answers and pull ran.
+
+| Test | Failure reason |
+|---|---|
+| `test_P2_S07_X04_concurrent_pulls_apply_each_response_once` (F1) | `AssertionError: review.approve events per value {2: 2, 3: 2, ... 13: 2}; D29: exactly one each`; the other pulls report `duplicate key value violates unique constraint "value_mapping_current"` |
+| `test_P2_S07_X05_new_entity_from_a_display_value_with_control_characters_has_a_valid_name` (F2) | `the name of the new entity for 'zz... trail\n' is stored as 'zz... trail\n': control characters ['\n']` |
+| `test_P2_S07_X06_two_global_aliases_for_one_name_in_one_pull_are_not_both_global` (F3) | `alias rows [{'entity_id': 28, 'scope_binding_id': None}, {'entity_id': 29, 'scope_binding_id': None}]`: both global, `[True, True] == [False, True]` |
+| `test_P2_S07_X07_accepted_relation_with_one_survivor_is_refused_at_pull_and_the_outbox_runs` (F4) | `statuses {1: 'accepted', 2: 'accepted'}` (the same-survivor relation is accepted), `pull exit 0: relation_suggest: 2 responses applied` |
+| `test_P2_S07_X08_an_other_entity_id_that_is_no_id_is_refused_and_later_responses_apply` (F5) | `a Python exception reached the user: ... Detail: ValueError: invalid literal for int() with base 10: '²'` |
+
+Choices to confirm: X05 asserts `name.split() == display.split()` and no Unicode `Cc` character (the plan and the norm definition fix no exact stored form); NUL is not tested (PostgreSQL text cannot hold it). X08 does not demand a `Fix:` hint for the 30-digit ID (that is F9b, an owner item); it demands the item names `value <id>` in the pull output.
