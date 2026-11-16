@@ -1,19 +1,19 @@
 """P2-S06 fix round 2, Y-series (REDTEAM.md round 2: F10, F11, F12, all medium; tier 3 only).
 
-Same world and oracle as the round-1 X-series (test_p2_s06_fix1.py, imported, not copied): a fake LLM
-over HTTP (`tests/unit/model_server.py`, L5), three values per run, the second one ("job1") gets the
-hostile reply. The expected behaviour is the one X01 and X02 lock for the same classes:
+Same world and oracle as the round-1 X-series (test_p2_s06_fix1.py, imported, not copied): a fake
+LLM over HTTP (`tests/unit/model_server.py`, L5), three values per run, the second one ("job1")
+gets the hostile reply. The expected behaviour is the one X01 and X02 lock for the same classes:
 
-- the run row is final (`done` or `failed`, never `running`; `work.run.status` CHECK in 0001_core.sql)
-  and status and exit code agree (X01, `check_run_closed`);
+- the run row is final (`done` or `failed`, never `running`; `work.run.status` CHECK in
+  0001_core.sql) and status and exit code agree (X01, `check_run_closed`);
 - one value's bad model output fails that value only: the value before and the value after it get
   their suggestion in the same run (X02, 30-phase-2.md P2-S06: "a bad tool call gets an error
   message, not an exception");
 - the CLI line never carries the wrong Fix of an input database (X01/X02, `WRONG_FIX`).
 
-Y01 (F10): a lone surrogate (`\\ud800`, not encodable in UTF-8 or in jsonb) in the reason, an evidence
-key, tool arguments, the raw text of an invalid answer or a tool name. Y02 (F11): `1e999` and
-`-1e999` parse as inf, which jsonb cannot store; like the `NaN` of X02, the answer is an
+Y01 (F10): a lone surrogate (`\\ud800`, not encodable in UTF-8 or in jsonb) in the reason, an
+evidence key, tool arguments, the raw text of an invalid answer or a tool name.
+Y02 (F11): `1e999` and `-1e999` parse as inf, which jsonb cannot store; like the `NaN` of X02, the answer is an
 `invalid_answer` for that value. Y03 (F12): JSON nested 5,000 and 50,000 deep in the final content,
 in the evidence and in tool arguments. After a run with a hostile reply, a rerun against a healthy
 model must end `done`, answer every value, and leave no `running` row (the stale row of a dead run
@@ -118,10 +118,12 @@ SURROGATE: dict[str, Hostile] = {
     "evidence_key": on_final(lambda f: answer(evidence='[{"\\udc00": 1}]')),
     "raw_text_of_invalid_answer": on_final(lambda f: f"{LONE} not json"),
     "search_argument": on_tool(
-        lambda f: tool_call("search_reference", {"text": f"a{LONE}b", "entity_type": "organization"})
+        lambda f: tool_call(
+            "search_reference", {"text": f"a{LONE}b", "entity_type": "organization"}
+        )
     ),
     "get_entity_argument": on_tool(
-        lambda f: tool_call("get_entity", '{"entity_id": %d, "note": "\\ud83d"}' % f)
+        lambda f: tool_call("get_entity", f'{{"entity_id": {f}, "note": "\\ud83d"}}')
     ),
     "tool_name": on_tool(lambda f: tool_call(f"get{LONE}entity", {"entity_id": f})),
 }
@@ -148,10 +150,10 @@ INF_ANSWER: dict[str, Hostile] = {
 }
 INF_ARGS: dict[str, Hostile] = {
     "inf_in_arguments": on_tool(
-        lambda f: tool_call("get_entity", '{"entity_id": %d, "x": 1e999}' % f)
+        lambda f: tool_call("get_entity", f'{{"entity_id": {f}, "x": 1e999}}')
     ),
     "neg_inf_in_arguments": on_tool(
-        lambda f: tool_call("get_entity", '{"entity_id": %d, "x": -1e999}' % f)
+        lambda f: tool_call("get_entity", f'{{"entity_id": {f}, "x": -1e999}}')
     ),
     "inf_as_entity_id_argument": on_tool(lambda f: tool_call("get_entity", '{"entity_id": 1e999}')),
 }
@@ -182,7 +184,7 @@ def deep_hostiles(depth: int) -> dict[str, Hostile]:
         "content": on_final(lambda f: "[" * depth),
         "evidence": on_final(lambda f: answer(evidence=nest(depth))),
         "arguments": on_tool(
-            lambda f: tool_call("get_entity", '{"entity_id": %d, "x": %s}' % (f, nest(depth)))
+            lambda f: tool_call("get_entity", f'{{"entity_id": {f}, "x": {nest(depth)}}}')
         ),
     }
 
