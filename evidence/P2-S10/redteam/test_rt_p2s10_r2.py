@@ -65,7 +65,7 @@ def cols_of(conn: psycopg.Connection[Any]) -> list[str]:
 def snap(conn: psycopg.Connection[Any], version: int) -> dict[str, str | None]:
     cols = cols_of(conn)
     row = conn.execute(
-        "SELECT " + ", ".join(f'"{c}"::text' for c in cols) + " FROM work.match_policy_version "
+        "SELECT " + ", ".join('"' + c.replace('"', '""') + '"::text' for c in cols) + " FROM work.match_policy_version "
         "WHERE entity_type = %s AND version = %s", [TYPE, version]).fetchone()  # fmt: skip
     assert row is not None, f"no version {version}"
     return dict(zip(cols, row))
