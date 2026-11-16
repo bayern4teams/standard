@@ -49,3 +49,17 @@ Rules of the tests and their sources (each docstring cites them): X01 P2-S10 "Th
 - F3, `embedder_model` / `reranker_model` / `tier2_model` / `tier3_model` naming a model of another role: found the `work.model.role` CHECK list (P2-S01) and phase names "the embedder", "the reranker", "the decision model", "the LLM" (P2-S08, P2-S06). No text ties a policy column to a role or says approve must check it.
 - F3, `calibration` not a JSON object (7): found `calibration jsonb -- fitted calibration per tier` (P2-S01). No text fixes its shape.
 - F6, `policy.change` event carrying the report sha8 or the `benchmark.approve` event ID: found P2-S10 "records the events `benchmark.approve` (with the report's SHA-256 of `metrics.json` and `recommendation.json`) and `policy.change`". The plan puts the hashes on `benchmark.approve` only (already tested, T01). Also open: "report sha8" is the first 8 hex of `recommendation.json` today; the plan does not say which file.
+
+## Fix round 2
+
+Source: `evidence/P2-S10/REDTEAM.md` (red team round 2, commit 09db0b0, findings F7 and F10). New file `tests/contract/p2_s10/test_p2_s10_fix2.py`: X06 and X07, 5 test cases. Server run `p2s10-fix2-a` at `f0b0831` with `--runxfail`: `5 failed in 13.16s`. Only the small `refdb` and `work_db` are used. `tests/pending.txt` is unchanged (see Fix round 1).
+
+| Test | Finding | Failure reason (measured) |
+|---|---|---|
+| `test_P2_S10_X06_a_column_added_by_alter_table_alone_is_carried_over_by_pause_and_resume` | F7 | `AssertionError: std audit pause lost `ex`: None, not 'custom'`. Setup: approve, `ALTER TABLE work.match_policy_version ADD COLUMN ex text DEFAULT 'dflt'` (view not recreated), version 3 with `ex = 'custom'`, real `audit.pause.pause()`. The resume step is not reached. |
+| `test_P2_S10_X07_the_family_rule_ignores_case_and_surrounding_whitespace[other_case]` | F10 | `AssertionError: family 'Gemma' was taken for another family than gemma` (`assert 0 not in (0, 3)`: exit 0, version 2 stored). |
+| `...[upper_case]` | F10 | same, family `'GEMMA'`. |
+| `...[trailing_space]` | F10 | same, family `'gemma '`. |
+| `...[leading_space]` | F10 | same, family `' gemma'`. |
+
+Rules: X06 the comment in `audit/pause.py` ("a column added later is carried over") and P2-S10 "pause and resume change only `tier0_paused`". X07 D26, #62, P2-S06 "Family rule" (same message as X02). Not covered: a generated or identity-always column (RT2-06, LIMIT, no rule text).
