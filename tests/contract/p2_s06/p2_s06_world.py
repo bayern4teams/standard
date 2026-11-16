@@ -15,7 +15,8 @@ the tests use is the smallest one (each choice is a question to the lead, see pr
   sends. It returns `{"result": ...}` or, for an unknown tool or bad arguments,
   `{"error": "<text>"}`, and never raises for them. A result is JSON-serializable.
   `search_reference`, `get_parents` and `get_children` give a list of dicts that each have
-  `entity_id`; `get_entity` gives a dict with `entity_id`. `get_children` caps `limit` at 50 (default 50), `search_reference` at 20.
+  `entity_id`; `get_entity` gives a dict with `entity_id`.
+  `get_children` caps `limit` at 50 (default 50), `search_reference` at 20.
 - Direction of the relation: `ref.entity_relation(subject_id=child, 'parent', object_id=parent)`,
   as `refdata/seed.py` writes it.
 - `std run --binding ID --phase tier3|tier2` (P2-S08 gives the options; P2-S06 names the phases).
