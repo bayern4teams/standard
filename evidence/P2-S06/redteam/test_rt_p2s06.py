@@ -632,3 +632,33 @@ def test_rt_real_one_run(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> No
         emit("REAL.run", f"rc={done.returncode} suggestions={[(r[0] in world.entity_ids, r[1], len(r[2].get('transcript', [])), sorted(r[2])) for r in rows]} out_tail={short(tail)}")
         emit("REAL.key_leak", f"key_set={bool(real_key)} in_output={bool(real_key) and real_key in out} in_work_tables={leak_tables}")
         emit("REAL.requests_bound", "engine GET /models (1) + chat (tool round, final) <= 3; max_retries 0")
+
+
+# ------------------------------------------------------------------ RT-06b, RT-07b: follow-ups on fresh worlds
+
+
+def test_rt06b_calibration_and_disabled(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    def script(c: Ctx) -> tuple[int, Any]:
+        return msg(final(c.cands[0])) if c.last else msg("ok")
+
+    # tier 3 not in enabled_tiers: does the command still call the LLM?
+    with Run(refdb, work_db, tmp_path / "a", script, n=2, tiers=[0, 1]) as r:
+        done = r.go()
+        emit("06b.tier3_disabled", f"rc={done.returncode} requests={len(r.seen)} sugg={len(r.suggestions())} out={short(r.out[-120:])}")
+    # tier 2 enabled with a calibration, tier-2 model of another family: the band is not built
+    with Run(refdb, work_db, tmp_path / "b", script, n=2, tiers=[0, 1, 2, 3]) as r:
+        model_row(r.work, "rt-t2-other", "other-family")
+        policy_row(r.work, 10, tier2_model="rt-t2-other", tier3_model=r.model, enabled_tiers=[0, 1, 2, 3], calibration={"2": {"x": [0, 1], "y": [0, 1]}})
+        done = r.go()
+        emit("06b.band_calibration", f"rc={done.returncode} requests={len(r.seen)} out={short(r.out[-260:])}")
+        # tier 2 enabled, no calibration, tier 3 runs on all values (the plan)
+        policy_row(r.work, 11, tier2_model="rt-t2-other", tier3_model=r.model, enabled_tiers=[0, 1, 2, 3])
+        fp_world = r.q("SELECT count(*) FROM work.candidate_set")
+        emit("06b.note", f"candidate_set rows for the old fingerprint only: {fp_world}")
+
+
+def test_rt07b_endpoint_other_model(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    with Run(refdb, work_db, tmp_path, lambda c: (404, {"error": "model not found"}), n=2) as r:
+        done = r.go()
+        emit("07b.endpoint_other_model", f"rc={done.returncode} runs={[(x[1], short(x[4], 150)) for x in r.runs()]} out={short(r.out[-300:])} requests={len(r.seen)}")
+        emit("07b.prompt_logged_in_stderr_has_canary", str(CANARY in done.stderr))
