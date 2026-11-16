@@ -1,0 +1,199 @@
+RT 3.gzip_bad_all.first.run1 rc=1 values=[] types=[] requests=1 msg=error: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in front of the model
+RT 3.gzip_bad_all.first.runs [('failed', {}, 'ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in ')]
+RT 3.gzip_bad_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.gzip_bad_all.runs [('failed', {}, 'ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in '), ('done', {'suggestions': 3}, 'None')]
+RT 3.gzip_bad_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_bad_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_bad_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_bad_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -3972194022: zz p2s06 3bb2024b45 job2 decoy2\n- -3972194023: zz p2s06 3bb2024b45 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.deepbody100k_all.first.run1 rc=1 values=[] types=[] requests=1 msg=error: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env
+RT 3.deepbody100k_all.first.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env')]
+RT 3.deepbody100k_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.deepbody100k_all.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env'), ('done', {'suggestions': 3}, 'None')]
+RT 3.deepbody100k_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deepbody100k_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deepbody100k_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deepbody100k_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=ob2 decoy1\n- -822118022: zz p2s06 0ba1060cff job2 decoy2\n- -822118023: zz p2s06 0ba1060cff job2 decoy3\nok\nGive your final answer now."} 
+RT 3.deepbody900_all.first.run1 rc=0 values=[1, 2, 3] types=['none', 'none', 'none'] requests=6 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.deepbody900_all.first.runs [('done', {'suggestions': 3}, 'None')]
+RT 3.deepbody900_all.first.ev (1, 'none', {'raw': 'x', 'invalid_answer': True})
+RT 3.deepbody900_all.first.ev (2, 'none', {'raw': 'x', 'invalid_answer': True})
+RT 3.deepbody900_all.first.ev (3, 'none', {'raw': 'x', 'invalid_answer': True})
+RT 3.deepbody900_all.run1 rc=0 values=[1, 2, 3] types=['none', 'none', 'none'] requests=6 msg=std run: binding 1: 0 tier-3 suggestions
+RT 3.deepbody900_all.runs [('done', {'suggestions': 3}, 'None'), ('done', {'suggestions': 0}, 'None')]
+RT 3.deepbody900_all.ev (1, 'none', {'raw': 'x', 'invalid_answer': True})
+RT 3.deepbody900_all.ev (2, 'none', {'raw': 'x', 'invalid_answer': True})
+RT 3.deepbody900_all.ev (3, 'none', {'raw': 'x', 'invalid_answer': True})
+RT 3.deepbody900_all.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 3.http400_all.first.run1 rc=1 values=[] types=[] requests=1 msg=error: llm endpoint answered HTTP 400 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env
+RT 3.http400_all.first.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 400 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env')]
+RT 3.http400_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.http400_all.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 400 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env'), ('done', {'suggestions': 3}, 'None')]
+RT 3.http400_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http400_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http400_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http400_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -10864639022: zz p2s06 a4dd9fcd1e job2 decoy2\n- -10864639023: zz p2s06 a4dd9fcd1e job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http401_all.first.run1 rc=1 values=[] types=[] requests=1 msg=error: llm endpoint answered HTTP 401 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env
+RT 3.http401_all.first.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 401 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env')]
+RT 3.http401_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.http401_all.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 401 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env'), ('done', {'suggestions': 3}, 'None')]
+RT 3.http401_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http401_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http401_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http401_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out= job2 decoy1\n- -96537022: zz p2s06 008eb94e17 job2 decoy2\n- -96537023: zz p2s06 008eb94e17 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http200_text_all.first.run1 rc=1 values=[] types=[] requests=1 msg=error: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env
+RT 3.http200_text_all.first.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env')]
+RT 3.http200_text_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.http200_text_all.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env'), ('done', {'suggestions': 3}, 'None')]
+RT 3.http200_text_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_text_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_text_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_text_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -2294871022: zz p2s06 2219f7aae4 job2 decoy2\n- -2294871023: zz p2s06 2219f7aae4 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http200_badutf8_all.first.run1 rc=1 values=[] types=[] requests=1 msg=error: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env
+RT 3.http200_badutf8_all.first.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env')]
+RT 3.http200_badutf8_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.http200_badutf8_all.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env'), ('done', {'suggestions': 3}, 'None')]
+RT 3.http200_badutf8_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_badutf8_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_badutf8_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_badutf8_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -15393919022: zz p2s06 e9fa1f0ffd job2 decoy2\n- -15393919023: zz p2s06 e9fa1f0ffd job2 decoy3\nok\nGive your final answer now."} 
+RT 3.choices_empty_all.first.run1 rc=1 values=[] types=[] requests=1 msg=error: llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL
+RT 3.choices_empty_all.first.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check')]
+RT 3.choices_empty_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.choices_empty_all.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check'), ('done', {'suggestions': 3}, 'None')]
+RT 3.choices_empty_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.choices_empty_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.choices_empty_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.choices_empty_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -7751306022: zz p2s06 755c2a2a60 job2 decoy2\n- -7751306023: zz p2s06 755c2a2a60 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http302_all.first.run1 rc=1 values=[] types=[] requests=1 msg=error: llm endpoint answered HTTP 302 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env
+RT 3.http302_all.first.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 302 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env')]
+RT 3.http302_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.http302_all.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 302 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env'), ('done', {'suggestions': 3}, 'None')]
+RT 3.http302_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http302_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http302_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http302_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -4402104022: zz p2s06 424158f90a job2 decoy2\n- -4402104023: zz p2s06 424158f90a job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http503_all.first.run1 rc=0 values=[] types=[] requests=1 msg=std run: binding 1: 0 tier-3 suggestions; 3 values queued as gpu_unavailable: llm endpoint answered HTTP 503 on /chat/completions
+RT 3.http503_all.first.runs [('done', {'suggestions': 0}, 'None')]
+RT 3.http503_all.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.http503_all.runs [('done', {'suggestions': 0}, 'None'), ('done', {'suggestions': 3}, 'None')]
+RT 3.http503_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http503_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http503_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http503_all.run2 rc=0 sugg=3 runs=['done', 'done'] out=ob2 decoy1\n- -522329022: zz p2s06 070df91c62 job2 decoy2\n- -522329023: zz p2s06 070df91c62 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.gzip_bad_job1.first.run1 rc=1 values=[1] types=['exact'] requests=3 msg=error: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in front of the model
+RT 3.gzip_bad_job1.first.runs [('failed', {}, 'ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in ')]
+RT 3.gzip_bad_job1.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_bad_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.gzip_bad_job1.runs [('failed', {}, 'ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in '), ('done', {'suggestions': 2}, 'None')]
+RT 3.gzip_bad_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_bad_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_bad_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_bad_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -12082148022: zz p2s06 b771848ed3 job2 decoy2\n- -12082148023: zz p2s06 b771848ed3 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.deepbody100k_job1.first.run1 rc=1 values=[1] types=['exact'] requests=3 msg=error: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env
+RT 3.deepbody100k_job1.first.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env')]
+RT 3.deepbody100k_job1.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deepbody100k_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.deepbody100k_job1.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env'), ('done', {'suggestions': 2}, 'None')]
+RT 3.deepbody100k_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deepbody100k_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deepbody100k_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deepbody100k_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -1084400022: zz p2s06 0fa19021c1 job2 decoy2\n- -1084400023: zz p2s06 0fa19021c1 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.deepbody900_job1.first.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.deepbody900_job1.first.runs [('done', {'suggestions': 3}, 'None')]
+RT 3.deepbody900_job1.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deepbody900_job1.first.ev (2, 'none', {'raw': 'x', 'invalid_answer': True})
+RT 3.deepbody900_job1.first.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deepbody900_job1.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 msg=std run: binding 1: 0 tier-3 suggestions
+RT 3.deepbody900_job1.runs [('done', {'suggestions': 3}, 'None'), ('done', {'suggestions': 0}, 'None')]
+RT 3.deepbody900_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deepbody900_job1.ev (2, 'none', {'raw': 'x', 'invalid_answer': True})
+RT 3.deepbody900_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deepbody900_job1.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 3.http400_job1.first.run1 rc=1 values=[1] types=['exact'] requests=3 msg=error: llm endpoint answered HTTP 400 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env
+RT 3.http400_job1.first.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 400 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env')]
+RT 3.http400_job1.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http400_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.http400_job1.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 400 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env'), ('done', {'suggestions': 2}, 'None')]
+RT 3.http400_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http400_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http400_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http400_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -10333682022: zz p2s06 9cc3924a7a job2 decoy2\n- -10333682023: zz p2s06 9cc3924a7a job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http401_job1.first.run1 rc=1 values=[1] types=['exact'] requests=3 msg=error: llm endpoint answered HTTP 401 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env
+RT 3.http401_job1.first.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 401 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env')]
+RT 3.http401_job1.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http401_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.http401_job1.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 401 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env'), ('done', {'suggestions': 2}, 'None')]
+RT 3.http401_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http401_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http401_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http401_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -14391244022: zz p2s06 daad6c4f14 job2 decoy2\n- -14391244023: zz p2s06 daad6c4f14 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http200_text_job1.first.run1 rc=1 values=[1] types=['exact'] requests=3 msg=error: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env
+RT 3.http200_text_job1.first.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env')]
+RT 3.http200_text_job1.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_text_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.http200_text_job1.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env'), ('done', {'suggestions': 2}, 'None')]
+RT 3.http200_text_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_text_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_text_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_text_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -9521631022: zz p2s06 905f7fcbe4 job2 decoy2\n- -9521631023: zz p2s06 905f7fcbe4 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http200_badutf8_job1.first.run1 rc=1 values=[1] types=['exact'] requests=3 msg=error: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env
+RT 3.http200_badutf8_job1.first.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env')]
+RT 3.http200_badutf8_job1.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_badutf8_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.http200_badutf8_job1.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env'), ('done', {'suggestions': 2}, 'None')]
+RT 3.http200_badutf8_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_badutf8_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_badutf8_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_badutf8_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -9319007022: zz p2s06 8d47ff0a63 job2 decoy2\n- -9319007023: zz p2s06 8d47ff0a63 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.choices_empty_job1.first.run1 rc=1 values=[1] types=['exact'] requests=3 msg=error: llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL
+RT 3.choices_empty_job1.first.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check')]
+RT 3.choices_empty_job1.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.choices_empty_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.choices_empty_job1.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check'), ('done', {'suggestions': 2}, 'None')]
+RT 3.choices_empty_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.choices_empty_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.choices_empty_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.choices_empty_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -1752857022: zz p2s06 19d4b945d2 job2 decoy2\n- -1752857023: zz p2s06 19d4b945d2 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http302_job1.first.run1 rc=1 values=[1] types=['exact'] requests=3 msg=error: llm endpoint answered HTTP 302 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env
+RT 3.http302_job1.first.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 302 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env')]
+RT 3.http302_job1.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http302_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.http302_job1.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 302 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env'), ('done', {'suggestions': 2}, 'None')]
+RT 3.http302_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http302_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http302_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http302_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -13762655022: zz p2s06 d115ffd46f job2 decoy2\n- -13762655023: zz p2s06 d115ffd46f job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http503_job1.first.run1 rc=0 values=[1] types=['exact'] requests=3 msg=std run: binding 1: 1 tier-3 suggestions; 2 values queued as gpu_unavailable: llm endpoint answered HTTP 503 on /chat/completions
+RT 3.http503_job1.first.runs [('done', {'suggestions': 1}, 'None')]
+RT 3.http503_job1.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http503_job1.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.http503_job1.runs [('done', {'suggestions': 1}, 'None'), ('done', {'suggestions': 2}, 'None')]
+RT 3.http503_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http503_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http503_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http503_job1.run2 rc=0 sugg=3 runs=['done', 'done'] out=2 decoy1\n- -2742666022: zz p2s06 28ef2afba7 job2 decoy2\n- -2742666023: zz p2s06 28ef2afba7 job2 decoy3\nok\nGive your final answer now."} 
+.RT 3.unit.seed 716419409
+RT 3.unit.depth checked=60000 deeper_than_cap=4809 mismatches=0 cap=64
+RT 3.unit.loads '[1e999]' -> ValueError: 1e999 is not a finite number
+RT 3.unit.loads '[-1e999]' -> ValueError: -1e999 is not a finite number
+RT 3.unit.loads '[1E400]' -> ValueError: 1E400 is not a finite number
+RT 3.unit.loads '[NaN]' -> ValueError: NaN is not JSON
+RT 3.unit.loads '[Infinity]' -> ValueError: Infinity is not JSON
+RT 3.unit.loads '[-Infinity]' -> ValueError: -Infinity is not JSON
+RT 3.unit.loads '[99999999999999999999999' -> ValueError: Exceeds the limit (4300 digits) for integer string conversio
+RT 3.unit.loads '[0.1e-999]' -> [0.0]
+RT 3.unit.loads '[-0]' -> [0]
+RT 3.unit.loads '[-0.0]' -> [-0.0]
+RT 3.unit.clean '😀' -> '😀'
+RT 3.unit.clean '\ud83d' -> '�'
+RT 3.unit.clean '\ude00\ud83d' -> '��'
+RT 3.unit.clean 'a\x00b' -> 'a�b'
+RT 3.unit.clean '�' -> '�'
+RT 3.unit.cap depth text starting '[[[' len 128 accepted
+RT 3.unit.cap len 130 -> ValueError: nested deeper than 64
+RT 3.unit.cap len 65 -> ValueError: nested deeper than 64
+RT 3.unit.cap depth text starting '"[[' len 102 accepted
+RT 3.unit.bytes 3000-deep bytes accepted
+.
+2 passed in 193.79s (0:03:13)

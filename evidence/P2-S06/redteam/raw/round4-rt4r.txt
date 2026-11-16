@@ -1,0 +1,121 @@
+RT 3.gzip_bad_all.first.run1 rc=1 values=[] types=[] requests=1 msg=error: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in front of the model
+RT 3.gzip_bad_all.first.runs [('failed', {}, 'ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in ')]
+RT 3.gzip_bad_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.gzip_bad_all.runs [('failed', {}, 'ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in '), ('done', {'suggestions': 3}, 'None')]
+RT 3.gzip_bad_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_bad_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_bad_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_bad_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -6325664022: zz p2s06 5f9b4095f6 job2 decoy2\n- -6325664023: zz p2s06 5f9b4095f6 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.gzip_trunc_all.first.run1 rc=1 values=[] types=[] requests=1 msg=error: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env
+RT 3.gzip_trunc_all.first.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env')]
+RT 3.gzip_trunc_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.gzip_trunc_all.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env'), ('done', {'suggestions': 3}, 'None')]
+RT 3.gzip_trunc_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_trunc_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_trunc_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_trunc_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -14957913022: zz p2s06 e352f9bc70 job2 decoy2\n- -14957913023: zz p2s06 e352f9bc70 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.gzip_crc_all.first.run1 rc=1 values=[] types=[] requests=1 msg=error: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in front of the model
+RT 3.gzip_crc_all.first.runs [('failed', {}, 'ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in ')]
+RT 3.gzip_crc_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.gzip_crc_all.runs [('failed', {}, 'ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in '), ('done', {'suggestions': 3}, 'None')]
+RT 3.gzip_crc_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_crc_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_crc_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_crc_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -5614561022: zz p2s06 54c181a3d7 job2 decoy2\n- -5614561023: zz p2s06 54c181a3d7 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.deep100k_all.first.run1 rc=1 values=[] types=[] requests=1 msg=error: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env
+RT 3.deep100k_all.first.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env')]
+RT 3.deep100k_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.deep100k_all.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env'), ('done', {'suggestions': 3}, 'None')]
+RT 3.deep100k_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deep100k_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deep100k_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deep100k_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -10852738022: zz p2s06 a4af223793 job2 decoy2\n- -10852738023: zz p2s06 a4af223793 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.badutf8_gz_all.first.run1 rc=1 values=[] types=[] requests=1 msg=error: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env
+RT 3.badutf8_gz_all.first.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env')]
+RT 3.badutf8_gz_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.badutf8_gz_all.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env'), ('done', {'suggestions': 3}, 'None')]
+RT 3.badutf8_gz_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.badutf8_gz_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.badutf8_gz_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.badutf8_gz_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -7224790022: zz p2s06 6d5376b278 job2 decoy2\n- -7224790023: zz p2s06 6d5376b278 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.deflate_bad_all.first.run1 rc=1 values=[] types=[] requests=1 msg=error: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env
+RT 3.deflate_bad_all.first.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env')]
+RT 3.deflate_bad_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.deflate_bad_all.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env'), ('done', {'suggestions': 3}, 'None')]
+RT 3.deflate_bad_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deflate_bad_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deflate_bad_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deflate_bad_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -5450690022: zz p2s06 5241629cd0 job2 decoy2\n- -5450690023: zz p2s06 5241629cd0 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.gzip_bad_job1.first.run1 rc=1 values=[1] types=['exact'] requests=3 msg=error: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in front of the model
+RT 3.gzip_bad_job1.first.runs [('failed', {}, 'ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in ')]
+RT 3.gzip_bad_job1.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_bad_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.gzip_bad_job1.runs [('failed', {}, 'ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in '), ('done', {'suggestions': 2}, 'None')]
+RT 3.gzip_bad_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_bad_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_bad_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_bad_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -15150723022: zz p2s06 e644233ffd job2 decoy2\n- -15150723023: zz p2s06 e644233ffd job2 decoy3\nok\nGive your final answer now."} 
+RT 3.gzip_trunc_job1.first.run1 rc=1 values=[1] types=['exact'] requests=3 msg=error: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env
+RT 3.gzip_trunc_job1.first.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env')]
+RT 3.gzip_trunc_job1.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_trunc_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.gzip_trunc_job1.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env'), ('done', {'suggestions': 2}, 'None')]
+RT 3.gzip_trunc_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_trunc_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_trunc_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_trunc_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -11599271022: zz p2s06 b0134735a6 job2 decoy2\n- -11599271023: zz p2s06 b0134735a6 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.gzip_crc_job1.first.run1 rc=1 values=[1] types=['exact'] requests=3 msg=error: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in front of the model
+RT 3.gzip_crc_job1.first.runs [('failed', {}, 'ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in ')]
+RT 3.gzip_crc_job1.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_crc_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.gzip_crc_job1.runs [('failed', {}, 'ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in '), ('done', {'suggestions': 2}, 'None')]
+RT 3.gzip_crc_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_crc_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_crc_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_crc_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -7697861022: zz p2s06 748b65c77a job2 decoy2\n- -7697861023: zz p2s06 748b65c77a job2 decoy3\nok\nGive your final answer now."} 
+RT 3.deep100k_job1.first.run1 rc=1 values=[1] types=['exact'] requests=3 msg=error: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env
+RT 3.deep100k_job1.first.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env')]
+RT 3.deep100k_job1.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deep100k_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.deep100k_job1.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env'), ('done', {'suggestions': 2}, 'None')]
+RT 3.deep100k_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deep100k_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deep100k_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deep100k_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -2060192022: zz p2s06 1e8540dbe7 job2 decoy2\n- -2060192023: zz p2s06 1e8540dbe7 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.badutf8_gz_job1.first.run1 rc=1 values=[1] types=['exact'] requests=3 msg=error: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env
+RT 3.badutf8_gz_job1.first.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env')]
+RT 3.badutf8_gz_job1.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.badutf8_gz_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.badutf8_gz_job1.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env'), ('done', {'suggestions': 2}, 'None')]
+RT 3.badutf8_gz_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.badutf8_gz_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.badutf8_gz_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.badutf8_gz_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -15569465022: zz p2s06 eca7d9c78d job2 decoy2\n- -15569465023: zz p2s06 eca7d9c78d job2 decoy3\nok\nGive your final answer now."} 
+RT 3.deflate_bad_job1.first.run1 rc=1 values=[1] types=['exact'] requests=3 msg=error: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env
+RT 3.deflate_bad_job1.first.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env')]
+RT 3.deflate_bad_job1.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deflate_bad_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.deflate_bad_job1.runs [('failed', {}, 'ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env'), ('done', {'suggestions': 2}, 'None')]
+RT 3.deflate_bad_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deflate_bad_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deflate_bad_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deflate_bad_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -11569277022: zz p2s06 af9e1dc89a job2 decoy2\n- -11569277023: zz p2s06 af9e1dc89a job2 decoy3\nok\nGive your final answer now."} 
+.RT 3.503_503_200.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=8 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.503_503_200.runs [('done', {'suggestions': 3}, 'None')]
+RT 3.503_503_200.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.503_503_200.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.503_503_200.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gz_once.first.run1 rc=1 values=[] types=[] requests=1 msg=error: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in front of the model
+RT 3.gz_once.first.runs [('failed', {}, 'ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in ')]
+RT 3.gz_once.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.gz_once.runs [('failed', {}, 'ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in '), ('done', {'suggestions': 3}, 'None')]
+RT 3.gz_once.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gz_once.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gz_once.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gz_once.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -12357687022: zz p2s06 bba5d74865 job2 decoy2\n- -12357687023: zz p2s06 bba5d74865 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.mix_503_gzip.run1 rc=1 values=[] types=[] requests=1 msg=error: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in front of the model
+RT 3.mix_503_gzip.runs [('failed', {}, 'ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in ')]
+.RT 4.exit.refused rc=5 runs=[] out=error: start rt-llm-7d40649c on the GPU (90-owner-actions.md §5), then re-run 
+RT 4.exit.models_badgzip rc=1 runs=[] out=error: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in front of the model 
+.
+3 passed, 4 deselected in 41.71s

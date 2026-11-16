@@ -1,0 +1,59 @@
+RT 4.client.gzip_bad_header ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in front of the model [0.0s]
+RT 4.client.gzip_bad_header.second ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in front of the model [0.0s]
+RT 4.client.gzip_truncated ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env [0.0s]
+RT 4.client.gzip_bad_crc ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in front of the model [0.0s]
+RT 4.client.gzip_trailing_garbage OK {'role': 'assistant', 'content': 'ok'} [0.0s]
+RT 4.client.deflate_bad ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in front of the model [0.0s]
+RT 4.client.enc_unknown OK {'role': 'assistant', 'content': 'ok'} [0.0s]
+RT 4.client.enc_gzip_gzip_bad ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env [0.0s]
+RT 4.client.enc_zstd_bad ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env [0.0s]
+RT 4.client.enc_br_bad ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env [0.0s]
+RT 4.client.bad_utf8_200 ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env [0.0s]
+RT 4.client.bad_utf8_200.second ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env [0.0s]
+RT 4.client.bad_utf8_gz_200 ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env [0.0s]
+RT 4.client.cl_longer_close GpuUnavailable: llm endpoint did not answer (RemoteProtocolError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env [0.0s]
+RT 4.client.cl_longer_rst GpuUnavailable: llm endpoint did not answer (ReadError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env [0.0s]
+RT 4.client.cl_garbage GpuUnavailable: llm endpoint did not answer (RemoteProtocolError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env [0.0s]
+RT 4.client.cl_negative GpuUnavailable: llm endpoint did not answer (RemoteProtocolError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env [0.0s]
+RT 4.client.status_garbage GpuUnavailable: llm endpoint did not answer (RemoteProtocolError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env [0.0s]
+RT 4.client.empty_close GpuUnavailable: llm endpoint did not answer (RemoteProtocolError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env [0.0s]
+RT 4.client.chunk_garbage GpuUnavailable: llm endpoint did not answer (RemoteProtocolError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env [0.0s]
+RT 4.client.chunk_trunc GpuUnavailable: llm endpoint did not answer (RemoteProtocolError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env [0.0s]
+RT 4.client.deep_100k_chunked ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env [0.0s]
+RT 4.client.deep_100k_chunked.second ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env [0.0s]
+RT 4.client.slow_drip OK {'role': 'assistant', 'content': 'ok'} [33.0s]
+RT 4.client.cl_short_pollution ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env [0.0s]
+RT 4.client.cl_short_pollution.second GpuUnavailable: llm endpoint did not answer (RemoteProtocolError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env [0.0s]
+.RT 4.deep900.embed OK [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[ [0.0s]
+RT 4.deep900.rerank ModelError: rerank shape differs: ask owner (expected results[].index and relevance_score) [0.0s]
+RT 4.deep900.chat OK {'content': 'x'} [0.0s]
+RT 4.deep900.models OK ['m']
+RT 4.deep900.engine OK vllm
+RT 4.deep900.health OK True
+RT 4.deep1500.embed OK [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[ [0.0s]
+RT 4.deep1500.rerank ModelError: rerank shape differs: ask owner (expected results[].index and relevance_score) [0.0s]
+RT 4.deep1500.chat OK {'content': 'x'} [0.0s]
+RT 4.deep1500.models OK ['m']
+RT 4.deep1500.engine OK vllm
+RT 4.deep1500.health OK True
+RT 4.deep5000.embed OK [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[ [0.0s]
+RT 4.deep5000.rerank ModelError: rerank shape differs: ask owner (expected results[].index and relevance_score) [0.0s]
+RT 4.deep5000.chat OK {'content': 'x'} [0.0s]
+RT 4.deep5000.models OK ['m']
+RT 4.deep5000.engine OK vllm
+RT 4.deep5000.health OK True
+RT 4.deep100000.embed ModelError: embed endpoint answered with no usable JSON on /embeddings. Fix: check STD_EMBED_URL in .env [0.0s]
+RT 4.deep100000.rerank ModelError: rerank endpoint answered with no usable JSON on /rerank. Fix: check STD_RERANK_URL in .env [0.0s]
+RT 4.deep100000.chat ModelError: llm endpoint answered with no usable JSON on /chat/completions. Fix: check STD_LLM_URL in .env [0.0s]
+RT 4.deep100000.models ModelError: llm endpoint answered with no usable JSON on /models. Fix: check STD_LLM_URL in .env
+RT 4.deep100000.engine ModelError: llm endpoint answered with no usable JSON on /models. Fix: check STD_LLM_URL in .env
+RT 4.deep100000.health OK True
+.RT 4.bomb300 wire=305790B ModelError: llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL [1.2s] maxrss 688MB -> 1000MB
+RT 4.bomb1500 wire=1528789B ModelError: llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL [6.3s] maxrss 3401MB -> 4910MB
+.RT 4.retry.timeout GpuUnavailable: llm endpoint did not answer (ReadTimeout). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env [1.0s]
+RT 4.retry.refused GpuUnavailable: llm endpoint did not answer (ConnectError). Fix: start the llm model, or check STD_LLM_URL and the timeouts in .env [0.0s]
+RT 4.retry.503_then_200 {'role': 'assistant', 'content': 'ok'} requests=3
+RT 4.retry.classes DecodingError<TransportError=False ReadTimeout<TransportError=True TooManyRedirects<TransportError=False GpuUnavailable<ModelError=True
+RT 4.retry.canary key_in_msg=False url_in_msg=False msg=ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any proxy in front of the model [0.0s]
+.
+4 passed, 3 deselected in 62.12s (0:01:02)

@@ -1,0 +1,16 @@
+.FF.F.F..                                                                [100%]
+=================================== FAILURES ===================================
+_________________ test_P2_S02_T01_embeddings_for_three_inputs __________________
+GPU endpoint embed unreachable or not configured; owner must start the embed model (90-owner-actions.md §5)
+_______________ test_P2_S02_T02_rerank_puts_the_query_text_first _______________
+GPU endpoint rerank unreachable or not configured; owner must start the rerank model (90-owner-actions.md §5)
+____________________ test_P2_S02_T04_rerank_response_shape _____________________
+GPU endpoint rerank unreachable or not configured; owner must start the rerank model (90-owner-actions.md §5)
+______________ test_P2_S02_T06_systemone_probabilities_sum_to_one ______________
+GPU endpoint decision unreachable or not configured; owner must start the decision model (90-owner-actions.md §5)
+=========================== short test summary info ============================
+FAILED tests/contract/p2_s02/test_p2_s02_gpu.py::test_P2_S02_T01_embeddings_for_three_inputs
+FAILED tests/contract/p2_s02/test_p2_s02_gpu.py::test_P2_S02_T02_rerank_puts_the_query_text_first
+FAILED tests/contract/p2_s02/test_p2_s02_gpu.py::test_P2_S02_T04_rerank_response_shape
+FAILED tests/contract/p2_s02/test_p2_s02_gpu.py::test_P2_S02_T06_systemone_probabilities_sum_to_one
+4 failed, 5 passed in 12.65s

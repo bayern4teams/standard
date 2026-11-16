@@ -1,0 +1,4 @@
+RT 4.heal.rst_twice_then_200 {'role': 'assistant', 'content': 'ok'} requests=3
+RT 4.heal.refused_then_up {'role': 'assistant', 'content': 'ok'}
+.
+1 passed, 7 deselected in 3.05s

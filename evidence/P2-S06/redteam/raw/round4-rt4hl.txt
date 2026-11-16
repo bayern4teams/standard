@@ -1,0 +1,4 @@
+RT 4.health.badgzip RAISED ModelError: llm endpoint answered something unreadable (DecodingError). Fix: check STD_LLM_URL in .env and any p
+RT 4.health.http503 returned False
+.
+1 passed in 1.26s
