@@ -5,7 +5,7 @@ test ids: **T01** (tier 2 on 50 values; needs the decision model, review date 20
 the decision model too and is written with the `gpu` marker (03 §5 mechanism of P2-S02: it fails
 with "endpoint down", it never skips).
 
-Run on the server clone at commit bcb88077a (`--runxfail`, the step is in `tests/pending.txt`):
+Run on the server clone at commit b2ac1a2 (`--runxfail`, the step is in `tests/pending.txt`):
 `5 failed`. The server's LLM endpoint is up and its decision endpoint is down.
 
 | Test | M | Failure reason |
