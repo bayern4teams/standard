@@ -1,0 +1,86 @@
+RT 01.unknown rc=2 out="usage: std run [-h] [--binding BINDING] [--db DB] [--tiers TIERS]\n               [--phase {tier0,tier1,rerank,tier2,tier3}]\nstd run: error: argument --phase: invalid choice: 'bogus' (choose from 'tier0', 'tier1', 'rerank', 'tier2', 'tier3')\n"
+RT 01.rerank rc=2 out='error: the phase rerank is not built in this version. Fix: use --phase tier0|tier1|tier3\n'
+RT 01.tier2 rc=2 out='error: the phase tier2 is not built in this version. Fix: use --phase tier0|tier1|tier3\n'
+RT 01.empty rc=2 out="usage: std run [-h] [--binding BINDING] [--db DB] [--tiers TIERS]\n               [--phase {tier0,tier1,rerank,tier2,tier3}]\nstd run: error: argument --phase: invalid choice: '' (choose from 'tier0', 'tier1', 'rerank', 'tier2', 'tier3')\n"
+RT 01.case rc=2 out="usage: std run [-h] [--binding BINDING] [--db DB] [--tiers TIERS]\n               [--phase {tier0,tier1,rerank,tier2,tier3}]\nstd run: error: argument --phase: invalid choice: 'TIER1' (choose from 'tier0', 'tier1', 'rerank', 'tier2', 'tier3')\n"
+RT 01.tier-1 rc=2 out="usage: std run [-h] [--binding BINDING] [--db DB] [--tiers TIERS]\n               [--phase {tier0,tier1,rerank,tier2,tier3}]\nstd run: error: argument --phase: invalid choice: 'tier-1' (choose from 'tier0', 'tier1', 'rerank', 'tier2', 'tier3')\n"
+RT 01.tier0+tiers5 rc=1 out='error: tier 5 arrives in Phase 2. Fix: run with --tiers 0\n'
+RT 01.repeat rc=2 out='error: the phase rerank is not built in this version. Fix: use --phase tier0|tier1|tier3\n'
+RT 01.db_alone rc=2 out='std run: not implemented in this version\n'
+RT 01.db_unknown rc=1 out="error: no confirmed binding for database 'nope'. Fix: the owner confirms bindings with `std bindings confirm` (`std bindings list` shows them)\n"
+RT 01.db_sqli rc=1 out="error: no confirmed binding for database 'x' OR '1'='1'. Fix: the owner confirms bindings with `std bindings confirm` (`std bindings list` shows them)\n"
+RT 01.binding_missing rc=1 out='error: no binding 999999. Fix: take an ID from `std bindings list` (`std bindings suggest --db NAME` creates them)\n'
+RT 01.binding_neg rc=1 out='error: no binding -1. Fix: take an ID from `std bindings list` (`std bindings suggest --db NAME` creates them)\n'
+RT 01.binding_text rc=2 out="usage: std run [-h] [--binding BINDING] [--db DB] [--tiers TIERS]\n               [--phase {tier0,tier1,rerank,tier2,tier3}]\nstd run: error: argument --binding: invalid int value: 'abc'\n"
+RT 01.none rc=2 out='std run: not implemented in this version\n'
+RT 01.db_and_binding rc=1 out="error: no confirmed binding for database 'nope'. Fix: the owner confirms bindings with `std bindings confirm` (`std bindings list` shows them)\n"
+RT 01.no_phase_db rc=2 out='std run: not implemented in this version\n'
+RT 01.unchanged state_same=True events_same=True
+.RT 02.suggested_binding rc=1 out='error: binding not confirmed: binding 1 is suggested. Fix: the owner confirms it in a terminal with `std bindings confirm --binding 1 --type T --format atomic --actor NAME --actor-type human`\n'
+FRT 03.tier1 rc=0 out='std run: binding 1: 5 values with tier-1 candidates\n'
+RT 03.tier3_fail rc=1 out='error: llm endpoint answered HTTP 400 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env\n'
+RT 03.suggestions 2
+RT 03.events [('phase.start', {'phase': 'tier1'}), ('phase.end', {'phase': 'tier1', 'processed': 5}), ('phase.start', {'phase': 'tier3'}), ('phase.end', {'error': 'ModelError', 'phase': 'tier3', 'processed': 0})]
+RT 03.run [('failed', {}, 'ModelError: llm endpoint answered HTTP 400 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env')]
+RT 03.rerun rc=0 out='std run: binding 1: 3 tier-3 suggestions\n'
+RT 03.suggestions_after 5
+RT 03.calls 12
+RT 03.events2 [('phase.start', {'phase': 'tier1'}), ('phase.end', {'phase': 'tier1', 'processed': 5}), ('phase.start', {'phase': 'tier3'}), ('phase.end', {'error': 'ModelError', 'phase': 'tier3', 'processed': 0}), ('phase.start', {'phase': 'tier3'}), ('phase.end', {'phase': 'tier3', 'processed': 3})]
+.RT 04.tier1 rc=0 out='std run: binding 1: 5 values with tier-1 candidates\n'
+RT 04.after_kill {'suggestions': 0, 'run': [('running',)], 'events': [('phase.start', {'phase': 'tier1'}), ('phase.end', {'phase': 'tier1', 'processed': 5}), ('phase.start', {'phase': 'tier3'})]}
+RT 04.rerun rc=1 out='error: run already active for binding 1. Fix: wait for it to finish, then run again\n'
+RT 04.after_rerun {'suggestions': 0, 'calls': 0, 'run': [('running',)], 'events': [('phase.start', {'phase': 'tier1'}), ('phase.end', {'phase': 'tier1', 'processed': 5}), ('phase.start', {'phase': 'tier3'}), ('phase.start', {'phase': 'tier3'}), ('phase.end', {'error': 'TierError', 'phase': 'tier3', 'processed': 0})]}
+RT 04.dupes []
+.RT 05.tier3_before_tier1 rc=0 out='std run: binding 1: 0 tier-3 suggestions\n'
+RT 05.calls_delta_a 0
+RT 05.tier1_again rc=0 out='std run: binding 1: 3 values with tier-1 candidates\n'
+RT 05.sets 6
+RT 05.tier3_again rc=0 out='std run: binding 1: 3 tier-3 suggestions\n'
+RT 05.calls_delta_b 6
+RT 05.suggestions (3, 6, [('f2054a74e00ccb7fc16d038ccc5c3bc9024fae76a9e9326b2e8f3bdd9a398708', 3), ('18a082a0ac62de2839e986e73b1ef3e76fc4ef31beed85ab149494765cc696d6', 3)])
+RT 05.events [3, 3, 0, 3, 3]
+.RT 06.tier3 [(0, 'std run: binding 1: 3 tier-3 suggestions\nwarning: `--no-sync` has no effect when used outside of a project\n'), (1, 'warning: `--no-sync` has no effect when used outside of a project\nerror: run already active for binding 1. Fix: wait for it to finish, then run again\n'), (1, 'warning: `--no-sync` has no effect when used outside of a project\nerror: run already active for binding 1. Fix: wait for it to finish, then run again\n')]
+RT 06.counts {'suggestions': 3, 'calls': 3, 'dupes': [], 'runs': [('done', None)]}
+RT 06.events [('phase.start', {'phase': 'tier1'}), ('phase.end', {'phase': 'tier1', 'processed': 3}), ('phase.start', {'phase': 'tier3'}), ('phase.start', {'phase': 'tier3'}), ('phase.start', {'phase': 'tier3'}), ('phase.end', {'error': 'TierError', 'phase': 'tier3', 'processed': 0}), ('phase.end', {'error': 'TierError', 'phase': 'tier3', 'processed': 0}), ('phase.end', {'phase': 'tier3', 'processed': 3})]
+FRT 07.run0_chat_503 rc=0 out='std run: binding 1: 0 tier-3 suggestions; 5 values queued as gpu_unavailable: llm endpoint answered HTTP 503 on /chat/completions\n'
+RT 07.queue0 [(5, 0)]
+RT 07.run1_chat_503 rc=0 out='std run: binding 1: 0 tier-3 suggestions; 5 values queued as gpu_unavailable: llm endpoint answered HTTP 503 on /chat/completions\n'
+RT 07.queue1 [(5, 0)]
+RT 07.run2_chat_503 rc=0 out='std run: binding 1: 0 tier-3 suggestions; 5 values queued as gpu_unavailable: llm endpoint answered HTTP 503 on /chat/completions\n'
+RT 07.queue2 [(5, 0)]
+RT 07.events [('phase.start', {'phase': 'tier1'}), ('phase.end', {'phase': 'tier1', 'processed': 5}), ('phase.start', {'phase': 'tier3'}), ('phase.end', {'phase': 'tier3', 'processed': 0}), ('phase.start', {'phase': 'tier3'}), ('phase.end', {'phase': 'tier3', 'processed': 0}), ('phase.start', {'phase': 'tier3'}), ('phase.end', {'phase': 'tier3', 'processed': 0})]
+RT 07.up rc=0 out='std run: binding 1: 5 tier-3 suggestions\n'
+RT 07.queue_after_up [(5,)]
+RT 07.suggestions 5
+RT 07.rerun rc=0 out='std run: binding 1: 0 tier-3 suggestions\n'
+RT 07.queue_after_rerun [(5,)]
+.RT 07b.run rc=0 out='std run: binding 1: 6 tier-3 suggestions\n'
+RT 07b.jobs [1, 1, 4, 4, 0, 0, 2, 2, 3, 3, 5, 5]
+.RT 08.503 0.4s rc=5 out='error: start p2s08-llm-615d69a8 on the GPU (90-owner-actions.md §5), then re-run\n'
+RT 08.404 0.3s rc=1 out='error: llm endpoint answered HTTP 404 on /models. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env\n'
+RT 08.html 0.4s rc=1 out='error: llm endpoint answered with no usable JSON on /models. Fix: check STD_LLM_URL in .env\n'
+RT 08.list 0.3s rc=1 out='error: llm endpoint answered with no JSON object on /models\n'
+RT 08.wrongmodel 0.4s rc=1 out='error: endpoint serves other, expected p2s08-llm-615d69a8. Fix: set STD_LLM_MODEL in .env to a served model\n'
+RT 08.redirect 0.4s rc=1 out='error: llm endpoint answered HTTP 302 on /models. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env\n'
+RT 08.hang 2.4s rc=5 out='error: start p2s08-llm-615d69a8 on the GPU (90-owner-actions.md §5), then re-run\n'
+RT 08.huge 1.0s rc=1 out='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA, expected p2s08-llm-615d69a8. Fix: set STD_LLM_MODEL in .env to a served model\n'
+RT 08.unchanged state_same=True events_same=True calls=0
+RT 08.closed_port rc=5 out='error: start p2s08-llm-615d69a8 on the GPU (90-owner-actions.md §5), then re-run\n'
+.RT 09.skipped_tier3 rc=0 out='std run: binding 1: tier3 skipped for entity type organization: tier 3 is not enabled in its policy\n'
+RT 09.events_after_skip []
+RT 09.tier1 rc=0 out='std run: binding 1: 3 values with tier-1 candidates\n'
+RT 09.append_only refused: UPDATE work.decision_event SET payload = -> InsufficientPrivilege
+RT 09.append_only refused: DELETE FROM work.decision_event WHERE ac -> InsufficientPrivilege
+RT 09.append_only refused: DELETE FROM work.work_queue -> InsufficientPrivilege
+FRT 10.paused True
+RT 10.tier0_paused rc=0 out="std run: binding 1: 18 values evaluated, 18 new; {'ambiguous': 3, 'invalid': 1, 'needs_review': 8, 'unresolved': 6}\n"
+RT 10.states [{'state': 'ambiguous', 'n': 3}, {'state': 'invalid', 'n': 1}, {'state': 'needs_review', 'n': 8}, {'state': 'unresolved', 'n': 6}]
+RT 10.events [('phase.start', {'phase': 'tier0'}), ('phase.end', {'phase': 'tier0', 'processed': 18})]
+RT 10.tier1_after rc=0 out='std run: binding 1: tier1 skipped for entity type skill: tier 1 is not enabled in its policy\n'
+RT 10.states_after_tier1 [{'state': 'ambiguous', 'n': 3}, {'state': 'invalid', 'n': 1}, {'state': 'needs_review', 'n': 8}, {'state': 'unresolved', 'n': 6}]
+RT 10.resolved_by_any_ai [{'n': 0}]
+RT 10.rerun_tier0_runs [{'status': 'done', 'n': 1}]
+RT 11.tier1 rc=0 out='std run: binding 1: 12 values with tier-1 candidates\n'
+RT 11.sets 12
+RT 11.events [('phase.start', {'phase': 'tier1'}), ('phase.end', {'phase': 'tier1', 'processed': 12})]
+RT 11.table_alive True
