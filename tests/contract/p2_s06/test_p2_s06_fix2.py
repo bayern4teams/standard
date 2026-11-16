@@ -143,7 +143,7 @@ def test_P2_S06_Y01_a_lone_surrogate_fails_one_value_not_the_run(
     refdb: PgServer, work_db: WorkDb, tmp_path: Path, name: str
 ) -> None:
     with Scenario(refdb, work_db, tmp_path, SURROGATE[name]) as s:
-        run_and_check(s)
+        assert {0, 2} <= set(run_and_check(s))
         if name == "tool_name":  # the run row of F10 stayed 'running' for ever
             rerun_is_not_stuck(s)
 
@@ -173,7 +173,7 @@ def test_P2_S06_Y02_infinity_in_the_answer_is_an_invalid_answer_for_that_value(
     refdb: PgServer, work_db: WorkDb, tmp_path: Path, name: str
 ) -> None:
     with Scenario(refdb, work_db, tmp_path, INF_ANSWER[name]) as s:
-        run_and_check(s)
+        assert {0, 2} <= set(run_and_check(s))
         invalid_answer_recorded(s)
 
 
@@ -182,7 +182,7 @@ def test_P2_S06_Y02_infinity_in_tool_arguments_fails_one_value_not_the_run(
     refdb: PgServer, work_db: WorkDb, tmp_path: Path, name: str
 ) -> None:
     with Scenario(refdb, work_db, tmp_path, INF_ARGS[name]) as s:
-        run_and_check(s)
+        assert {0, 2} <= set(run_and_check(s))
 
 
 # ------------------------------------------------------------------------------------------ Y03
@@ -203,5 +203,5 @@ def test_P2_S06_Y03_deeply_nested_json_fails_one_value_and_the_run_row_ends_fina
     refdb: PgServer, work_db: WorkDb, tmp_path: Path, where: str, depth: int
 ) -> None:
     with Scenario(refdb, work_db, tmp_path, deep_hostiles(depth)[where]) as s:
-        run_and_check(s)
+        assert {0, 2} <= set(run_and_check(s))
         rerun_is_not_stuck(s)

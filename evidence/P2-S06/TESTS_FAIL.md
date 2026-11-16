@@ -45,3 +45,27 @@ row `failed` with the error text). Three scenarios of 3 values each; the second 
 Accepted fixes (the tests allow both): X01 the run ends `failed` with a model-reply `Fix:` (exit 1),
 or `done` with the value queued (exit 0); X02 the bad value is refused or sanitised, the other two
 values get their suggestion in the same run.
+
+## Fix round 2 (Y-series, `tests/contract/p2_s06/test_p2_s06_fix2.py`)
+
+Red-team round 2 findings F10, F11, F12 (REDTEAM.md, medium; F13 low and the owner item: no test).
+Run on server clone B (head 0b99c482): `17 failed`. Same world and oracle as X01/X02 (imported from
+`test_p2_s06_fix1.py`: `Scenario`, `check_run_closed`, `WRONG_FIX`): the run row is final, the values
+before and after the bad one get their suggestion, no input-database Fix. Y02 answer cases also need
+`invalid_answer: true` on the bad value (the way the `NaN` case ends); Y03 and the `tool_name` case
+also rerun against a healthy model: rerun `done`, 3 of 3 values answered, no `running` row.
+Content nested 5,000 deep is not tested: Python 3.13's decoder reads it (the answer is a list, so
+`invalid_answer` today) and a test for it cannot fail first (L3); measured, it passed on the unfixed
+code, the other five Y03 cases fail.
+
+| Test | Failure reason |
+|---|---|
+| `Y01[reason]` | `the value after the bad one was never processed` (`InvalidTextRepresentation: Unicode low surrogate must follow a high surrogate` at the evidence INSERT; run `failed`, rc 1, wrong Fix "std db migrate ... SRC_*") |
+| `Y01[evidence_key]` | same |
+| `Y01[get_entity_argument]` | same (the surrogate in the stored tool arguments) |
+| `Y01[search_argument]` | same |
+| `Y01[raw_text_of_invalid_answer]` | same (the surrogate in `evidence.raw`) |
+| `Y01[tool_name]` | `the run row stays 'running' after the run ended` (`UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800'` in the next chat request, outside the `except`) |
+| `Y02[inf_in_evidence]`, `[neg_inf_in_evidence]`, `[inf_in_evidence_list]` (answer) | `the value after the bad one was never processed` (`InvalidTextRepresentation: Token "Infinity"/"-Infinity" is invalid`; run `failed`) |
+| `Y02[inf_in_arguments]`, `[neg_inf_in_arguments]`, `[inf_as_entity_id_argument]` (tool arguments) | same (`Token "Infinity" is invalid` at the transcript in the evidence INSERT) |
+| `Y03[content-50000]`, `[evidence-5000]`, `[evidence-50000]`, `[arguments-5000]`, `[arguments-50000]` | `the run row stays 'running' after the run ended` (`RecursionError: maximum recursion depth exceeded ...` out of `json.loads` or `Jsonb`; rc 1, wrong Fix) |
