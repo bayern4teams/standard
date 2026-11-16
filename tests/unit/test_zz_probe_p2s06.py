@@ -24,3 +24,15 @@ def test_probe_plumbing(refdb, tmp_path):
         fw.close()
     assert (code, mode) == (0, "none"), logs[-2000:]
     assert "NETWORK=none" in logs and f"COUNT={len(p.ids)}" in logs, logs
+
+
+def test_probe_client(tmp_path):
+    from p2_s06_world import embed_client, model_server
+
+    s = model_server(lambda m, p, b: (500, {"e": 1}))
+    try:
+        c = embed_client(tmp_path, s.url)
+        assert c.health("embed") is False
+        assert type(c).__name__ == "ModelClient"
+    finally:
+        s.close()
