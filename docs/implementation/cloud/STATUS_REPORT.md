@@ -13,7 +13,7 @@ Done means the tests pass and the red team passed. "Not checked" means the sourc
 |---|---|---|---|---|---|---|---|---|
 | 0 | 17 | 1 | 0 | 0 | 0 | 0 | 2 | 14 |
 | 1 | 15 | 0 | 7 | 0 | 0 | 0 | 1 | 7 |
-| 2 | 11 | 3 | 3 | 0 | 2 | 3 | 0 | 0 |
+| 2 | 11 | 3 | 4 | 0 | 1 | 3 | 0 | 0 |
 | 3 | 10 | 0 | 0 | 0 | 10 | 0 | 0 | 0 |
 | Total | 53 | 4 | 10 | 0 | 12 | 3 | 3 | 21 |
 
@@ -68,12 +68,12 @@ Nothing from this branch is merged to `main`.
 |---|---|---|---|
 | P2-S01 | Schema for suggestions, review queue, model registry, embeddings | Done: red team round 1 PASS (59fb8fd) | Storage for Phase 2 |
 | P2-S02 | Model client with retries and queue | Done: red team round 2 PASS (ea44639); owner items open | Calls to the language models |
-| P2-S03 | Tier 1 lexical retrieval for all types | Built, red team open: fix round 1 done (4e4aecf); T01-T04 pass on real data; round 2 red team not run | Matching tier 1, text search |
+| P2-S03 | Tier 1 lexical retrieval for all types | Built, red team open: fix round 1 done (4e4aecf); T01-T04 passed on real data before the fix (10 passed); round 2 red team not run; mutation gate not run | Matching tier 1, text search |
 | P2-S04 | Tier 1 embedding index and vector retrieval | Skipped for models: needs the embedder | Matching tier 1 for concept taxonomies |
 | P2-S05 | Reranking and the k cut | Skipped for models: needs the reranker | Candidate list size per type |
-| P2-S06 | Tier 2 decision model and tier 3 reasoning model with tools | Built, red team open: tier 3 built (c883457); red team round 1 and 2 FAILED (medium findings, fixes in work: round 1 fixed 1231e8a, round 2 tests being written); tier 2 skipped for models | Matching tiers 2 and 3 |
-| P2-S07 | Review queue, bulk confirm, alias growth, new entities, relation suggestions | Built, red team open: IMPL 381f49f; red team round 1 FAILED (2 high, 3 medium, 0976... see REDTEAM.md); fix round 1 tests edc05b4 and IMPL in work | Human review and learning of new names |
-| P2-S08 | Phase commands and run orchestration | Not started | Runs the phases end to end |
+| P2-S06 | Tier 2 decision model and tier 3 reasoning model with tools | Built, red team open: tier 3 only (tier 2 skipped for models). Red team rounds 1-3 found medium faults; fix rounds 1-3 done (1231e8a, 9aaa50a, 8c1ee98); round 4 red team not run; T02 passes on the real LLM only slowly (not rechecked after S08); T04 waits on the decision model | Matching tiers 2 and 3 |
+| P2-S07 | Review queue, bulk confirm, alias growth, new entities, relation suggestions | Built, red team open: round 1 and 2 found high and medium faults; fix rounds 1-2 done (1a31a6d, 2b0dcdd); round 3 red team not run; mutation gate not run | Human review and learning of new names |
+| P2-S08 | Phase commands and run orchestration | Built, no red team yet: IMPL 51d9aed (10 tests pass; phases tier0, tier1, tier3; rerank and tier2 skipped for models) | Runs the phases end to end |
 | P2-S09 | Benchmark harness on ground truth | Not started. Whether G-GT blocks it: not checked | Measures each tier per type |
 | P2-S10 | Owner approval of the benchmark result as `match_policy` | Done: red team round 3, 9 pass, 0 fail (b0cce8a); owner items open | Sets the live matching policy |
 | P2-S11 | Phase-2 exit | Skipped for models | Phase-2 exit |
