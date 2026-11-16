@@ -27,3 +27,10 @@
 - Guards `run_all.sh --cloud`: 8 of 8. ruff check and format, mypy on the changed modules: clean.
 - Not run: T01-T04 (`tests/contract/p2_s03/test_p2_s03_real.py`, `refdb_loaded`; a reload was running). The mutation gate (`scripts/verify.sh --cloud --step P2-S03`) was not run: the brief says no local test runs and names no server command for it. On a loaded volume that was seeded before 0009 the new column is NULL until `std refdata seed --backfill-translit` runs; a volume seeded after 0009 has it filled.
 - Not done: wiring `retrieve` into `std run` (the plan's step names only the module); no cache of `legal_forms` (one query per organization value; upgrade: cache per run).
+
+## Red team (round 1)
+
+- Graphs: not used (four small files read directly).
+- Done: probe script `evidence/P2-S03/redteam/test_rt_p2s03.py` (13 probes), run on server clone B through `srv-test.sh` (tags `rt-p2s03-probe1` to `-probe5`, `rt-p2s03-step`); step tests 22 passed; guards 8 of 8; one read-only probe on the real volume (RT-13); `REDTEAM.md` and `redteam/raw/probes_round1.log` written.
+- Result: 23 pass, 3 fail (F1 `&` forms in `org_key`, F2 wrong `Fix:` text for a failing `STD_ADMIN_URL`, F3 contract tests that a wrong implementation passes), 1 limit, 1 owner (`trgm_threshold` range), 2 deferred (mutation gate; seed on the real volume with FIX1).
+- Next: round 2 re-checks F1 to F3 only. Open questions for the owner are listed at the end of `REDTEAM.md`.

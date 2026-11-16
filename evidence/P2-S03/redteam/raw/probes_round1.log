@@ -1,0 +1,237 @@
+# probe run 1 (all probes; the first RT line of each test is on the pytest progress line, so it is extracted with grep -o)
+RT 01a only-a-form 'AG' forms=['AG'] -> 'ag'
+RT 01b empty '' forms=['AG'] -> ''
+RT 01c whitespace '   \t ' forms=['AG'] -> ''
+RT 01d ampersand form 'Acme GmbH & Co. KG' forms=['GmbH & Co. KG', 'KG', 'GmbH'] -> 'acme gmbh & co.'
+RT 01d2 ampersand form only 'Acme GmbH & Co. KG' forms=['GmbH & Co. KG'] -> 'acme gmbh & co. kg'
+RT 01e fullwidth 'ＡＢＣ ＡＧ' forms=['AG'] -> 'abc'
+RT 01f cyrillic lookalike A in name 'Siemens АG' forms=['AG'] -> 'siemens аg'
+RT 01g cyrillic lookalike A in form 'Siemens AG' forms=['АG'] -> 'siemens ag'
+RT 01h greek AE greek form 'Acme ΑΕ' forms=['ΑΕ'] -> 'acme'
+RT 01i greek AE latin form 'Acme ΑΕ' forms=['AE'] -> 'acme αε'
+RT 01j turkish AS 'Yildiz Insaat A.Ş.' forms=['A.Ş.'] -> 'yildiz insaat'
+RT 01k turkish name form 'ACME ANONİM ŞİRKETİ' forms=['Anonim Şirketi'] -> 'acme'
+RT 01l NFKC composed form 'Acme Sá' forms=['Sá'] -> 'acme'
+RT 01m CJK glued 'トヨタ自動車株式会社' forms=['株式会社'] -> 'トヨタ自動車株式会社'
+RT 01n CJK spaced 'トヨタ 株式会社' forms=['株式会社'] -> 'トヨタ'
+RT 01o blank forms 'Acme' forms=['', '  ', '.', '&'] -> 'acme'
+RT 01p both ends 'AG Siemens AG' forms=['AG'] -> 'ag siemens'
+RT 01q hyphenated form 'Siemens A-G' forms=['AG'] -> 'siemens'
+RT 01r co ltd 'Acme Co., Ltd.' forms=['Co., Ltd.', 'Ltd'] -> 'acme'
+RT 01s punct only '&' forms=['AG'] -> '&'
+RT 01t comma 'AG,' forms=['AG'] -> 'ag,'
+RT 01u sql metachar "x'); DROP TABLE ref.entity_name; -- AG" forms=['AG'] -> "x'); drop table ref.entity_name; --"
+RT 01v 100k tokens + AG: 0.03s, len out 399999, ends ag: False
+RT 01w 100k-char token + AG: 0.00s, len out 100000
+RT 02.skill "x'); DROP TABLE ref.entity_name; --": 1 candidates, own entity found=True
+RT 02.skill '%s': 2 candidates, own entity found=True
+RT 02.skill '%(q)s': 2 candidates, own entity found=True
+RT 02.skill "'; select pg_sleep(5); --": 1 candidates, own entity found=True
+RT 02.skill '\\': 0 candidates, own entity found=False
+RT 02.skill '$$ x $$': 1 candidates, own entity found=True
+RT 02.skill 'a"b"c': 2 candidates, own entity found=True
+RT 02.skill 'ab%': 1 candidates, own entity found=True
+RT 02.skill '_%': 0 candidates, own entity found=False
+RT 02.skill 'a\nb': 2 candidates, own entity found=True
+RT 02.skill "''''": 0 candidates, own entity found=False
+RT 02.skill 'ｘｙｚｗ 日本語': 1 candidates, own entity found=True
+RT 02.skill 'ıİ i̇': 1 candidates, own entity found=True
+RT 02.skill 'é́́': 1 candidates, own entity found=True
+RT 02.skill.table entity_name rows before 0 planted 14 after 14
+RT 02.organization "x'); DROP TABLE ref.entity_name; --": 0 candidates, own entity found=False
+RT 02.organization '%s': 0 candidates, own entity found=False
+RT 02.organization '%(q)s': 0 candidates, own entity found=False
+RT 02.organization "'; select pg_sleep(5); --": 0 candidates, own entity found=False
+RT 02.organization '\\': 0 candidates, own entity found=False
+RT 02.organization '$$ x $$': 0 candidates, own entity found=False
+RT 02.organization 'a"b"c': 0 candidates, own entity found=False
+RT 02.organization 'ab%': 0 candidates, own entity found=False
+RT 02.organization '_%': 0 candidates, own entity found=False
+RT 02.organization 'a\nb': 0 candidates, own entity found=False
+RT 02.organization "''''": 0 candidates, own entity found=False
+RT 02.organization 'ｘｙｚｗ 日本語': 0 candidates, own entity found=False
+RT 02.organization 'ıİ i̇': 0 candidates, own entity found=False
+RT 02.organization 'é́́': 0 candidates, own entity found=False
+RT 02.organization.table entity_name rows before 0 planted 14 after 14
+RT 02.location "x'); DROP TABLE ref.entity_name; --": 0 candidates, own entity found=False
+RT 02.location '%s': 0 candidates, own entity found=False
+RT 02.location '%(q)s': 0 candidates, own entity found=False
+RT 02.location "'; select pg_sleep(5); --": 0 candidates, own entity found=False
+RT 02.location '\\': 0 candidates, own entity found=False
+RT 02.location '$$ x $$': 0 candidates, own entity found=False
+RT 02.location 'a"b"c': 0 candidates, own entity found=False
+RT 02.location 'ab%': 0 candidates, own entity found=False
+RT 02.location '_%': 0 candidates, own entity found=False
+RT 02.location 'a\nb': 0 candidates, own entity found=False
+RT 02.location "''''": 0 candidates, own entity found=False
+RT 02.location 'ｘｙｚｗ 日本語': 0 candidates, own entity found=False
+RT 02.location 'ıİ i̇': 0 candidates, own entity found=False
+RT 02.location 'é́́': 0 candidates, own entity found=False
+RT 02.location.table entity_name rows before 0 planted 14 after 14
+RT 03.empty.skill '' -> []
+RT 03.empty.skill '   ' -> []
+RT 03.empty.skill '\t\n' -> []
+RT 03.empty.organization '' -> []
+RT 03.empty.organization '   ' -> []
+RT 03.empty.organization '\t\n' -> []
+RT 03.empty.location '' -> []
+RT 03.empty.location '   ' -> []
+RT 03.empty.location '\t\n' -> []
+RT 03.long.skill 5000 chars one token: 0.06s, 0 candidates
+RT 03.long.skill 4999 chars many tokens: 0.08s, 0 candidates
+RT 03.long.organization 5000 chars one token: 0.05s, 0 candidates
+RT 03.long.organization 4999 chars many tokens: 0.08s, 0 candidates
+RT 03.long.skill 100000 chars one token: 1.24s, 0 candidates
+RT 03.long.skill 99999 chars many tokens: 1.74s, 0 candidates
+RT 03.long.organization 100000 chars one token: 1.24s, 0 candidates
+RT 03.long.organization 99999 chars many tokens: 1.75s, 0 candidates
+RT 03.nul EXC DataError: 'PostgreSQL text fields cannot contain NUL (0x00) bytes'
+RT 04 organization ctx FR: ['org_fr_and_de', 'org_fr_lower']
+RT 04 organization ctx ' fr ': ['org_fr_and_de', 'org_fr_lower']
+RT 04 organization ctx ZZ unknown: []
+RT 04 organization ctx none: ['org_de', 'org_fr_and_de', 'org_fr_closed', 'org_fr_lower', 'org_none']
+RT 04 organization ctx list: ['org_de', 'org_fr_and_de', 'org_fr_closed', 'org_fr_lower', 'org_none']
+RT 04 organization ctx empty: ['org_de', 'org_fr_and_de', 'org_fr_closed', 'org_fr_lower', 'org_none']
+RT 04 organization ctx blank: ['org_de', 'org_fr_and_de', 'org_fr_closed', 'org_fr_lower', 'org_none']
+RT 04 organization ctx null: ['org_de', 'org_fr_and_de', 'org_fr_closed', 'org_fr_lower', 'org_none']
+RT 04 organization ctx int: ['org_de', 'org_fr_and_de', 'org_fr_closed', 'org_fr_lower', 'org_none']
+RT 04 organization ctx inj: []
+RT 04 organization ctx pct: []
+RT 04 organization ctx case: ['org_fr_and_de', 'org_fr_lower']
+RT 04 location ctx FR: ['loc_fr']
+RT 04 location ctx ' fr ': ['loc_fr']
+RT 04 location ctx ZZ unknown: []
+RT 04 location ctx none: ['loc_de', 'loc_fr']
+RT 04 location ctx list: ['loc_de', 'loc_fr']
+RT 04 location ctx empty: ['loc_de', 'loc_fr']
+RT 04 location ctx blank: ['loc_de', 'loc_fr']
+RT 04 location ctx null: ['loc_de', 'loc_fr']
+RT 04 location ctx int: ['loc_de', 'loc_fr']
+RT 04 location ctx inj: []
+RT 04 location ctx pct: []
+RT 04 location ctx case: ['loc_fr']
+RT 04 skill ctx FR: ['skill_de', 'skill_fr']
+RT 04 skill ctx ' fr ': ['skill_de', 'skill_fr']
+RT 04 skill ctx ZZ unknown: ['skill_de', 'skill_fr']
+RT 04 skill ctx none: ['skill_de', 'skill_fr']
+RT 04 skill ctx list: ['skill_de', 'skill_fr']
+RT 04 skill ctx empty: ['skill_de', 'skill_fr']
+RT 04 skill ctx blank: ['skill_de', 'skill_fr']
+RT 04 skill ctx null: ['skill_de', 'skill_fr']
+RT 04 skill ctx int: ['skill_de', 'skill_fr']
+RT 04 skill ctx inj: ['skill_de', 'skill_fr']
+RT 04 skill ctx pct: ['skill_de', 'skill_fr']
+RT 04 skill ctx case: ['skill_de', 'skill_fr']
+RT 06.ties stable across 4 runs=True, len=50, equals lowest-50-entity_id=True
+RT 06.thr threshold None: 50 candidates, near found=False
+RT 06.thr threshold 0: 50 candidates, near found=False
+RT 06.thr threshold 0.0: 50 candidates, near found=False
+RT 06.thr threshold 0.3: 50 candidates, near found=False
+RT 06.thr threshold 0.99: 50 candidates, near found=False
+RT 06.thr threshold 1: 50 candidates, near found=False
+RT 06.thr threshold 1.0: 50 candidates, near found=False
+RT 06.thr EXC InvalidParameterValue: '1.5 is outside the valid range for parameter "pg_trgm.similarity_threshold" (0 .. 1)'
+RT 06.thr EXC InvalidParameterValue: '-0.1 is outside the valid range for parameter "pg_trgm.similarity_threshold" (0 .. 1)'
+RT 06.thr EXC InvalidParameterValue: 'invalid value for parameter "pg_trgm.similarity_threshold": "nan"'
+RT 06.thr threshold Decimal('0.5'): 50 candidates, near found=False
+RT 06.thr EXC InvalidParameterValue: 'invalid value for parameter "pg_trgm.similarity_threshold": "abc"'
+RT 06.thr EXC InvalidParameterValue: 'invalid value for parameter "pg_trgm.similarity_threshold": "True"'
+RT 06.leak caller set 0.9; after retrieve(thr=0.2): 0.3; after retrieve(None): 0.3
+RT 07 cyrillic query: cyr entity=True, latin entity=True, latin-null-translit=False
+RT 07 latin query: cyr entity=False, latin entity=True, latin-null-translit=True
+RT 07.odd '☃☃☃' translit ':snowman2::snowman2::snowman2:': 0 candidates
+RT 07.odd '\u200b' translit '': 0 candidates
+RT 07.odd '日本語' translit 'ribenyu': 0 candidates
+RT 07.odd 'ｘｙｚ' translit 'xyz': 0 candidates
+RT 08 rows after 3 saves fpA, 1 save fpB, 1 reranked fpA: [('fpA', 'reranked', 0), ('fpA', 'retrieved', 1), ('fpB', 'retrieved', 1)]
+RT 08.fk EXC ForeignKeyViolation: 'insert or update on table "candidate_set" violates foreign key constraint "candidate_set_value_id_fkey"\nDETAIL:  Key (value_id)=(-5) is not present in table "observed_value".'
+RT 09 norm_name default: ->  Seq Scan on entity_name n  (cost=0.00..86.00 rows=1 width=20)
+RT 09 norm_name enable_seqscan=off: ->  Index Scan using entity_name_entity on entity_name n  (cost=0.28..163.28 rows=1 width=20)
+RT 09 translit_name default: ->  Seq Scan on entity_name n  (cost=0.00..86.00 rows=1 width=20)
+RT 09 translit_name enable_seqscan=off: ->  Index Scan using entity_name_entity on entity_name n  (cost=0.28..163.28 rows=1 width=20)
+RT 09.def entity_name_trgm: CREATE INDEX entity_name_trgm ON ref.entity_name USING gin (norm_name gin_trgm_ops) WHERE (valid_to IS NULL)
+RT 09.def entity_name_translit_trgm: CREATE INDEX entity_name_translit_trgm ON ref.entity_name USING gin (translit_name gin_trgm_ops) WHERE (valid_to IS NULL)
+RT 10.setup rows 6009, translit NULL 6009
+RT 10.type rc=2 out='error: --backfill-translit fills every name and takes no --type. Fix: run it without --type\n' NULL after=6009
+RT 10.partial after 10 batches of 100 (killed): NULL left 5009
+RT 10.concurrent_cli ["rc=0 'std refdata seed:\\ntranslit_name: 5009 names filled'", "rc=0 'std refdata seed:\\ntranslit_name: 5009 names filled'"]; NULL left 0
+RT 10.values 0 names whose translit_name differs from translit_key(name): []
+RT 10.empty names with empty translit_name (not NULL): 2
+RT 10.idempotent rc=0 out='std refdata seed:\ntranslit_name: 0 names filled' rows rewritten=False
+RT 10.race 3 loops, errors [], NULL left 0
+RT 10.analyze entity_name analyzed after backfill: 0
+RT 11.cols view==table order: True; view cols ['entity_type', 'version', 'error_target', 'audit_rate', 'k', 'tier2_model', 'tier3_model', 'enabled_tiers', 'tier0_paused', 'event_id', 'tier3_band_low', 'tier3_band_high', 'embedder_model', 'reranker_model', 'calibration', 'trgm_threshold']
+RT 11.rows skill current row (2, 0.55), rows in view 12
+RT 11.grants std_app SELECT/INSERT/UPDATE/DELETE on view: (True, False, False, False)
+RT 11.owner ('std_admin', None)
+RT 11.twice 0012 applied twice, columns same: True
+RT 12.first first seed rc=0
+RT 12.seed_translit names 194, NULL 0, differ from translit_key 0, non-ascii names 155
+RT 12.owners [('external_concept', 'std_admin'), ('entity', 'std_admin'), ('entity_name', 'std_admin'), ('entity_relation', 'std_admin'), ('entity_attribute', 'std_admin'), ('concept_crosswalk', 'std_admin'), ('entity_external_map', 'std_admin'), ('external_concept_version', 'std_admin')]
+RT 12.std_app super/createdb/createrole/bypassrls/inherit (False, False, False, False, True); member of 0 roles
+RT 12.app_analyze std_app ANALYZE raised nothing; notices ['permission denied to analyze "entity_name", skipping it']
+RT 12.bad_admin rc=1 entities 39->39 stderr='error: std refdata seed failed. Fix: start docker/refdb, run `std db migrate`, and check STD_REF_URL and STD_WORK_URL in .env. Detail: connection failed: connection to server at "127.0.0.1", port 33532 failed: FATAL:  password authentication failed for user "std_admin"\n'
+RT 12.second second seed rc=0 out='std refdata seed:\nnothing to seed'
+
+# probe run 2/3/4 (05, 06, 09 fixed and extended)
+RT 05.union similarity(entity, full query)=0.281 (control must be < 0.3)
+RT 05.union ctx XA: found org=True
+RT 05.union ctx none: found org=True
+RT 05.union ctx XB: found org=False
+RT 05.union full-name entity found=True, stripped-name entity found=True
+RT 05.merged candidates [('C(survivor)', 1.0)]
+RT 05.closed only_closed found=False, mixed found=False, name_id open only=[{'entity_id': -20000010, 'name_id': 10, 'lexical': 0.9444444}]
+RT 05.closed.translit closed latin name found via translit=False
+RT 06.ties stable across 4 runs=True, len=50, equals lowest-50-entity_id=True
+RT 06.thr threshold None: 4 candidates, near found=True
+RT 06.thr threshold 0: 4 candidates, near found=True
+RT 06.thr threshold 0.0: 4 candidates, near found=True
+RT 06.thr threshold 0.3: 4 candidates, near found=True
+RT 06.thr threshold 0.99: 3 candidates, near found=False
+RT 06.thr threshold 1: 3 candidates, near found=False
+RT 06.thr threshold 1.0: 3 candidates, near found=False
+RT 06.thr EXC InvalidParameterValue: '1.5 is outside the valid range for parameter "pg_trgm.similarity_threshold" (0 .. 1)'
+RT 06.thr EXC InvalidParameterValue: '-0.1 is outside the valid range for parameter "pg_trgm.similarity_threshold" (0 .. 1)'
+RT 06.thr EXC InvalidParameterValue: 'invalid value for parameter "pg_trgm.similarity_threshold": "nan"'
+RT 06.thr threshold Decimal('0.5'): 4 candidates, near found=True
+RT 06.thr EXC InvalidParameterValue: 'invalid value for parameter "pg_trgm.similarity_threshold": "abc"'
+RT 06.thr EXC InvalidParameterValue: 'invalid value for parameter "pg_trgm.similarity_threshold": "True"'
+RT 06.leak caller set 0.9; after retrieve(thr=0.2): 0.3; after retrieve(None): 0.3
+RT 09 norm_name default: ->  Seq Scan on entity_name n  (cost=0.00..72.00 rows=1 width=20)
+RT 09 norm_name seqscan+indexscan off: ->  Bitmap Heap Scan on entity_name n  (cost=95.28..167.28 rows=1 width=20) | ->  Bitmap Index Scan on entity_name_tier0  (cost=0.00..95.28 rows=2000 width=0) | Index Cond: (entity_type = 'skill'::text)
+RT 09 translit_name default: ->  Seq Scan on entity_name n  (cost=0.00..72.00 rows=1 width=20)
+RT 09 translit_name seqscan+indexscan off: ->  Bitmap Heap Scan on entity_name n  (cost=95.28..167.28 rows=1 width=20) | ->  Bitmap Index Scan on entity_name_tier0  (cost=0.00..95.28 rows=2000 width=0) | Index Cond: (entity_type = 'skill'::text)
+RT 09.def entity_name_trgm: CREATE INDEX entity_name_trgm ON ref.entity_name USING gin (norm_name gin_trgm_ops) WHERE (valid_to IS NULL)
+RT 09.def entity_name_translit_trgm: CREATE INDEX entity_name_translit_trgm ON ref.entity_name USING gin (translit_name gin_trgm_ops) WHERE (valid_to IS NULL)
+~/std-run/rt-p2s03-probe3.log:RT 05.closed only_closed found=False, mixed found=True, rows of mixed=[{'entity_id': -20000010, 'name_id': 10, 'lexical': 0.8888889}]
+~/std-run/rt-p2s03-probe3.log:RT 05.closed.translit closed latin name found via translit=False
+~/std-run/rt-p2s03-probe3.log:RT 09.plain norm_name plain query, seqscan off: Bitmap Heap Scan on entity_name n  (cost=86.28..147.28 rows=20 width=8) | ->  Bitmap Index Scan on entity_name_tier0  (cost=0.00..86.28 rows=2000 width=0)
+~/std-run/rt-p2s03-probe3.log:RT 09.plain translit_name plain query, seqscan off: Bitmap Heap Scan on entity_name n  (cost=86.28..147.28 rows=20 width=8) | ->  Bitmap Index Scan on entity_name_tier0  (cost=0.00..86.28 rows=2000 width=0)
+~/std-run/rt-p2s03-probe3.log:RT 09.notier0 norm_name full search SQL, tier0 btree index dropped, seqscan off: ->  Index Scan using entity_name_entity on entity_name n  (cost=0.28..132.33 rows=20 width=20)
+~/std-run/rt-p2s03-probe3.log:RT 09.notier0 translit_name full search SQL, tier0 btree index dropped, seqscan off: ->  Index Scan using entity_name_entity on entity_name n  (cost=0.28..132.33 rows=20 width=20)
+~/std-run/rt-p2s03-probe4.log:RT 09.plain norm_name plain query, seqscan off: Bitmap Heap Scan on entity_name n  (cost=94.28..155.28 rows=1 width=8) | ->  Bitmap Index Scan on entity_name_tier0  (cost=0.00..94.28 rows=2000 width=0)
+~/std-run/rt-p2s03-probe4.log:RT 09.plain translit_name plain query, seqscan off: Bitmap Heap Scan on entity_name n  (cost=94.28..155.28 rows=1 width=8) | ->  Bitmap Index Scan on entity_name_tier0  (cost=0.00..94.28 rows=2000 width=0)
+~/std-run/rt-p2s03-probe4.log:RT 09.plain_gin_only norm_name plain query, only the GIN indexes left, seqscan off: Bitmap Heap Scan on entity_name n  (cost=494.83..498.84 rows=1 width=8) | ->  Bitmap Index Scan on entity_name_trgm  (cost=0.00..494.83 rows=1 width=0)
+~/std-run/rt-p2s03-probe4.log:RT 09.plain_gin_only translit_name plain query, only the GIN indexes left, seqscan off: Bitmap Heap Scan on entity_name n  (cost=494.83..498.84 rows=1 width=8) | ->  Bitmap Index Scan on entity_name_translit_trgm  (cost=0.00..494.83 rows=1 width=0)
+~/std-run/rt-p2s03-probe4.log:RT 09.notier0 norm_name full search SQL, tier0 and entity btree indexes dropped, seqscan off: ->  Bitmap Heap Scan on entity_name n  (cost=494.83..498.85 rows=1 width=20) | ->  Bitmap Index Scan on entity_name_trgm  (cost=0.00..494.83 rows=1 width=0)
+~/std-run/rt-p2s03-probe4.log:RT 09.notier0 translit_name full search SQL, tier0 and entity btree indexes dropped, seqscan off: ->  Bitmap Heap Scan on entity_name n  (cost=494.83..498.85 rows=1 width=20) | ->  Bitmap Index Scan on entity_name_translit_trgm  (cost=0.00..494.83 rows=1 width=0)
+
+# run 5 (real reference volume, read-only)
+RT 13.size entity_name reltuples/size (51096004, '26 GB')
+RT 13.nulls translit NULL / closed names / all: (0, 0, 51187434)
+RT 13.stats entity_name last_analyze/last_autoanalyze (None, None)
+RT 13.retrieve skill 'python programming' (18 chars) ctx={}: 1.21s, 50 candidates
+RT 13.retrieve organization 'microsoft corp.' (15 chars) ctx={'country': 'US'}: 1.97s, 35 candidates
+RT 13.retrieve organization 'siemens aktiengesellschaft' (26 chars) ctx={}: 9.89s, 50 candidates
+RT 13.retrieve location 'москва' (6 chars) ctx={}: 1.44s, 50 candidates
+RT 13.retrieve location 'munchen' (7 chars) ctx={'country': 'DE'}: 5.11s, 50 candidates
+RT 13.retrieve skill 'pythn programing pythn program' (5100 chars) ctx={}: 13.52s, 44 candidates
+RT 13.plan organization norm_name 'microsoft': ->  Bitmap Heap Scan on entity_name n  (cost=248.74..19943.70 rows=464 width=20) (actual time=927.032..1370.033 rows=172 loops=1) | ->  Bitmap Index Scan on entity_name_trgm  (cost=0.00..248.63 rows=5100 width=0) (actual time=119.100..119.101 rows=102313 loops=1) | Planning Time: 0.199 ms | Execution Time: 1370.193 ms
+RT 13.plan organization translit_name 'moskva': ->  Bitmap Heap Scan on entity_name n  (cost=326.68..20014.06 rows=464 width=20) (actual time=1294.815..1371.475 rows=51 loops=1) | ->  Bitmap Index Scan on entity_name_translit_trgm  (cost=0.00..326.57 rows=5098 width=0) (actual time=231.280..231.281 rows=55205 loops=1) | Planning Time: 0.259 ms | Execution Time: 1371.560 ms
+RT 13.plan location translit_name 'moskva': ->  Bitmap Heap Scan on entity_name n  (cost=327.67..20024.88 rows=4399 width=20) (actual time=65.185..174.050 rows=3179 loops=1) | ->  Bitmap Index Scan on entity_name_translit_trgm  (cost=0.00..326.57 rows=5098 width=0) (actual time=57.721..57.722 rows=55205 loops=1) | Planning Time: 0.319 ms | Execution Time: 174.780 ms
+
+# step tests
+exit=0
+......................                                                   [100%]
+22 passed in 6.56s
+done
