@@ -34,3 +34,15 @@ New file `tests/contract/p2_s07/test_p2_s07_fix1.py` (X04 to X08, findings F1 to
 | `test_P2_S07_X08_an_other_entity_id_that_is_no_id_is_refused_and_later_responses_apply` (F5) | `a Python exception reached the user: ... Detail: ValueError: invalid literal for int() with base 10: '²'` |
 
 Choices to confirm: X05 asserts `name.split() == display.split()` and no Unicode `Cc` character (the plan and the norm definition fix no exact stored form); NUL is not tested (PostgreSQL text cannot hold it). X08 does not demand a `Fix:` hint for the 30-digit ID (that is F9b, an owner item); it demands the item names `value <id>` in the pull output.
+
+## Fix round 2
+
+New file `tests/contract/p2_s07/test_p2_s07_fix2.py` (X09 to X11, findings F10 and F11 of `REDTEAM.md` round 2; F12 to F14 are accepted lows and have no test). Run on server clone B at the WIP head `749a342` (`srv-test.sh`, small fixtures only): `3 failed in 45.86s`. Each test fails at the assertion of the missing behaviour, after its world, push, answers and pull ran. P2-S07 stays out of `tests/pending.txt` (as in round 1).
+
+| Test | Failure reason |
+|---|---|
+| `test_P2_S07_X09_reference_names_with_control_characters_do_not_fail_the_push` (F10, RT-6h) | `AssertionError: std review push --type seniority exited 1 with reference names that hold a line break or a control character (the whole type is not pushed): ... ValueError: candidate c1 contains a line break` |
+| `test_P2_S07_X10_new_entity_then_global_alias_for_one_name_in_one_pull` (F11, new entity first) | `AssertionError: 'zz.. mix new_first' is a global trusted name of entities [1, 2] [{'entity_id': 1, 'name_type': 'alias', 'scope_binding_id': None}, {'entity_id': 2, 'name_type': 'common', 'scope_binding_id': None}]`: `assert 2 <= 1` |
+| `test_P2_S07_X11_global_alias_then_new_entity_for_one_name_in_one_pull` (F11, alias first) | same, entities `[6, 7]` (`alias` and `common`, both `scope_binding_id None`) |
+
+Choices to confirm: X11 asserts only "at most one global holder" because the plan fixes no rule for which side is blocked when the alias comes first (a new entity's name is never scoped); X10 (new entity first) also asserts the alias is scoped to its binding with the "global blocked" note, as X06 does. X09 asserts the pushed label holds the same words on one line with no Cc character (the third planted name has its control character next to a space, so dropping it or replacing it by a space both pass), the planted IDs appear in `review_item.candidates` (any JSON shape), and an answer for the clean label resolves the value.
