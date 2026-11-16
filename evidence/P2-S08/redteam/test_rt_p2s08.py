@@ -50,7 +50,7 @@ def cnt(work: WorkDb, table: str) -> int:
 def popen(env: Path, *args: str) -> subprocess.Popen[str]:
     return subprocess.Popen(
         ["uv", "run", "std", *args], cwd=env.parent, env=child_env(),
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True,
     )  # fmt: skip
 
 
@@ -104,7 +104,7 @@ def test_rt02_unconfirmed_binding(refdb: PgServer, work_db: WorkDb, tmp_path: Pa
             plant_mapping(work_db, v, fp, "needs_review")
         env = write_env(tmp_path / "env", refdb=refdb, work_db=work_db.name)
         emit("02.suggested_binding", res(phase(env, "tier1", "--binding", str(bs))))
-        emit("02.suggested_events", rows(work_db, "SELECT action FROM work.decision_event WHERE action LIKE 'phase.%'"))
+        emit("02.suggested_events", rows(work_db, "SELECT action FROM work.decision_event WHERE action LIKE 'phase.%%'"))
         emit("02.db_mixed", res(phase(env, "tier1", "--db", "rt02")))
         emit("02.db_mixed_sets", {"suggested": rows(work_db, "SELECT count(*) FROM work.candidate_set WHERE value_id = ANY(%s)", vs)[0][0],
                                   "confirmed": rows(work_db, "SELECT count(*) FROM work.candidate_set WHERE value_id = ANY(%s)", vc)[0][0]})
@@ -157,8 +157,10 @@ def test_rt04_kill9(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
     slow = {"on": True}
 
     def answer(method: str, path: str, body: Any) -> tuple[int, Any]:
-        if method == "POST" and slow["on"] and "job3" in body["messages"][1]["content"]:
-            time.sleep(30)
+        if method == "POST":
+            slow["n"] = slow.get("n", 0) + 1
+            if slow["on"] and slow["n"] == 5:
+                time.sleep(40)
         return orig(method, path, body)
 
     llm.server.close()
@@ -170,9 +172,9 @@ def test_rt04_kill9(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
             p = popen(w.env, "run", "--binding", b, "--phase", "tier3")
             for _ in range(60):
                 time.sleep(0.5)
-                if cnt(work_db, "suggestion") >= 3:
+                if cnt(work_db, "suggestion") >= 2:
                     break
-            os.kill(p.pid, signal.SIGKILL)
+            os.killpg(p.pid, signal.SIGKILL)
             p.wait()
             emit("04.after_kill", {"suggestions": cnt(work_db, "suggestion"), "run": rows(work_db, "SELECT status FROM work.run ORDER BY run_id"),
                                    "events": phase_events(work_db, w.binding_id)})
@@ -234,12 +236,6 @@ def test_rt06_concurrent(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> No
                                "dupes": rows(work_db, "SELECT value_id, count(*) FROM work.suggestion GROUP BY 1 HAVING count(*) > 1"),
                                "runs": rows(work_db, "SELECT status, error FROM work.run")})
             emit("06.events", phase_events(work_db, w.binding_id))
-        with tier1_world(refdb, work_db, tmp_path / "t1", 3) as w:
-            b = str(w.binding_id)
-            ps = [popen(w.env, "run", "--binding", b, "--phase", "tier1") for _ in range(3)]
-            outs = [(p.wait(), (p.stdout.read() + p.stderr.read())[-160:]) for p in ps]  # type: ignore[union-attr]
-            emit("06.tier1", outs)
-            emit("06.tier1_sets", cnt(work_db, "candidate_set"))
     finally:
         llm.server.close()
 
@@ -352,7 +348,7 @@ def test_rt09_events(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
                     emit("09.append_only", f"ALLOWED: {q}")
                 except Exception as exc:  # noqa: BLE001
                     emit("09.append_only", f"refused: {q[:40]} -> {type(exc).__name__}")
-        emit("09.event_rows", rows(work_db, "SELECT actor, actor_type, subject_kind, subject_id, payload FROM work.decision_event WHERE action LIKE 'phase.%'"))
+        emit("09.event_rows", rows(work_db, "SELECT actor, actor_type, subject_kind, subject_id, payload FROM work.decision_event WHERE action LIKE 'phase.%%'"))
         emit("09.outbox", rows(work_db, "SELECT count(*) FROM information_schema.tables WHERE table_name = 'outbox'"))
 
 
@@ -398,3 +394,14 @@ def test_rt11_hostile_values(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -
         emit("11.sets", cnt(work_db, "candidate_set"))
         emit("11.events", phase_events(work_db, b))
         emit("11.table_alive", cnt(work_db, "candidate_set") >= 0)
+
+
+def test_rt06b_concurrent_tier1(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    with tier1_world(refdb, work_db, tmp_path, 3) as w:
+        b = str(w.binding_id)
+        ps = [popen(w.env, "run", "--binding", b, "--phase", "tier1") for _ in range(3)]
+        outs = [(p.wait(), (p.stdout.read() + p.stderr.read())[-160:]) for p in ps]  # type: ignore[union-attr]
+        emit("06b.tier1", outs)
+        emit("06b.sets", cnt(work_db, "candidate_set"))
+        emit("06b.events", phase_events(work_db, w.binding_id))
+        emit("06b.dupes", rows(work_db, "SELECT value_id, count(*) FROM work.candidate_set GROUP BY 1 HAVING count(*) > 1"))
