@@ -686,9 +686,6 @@ def run_command(settings: Settings, args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return EXIT_NOT_IMPLEMENTED
-    if args.db is not None and args.phase is None:
-        print("error: std run --db needs --phase. Fix: add --phase tier0", file=sys.stderr)
-        return 2
     try:
         tiers = pipeline.parse_tiers(args.tiers)
         ids = [args.binding] if args.db is None else phases.confirmed_bindings(settings, args.db)
@@ -865,7 +862,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "policy",
     ) and not (args.group == "refdata" and command not in REFDATA_BUILT)
     if args.group == "run":
-        built = args.binding is not None or args.db is not None
+        built = args.binding is not None or (args.db is not None and args.phase is not None)
     if args.group in ("writemode", "actions", "writeback", "audit", "review"):
         built = True
     if not built:

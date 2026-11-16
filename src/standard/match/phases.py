@@ -118,8 +118,8 @@ def run(settings: Settings, binding_id: int, phase: str) -> str:
                 f"binding {binding_id}: {phase} skipped for entity type {entity_type}: tier "
                 f"{tier} is not enabled in its policy"
             )
-        if phase == "tier3" and policy["tier3_model"]:
-            _need_endpoint(settings, "llm", policy["tier3_model"])
+        if phase == "tier3":  # the model and family checks come first: they are not an outage
+            _need_endpoint(settings, "llm", tier3.check_models(settings, work, policy))
         if phase == "tier1" and ref.execute(VECTORS_SQL, [entity_type]).fetchone() == (True,):
             # ponytail: no vector search exists (P2-S04 skipped), so the embedder is only checked
             # here; the vector candidates join when P2-S04 is built.

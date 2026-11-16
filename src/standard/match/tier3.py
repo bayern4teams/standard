@@ -495,7 +495,7 @@ def _store(
         )
 
 
-def _check_models(
+def check_models(
     settings: Settings, work: psycopg.Connection[Any], policy: Mapping[str, Any]
 ) -> str:
     """The tier-3 model key, after the family rule (D26) and the check that the LLM endpoint
@@ -541,7 +541,7 @@ def run(settings: Settings, binding_id: int) -> tuple[int, str]:
             raise TierError(
                 f"no match policy for type '{binding['entity_type']}'. Fix: run `std db migrate`"
             )
-        model_key = _check_models(settings, work, policy)
+        model_key = check_models(settings, work, policy)
         if policy["k"] is None:
             raise TierError(
                 f"the policy of '{policy['entity_type']}' has no k. Fix: approve a benchmark "
