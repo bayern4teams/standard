@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+import re
 import sys
 from collections.abc import Mapping
 from typing import Any
@@ -134,6 +136,10 @@ PARENTS_SQL = (
 CHILDREN_SQL = (
     "SELECT subject_id FROM ref.entity_relation WHERE object_id = %s AND relation_type = 'parent' "
     "AND valid_to IS NULL ORDER BY subject_id LIMIT %s"
+)
+STALE_SQL = (
+    "UPDATE work.run SET status = 'failed', finished_at = now(), "
+    "error = 'the run ended without a result' WHERE binding_id = %s AND status = 'running'"
 )
 POLICY_SQL = "SELECT * FROM work.match_policy WHERE entity_type = %s"
 SERVED_SQL = "SELECT served_name FROM work.model WHERE model_key = %s"
@@ -266,20 +272,56 @@ def _result_ids(result: dict[str, Any]) -> list[int]:
 # --------------------------------------------------------------------------- one value
 
 
+MAX_DEPTH = 64  # JSON nesting we accept from the model; the decoder and `_clean` recurse
+UNSTORABLE = re.compile(
+    "[\x00\ud800-\udfff]"
+)  # NUL and lone surrogates: text and jsonb refuse them
+
+
+def _depth_ok(text: str) -> None:
+    """A `ValueError` when `text` nests brackets deeper than MAX_DEPTH (one pass, no recursion)."""
+    depth, quoted, escaped = 0, False, False
+    for ch in text:
+        if quoted:
+            quoted, escaped = not (ch == '"' and not escaped), ch == "\\" and not escaped
+        elif ch == '"':
+            quoted = True
+        elif ch in "[{":
+            depth += 1
+            if depth > MAX_DEPTH:
+                raise ValueError(f"nested deeper than {MAX_DEPTH}")
+        elif ch in "]}":
+            depth -= 1
+
+
+def _finite(text: str) -> float:
+    number = float(text)
+    if not math.isfinite(number):
+        raise ValueError(f"{text} is not a finite number")
+    return number
+
+
 def _loads(text: Any) -> Any:
-    """`json.loads` that refuses `NaN` and `Infinity`: Postgres jsonb cannot store them."""
+    """The one strict reader of model JSON: no `NaN`, `Infinity` or float that overflows to inf
+    (jsonb cannot store them), no nesting beyond MAX_DEPTH. Anything else is a `ValueError`."""
 
     def refuse(constant: str) -> Any:
         raise ValueError(f"{constant} is not JSON")
 
-    return json.loads(text, parse_constant=refuse)
+    if isinstance(text, str):
+        _depth_ok(text)
+    try:
+        return json.loads(text, parse_constant=refuse, parse_float=_finite)
+    except RecursionError as exc:  # a safety net; the depth check comes first
+        raise ValueError("nested too deep") from exc
 
 
 def _clean(value: Any) -> Any:
-    """`value` with every NUL character replaced: Postgres text and jsonb cannot store NUL, and
-    model output (a search text, an argument, a reason) must fail at most its own value."""
+    """`value` with every NUL character and lone surrogate replaced: Postgres text and jsonb and
+    the UTF-8 request body cannot hold them, and model output (a tool name, a search text, an
+    argument, a reason) must fail at most its own value."""
     if isinstance(value, str):
-        return value.replace("\x00", "\ufffd")
+        return UNSTORABLE.sub("\ufffd", value)
     if isinstance(value, dict):
         return {_clean(k): _clean(v) for k, v in value.items()}
     if isinstance(value, list):
@@ -297,7 +339,8 @@ def _tool_calls(reply: Mapping[str, Any]) -> list[tuple[str, str, str, list[Any]
             raw = call["function"].get("arguments") or "{}"
             if not isinstance(raw, str):
                 raise TypeError("arguments must be a string")
-            found.append((str(call["id"]), str(call["function"]["name"]), raw, call))
+            call = _clean(call)  # the call is echoed to the model and its name is stored
+            found.append((str(call["id"]), str(call["function"]["name"]), _clean(raw), call))
         return found
 
     return shaped("llm", "/chat/completions", "tool_calls[].id and .function.name", parse)
@@ -343,7 +386,7 @@ def _answer(content: Any, known: set[int]) -> tuple[int | None, str, dict[str, A
         if match_type not in MATCH_TYPES or not (entity_id is None or type(entity_id) is int):
             raise ValueError("outside the schema")
         fields = {"evidence": list(body["evidence"]), "reason": str(body["reason"])}
-    except (TypeError, ValueError, KeyError):
+    except Exception:
         return None, "none", {"invalid_answer": True, "raw": str(content)[:2000]}
     if entity_id is not None and entity_id not in known:
         return None, "none", {**fields, "invalid_entity": True, "answered_entity_id": entity_id}
@@ -384,7 +427,7 @@ def _decide(
             try:
                 arguments = _clean(_loads(raw))
             except ValueError:
-                arguments = _clean(raw)  # call_tool answers that it is not a JSON object
+                arguments = raw  # call_tool answers that it is not a JSON object
             if executed >= settings.std_tier3_max_tool_calls:
                 result = {"error": "tool call limit reached; answer with what you have"}
             else:
@@ -413,6 +456,41 @@ def _transcript_result(result: dict[str, Any]) -> Any:
 
 
 # --------------------------------------------------------------------------- the phase
+
+
+def _invalid(exc: Exception) -> dict[str, Any]:
+    """The evidence of a value whose decision failed: the same mark as a bad answer."""
+    return {"invalid_answer": True, "error": _clean(f"{type(exc).__name__}: {exc}")[:500]}
+
+
+def _store(
+    work: psycopg.Connection[Any],
+    run_id: int,
+    model_key: str,
+    fp: str,
+    value_id: int,
+    decision: tuple[int | None, str, dict[str, Any], str | None],
+) -> None:
+    entity_id, match_type, evidence, prompt_sha = decision
+    with work.transaction():
+        event = events.record(
+            work, SYSTEM, "suggestion.record", "value", str(value_id),
+            reason="tier 3", payload={"tier": 3, "model": model_key},
+        )  # fmt: skip
+        work.execute(
+            INSERT_SQL,
+            [
+                value_id,
+                run_id,
+                model_key,
+                prompt_sha,
+                entity_id,
+                match_type,
+                Jsonb(evidence),
+                fp,
+                event,
+            ],
+        )
 
 
 def _check_models(
@@ -478,6 +556,8 @@ def run(settings: Settings, binding_id: int) -> str:
                 f"run already active for binding {binding_id}. Fix: wait for it to finish, "
                 "then run again"
             )
+        # The lock is ours, so a 'running' row of this binding belongs to a run that died.
+        work.execute(STALE_SQL, [binding_id])
         ref.execute("SET default_transaction_read_only = on")  # the tools never write (#60)
         fp = pipeline.fingerprint(ref, work, policy["version"])
         with work.cursor(row_factory=dict_row) as cur:
@@ -494,26 +574,30 @@ def run(settings: Settings, binding_id: int) -> str:
                 best = _best_names(ref, top)
                 names = {i: best.get(i) for i in top}
                 try:
-                    entity_id, match_type, evidence, prompt_sha = retrying(
-                        _decide, settings, ref, client, binding, row, names
-                    )
+                    decision: tuple[int | None, str, dict[str, Any], str | None]
+                    decision = retrying(_decide, settings, ref, client, binding, row, names)
                 except GpuUnavailable as exc:  # D28: queue this value and the rest, still succeed
                     queued = queue(
                         settings, work, "llm", binding_id, [r["value_id"] for r in rows[n:]], exc
                     )
                     break
-                with work.transaction():
-                    event = events.record(
-                        work, SYSTEM, "suggestion.record", "value", str(row["value_id"]),
-                        reason="tier 3", payload={"tier": 3, "model": model_key},
-                    )  # fmt: skip
-                    work.execute(
-                        INSERT_SQL,
-                        [row["value_id"], run_id, model_key, prompt_sha, entity_id, match_type,
-                         Jsonb(evidence), fp, event],
-                    )  # fmt: skip
+                except (ModelError, psycopg.OperationalError):
+                    raise  # the model or a database is down: the run fails (X01)
+                except Exception as exc:  # one value's failure is that value's
+                    decision = (None, "none", _invalid(exc), None)
+                try:
+                    _store(work, run_id, model_key, fp, row["value_id"], decision)
+                except psycopg.DataError as exc:  # the stored value, not the run, is the problem
+                    _store(
+                        work,
+                        run_id,
+                        model_key,
+                        fp,
+                        row["value_id"],
+                        (*decision[:2], _invalid(exc), decision[3]),
+                    )
                 done += 1
-        except (ModelError, psycopg.Error) as exc:
+        except BaseException as exc:  # the run row never stays 'running'
             work.execute(
                 pipeline.FINISH_SQL,
                 [
