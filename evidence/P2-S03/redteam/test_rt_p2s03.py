@@ -30,7 +30,7 @@ sys.path[:0] = [str(HERE.parents[3] / "tests")]
 from contract.p0_s07.p0_s07_refdata import fresh_stdref  # noqa: E402
 from contract.p2_s03.test_p2_s03_analyze import fix1  # noqa: E402, F401
 from support.cli import run_std  # noqa: E402
-from support.containers import PgServer, WorkDb, refdb, work_db  # noqa: E402, F401
+from support.containers import PgServer, WorkDb, refdb, refdb_loaded, work_db  # noqa: E402, F401
 
 from standard.match import tier1  # noqa: E402
 from standard.norm import norm_value, translit_key  # noqa: E402
@@ -286,7 +286,7 @@ def test_rt05_union_merged_closed(refdb: PgServer) -> None:
         ref.execute(
             "INSERT INTO ref.legal_form (release_id, row_no, elf_code, country, lang, local_name, "
             "translit_name, abbreviations, status) VALUES (%s, 1, 'RT05', 'XA', 'xx', "
-            "'Zwei Wort Gesellschaft', 'zwei wort gesellschaft', ARRAY['ZWG'], 'removed')",
+            "'Zwei Wort Gesellschaft', 'zwei wort gesellschaft', ARRAY['ZWG'], 'inactive')",
             [rel[0]],
         )
         base = "qvxkjwzt"
@@ -344,6 +344,9 @@ def test_rt06_ties_and_threshold(refdb: PgServer) -> None:
         runs = [ids(retr(ref, work, "skill", q)) for _ in range(4)]
         emit("06.ties", f"stable across 4 runs={all(r == runs[0] for r in runs)}, len={len(runs[0])}, "
              f"equals lowest-50-entity_id={runs[0] == sorted(pool)[:50]}")
+        ref.rollback()
+        q = uniq("tie")
+        pool = [plant(ref, "skill", [{"norm": q}]) for _ in range(3)]
         near = plant(ref, "skill", [{"norm": q[:-2] + "zz"}])
         for thr in (None, 0, 0.0, 0.3, 0.99, 1, 1.0, 1.5, -0.1, float("nan"), Decimal("0.5"), "abc", True):
             def one(thr: Any = thr) -> None:
@@ -433,9 +436,10 @@ def test_rt09_explain(refdb: PgServer) -> None:
             plant(ref, "skill", [{"norm": n, "translit": n}])
         ref.execute("ANALYZE ref.entity_name")
         for col in ("norm_name", "translit_name"):
-            for setting in ("default", "enable_seqscan=off"):
+            for setting in ("default", "seqscan+indexscan off"):
                 if setting != "default":
                     ref.execute("SET LOCAL enable_seqscan = off")
+                    ref.execute("SET LOCAL enable_indexscan = off")
                 query = sql.SQL("EXPLAIN ") + sql.SQL(tier1.SEARCH_SQL).format(col=sql.Identifier(col))
                 plan = ref.execute(
                     query, {"q": "rt09 abcdef", "type": "skill", "binding": 7301, "country": None, "limit": 50}
@@ -443,6 +447,7 @@ def test_rt09_explain(refdb: PgServer) -> None:
                 text = " | ".join(r[0].strip() for r in plan if "Index" in r[0] or "Scan" in r[0])
                 emit("09", f"{col} {setting}: {text[:400]}")
             ref.execute("RESET enable_seqscan")
+            ref.execute("RESET enable_indexscan")
         idx = ref.execute(
             "SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'entity_name' AND indexname LIKE '%trgm'"
         ).fetchall()
@@ -616,3 +621,52 @@ def test_rt12_fix1(fix1: Any, refdb: PgServer) -> None:  # noqa: F811
     emit("12.bad_admin", f"rc={r.returncode} entities {e0}->{e1} stderr={(r.stderr or r.stdout)[-420:]!r}")
     r = run_seed(fix1.env)
     emit("12.second", f"second seed rc={r.returncode} out={r.stdout.strip()[-80:]!r}")
+
+
+# --------------------------------------------------------------------------- RT-13 real volume (read-only)
+
+
+def test_rt13_real_volume_plans(refdb_loaded: PgServer) -> None:
+    """Read-only: counts, EXPLAIN (ANALYZE) of the two searches, and timed retrieve() calls on the
+    loaded reference volume. Nothing is written; one statement may run 120 s at most."""
+    SECRETS.extend([refdb_loaded.admin_password, refdb_loaded.app_password])
+    ref = psycopg.connect(refdb_loaded.app_url("stdref"), autocommit=True)
+    work = psycopg.connect(refdb_loaded.app_url("stdwork"), autocommit=True)
+    ref.execute("SET statement_timeout = '120s'")
+    def counts() -> None:
+        row = ref.execute(
+            "SELECT reltuples::bigint, pg_size_pretty(pg_total_relation_size('ref.entity_name')) "
+            "FROM pg_class WHERE oid = 'ref.entity_name'::regclass"
+        ).fetchone()
+        emit("13.size", f"entity_name reltuples/size {row}")
+        row = ref.execute(
+            "SELECT count(*) FILTER (WHERE translit_name IS NULL), count(*) FILTER (WHERE valid_to IS NOT NULL), count(*) "
+            "FROM ref.entity_name"
+        ).fetchone()
+        emit("13.nulls", f"translit NULL / closed names / all: {row}")
+        row = ref.execute(
+            "SELECT last_analyze, last_autoanalyze FROM pg_stat_user_tables WHERE relname = 'entity_name'"
+        ).fetchone()
+        emit("13.stats", f"entity_name last_analyze/last_autoanalyze {row}")
+    attack("13.counts", counts)
+    cases = [
+        ("skill", "python programming", {}),
+        ("organization", "microsoft corp.", {"country": "US"}),
+        ("organization", "siemens aktiengesellschaft", {}),
+        ("location", "москва", {}),
+        ("location", "munchen", {"country": "DE"}),
+        ("skill", "pythn programing " * 300, {}),
+    ]
+    for etype, q, ctx in cases:
+        def one(etype: str = etype, q: str = q, ctx: dict[str, Any] = ctx) -> None:
+            t = time.monotonic()
+            got = retr(ref, work, etype, q, ctx)
+            emit("13.retrieve", f"{etype} {q[:30]!r} ({len(q)} chars) ctx={ctx}: {time.monotonic() - t:.2f}s, {len(got)} candidates")
+        attack("13.retrieve", one)
+    for etype, col, q in (("organization", "norm_name", "microsoft"), ("organization", "translit_name", "moskva"), ("location", "translit_name", "moskva")):
+        def plan(etype: str = etype, col: str = col, q: str = q) -> None:
+            query = sql.SQL("EXPLAIN (ANALYZE, BUFFERS) ") + sql.SQL(tier1.SEARCH_SQL).format(col=sql.Identifier(col))
+            rows = ref.execute(query, {"q": q, "type": etype, "binding": 1, "country": None, "limit": 50}).fetchall()
+            keep = [r[0].strip() for r in rows if "Scan" in r[0] or "Execution Time" in r[0] or "Planning Time" in r[0]]
+            emit("13.plan", f"{etype} {col} {q!r}: {' | '.join(keep)[:600]}")
+        attack("13.plan", plan)
