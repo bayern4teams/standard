@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections import defaultdict
 from typing import Any, NamedTuple
 
@@ -101,6 +102,16 @@ NAME_TAKEN_SQL = (
     "SELECT 1 FROM ref.entity_name WHERE entity_type = %s AND norm_name = %s AND valid_to IS NULL "
     "AND trusted AND public_api.resolve(entity_id) <> %s LIMIT 1"
 )
+# F3: another entity has this name as a global alias in an `alias.add` event the outbox has not
+# applied yet (`NAME_TAKEN_SQL` only sees `stdref`).
+ALIAS_PENDING_SQL = (
+    "SELECT 1 FROM work.decision_event e JOIN work.outbox_state o USING (event_id) "
+    "WHERE e.action = 'alias.add' AND o.applied_at IS NULL AND e.payload->>'entity_type' = %s "
+    "AND e.payload->>'norm_name' = %s AND jsonb_typeof(e.payload->'scope_binding_id') = 'null' "
+    "AND (e.payload->>'entity_id')::bigint <> %s LIMIT 1"
+)
+# F1: one pull per dataset at a time, a session lock held until the connection closes.
+PULL_LOCK_SQL = "SELECT pg_advisory_lock(hashtext(%s))"
 VERSION_SQL = "SELECT version FROM work.match_policy WHERE entity_type = %s"
 
 
@@ -359,6 +370,8 @@ def pull(settings: Settings, kind: str) -> str:
         psycopg.connect(settings.std_work_url.get_secret_value()) as work,
         psycopg.connect(settings.std_ref_url.get_secret_value(), autocommit=True) as ref,
     ):
+        work.execute(PULL_LOCK_SQL, [f"std.review.pull:{dataset}"])  # a second pull waits, then
+        # finds the items of the first one done
         items = _open_suggestions(work, kind) if suggestion else _open_items(work, dataset)
         if not items:
             return f"nothing open for {kind}"
@@ -501,17 +514,17 @@ def _apply(
             )
         if choice == "other_entity":
             text = (v.get("other_entity_id") or "").strip()
-            if not text.isdigit():
+            if not (text.isascii() and text.isdigit()):  # "²" is a digit for isdigit
                 raise QueueError(
                     f"other_entity needs an entity ID in other_entity_id, got {text!r}. "
-                    "Fix: write the ID as digits"
+                    "Fix: write the ID as the digits 0 to 9"
                 )
             wanted = int(text)
         else:
             wanted = _shown(label, choice)
         entity, _ = _live(ref, wanted, entity_type)  # T06: a merged entity gives its survivor
         if match == "exact":
-            note = _alias(ref, record, entity_type, item, v, entity)
+            note = _alias(work, ref, record, entity_type, item, v, entity)
     evidence = {
         "choice": choice,
         "match_type": match,
@@ -533,7 +546,15 @@ def _apply(
     return note
 
 
+def _one_line(display: str) -> str:
+    """A display value as a name on one line (F2): control characters that are white space become
+    one space, the other control characters go; the argilla `candidates` field has one per line."""
+    kept = (c for c in display if c.isspace() or unicodedata.category(c) != "Cc")
+    return " ".join("".join(kept).split())
+
+
 def _alias(
+    work: psycopg.Connection[Any],
     ref: psycopg.Connection[Any],
     record: Any,
     entity_type: str,
@@ -543,20 +564,23 @@ def _alias(
 ) -> str | None:
     """`alias.add` of the value as a trusted alias, scoped to the binding, or global when the
     reviewer chose `global` and no other entity has the name (#120). Returns the note when blocked.
-    ponytail: two answers of one pull for the same name are not checked against each other; tier 0
-    then finds two entities and sends the value back to review."""
+    Global aliases of unapplied events count as taken (two answers of one pull, F3)."""
     scope: int | None = item["binding_id"]
     note = None
     if v.get("alias_scope") == "global":
-        if ref.execute(NAME_TAKEN_SQL, [entity_type, item["norm_value"], entity]).fetchone():
+        taken = [entity_type, item["norm_value"], entity]
+        if (
+            ref.execute(NAME_TAKEN_SQL, taken).fetchone()
+            or work.execute(ALIAS_PENDING_SQL, taken).fetchone()
+        ):
             note = GLOBAL_BLOCKED
         else:
             scope = None
     record(
         "alias.add", "entity", str(entity), reason=note,
-        payload={"entity_id": entity, "entity_type": entity_type, "name": item["display_value"],
-                 "norm_name": item["norm_value"], "scope_binding_id": scope,
-                 "value_id": item["value_id"]},
+        payload={"entity_id": entity, "entity_type": entity_type,
+                 "name": _one_line(item["display_value"]), "norm_name": item["norm_value"],
+                 "scope_binding_id": scope, "value_id": item["value_id"]},
     )  # fmt: skip
     return note
 
@@ -590,7 +614,7 @@ def _new_entity(
                 relations.append((relation, _vocabulary_entity(ref, question, name), None))
     (new,) = events.allocate_entity_ids(ref, 1)
     record("entity.propose", "entity", str(new), payload={
-        "entity_id": new, "entity_type": entity_type, "name": item["display_value"],
+        "entity_id": new, "entity_type": entity_type, "name": _one_line(item["display_value"]),
         "norm_name": item["norm_value"]})  # fmt: skip
     record("entity.approve", "entity", str(new), payload={"entity_id": new})
     for relation, object_id, match in relations:
@@ -617,6 +641,12 @@ def _apply_suggestion(
     if decision == "accept" and kind == "relation_suggest":
         subject, _ = _live(ref, item["a"], None)
         obj, _ = _live(ref, item["b"], None)
+        if subject == obj:  # `entity_relation` has CHECK subject_id <> object_id (F4)
+            raise QueueError(
+                f"entity {item['a']} and entity {item['b']} are both entity {subject} now, a "
+                "relation needs two entities. Fix: answer reject, or merge or undo the merge "
+                "and push the suggestion again"
+            )
         events.record(
             work, actor, "relation.add", "entity", str(subject),
             payload={"subject_id": subject, "relation_type": item["relation_type"],
