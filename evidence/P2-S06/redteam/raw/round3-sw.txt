@@ -1,0 +1,155 @@
+RT 3.gzip_bad_all.run1 rc=0 values=[1, 2, 3] types=['none', 'none', 'none'] requests=3 out=std run: binding 1: 0 tier-3 suggestions 
+RT 3.gzip_bad_all.runs [('done', {'suggestions': 3}, 'None'), ('done', {'suggestions': 0}, 'None')]
+RT 3.gzip_bad_all.ev (1, 'none', {'error': 'DecodingError: Error -3 while decompressing data: incorrect header check', 'invalid_answer': True})
+RT 3.gzip_bad_all.ev (2, 'none', {'error': 'DecodingError: Error -3 while decompressing data: incorrect header check', 'invalid_answer': True})
+RT 3.gzip_bad_all.ev (3, 'none', {'error': 'DecodingError: Error -3 while decompressing data: incorrect header check', 'invalid_answer': True})
+RT 3.gzip_bad_all.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 3.deepbody100k_all.run1 rc=0 values=[1, 2, 3] types=['none', 'none', 'none'] requests=3 out=std run: binding 1: 0 tier-3 suggestions 
+RT 3.deepbody100k_all.runs [('done', {'suggestions': 3}, 'None'), ('done', {'suggestions': 0}, 'None')]
+RT 3.deepbody100k_all.ev (1, 'none', {'error': 'RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string', 'invalid_answer': True})
+RT 3.deepbody100k_all.ev (2, 'none', {'error': 'RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string', 'invalid_answer': True})
+RT 3.deepbody100k_all.ev (3, 'none', {'error': 'RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string', 'invalid_answer': True})
+RT 3.deepbody100k_all.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 3.deepbody900_all.run1 rc=0 values=[1, 2, 3] types=['none', 'none', 'none'] requests=6 out=std run: binding 1: 0 tier-3 suggestions 
+RT 3.deepbody900_all.runs [('done', {'suggestions': 3}, 'None'), ('done', {'suggestions': 0}, 'None')]
+RT 3.deepbody900_all.ev (1, 'none', {'raw': 'x', 'invalid_answer': True})
+RT 3.deepbody900_all.ev (2, 'none', {'raw': 'x', 'invalid_answer': True})
+RT 3.deepbody900_all.ev (3, 'none', {'raw': 'x', 'invalid_answer': True})
+RT 3.deepbody900_all.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 3.http400_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=rst search (entity_id: name):\n- -13498897020: zz p2s06 cd0fb1b08f job2 alpha\n- -13498897021: zz p2s06 cd0fb1b08f job2 decoy1\n- -13498897022: zz p2s06 cd0fb1b08f job2 decoy2\n- -13498897023: zz p2s06 cd0fb1b08f job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http400_all.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 400 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env'), ('done', {'suggestions': 3}, 'None')]
+RT 3.http400_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http400_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http400_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http400_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -13498897022: zz p2s06 cd0fb1b08f job2 decoy2\n- -13498897023: zz p2s06 cd0fb1b08f job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http401_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e first search (entity_id: name):\n- -2220072020: zz p2s06 20f5c8b1b8 job2 alpha\n- -2220072021: zz p2s06 20f5c8b1b8 job2 decoy1\n- -2220072022: zz p2s06 20f5c8b1b8 job2 decoy2\n- -2220072023: zz p2s06 20f5c8b1b8 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http401_all.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 401 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env'), ('done', {'suggestions': 3}, 'None')]
+RT 3.http401_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http401_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http401_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http401_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -2220072022: zz p2s06 20f5c8b1b8 job2 decoy2\n- -2220072023: zz p2s06 20f5c8b1b8 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http200_text_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e first search (entity_id: name):\n- -5367555020: zz p2s06 50fca3064b job2 alpha\n- -5367555021: zz p2s06 50fca3064b job2 decoy1\n- -5367555022: zz p2s06 50fca3064b job2 decoy2\n- -5367555023: zz p2s06 50fca3064b job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http200_text_all.runs [('failed', {}, 'ModelError: llm endpoint answered with no JSON on /chat/completions'), ('done', {'suggestions': 3}, 'None')]
+RT 3.http200_text_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_text_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_text_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_text_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -5367555022: zz p2s06 50fca3064b job2 decoy2\n- -5367555023: zz p2s06 50fca3064b job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http200_badutf8_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=rst search (entity_id: name):\n- -12865138020: zz p2s06 c36412c853 job2 alpha\n- -12865138021: zz p2s06 c36412c853 job2 decoy1\n- -12865138022: zz p2s06 c36412c853 job2 decoy2\n- -12865138023: zz p2s06 c36412c853 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http200_badutf8_all.runs [('failed', {}, 'ModelError: llm endpoint answered with no JSON on /chat/completions'), ('done', {'suggestions': 3}, 'None')]
+RT 3.http200_badutf8_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_badutf8_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_badutf8_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_badutf8_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -12865138022: zz p2s06 c36412c853 job2 decoy2\n- -12865138023: zz p2s06 c36412c853 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.choices_empty_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e first search (entity_id: name):\n- -1423170020: zz p2s06 14cce2be7f job2 alpha\n- -1423170021: zz p2s06 14cce2be7f job2 decoy1\n- -1423170022: zz p2s06 14cce2be7f job2 decoy2\n- -1423170023: zz p2s06 14cce2be7f job2 decoy3\nok\nGive your final answer now."} 
+RT 3.choices_empty_all.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check'), ('done', {'suggestions': 3}, 'None')]
+RT 3.choices_empty_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.choices_empty_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.choices_empty_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.choices_empty_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -1423170022: zz p2s06 14cce2be7f job2 decoy2\n- -1423170023: zz p2s06 14cce2be7f job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http302_all.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=rst search (entity_id: name):\n- -15955701020: zz p2s06 f28c957207 job2 alpha\n- -15955701021: zz p2s06 f28c957207 job2 decoy1\n- -15955701022: zz p2s06 f28c957207 job2 decoy2\n- -15955701023: zz p2s06 f28c957207 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http302_all.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 302 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env'), ('done', {'suggestions': 3}, 'None')]
+RT 3.http302_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http302_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http302_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http302_all.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -15955701022: zz p2s06 f28c957207 job2 decoy2\n- -15955701023: zz p2s06 f28c957207 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http503_all.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=rst search (entity_id: name):\n- -11115920020: zz p2s06 a8b33065b4 job2 alpha\n- -11115920021: zz p2s06 a8b33065b4 job2 decoy1\n- -11115920022: zz p2s06 a8b33065b4 job2 decoy2\n- -11115920023: zz p2s06 a8b33065b4 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http503_all.runs [('done', {'suggestions': 0}, 'None'), ('done', {'suggestions': 3}, 'None')]
+RT 3.http503_all.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http503_all.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http503_all.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http503_all.run2 rc=0 sugg=3 runs=['done', 'done'] out=decoy1\n- -11115920022: zz p2s06 a8b33065b4 job2 decoy2\n- -11115920023: zz p2s06 a8b33065b4 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.gzip_bad_job1.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=5 out=std run: binding 1: 0 tier-3 suggestions 
+RT 3.gzip_bad_job1.runs [('done', {'suggestions': 3}, 'None'), ('done', {'suggestions': 0}, 'None')]
+RT 3.gzip_bad_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_bad_job1.ev (2, 'none', {'error': 'DecodingError: Error -3 while decompressing data: incorrect header check', 'invalid_answer': True})
+RT 3.gzip_bad_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.gzip_bad_job1.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 3.deepbody100k_job1.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=5 out=std run: binding 1: 0 tier-3 suggestions 
+RT 3.deepbody100k_job1.runs [('done', {'suggestions': 3}, 'None'), ('done', {'suggestions': 0}, 'None')]
+RT 3.deepbody100k_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deepbody100k_job1.ev (2, 'none', {'error': 'RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string', 'invalid_answer': True})
+RT 3.deepbody100k_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deepbody100k_job1.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 3.deepbody900_job1.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=std run: binding 1: 0 tier-3 suggestions 
+RT 3.deepbody900_job1.runs [('done', {'suggestions': 3}, 'None'), ('done', {'suggestions': 0}, 'None')]
+RT 3.deepbody900_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deepbody900_job1.ev (2, 'none', {'raw': 'x', 'invalid_answer': True})
+RT 3.deepbody900_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.deepbody900_job1.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 3.http400_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e first search (entity_id: name):\n- -9682363020: zz p2s06 92d35b260e job2 alpha\n- -9682363021: zz p2s06 92d35b260e job2 decoy1\n- -9682363022: zz p2s06 92d35b260e job2 decoy2\n- -9682363023: zz p2s06 92d35b260e job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http400_job1.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 400 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env'), ('done', {'suggestions': 2}, 'None')]
+RT 3.http400_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http400_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http400_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http400_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -9682363022: zz p2s06 92d35b260e job2 decoy2\n- -9682363023: zz p2s06 92d35b260e job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http401_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e first search (entity_id: name):\n- -8140754020: zz p2s06 7b4d72eb05 job2 alpha\n- -8140754021: zz p2s06 7b4d72eb05 job2 decoy1\n- -8140754022: zz p2s06 7b4d72eb05 job2 decoy2\n- -8140754023: zz p2s06 7b4d72eb05 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http401_job1.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 401 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env'), ('done', {'suggestions': 2}, 'None')]
+RT 3.http401_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http401_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http401_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http401_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -8140754022: zz p2s06 7b4d72eb05 job2 decoy2\n- -8140754023: zz p2s06 7b4d72eb05 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http200_text_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=rst search (entity_id: name):\n- -15431073020: zz p2s06 ea8b419140 job2 alpha\n- -15431073021: zz p2s06 ea8b419140 job2 decoy1\n- -15431073022: zz p2s06 ea8b419140 job2 decoy2\n- -15431073023: zz p2s06 ea8b419140 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http200_text_job1.runs [('failed', {}, 'ModelError: llm endpoint answered with no JSON on /chat/completions'), ('done', {'suggestions': 2}, 'None')]
+RT 3.http200_text_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_text_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_text_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_text_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -15431073022: zz p2s06 ea8b419140 job2 decoy2\n- -15431073023: zz p2s06 ea8b419140 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http200_badutf8_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=rst search (entity_id: name):\n- -13772003020: zz p2s06 d13a835ffc job2 alpha\n- -13772003021: zz p2s06 d13a835ffc job2 decoy1\n- -13772003022: zz p2s06 d13a835ffc job2 decoy2\n- -13772003023: zz p2s06 d13a835ffc job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http200_badutf8_job1.runs [('failed', {}, 'ModelError: llm endpoint answered with no JSON on /chat/completions'), ('done', {'suggestions': 2}, 'None')]
+RT 3.http200_badutf8_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_badutf8_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_badutf8_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http200_badutf8_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -13772003022: zz p2s06 d13a835ffc job2 decoy2\n- -13772003023: zz p2s06 d13a835ffc job2 decoy3\nok\nGive your final answer now."} 
+RT 3.choices_empty_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e first search (entity_id: name):\n- -1110123020: zz p2s06 10060bf333 job2 alpha\n- -1110123021: zz p2s06 10060bf333 job2 decoy1\n- -1110123022: zz p2s06 10060bf333 job2 decoy2\n- -1110123023: zz p2s06 10060bf333 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.choices_empty_job1.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check'), ('done', {'suggestions': 2}, 'None')]
+RT 3.choices_empty_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.choices_empty_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.choices_empty_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.choices_empty_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -1110123022: zz p2s06 10060bf333 job2 decoy2\n- -1110123023: zz p2s06 10060bf333 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http302_job1.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=rst search (entity_id: name):\n- -10115304020: zz p2s06 996e88b440 job2 alpha\n- -10115304021: zz p2s06 996e88b440 job2 decoy1\n- -10115304022: zz p2s06 996e88b440 job2 decoy2\n- -10115304023: zz p2s06 996e88b440 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http302_job1.runs [('failed', {}, 'ModelError: llm endpoint answered HTTP 302 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env'), ('done', {'suggestions': 2}, 'None')]
+RT 3.http302_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http302_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http302_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http302_job1.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -10115304022: zz p2s06 996e88b440 job2 decoy2\n- -10115304023: zz p2s06 996e88b440 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http503_job1.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=rst search (entity_id: name):\n- -16350885020: zz p2s06 f8944524db job2 alpha\n- -16350885021: zz p2s06 f8944524db job2 decoy1\n- -16350885022: zz p2s06 f8944524db job2 decoy2\n- -16350885023: zz p2s06 f8944524db job2 decoy3\nok\nGive your final answer now."} 
+RT 3.http503_job1.runs [('done', {'suggestions': 1}, 'None'), ('done', {'suggestions': 2}, 'None')]
+RT 3.http503_job1.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http503_job1.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http503_job1.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.http503_job1.run2 rc=0 sugg=3 runs=['done', 'done'] out=decoy1\n- -16350885022: zz p2s06 f8944524db job2 decoy2\n- -16350885023: zz p2s06 f8944524db job2 decoy3\nok\nGive your final answer now."} 
+.RT 3.kill_ref_during_tool.killed 1 backends of ref
+RT 3.kill_ref_during_tool.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e first search (entity_id: name):\n- -3122754020: zz p2s06 2ebbe208c5 job2 alpha\n- -3122754021: zz p2s06 2ebbe208c5 job2 decoy1\n- -3122754022: zz p2s06 2ebbe208c5 job2 decoy2\n- -3122754023: zz p2s06 2ebbe208c5 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.kill_ref_during_tool.runs [('failed', {}, 'AdminShutdown: terminating connection due to administrator command'), ('done', {'suggestions': 2}, 'None')]
+RT 3.kill_ref_during_tool.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_ref_during_tool.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_ref_during_tool.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_ref_during_tool.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -3122754022: zz p2s06 2ebbe208c5 job2 decoy2\n- -3122754023: zz p2s06 2ebbe208c5 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.kill_ref_before_final.killed 1 backends of ref
+RT 3.kill_ref_before_final.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=6 out=e first search (entity_id: name):\n- -7563766020: zz p2s06 727f96f5c8 job2 alpha\n- -7563766021: zz p2s06 727f96f5c8 job2 decoy1\n- -7563766022: zz p2s06 727f96f5c8 job2 decoy2\n- -7563766023: zz p2s06 727f96f5c8 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.kill_ref_before_final.runs [('failed', {}, 'AdminShutdown: terminating connection due to administrator command'), ('done', {'suggestions': 1}, 'None')]
+RT 3.kill_ref_before_final.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_ref_before_final.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_ref_before_final.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_ref_before_final.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -7563766022: zz p2s06 727f96f5c8 job2 decoy2\n- -7563766023: zz p2s06 727f96f5c8 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.kill_work_before_final.killed 1 backends of work
+RT 3.kill_work_before_final.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=8 out=rst search (entity_id: name):\n- -13430578020: zz p2s06 cc04d28af6 job2 alpha\n- -13430578021: zz p2s06 cc04d28af6 job2 decoy1\n- -13430578022: zz p2s06 cc04d28af6 job2 decoy2\n- -13430578023: zz p2s06 cc04d28af6 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.kill_work_before_final.runs [('failed', {}, 'the run ended without a result'), ('done', {'suggestions': 2}, 'None')]
+RT 3.kill_work_before_final.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_work_before_final.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_work_before_final.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_work_before_final.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -13430578022: zz p2s06 cc04d28af6 job2 decoy2\n- -13430578023: zz p2s06 cc04d28af6 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.kill_work_during_tool.killed 1 backends of work
+RT 3.kill_work_during_tool.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=9 out=e first search (entity_id: name):\n- -6291847020: zz p2s06 5f17279761 job2 alpha\n- -6291847021: zz p2s06 5f17279761 job2 decoy1\n- -6291847022: zz p2s06 5f17279761 job2 decoy2\n- -6291847023: zz p2s06 5f17279761 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.kill_work_during_tool.runs [('failed', {}, 'the run ended without a result'), ('done', {'suggestions': 2}, 'None')]
+RT 3.kill_work_during_tool.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_work_during_tool.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_work_during_tool.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_work_during_tool.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -6291847022: zz p2s06 5f17279761 job2 decoy2\n- -6291847023: zz p2s06 5f17279761 job2 decoy3\nok\nGive your final answer now."} 
+.RT 3.badproxy.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=6 out=rst search (entity_id: name):\n- -10784790020: zz p2s06 a3a5b69ad5 job2 alpha\n- -10784790021: zz p2s06 a3a5b69ad5 job2 decoy1\n- -10784790022: zz p2s06 a3a5b69ad5 job2 decoy2\n- -10784790023: zz p2s06 a3a5b69ad5 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.badproxy.runs [('failed', {}, 'the run ended without a result'), ('done', {'suggestions': 3}, 'None')]
+RT 3.badproxy.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.badproxy.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.badproxy.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.badproxy.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -10784790022: zz p2s06 a3a5b69ad5 job2 decoy2\n- -10784790023: zz p2s06 a3a5b69ad5 job2 decoy3\nok\nGive your final answer now."} 
+3 passed in 54.52s

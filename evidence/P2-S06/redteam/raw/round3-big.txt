@@ -1,0 +1,35 @@
+RT 3.flat_reason.time 2.8s maxrss_children 80MB -> 270MB stored=[(1, 65, 49), (2, 600213, 52428848), (3, 65, 49)]
+RT 3.flat_reason.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.flat_reason.runs [('done', {'suggestions': 3}, 'None')]
+RT 3.flat_reason.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.flat_reason.ev (2, 'none', {'reason': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+RT 3.flat_reason.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.flat_invalid_text.time 2.1s maxrss_children 330MB -> 330MB stored=[(1, 65, 49), (2, 102, 2053), (3, 65, 49)]
+RT 3.flat_invalid_text.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.flat_invalid_text.runs [('done', {'suggestions': 3}, 'None')]
+RT 3.flat_invalid_text.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.flat_invalid_text.ev (2, 'none', {'raw': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+RT 3.flat_invalid_text.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.flat_int_array.time 6.3s maxrss_children 330MB -> 572MB stored=[(1, 65, 49)]
+RT 3.flat_int_array.run1 rc=1 values=[1] types=['exact'] requests=4 msg=error: std run failed. Fix: run `std db migrate`, check that the input database is reachable and its SRC_* block in .env. Detail: InternalError_: invalid memory alloc request size 1073741824
+RT 3.flat_int_array.runs [('failed', {}, "InternalError_: invalid memory alloc request size 1073741824 CONTEXT:  unnamed portal parameter $7 = '...'")]
+RT 3.flat_int_array.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.flat_float_array.time 3.8s maxrss_children 572MB -> 572MB stored=[(1, 65, 49), (2, 1471549, 32768047), (3, 65, 49)]
+RT 3.flat_float_array.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.flat_float_array.runs [('done', {'suggestions': 3}, 'None')]
+RT 3.flat_float_array.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.flat_float_array.ev (2, 'none', {'reason': 'r', 'evidence': [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5,
+RT 3.flat_float_array.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.brackets_in_string_big.time 2.8s maxrss_children 572MB -> 572MB stored=[(1, 65, 49), (2, 600214, 52428848), (3, 65, 49)]
+RT 3.brackets_in_string_big.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.brackets_in_string_big.runs [('done', {'suggestions': 3}, 'None')]
+RT 3.brackets_in_string_big.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.brackets_in_string_big.ev (2, 'none', {'reason': '[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{[{
+RT 3.brackets_in_string_big.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.flat_args.time 3.8s maxrss_children 572MB -> 572MB stored=[(1, 65, 49), (2, 600345, 52428946), (3, 65, 49)]
+RT 3.flat_args.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.flat_args.runs [('done', {'suggestions': 3}, 'None')]
+RT 3.flat_args.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.flat_args.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.flat_args.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+1 passed in 35.80s

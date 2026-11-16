@@ -1,0 +1,329 @@
+RT 2.fffd_reason.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=n- -15948770020: zz p2s06 f271822c17 job2 alpha\n- -15948770021: zz p2s06 f271822c17 job2 decoy1\n- -15948770022: zz p2s06 f271822c17 job2 decoy2\n- -15948770023: zz p2s06 f271822c17 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.fffd_reason.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.fffd_reason.sugg (1, -15948770000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.fffd_reason.sugg (2, None, 'none', [], {'reason': 'a�b', 'evidence': []})
+RT 2.fffd_reason.sugg (3, -15948770020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.fffd_reason.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.nul_reason.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=n- -10260888020: zz p2s06 9ba738507a job2 alpha\n- -10260888021: zz p2s06 9ba738507a job2 decoy1\n- -10260888022: zz p2s06 9ba738507a job2 decoy2\n- -10260888023: zz p2s06 9ba738507a job2 decoy3\nok\nGive your final answer now."} 
+RT 2.nul_reason.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.nul_reason.sugg (1, -10260888000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_reason.sugg (2, None, 'none', [], {'reason': 'a�b', 'evidence': []})
+RT 2.nul_reason.sugg (3, -10260888020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_reason.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.nul_key_evidence.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=e):\n- -8728820020: zz p2s06 844694252b job2 alpha\n- -8728820021: zz p2s06 844694252b job2 decoy1\n- -8728820022: zz p2s06 844694252b job2 decoy2\n- -8728820023: zz p2s06 844694252b job2 decoy3\nok\nGive your final answer now."} 
+RT 2.nul_key_evidence.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.nul_key_evidence.sugg (1, -8728820000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_key_evidence.sugg (2, None, 'none', [], {'reason': 'r', 'evidence': [{'q�': 2}]})
+RT 2.nul_key_evidence.sugg (3, -8728820020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_key_evidence.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.nul_nested_evidence.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=n- -16119425020: zz p2s06 f50c2184ef job2 alpha\n- -16119425021: zz p2s06 f50c2184ef job2 decoy1\n- -16119425022: zz p2s06 f50c2184ef job2 decoy2\n- -16119425023: zz p2s06 f50c2184ef job2 decoy3\nok\nGive your final answer now."} 
+RT 2.nul_nested_evidence.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.nul_nested_evidence.sugg (1, -16119425000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_nested_evidence.sugg (2, None, 'none', [], {'reason': 'r', 'evidence': [{'a': [{'b': ['x�y']}]}]})
+RT 2.nul_nested_evidence.sugg (3, -16119425020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_nested_evidence.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.nul_nested_args.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -16769254020: zz p2s06 fef68667da job2 alpha\n- -16769254021: zz p2s06 fef68667da job2 decoy1\n- -16769254022: zz p2s06 fef68667da job2 decoy2\n- -16769254023: zz p2s06 fef68667da job2 decoy3\nok\nGive your final answer now."} 
+RT 2.nul_nested_args.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.nul_nested_args.sugg (1, -16769254000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_nested_args.sugg (2, -16769254010, 'exact', [{'tool': 'search_reference', 'result': 'bad arguments for search_reference: text and entity_type must be strings', 'arguments': {'text': ['a�'], 'entity_type': {'k�': 'v�'}}}], {'reason': 'r', 'evidence': []})
+RT 2.nul_nested_args.sugg (3, -16769254020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_nested_args.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.nul_key_args.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e):\n- -6219021020: zz p2s06 5dfaade59a job2 alpha\n- -6219021021: zz p2s06 5dfaade59a job2 decoy1\n- -6219021022: zz p2s06 5dfaade59a job2 decoy2\n- -6219021023: zz p2s06 5dfaade59a job2 decoy3\nok\nGive your final answer now."} 
+RT 2.nul_key_args.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.nul_key_args.sugg (1, -6219021000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_key_args.sugg (2, -6219021010, 'exact', [{'tool': 'get_entity', 'result': [-6219021010], 'arguments': {'a�': 2, 'entity_id': -6219021010}}], {'reason': 'r', 'evidence': []})
+RT 2.nul_key_args.sugg (3, -6219021020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_key_args.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.nul_tool_name.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e):\n- -3119692020: zz p2s06 2eafec2ee0 job2 alpha\n- -3119692021: zz p2s06 2eafec2ee0 job2 decoy1\n- -3119692022: zz p2s06 2eafec2ee0 job2 decoy2\n- -3119692023: zz p2s06 2eafec2ee0 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.nul_tool_name.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.nul_tool_name.sugg (1, -3119692000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_tool_name.sugg (2, -3119692010, 'exact', [{'tool': 'get�entity', 'result': "unknown tool 'get�entity'. The tools are: search_reference, get_entity, get_parents, get_children", 'arguments': {'entity_id': -3119692010}}], {'reason': 'r', 'evidence': []})
+RT 2.nul_tool_name.sugg (3, -3119692020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_tool_name.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.nul_in_invalid_raw.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=e):\n- -8021739020: zz p2s06 797c8b1639 job2 alpha\n- -8021739021: zz p2s06 797c8b1639 job2 decoy1\n- -8021739022: zz p2s06 797c8b1639 job2 decoy2\n- -8021739023: zz p2s06 797c8b1639 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.nul_in_invalid_raw.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.nul_in_invalid_raw.sugg (1, -8021739000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_in_invalid_raw.sugg (2, None, 'none', [], {'raw': 'not json � here', 'invalid_answer': True})
+RT 2.nul_in_invalid_raw.sugg (3, -8021739020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_in_invalid_raw.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+.RT 2.surrogate_reason.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=n- -11331934020: zz p2s06 abfefe4833 job2 alpha\n- -11331934021: zz p2s06 abfefe4833 job2 decoy1\n- -11331934022: zz p2s06 abfefe4833 job2 decoy2\n- -11331934023: zz p2s06 abfefe4833 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.surrogate_reason.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.surrogate_reason.sugg (1, -11331934000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_reason.sugg (2, None, 'none', [], {'reason': 'x�y', 'evidence': []})
+RT 2.surrogate_reason.sugg (3, -11331934020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_reason.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.surrogate_evidence_key.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=n- -14315276020: zz p2s06 d984acc2e5 job2 alpha\n- -14315276021: zz p2s06 d984acc2e5 job2 decoy1\n- -14315276022: zz p2s06 d984acc2e5 job2 decoy2\n- -14315276023: zz p2s06 d984acc2e5 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.surrogate_evidence_key.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.surrogate_evidence_key.sugg (1, -14315276000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_evidence_key.sugg (2, None, 'none', [], {'reason': 'r', 'evidence': [{'�': 1}]})
+RT 2.surrogate_evidence_key.sugg (3, -14315276020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_evidence_key.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.surrogate_args.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e):\n- -1683551020: zz p2s06 18c5ff1e24 job2 alpha\n- -1683551021: zz p2s06 18c5ff1e24 job2 decoy1\n- -1683551022: zz p2s06 18c5ff1e24 job2 decoy2\n- -1683551023: zz p2s06 18c5ff1e24 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.surrogate_args.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.surrogate_args.sugg (1, -1683551000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_args.sugg (2, -1683551010, 'exact', [{'tool': 'search_reference', 'result': [], 'arguments': {'text': '�', 'entity_type': 'organization'}}], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_args.sugg (3, -1683551020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_args.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.surrogate_tool_name.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -16302651020: zz p2s06 f7d7db3722 job2 alpha\n- -16302651021: zz p2s06 f7d7db3722 job2 decoy1\n- -16302651022: zz p2s06 f7d7db3722 job2 decoy2\n- -16302651023: zz p2s06 f7d7db3722 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.surrogate_tool_name.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.surrogate_tool_name.sugg (1, -16302651000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_tool_name.sugg (2, -16302651010, 'exact', [{'tool': '�', 'result': "unknown tool '�'. The tools are: search_reference, get_entity, get_parents, get_children", 'arguments': {}}], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_tool_name.sugg (3, -16302651020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_tool_name.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.surrogate_invalid_raw.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=n- -16761227020: zz p2s06 fed72bd1c2 job2 alpha\n- -16761227021: zz p2s06 fed72bd1c2 job2 decoy1\n- -16761227022: zz p2s06 fed72bd1c2 job2 decoy2\n- -16761227023: zz p2s06 fed72bd1c2 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.surrogate_invalid_raw.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.surrogate_invalid_raw.sugg (1, -16761227000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_invalid_raw.sugg (2, None, 'none', [], {'raw': '� not json', 'invalid_answer': True})
+RT 2.surrogate_invalid_raw.sugg (3, -16761227020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_invalid_raw.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.surrogate_arg_get_entity.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -12030673020: zz p2s06 b6a8713f16 job2 alpha\n- -12030673021: zz p2s06 b6a8713f16 job2 decoy1\n- -12030673022: zz p2s06 b6a8713f16 job2 decoy2\n- -12030673023: zz p2s06 b6a8713f16 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.surrogate_arg_get_entity.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.surrogate_arg_get_entity.sugg (1, -12030673000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_arg_get_entity.sugg (2, -12030673010, 'exact', [{'tool': 'get_entity', 'result': 'bad arguments for get_entity: entity_id must be an integer', 'arguments': {'entity_id': '�'}}], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_arg_get_entity.sugg (3, -12030673020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_arg_get_entity.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+.RT 2.inf_1e999_evidence.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=e):\n- -9637025020: zz p2s06 9222411c37 job2 alpha\n- -9637025021: zz p2s06 9222411c37 job2 decoy1\n- -9637025022: zz p2s06 9222411c37 job2 decoy2\n- -9637025023: zz p2s06 9222411c37 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.inf_1e999_evidence.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.inf_1e999_evidence.sugg (1, -9637025000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_1e999_evidence.sugg (2, None, 'none', [], {'raw': '{"entity_id": null, "match_type": "none", "evidence": [1e999], "reason": "r"}', 'invalid_answer': True})
+RT 2.inf_1e999_evidence.sugg (3, -9637025020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_1e999_evidence.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.neg_inf_1e999_evidence.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=e):\n- -5069829020: zz p2s06 4c71a5c38e job2 alpha\n- -5069829021: zz p2s06 4c71a5c38e job2 decoy1\n- -5069829022: zz p2s06 4c71a5c38e job2 decoy2\n- -5069829023: zz p2s06 4c71a5c38e job2 decoy3\nok\nGive your final answer now."} 
+RT 2.neg_inf_1e999_evidence.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.neg_inf_1e999_evidence.sugg (1, -5069829000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.neg_inf_1e999_evidence.sugg (2, None, 'none', [], {'raw': '{"entity_id": null, "match_type": "none", "evidence": [-1e999], "reason": "r"}', 'invalid_answer': True})
+RT 2.neg_inf_1e999_evidence.sugg (3, -5069829020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.neg_inf_1e999_evidence.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.inf_const_evidence.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=e):\n- -3905110020: zz p2s06 3aabf67e75 job2 alpha\n- -3905110021: zz p2s06 3aabf67e75 job2 decoy1\n- -3905110022: zz p2s06 3aabf67e75 job2 decoy2\n- -3905110023: zz p2s06 3aabf67e75 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.inf_const_evidence.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.inf_const_evidence.sugg (1, -3905110000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_const_evidence.sugg (2, None, 'none', [], {'raw': '{"entity_id": null, "match_type": "none", "evidence": [Infinity], "reason": "r"}', 'invalid_answer': True})
+RT 2.inf_const_evidence.sugg (3, -3905110020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_const_evidence.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.neg_inf_const_evidence.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=e):\n- -4480601020: zz p2s06 4373f96356 job2 alpha\n- -4480601021: zz p2s06 4373f96356 job2 decoy1\n- -4480601022: zz p2s06 4373f96356 job2 decoy2\n- -4480601023: zz p2s06 4373f96356 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.neg_inf_const_evidence.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.neg_inf_const_evidence.sugg (1, -4480601000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.neg_inf_const_evidence.sugg (2, None, 'none', [], {'raw': '{"entity_id": null, "match_type": "none", "evidence": [-Infinity], "reason": "r"}', 'invalid_answer': True})
+RT 2.neg_inf_const_evidence.sugg (3, -4480601020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.neg_inf_const_evidence.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.nan_const_args.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e):\n- -6332862020: zz p2s06 5fb75e40b6 job2 alpha\n- -6332862021: zz p2s06 5fb75e40b6 job2 decoy1\n- -6332862022: zz p2s06 5fb75e40b6 job2 decoy2\n- -6332862023: zz p2s06 5fb75e40b6 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.nan_const_args.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.nan_const_args.sugg (1, -6332862000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nan_const_args.sugg (2, -6332862010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': '{"entity_id": NaN}'}], {'reason': 'r', 'evidence': []})
+RT 2.nan_const_args.sugg (3, -6332862020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nan_const_args.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.inf_1e999_args.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -16458330020: zz p2s06 fa37fae1a1 job2 alpha\n- -16458330021: zz p2s06 fa37fae1a1 job2 decoy1\n- -16458330022: zz p2s06 fa37fae1a1 job2 decoy2\n- -16458330023: zz p2s06 fa37fae1a1 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.inf_1e999_args.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.inf_1e999_args.sugg (1, -16458330000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_1e999_args.sugg (2, -16458330010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': '{"entity_id": 1e999}'}], {'reason': 'r', 'evidence': []})
+RT 2.inf_1e999_args.sugg (3, -16458330020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_1e999_args.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.inf_1e999_args_other_key.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e):\n- -1907975020: zz p2s06 1c32a73f03 job2 alpha\n- -1907975021: zz p2s06 1c32a73f03 job2 decoy1\n- -1907975022: zz p2s06 1c32a73f03 job2 decoy2\n- -1907975023: zz p2s06 1c32a73f03 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.inf_1e999_args_other_key.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.inf_1e999_args_other_key.sugg (1, -1907975000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_1e999_args_other_key.sugg (2, -1907975010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': '{"entity_id": -1907975010, "x": 1e999}'}], {'reason': 'r', 'evidence': []})
+RT 2.inf_1e999_args_other_key.sugg (3, -1907975020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_1e999_args_other_key.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.inf_const_entity.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=n- -11529762020: zz p2s06 af03c2dd0d job2 alpha\n- -11529762021: zz p2s06 af03c2dd0d job2 decoy1\n- -11529762022: zz p2s06 af03c2dd0d job2 decoy2\n- -11529762023: zz p2s06 af03c2dd0d job2 decoy3\nok\nGive your final answer now."} 
+RT 2.inf_const_entity.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.inf_const_entity.sugg (1, -11529762000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_const_entity.sugg (2, None, 'none', [], {'raw': '{"entity_id": Infinity, "match_type": "exact", "evidence": [], "reason": "r"}', 'invalid_answer': True})
+RT 2.inf_const_entity.sugg (3, -11529762020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_const_entity.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.inf_1e999_entity.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=n- -12993384020: zz p2s06 c559085dfb job2 alpha\n- -12993384021: zz p2s06 c559085dfb job2 decoy1\n- -12993384022: zz p2s06 c559085dfb job2 decoy2\n- -12993384023: zz p2s06 c559085dfb job2 decoy3\nok\nGive your final answer now."} 
+RT 2.inf_1e999_entity.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.inf_1e999_entity.sugg (1, -12993384000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_1e999_entity.sugg (2, None, 'none', [], {'raw': '{"entity_id": 1e999, "match_type": "exact", "evidence": [], "reason": "r"}', 'invalid_answer': True})
+RT 2.inf_1e999_entity.sugg (3, -12993384020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_1e999_entity.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.bigint_4400_digits.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=e):\n- -2556784020: zz p2s06 261910b05b job2 alpha\n- -2556784021: zz p2s06 261910b05b job2 decoy1\n- -2556784022: zz p2s06 261910b05b job2 decoy2\n- -2556784023: zz p2s06 261910b05b job2 decoy3\nok\nGive your final answer now."} 
+RT 2.bigint_4400_digits.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.bigint_4400_digits.sugg (1, -2556784000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.bigint_4400_digits.sugg (2, None, 'none', [], {'raw': '{"entity_id": null, "match_type": "none", "evidence": [9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999
+RT 2.bigint_4400_digits.sugg (3, -2556784020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.bigint_4400_digits.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.bigint_4000_digits.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=e):\n- -9671316020: zz p2s06 92a834ca9e job2 alpha\n- -9671316021: zz p2s06 92a834ca9e job2 decoy1\n- -9671316022: zz p2s06 92a834ca9e job2 decoy2\n- -9671316023: zz p2s06 92a834ca9e job2 decoy3\nok\nGive your final answer now."} 
+RT 2.bigint_4000_digits.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.bigint_4000_digits.sugg (1, -9671316000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.bigint_4000_digits.sugg (2, None, 'none', [], {'reason': 'r', 'evidence': [999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999
+RT 2.bigint_4000_digits.sugg (3, -9671316020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.bigint_4000_digits.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.tiny_float_evidence.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=n- -10409724020: zz p2s06 9dec9c3c2d job2 alpha\n- -10409724021: zz p2s06 9dec9c3c2d job2 decoy1\n- -10409724022: zz p2s06 9dec9c3c2d job2 decoy2\n- -10409724023: zz p2s06 9dec9c3c2d job2 decoy3\nok\nGive your final answer now."} 
+RT 2.tiny_float_evidence.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.tiny_float_evidence.sugg (1, -10409724000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.tiny_float_evidence.sugg (2, None, 'none', [], {'reason': 'r', 'evidence': [0.0, 0.0]})
+RT 2.tiny_float_evidence.sugg (3, -10409724020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.tiny_float_evidence.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+.RT 2.dup_keys_answer.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=e):\n- -8647453020: zz p2s06 8308bd8339 job2 alpha\n- -8647453021: zz p2s06 8308bd8339 job2 decoy1\n- -8647453022: zz p2s06 8308bd8339 job2 decoy2\n- -8647453023: zz p2s06 8308bd8339 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.dup_keys_answer.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.dup_keys_answer.sugg (1, -8647453000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.dup_keys_answer.sugg (2, None, 'none', [], {'reason': 'r', 'evidence': ['b']})
+RT 2.dup_keys_answer.sugg (3, -8647453020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.dup_keys_answer.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.dup_keys_args.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e):\n- -2081027020: zz p2s06 1ed6a3e955 job2 alpha\n- -2081027021: zz p2s06 1ed6a3e955 job2 decoy1\n- -2081027022: zz p2s06 1ed6a3e955 job2 decoy2\n- -2081027023: zz p2s06 1ed6a3e955 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.dup_keys_args.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.dup_keys_args.sugg (1, -2081027000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.dup_keys_args.sugg (2, -2081027010, 'exact', [{'tool': 'get_entity', 'result': [-2081027010], 'arguments': {'entity_id': -2081027010}}], {'reason': 'r', 'evidence': []})
+RT 2.dup_keys_args.sugg (3, -2081027020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.dup_keys_args.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+.RT 2.deep_evidence_100k.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=e):\n- -6056000020: zz p2s06 5b7de0328d job2 alpha\n- -6056000021: zz p2s06 5b7de0328d job2 decoy1\n- -6056000022: zz p2s06 5b7de0328d job2 decoy2\n- -6056000023: zz p2s06 5b7de0328d job2 decoy3\nok\nGive your final answer now."} 
+RT 2.deep_evidence_100k.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.deep_evidence_100k.sugg (1, -6056000000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_evidence_100k.sugg (2, None, 'none', [], {'raw': '{"entity_id": null, "match_type": "none", "evidence": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+RT 2.deep_evidence_100k.sugg (3, -6056000020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_evidence_100k.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.deep_evidence_900.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=n- -12201420020: zz p2s06 b9436c9eea job2 alpha\n- -12201420021: zz p2s06 b9436c9eea job2 decoy1\n- -12201420022: zz p2s06 b9436c9eea job2 decoy2\n- -12201420023: zz p2s06 b9436c9eea job2 decoy3\nok\nGive your final answer now."} 
+RT 2.deep_evidence_900.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.deep_evidence_900.sugg (1, -12201420000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_evidence_900.sugg (2, None, 'none', [], {'raw': '{"entity_id": null, "match_type": "none", "evidence": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+RT 2.deep_evidence_900.sugg (3, -12201420020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_evidence_900.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.deep_evidence_5000.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=e):\n- -2822064020: zz p2s06 2a2550b1ce job2 alpha\n- -2822064021: zz p2s06 2a2550b1ce job2 decoy1\n- -2822064022: zz p2s06 2a2550b1ce job2 decoy2\n- -2822064023: zz p2s06 2a2550b1ce job2 decoy3\nok\nGive your final answer now."} 
+RT 2.deep_evidence_5000.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.deep_evidence_5000.sugg (1, -2822064000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_evidence_5000.sugg (2, None, 'none', [], {'raw': '{"entity_id": null, "match_type": "none", "evidence": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+RT 2.deep_evidence_5000.sugg (3, -2822064020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_evidence_5000.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.deep_content_100k.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out= name):\n- -824125020: zz p2s06 0ba8ddd338 job2 alpha\n- -824125021: zz p2s06 0ba8ddd338 job2 decoy1\n- -824125022: zz p2s06 0ba8ddd338 job2 decoy2\n- -824125023: zz p2s06 0ba8ddd338 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.deep_content_100k.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.deep_content_100k.sugg (1, -824125000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_content_100k.sugg (2, None, 'none', [], {'raw': '[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+RT 2.deep_content_100k.sugg (3, -824125020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_content_100k.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.deep_args_100k.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -16728600020: zz p2s06 fe57b89b03 job2 alpha\n- -16728600021: zz p2s06 fe57b89b03 job2 decoy1\n- -16728600022: zz p2s06 fe57b89b03 job2 decoy2\n- -16728600023: zz p2s06 fe57b89b03 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.deep_args_100k.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.deep_args_100k.sugg (1, -16728600000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_args_100k.sugg (2, -16728600010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': '{"entity_id": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+RT 2.deep_args_100k.sugg (3, -16728600020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_args_100k.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.deep_args_900.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e):\n- -3973209020: zz p2s06 3bb5f989a5 job2 alpha\n- -3973209021: zz p2s06 3bb5f989a5 job2 decoy1\n- -3973209022: zz p2s06 3bb5f989a5 job2 decoy2\n- -3973209023: zz p2s06 3bb5f989a5 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.deep_args_900.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.deep_args_900.sugg (1, -3973209000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_args_900.sugg (2, -3973209010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': '{"entity_id": -3973209010, "x": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+RT 2.deep_args_900.sugg (3, -3973209020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_args_900.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.deep_args_500.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e):\n- -4323423020: zz p2s06 410dffa77e job2 alpha\n- -4323423021: zz p2s06 410dffa77e job2 decoy1\n- -4323423022: zz p2s06 410dffa77e job2 decoy2\n- -4323423023: zz p2s06 410dffa77e job2 decoy3\nok\nGive your final answer now."} 
+RT 2.deep_args_500.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.deep_args_500.sugg (1, -4323423000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_args_500.sugg (2, -4323423010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': '{"entity_id": -4323423010, "x": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+RT 2.deep_args_500.sugg (3, -4323423020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_args_500.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.deep_args_5000.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -15470008020: zz p2s06 eb235895ba job2 alpha\n- -15470008021: zz p2s06 eb235895ba job2 decoy1\n- -15470008022: zz p2s06 eb235895ba job2 decoy2\n- -15470008023: zz p2s06 eb235895ba job2 decoy3\nok\nGive your final answer now."} 
+RT 2.deep_args_5000.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.deep_args_5000.sugg (1, -15470008000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_args_5000.sugg (2, -15470008010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': '{"entity_id": -15470008010, "x": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+RT 2.deep_args_5000.sugg (3, -15470008020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_args_5000.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+.RT 2.mixed_valid_then_bad.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 adbefe2511 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.mixed_valid_then_bad.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.mixed_valid_then_bad.sugg (1, -11446622000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.mixed_valid_then_bad.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -11446622022: zz p2s06 adbefe2511 job2 decoy2\n- -11446622023: zz p2s06 adbefe2511 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.mixed_bad_then_valid.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 c90808afa0 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.mixed_bad_then_valid.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.mixed_bad_then_valid.sugg (1, -13234792000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.mixed_bad_then_valid.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -13234792022: zz p2s06 c90808afa0 job2 decoy2\n- -13234792023: zz p2s06 c90808afa0 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.mixed_args_dict_last.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 52f896abd5 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.mixed_args_dict_last.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.mixed_args_dict_last.sugg (1, -5497590000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.mixed_args_dict_last.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -5497590022: zz p2s06 52f896abd5 job2 decoy2\n- -5497590023: zz p2s06 52f896abd5 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.function_is_list.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 286933b50e job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.function_is_list.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.function_is_list.sugg (1, -2708371000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.function_is_list.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -2708371022: zz p2s06 286933b50e job2 decoy2\n- -2708371023: zz p2s06 286933b50e job2 decoy3\nok\nGive your final answer now."} 
+RT 2.function_is_string.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 0fc64d9877 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.function_is_string.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.function_is_string.sugg (1, -1093805000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.function_is_string.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -1093805022: zz p2s06 0fc64d9877 job2 decoy2\n- -1093805023: zz p2s06 0fc64d9877 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.call_is_null.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 044770dc8f job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.call_is_null.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.call_is_null.sugg (1, -340432000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.call_is_null.run2 rc=0 sugg=3 runs=['failed', 'done'] out=ob2 decoy1\n- -340432022: zz p2s06 044770dc8f job2 decoy2\n- -340432023: zz p2s06 044770dc8f job2 decoy3\nok\nGive your final answer now."} 
+RT 2.call_is_string.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 c7eba43e31 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.call_is_string.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.call_is_string.sugg (1, -13161988000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.call_is_string.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -13161988022: zz p2s06 c7eba43e31 job2 decoy2\n- -13161988023: zz p2s06 c7eba43e31 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.id_null.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e):\n- -9247777020: zz p2s06 8c31c14389 job2 alpha\n- -9247777021: zz p2s06 8c31c14389 job2 decoy1\n- -9247777022: zz p2s06 8c31c14389 job2 decoy2\n- -9247777023: zz p2s06 8c31c14389 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.id_null.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.id_null.sugg (1, -9247777000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.id_null.sugg (2, -9247777010, 'exact', [{'tool': 'get_entity', 'result': 'bad arguments for get_entity: entity_id must be an integer', 'arguments': {}}], {'reason': 'r', 'evidence': []})
+RT 2.id_null.sugg (3, -9247777020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.id_null.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.id_int.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e):\n- -3084192020: zz p2s06 2e25402df8 job2 alpha\n- -3084192021: zz p2s06 2e25402df8 job2 decoy1\n- -3084192022: zz p2s06 2e25402df8 job2 decoy2\n- -3084192023: zz p2s06 2e25402df8 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.id_int.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.id_int.sugg (1, -3084192000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.id_int.sugg (2, -3084192010, 'exact', [{'tool': 'get_entity', 'result': 'bad arguments for get_entity: entity_id must be an integer', 'arguments': {}}], {'reason': 'r', 'evidence': []})
+RT 2.id_int.sugg (3, -3084192020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.id_int.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.name_null.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -15347323020: zz p2s06 e9441bbcae job2 alpha\n- -15347323021: zz p2s06 e9441bbcae job2 decoy1\n- -15347323022: zz p2s06 e9441bbcae job2 decoy2\n- -15347323023: zz p2s06 e9441bbcae job2 decoy3\nok\nGive your final answer now."} 
+RT 2.name_null.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.name_null.sugg (1, -15347323000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.name_null.sugg (2, -15347323010, 'exact', [{'tool': 'None', 'result': "unknown tool 'None'. The tools are: search_reference, get_entity, get_parents, get_children", 'arguments': {}}], {'reason': 'r', 'evidence': []})
+RT 2.name_null.sugg (3, -15347323020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.name_null.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.name_dict.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e):\n- -6985043020: zz p2s06 69aaf3c590 job2 alpha\n- -6985043021: zz p2s06 69aaf3c590 job2 decoy1\n- -6985043022: zz p2s06 69aaf3c590 job2 decoy2\n- -6985043023: zz p2s06 69aaf3c590 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.name_dict.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.name_dict.sugg (1, -6985043000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.name_dict.sugg (2, -6985043010, 'exact', [{'tool': "{'x': 1}", 'result': 'unknown tool "{\'x\': 1}". The tools are: search_reference, get_entity, get_parents, get_children', 'arguments': {}}], {'reason': 'r', 'evidence': []})
+RT 2.name_dict.sugg (3, -6985043020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.name_dict.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.args_int_zero.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e):\n- -4843394020: zz p2s06 48fd22da70 job2 alpha\n- -4843394021: zz p2s06 48fd22da70 job2 decoy1\n- -4843394022: zz p2s06 48fd22da70 job2 decoy2\n- -4843394023: zz p2s06 48fd22da70 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.args_int_zero.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.args_int_zero.sugg (1, -4843394000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_int_zero.sugg (2, -4843394010, 'exact', [{'tool': 'get_entity', 'result': 'bad arguments for get_entity: entity_id must be an integer', 'arguments': {}}], {'reason': 'r', 'evidence': []})
+RT 2.args_int_zero.sugg (3, -4843394020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_int_zero.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.args_empty_dict.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -12832651020: zz p2s06 c2e52b9d99 job2 alpha\n- -12832651021: zz p2s06 c2e52b9d99 job2 decoy1\n- -12832651022: zz p2s06 c2e52b9d99 job2 decoy2\n- -12832651023: zz p2s06 c2e52b9d99 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.args_empty_dict.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.args_empty_dict.sugg (1, -12832651000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_empty_dict.sugg (2, -12832651010, 'exact', [{'tool': 'get_entity', 'result': 'bad arguments for get_entity: entity_id must be an integer', 'arguments': {}}], {'reason': 'r', 'evidence': []})
+RT 2.args_empty_dict.sugg (3, -12832651020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_empty_dict.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.args_list_nonempty.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 9d62cf07b7 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.args_list_nonempty.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.args_list_nonempty.sugg (1, -10374447000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_list_nonempty.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -10374447022: zz p2s06 9d62cf07b7 job2 decoy2\n- -10374447023: zz p2s06 9d62cf07b7 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.tool_calls_dict.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 168e4c1c1b job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.tool_calls_dict.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.tool_calls_dict.sugg (1, -1538220000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.tool_calls_dict.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -1538220022: zz p2s06 168e4c1c1b job2 decoy2\n- -1538220023: zz p2s06 168e4c1c1b job2 decoy3\nok\nGive your final answer now."} 
+RT 2.tool_calls_int.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 f0fdaeb3dd job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.tool_calls_int.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.tool_calls_int.sugg (1, -15853582000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.tool_calls_int.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -15853582022: zz p2s06 f0fdaeb3dd job2 decoy2\n- -15853582023: zz p2s06 f0fdaeb3dd job2 decoy3\nok\nGive your final answer now."} 
+RT 2.args_json_list.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e):\n- -2449688020: zz p2s06 2476b89d44 job2 alpha\n- -2449688021: zz p2s06 2476b89d44 job2 decoy1\n- -2449688022: zz p2s06 2476b89d44 job2 decoy2\n- -2449688023: zz p2s06 2476b89d44 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.args_json_list.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.args_json_list.sugg (1, -2449688000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_list.sugg (2, -2449688010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': [1]}], {'reason': 'r', 'evidence': []})
+RT 2.args_json_list.sugg (3, -2449688020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_list.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.args_json_int.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -13159209020: zz p2s06 c7e0c96e85 job2 alpha\n- -13159209021: zz p2s06 c7e0c96e85 job2 decoy1\n- -13159209022: zz p2s06 c7e0c96e85 job2 decoy2\n- -13159209023: zz p2s06 c7e0c96e85 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.args_json_int.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.args_json_int.sugg (1, -13159209000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_int.sugg (2, -13159209010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': 1}], {'reason': 'r', 'evidence': []})
+RT 2.args_json_int.sugg (3, -13159209020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_int.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.args_json_str.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out= name):\n- -560022020: zz p2s06 07a1367b6c job2 alpha\n- -560022021: zz p2s06 07a1367b6c job2 decoy1\n- -560022022: zz p2s06 07a1367b6c job2 decoy2\n- -560022023: zz p2s06 07a1367b6c job2 decoy3\nok\nGive your final answer now."} 
+RT 2.args_json_str.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.args_json_str.sugg (1, -560022000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_str.sugg (2, -560022010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': 'x�'}], {'reason': 'r', 'evidence': []})
+RT 2.args_json_str.sugg (3, -560022020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_str.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.args_json_null.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e):\n- -5639049020: zz p2s06 5521295d44 job2 alpha\n- -5639049021: zz p2s06 5521295d44 job2 decoy1\n- -5639049022: zz p2s06 5521295d44 job2 decoy2\n- -5639049023: zz p2s06 5521295d44 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.args_json_null.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.args_json_null.sugg (1, -5639049000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_null.sugg (2, -5639049010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': None}], {'reason': 'r', 'evidence': []})
+RT 2.args_json_null.sugg (3, -5639049020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_null.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.args_json_true.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=e):\n- -6991735020: zz p2s06 69c517956a job2 alpha\n- -6991735021: zz p2s06 69c517956a job2 decoy1\n- -6991735022: zz p2s06 69c517956a job2 decoy2\n- -6991735023: zz p2s06 69c517956a job2 decoy3\nok\nGive your final answer now."} 
+RT 2.args_json_true.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.args_json_true.sugg (1, -6991735000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_true.sugg (2, -6991735010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': True}], {'reason': 'r', 'evidence': []})
+RT 2.args_json_true.sugg (3, -6991735020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_true.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.args_empty_string.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -12060515020: zz p2s06 b71d0353fa job2 alpha\n- -12060515021: zz p2s06 b71d0353fa job2 decoy1\n- -12060515022: zz p2s06 b71d0353fa job2 decoy2\n- -12060515023: zz p2s06 b71d0353fa job2 decoy3\nok\nGive your final answer now."} 
+RT 2.args_empty_string.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.args_empty_string.sugg (1, -12060515000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_empty_string.sugg (2, -12060515010, 'exact', [{'tool': 'get_entity', 'result': 'bad arguments for get_entity: entity_id must be an integer', 'arguments': {}}], {'reason': 'r', 'evidence': []})
+RT 2.args_empty_string.sugg (3, -12060515020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_empty_string.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+6 passed in 128.21s (0:02:08)

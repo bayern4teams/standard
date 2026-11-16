@@ -1,0 +1,23 @@
+RT 3.unit.seed 276469700
+RT 3.unit.depth checked=60000 deeper_than_cap=4869 mismatches=0 cap=64
+RT 3.unit.loads '[1e999]' -> ValueError: 1e999 is not a finite number
+RT 3.unit.loads '[-1e999]' -> ValueError: -1e999 is not a finite number
+RT 3.unit.loads '[1E400]' -> ValueError: 1E400 is not a finite number
+RT 3.unit.loads '[NaN]' -> ValueError: NaN is not JSON
+RT 3.unit.loads '[Infinity]' -> ValueError: Infinity is not JSON
+RT 3.unit.loads '[-Infinity]' -> ValueError: -Infinity is not JSON
+RT 3.unit.loads '[99999999999999999999999' -> ValueError: Exceeds the limit (4300 digits) for integer string conversio
+RT 3.unit.loads '[0.1e-999]' -> [0.0]
+RT 3.unit.loads '[-0]' -> [0]
+RT 3.unit.loads '[-0.0]' -> [-0.0]
+RT 3.unit.clean '😀' -> '😀'
+RT 3.unit.clean '\ud83d' -> '�'
+RT 3.unit.clean '\ude00\ud83d' -> '��'
+RT 3.unit.clean 'a\x00b' -> 'a�b'
+RT 3.unit.clean '�' -> '�'
+RT 3.unit.cap depth text starting '[[[' len 128 accepted
+RT 3.unit.cap len 130 -> ValueError: nested deeper than 64
+RT 3.unit.cap len 65 -> ValueError: nested deeper than 64
+RT 3.unit.cap depth text starting '"[[' len 102 accepted
+RT 3.unit.bytes 3000-deep bytes accepted
+1 passed, 8 deselected in 139.99s (0:02:19)

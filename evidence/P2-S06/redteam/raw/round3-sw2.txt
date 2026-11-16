@@ -1,0 +1,50 @@
+RT 3.kill_ref_during_tool.killed 1 backends of ref
+RT 3.kill_ref_during_tool.first.run1 rc=1 values=[1] types=['exact'] requests=3 msg=error: std run failed. Fix: run `std db migrate`, check that the input database is reachable and its SRC_* block in .env. Detail: AdminShutdown: terminating connection due to administrator command
+RT 3.kill_ref_during_tool.first.runs [('failed', {}, 'AdminShutdown: terminating connection due to administrator command')]
+RT 3.kill_ref_during_tool.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_ref_during_tool.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.kill_ref_during_tool.runs [('failed', {}, 'AdminShutdown: terminating connection due to administrator command'), ('done', {'suggestions': 2}, 'None')]
+RT 3.kill_ref_during_tool.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_ref_during_tool.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_ref_during_tool.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_ref_during_tool.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -4794412022: zz p2s06 483dccb45b job2 decoy2\n- -4794412023: zz p2s06 483dccb45b job2 decoy3\nok\nGive your final answer now."} 
+RT 3.kill_ref_before_final.killed 1 backends of ref
+RT 3.kill_ref_before_final.first.run1 rc=1 values=[1, 2] types=['exact', 'exact'] requests=4 msg=error: std run failed. Fix: run `std db migrate`, check that the input database is reachable and its SRC_* block in .env. Detail: AdminShutdown: terminating connection due to administrator command
+RT 3.kill_ref_before_final.first.runs [('failed', {}, 'AdminShutdown: terminating connection due to administrator command')]
+RT 3.kill_ref_before_final.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_ref_before_final.first.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_ref_before_final.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=6 msg=std run: binding 1: 1 tier-3 suggestions
+RT 3.kill_ref_before_final.runs [('failed', {}, 'AdminShutdown: terminating connection due to administrator command'), ('done', {'suggestions': 1}, 'None')]
+RT 3.kill_ref_before_final.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_ref_before_final.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_ref_before_final.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_ref_before_final.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -10437773022: zz p2s06 9e5a2d02d1 job2 decoy2\n- -10437773023: zz p2s06 9e5a2d02d1 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.kill_work_before_final.killed 1 backends of work
+RT 3.kill_work_before_final.first.run1 rc=1 values=[1] types=['exact'] requests=4 msg=error: std run failed. Fix: run `std db migrate`, check that the input database is reachable and its SRC_* block in .env. Detail: OperationalError: the connection is closed
+RT 3.kill_work_before_final.first.runs [('running', {}, 'None')]
+RT 3.kill_work_before_final.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_work_before_final.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=8 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.kill_work_before_final.runs [('failed', {}, 'the run ended without a result'), ('done', {'suggestions': 2}, 'None')]
+RT 3.kill_work_before_final.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_work_before_final.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_work_before_final.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_work_before_final.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -1667148022: zz p2s06 1885ece621 job2 decoy2\n- -1667148023: zz p2s06 1885ece621 job2 decoy3\nok\nGive your final answer now."} 
+RT 3.kill_work_during_tool.killed 1 backends of work
+RT 3.kill_work_during_tool.first.run1 rc=1 values=[1] types=['exact'] requests=5 msg=error: std run failed. Fix: run `std db migrate`, check that the input database is reachable and its SRC_* block in .env. Detail: OperationalError: the connection is closed
+RT 3.kill_work_during_tool.first.runs [('running', {}, 'None')]
+RT 3.kill_work_during_tool.first.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_work_during_tool.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=9 msg=std run: binding 1: 2 tier-3 suggestions
+RT 3.kill_work_during_tool.runs [('failed', {}, 'the run ended without a result'), ('done', {'suggestions': 2}, 'None')]
+RT 3.kill_work_during_tool.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_work_during_tool.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_work_during_tool.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.kill_work_during_tool.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -4527773022: zz p2s06 442c3dac45 job2 decoy2\n- -4527773023: zz p2s06 442c3dac45 job2 decoy3\nok\nGive your final answer now."} 
+.RT 3.badproxy.first.run1 rc=1 values=[] types=[] requests=0 msg=error: std run failed. Fix: run `std db migrate`, check that the input database is reachable and its SRC_* block in .env. Detail: ValueError: Unknown scheme for proxy URL URL('foo://x')
+RT 3.badproxy.first.runs [('running', {}, 'None')]
+RT 3.badproxy.run1 rc=1 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=6 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.badproxy.runs [('failed', {}, 'the run ended without a result'), ('done', {'suggestions': 3}, 'None')]
+RT 3.badproxy.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.badproxy.ev (2, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.badproxy.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.badproxy.run2 rc=0 sugg=3 runs=['failed', 'done'] out=decoy1\n- -12416749022: zz p2s06 bc8c8d811c job2 decoy2\n- -12416749023: zz p2s06 bc8c8d811c job2 decoy3\nok\nGive your final answer now."} 
+2 passed in 14.59s

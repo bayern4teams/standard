@@ -1,0 +1,9 @@
+RT 3.mem_1500_150.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 msg=std run: binding 1: 3 tier-3 suggestions
+RT 3.mem_1500_150.runs [('done', {'suggestions': 3}, 'None')]
+RT 3.mem_1500_150.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.mem_1500_150.ev (2, 'none', {'reason': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+RT 3.mem_1500_150.ev (3, 'exact', {'reason': 'r', 'evidence': []})
+RT 3.mem_1200_300.run1 rc=1 values=[1] types=['exact'] requests=4 msg=error: std run failed. Fix: run `std db migrate`, check that the input database is reachable and its SRC_* block in .env. Detail: MemoryError: 
+RT 3.mem_1200_300.runs [('failed', {}, 'MemoryError: ')]
+RT 3.mem_1200_300.ev (1, 'exact', {'reason': 'r', 'evidence': []})
+1 passed in 25.35s
