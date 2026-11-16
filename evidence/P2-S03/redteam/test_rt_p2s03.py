@@ -326,12 +326,12 @@ def test_rt05_union_merged_closed(refdb: PgServer) -> None:
         only_closed = plant(ref, "skill", [{"norm": cq, "closed": True, "translit": cq}])
         mixed = plant(ref, "skill", [{"norm": cq, "closed": True}, {"norm": cq + " b"}])
         got = retr(ref, work, "skill", cq)
-        emit("05.closed", f"only_closed found={only_closed in got}, mixed found={mixed in got}, name_id open only={[x for x in got if x['entity_id'] == mixed]}")
+        emit("05.closed", f"only_closed found={only_closed in ids(got)}, mixed found={mixed in ids(got)}, rows of mixed={[x for x in got if x['entity_id'] == mixed]}")
         cyr = "кварцлуг" + uuid.uuid4().hex[:4]
         lat = translit_key(cyr)
         closed_tr = plant(ref, "skill", [{"norm": lat, "closed": True, "translit": lat}])
         got = retr(ref, work, "skill", cyr)
-        emit("05.closed.translit", f"closed latin name found via translit={closed_tr in got}")
+        emit("05.closed.translit", f"closed latin name found via translit={closed_tr in ids(got)}")
 
 
 # --------------------------------------------------------------------------- RT-06 ties, threshold
@@ -448,6 +448,19 @@ def test_rt09_explain(refdb: PgServer) -> None:
                 emit("09", f"{col} {setting}: {text[:400]}")
             ref.execute("RESET enable_seqscan")
             ref.execute("RESET enable_indexscan")
+        ref.execute("SET LOCAL enable_seqscan = off")
+        for col in ("norm_name", "translit_name"):
+            plan = ref.execute(
+                f"EXPLAIN SELECT entity_id FROM ref.entity_name n WHERE n.valid_to IS NULL AND n.{col} % 'rt09 abcdef'"
+            ).fetchall()
+            emit("09.plain", f"{col} plain query, seqscan off: " + " | ".join(r[0].strip() for r in plan if "Scan" in r[0]))
+        ref.execute("DROP INDEX ref.entity_name_tier0")  # rolled back with the sandbox
+        for col in ("norm_name", "translit_name"):
+            query = sql.SQL("EXPLAIN ") + sql.SQL(tier1.SEARCH_SQL).format(col=sql.Identifier(col))
+            plan = ref.execute(
+                query, {"q": "rt09 abcdef", "type": "skill", "binding": 7301, "country": None, "limit": 50}
+            ).fetchall()
+            emit("09.notier0", f"{col} full search SQL, tier0 btree index dropped, seqscan off: " + " | ".join(r[0].strip() for r in plan if "Scan" in r[0]))
         idx = ref.execute(
             "SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'entity_name' AND indexname LIKE '%trgm'"
         ).fetchall()
