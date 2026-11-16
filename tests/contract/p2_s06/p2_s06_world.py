@@ -422,7 +422,7 @@ def run_offline(refdb: PgServer, folder: Path, calls: list[dict[str, Any]]) -> t
     c.with_tmpfs_mount(CONTAINER_HOME, "size=16m")
     c.with_env("HOME", CONTAINER_HOME)
     c.with_env("PGPASSWORD", refdb.app_password)
-    c.with_command(["-c", OFFLINE_PROGRAM, str(purelib), str(folder), json.dumps(calls)])
+    c.with_command(["-c", program, str(purelib), str(folder), json.dumps(calls)])
     c.with_kwargs(
         labels=dict(LABELS),
         mem_limit=MEM_LIMIT["src_pg"],
