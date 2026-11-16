@@ -9,11 +9,12 @@ import sys
 from pathlib import Path
 
 os.environ["TESTCONTAINERS_RYUK_DISABLED"] = "true"
-sys.path[:0] = [str(Path(__file__).resolve().parents[3] / "tests")]
+T = Path(__file__).resolve().parents[3] / "tests"
+sys.path[:0] = [str(T), str(T / "contract" / "p2_s03")]
 
 from contract.p2_s03.test_p2_s03_analyze import fix1, statistics  # noqa: E402, F401
 from contract.p2_s03.test_p2_s03_round1_planted import plant_forms  # noqa: E402
-from contract.p2_s03.p2_s03_world import ids_of, retrieve, sandbox  # noqa: E402
+from p2_s03_world import ids_of, retrieve, sandbox  # noqa: E402
 from support.containers import PgServer, WorkDb, refdb, work_db  # noqa: E402, F401
 
 
