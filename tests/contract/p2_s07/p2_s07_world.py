@@ -37,8 +37,8 @@ is a question to the lead, evidence/P2-S07/progress.md):
   payload of the value's review event, or are the event's own time.
 
 A world is the one of P1-S06 (a source database, a confirmed binding, reference data planted in
-the session's plain `refdb` and removed at the end) with a binding context column `team`, so that
-a twin row of a value (same text, another team) is a new decision unit (T02). Each test uses its
+the session's plain `refdb` and removed at the end) with a binding context column `country`, so that
+a twin row of a value (same text, another country) is a new decision unit (T02). Each test uses its
 own entity type, so that the Argilla datasets `std_review_<type>` of tests that run side by side
 never meet; the two suggestion datasets are guarded by a file lock. Nothing here imports
 `standard.*` at module level (03 §2).
@@ -141,8 +141,8 @@ class RWorld(World):
 
 def build_binding(work_db: WorkDb, entity_type: str) -> int:
     """A source_db row as `std profile run` writes it and a confirmed atomic binding of `t.v` with
-    the context column `team` (written with std_admin, as P1-S06 does)."""
-    context = {"columns": {"team": 's."team"'}}
+    the context column `country` (written with std_admin, as P1-S06 does)."""
+    context = {"columns": {"country": 's."country"'}}
     with psycopg.connect(work_db.admin_url(), autocommit=True) as conn:
         ev = conn.execute(
             "INSERT INTO work.decision_event (actor, actor_type, action, subject_kind, subject_id) "
@@ -190,7 +190,7 @@ def review_world(
     k: int = 5,
 ) -> Iterator[RWorld]:
     """A world with `count` distinct values of the type, `w.values[i]` (lower case, single
-    spaced, no entity has the name, so tier 0 leaves each `unresolved`), each in team `a`. The
+    spaced, no entity has the name, so tier 0 leaves each `unresolved`), each in country `DE`. The
     work event IDs start above every ID of `ref.applied_event` (shared by the session's tests),
     so that an applied event of this world is never taken for an old one. The planted entities
     and every entity the CLI creates are removed at the end."""
@@ -213,10 +213,11 @@ def review_world(
             )
             set_k(w, entity_type, k)
             with w.source() as conn:
-                conn.execute("CREATE TABLE public.t (id serial PRIMARY KEY, v text, team text)")
+                conn.execute("CREATE TABLE public.t (id serial PRIMARY KEY, v text, country text)")
                 with conn.cursor() as cur:
                     cur.executemany(
-                        "INSERT INTO public.t (v, team) VALUES (%s, 'a')", [(v,) for v in values]
+                        "INSERT INTO public.t (v, country) VALUES (%s, 'DE')",
+                        [(v,) for v in values],
                     )
             yield w
         finally:

@@ -265,16 +265,16 @@ def test_P2_S07_T02_alias_growth_tier_0_resolves_twins_with_no_value_going_to_ti
             assert len(alias_rows(t, t.target[i], w.values[i])) == 1, (
                 f"the review of value {i} did not add its alias, so tier 0 cannot learn it"
             )
-        # A twin: the same text in another team is a new decision unit of the same binding.
+        # A twin: the same text in another country is a new decision unit of the same binding.
         with w.source() as conn:
             for i in approved:
-                conn.execute("INSERT INTO public.t (v, team) VALUES (%s, 'b')", [w.values[i]])
+                conn.execute("INSERT INTO public.t (v, country) VALUES (%s, 'FR')", [w.values[i]])
         # The plan says `--phase tier0` (P2-S08); `std run` has `--tiers 0` today: the same code.
         run = w.run_ok("--tiers", "0")
         twins = w.rows(
             "SELECT o.norm_value, m.state, m.entity_id, m.method FROM work.observed_value o "
             "JOIN work.value_mapping m USING (value_id) WHERE o.binding_id = %s "
-            "AND m.valid_to IS NULL AND o.context->>'team' = 'b' ORDER BY o.norm_value",
+            "AND m.valid_to IS NULL AND o.context->>'country' = 'FR' ORDER BY o.norm_value",
             [w.binding_id],
         )
     assert len(twins) == 10, f"{len(twins)} twin values, expected 10"
