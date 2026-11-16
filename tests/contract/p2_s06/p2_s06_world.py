@@ -403,7 +403,9 @@ def _mounts(paths: list[Path]) -> list[str]:
     return [str(p) for p in resolved if not any(q != p and p.is_relative_to(q) for q in resolved)]
 
 
-def run_offline(refdb: PgServer, folder: Path, calls: list[dict[str, Any]]) -> tuple[int, str, str]:
+def run_offline(
+    refdb: PgServer, folder: Path, calls: list[Any], program: str = OFFLINE_PROGRAM
+) -> tuple[int, str, str]:
     """(exit code, logs, network mode) of OFFLINE_PROGRAM in a pinned container with
     `--network none`, label std.test=1 and a memory limit (03 §3), removed afterwards. The test's
     interpreter, its venv and the repository are mounted read-only (no pinned image has Python);
