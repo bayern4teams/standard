@@ -455,12 +455,18 @@ def test_rt09_explain(refdb: PgServer) -> None:
             ).fetchall()
             emit("09.plain", f"{col} plain query, seqscan off: " + " | ".join(r[0].strip() for r in plan if "Scan" in r[0]))
         ref.execute("DROP INDEX ref.entity_name_tier0")  # rolled back with the sandbox
+        ref.execute("DROP INDEX ref.entity_name_entity")
+        for col in ("norm_name", "translit_name"):
+            plan = ref.execute(
+                f"EXPLAIN SELECT entity_id FROM ref.entity_name n WHERE n.valid_to IS NULL AND n.{col} % 'rt09 abcdef'"
+            ).fetchall()
+            emit("09.plain_gin_only", f"{col} plain query, only the GIN indexes left, seqscan off: " + " | ".join(r[0].strip() for r in plan if "Scan" in r[0]))
         for col in ("norm_name", "translit_name"):
             query = sql.SQL("EXPLAIN ") + sql.SQL(tier1.SEARCH_SQL).format(col=sql.Identifier(col))
             plan = ref.execute(
                 query, {"q": "rt09 abcdef", "type": "skill", "binding": 7301, "country": None, "limit": 50}
             ).fetchall()
-            emit("09.notier0", f"{col} full search SQL, tier0 btree index dropped, seqscan off: " + " | ".join(r[0].strip() for r in plan if "Scan" in r[0]))
+            emit("09.notier0", f"{col} full search SQL, tier0 and entity btree indexes dropped, seqscan off: " + " | ".join(r[0].strip() for r in plan if "Scan" in r[0]))
         idx = ref.execute(
             "SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'entity_name' AND indexname LIKE '%trgm'"
         ).fetchall()
