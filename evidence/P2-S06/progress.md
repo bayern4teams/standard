@@ -18,3 +18,10 @@
 - Graphs: not used (small code, read directly: `match/tier1.py`, `pipeline.py`, `policy.py`, `models/client.py`, `models/gpuqueue.py`).
 - Done: `match/tier3.py` (tools, `call_tool`, the LLM loop, `run`), `std run --phase tier3`, family rule shared with `policy.py` (`FAMILY_RULE`, `same_family`), `tool_choice` in `ModelClient.chat`, `retrying_for` and `queue` extracted from `gpuqueue.send` (D28 reuse), `STD_TIER3_MAX_TOOL_CALLS` and `STD_LOG_PROMPTS` in `Settings` and `.env.example`, `tests/unit/test_tier3.py`.
 - Server run (--runxfail) of p2_s06 + test_tier3: 7 passed (T02 with the real LLM, T03, T05, T06, 3 unit), T04 failed only with the decision-endpoint-down message. Next: final run of p2_s06, tests/unit, tests/contract/p2_s02; `P2-S06` deleted from tests/pending.txt.
+
+## Red team (round 1, tier 3 only)
+
+- Graphs: not used (one module and its callers read directly).
+- Done: probe script `evidence/P2-S06/redteam/test_rt_p2s06.py` run through `srv-test.sh`; `REDTEAM.md` with 31 pass, 2 fail (F1, F2 medium), 3 limit, 1 owner, 2 deferred; 3 real LLM requests; step tests 56 passed plus the known T04 failure; guards 8 of 8.
+- Next: the fix cycle for F1 (run row stays `running` for exceptions outside `ModelError`/`psycopg.Error`) and F2 (a NUL or `NaN` in a model output aborts the whole run); round 2 re-runs only the round-1 FAILs.
+- Open for the owner: F4 (tier 3 runs when not in `enabled_tiers`), F9 (no vector search in tier 3).

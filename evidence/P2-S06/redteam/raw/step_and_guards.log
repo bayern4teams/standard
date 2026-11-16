@@ -1,0 +1,20 @@
+### step tests (srv-test rt-p2s06-step, tail)
+exit=1
+..F......................................................                [100%]
+=================================== FAILURES ===================================
+______ test_P2_S06_T04_the_tier_3_prompt_never_contains_the_tier_2_answer ______
+GPU endpoint decision unreachable or not configured; owner must start the decision model (90-owner-actions.md §5)
+=========================== short test summary info ============================
+FAILED tests/contract/p2_s06/test_p2_s06_gpu.py::test_P2_S06_T04_the_tier_3_prompt_never_contains_the_tier_2_answer
+1 failed, 56 passed in 277.22s (0:04:37)
+### guards
+check_sql_building: OK
+== guard summary
+  check_no_mocks: pass
+  check_contract_untouched: pass
+  check_evidence: pass
+  check_no_secrets: pass
+  check_new_todos: pass
+  check_test_quality: pass
+  check_skips: pass
+  check_sql_building: pass
