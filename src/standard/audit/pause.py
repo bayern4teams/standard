@@ -21,11 +21,13 @@ from standard.vocab import require_owner
 
 REPORT_DIR = Path("audit-reports")  # next to the .env of the run; git-ignored
 PAUSED_SQL = "SELECT tier0_paused FROM work.match_policy WHERE entity_type = %s"
+# The next version is the current row with three things set: no column is named, so a column added
+# later is carried over (the table is the single list of columns).
 NEW_VERSION_SQL = (
-    "INSERT INTO work.match_policy_version (entity_type, version, error_target, audit_rate, k, "
-    "tier2_model, tier3_model, enabled_tiers, tier0_paused, event_id) "
-    "SELECT entity_type, version + 1, error_target, audit_rate, k, tier2_model, tier3_model, "
-    "enabled_tiers, %s, %s FROM work.match_policy WHERE entity_type = %s"
+    "INSERT INTO work.match_policy_version SELECT (jsonb_populate_record("
+    "NULL::work.match_policy_version, to_jsonb(t) || jsonb_build_object("
+    "'version', t.version + 1, 'tier0_paused', %s::boolean, 'event_id', %s::bigint))).* "
+    "FROM work.match_policy t WHERE entity_type = %s"
 )
 WRONG_SQL = (
     "SELECT a.value_id, m.entity_id, a.verdict FROM work.audit_item a "

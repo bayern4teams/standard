@@ -92,6 +92,17 @@ def add_refdata_arguments(leaf: argparse.ArgumentParser, command: str) -> None:
         mode.add_argument("--move", action="store_true", help="move the files")
 
 
+def _rate(text: str) -> Decimal:
+    """argparse type of `--error-target`: a finite decimal number, else a usage error (exit 2)."""
+    try:
+        value = Decimal(text)
+    except ArithmeticError:
+        value = Decimal("NaN")
+    if not value.is_finite():
+        raise argparse.ArgumentTypeError(f"{text!r} is not a number. Fix: pass a rate such as 0.01")
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="std", description="Entity standardization.")
     groups = parser.add_subparsers(dest="group", required=True, metavar="GROUP")
@@ -129,7 +140,7 @@ def build_parser() -> argparse.ArgumentParser:
                     # ponytail: the needed options are checked in policy_command, as for `model`.
                     leaf.add_argument("--report", type=Path, help="folder of `std bench report`")
                     leaf.add_argument("--type", help="entity type, e.g. occupation")
-                    leaf.add_argument("--error-target", type=Decimal, help="new error target (D5)")
+                    leaf.add_argument("--error-target", type=_rate, help="new error target (D5)")
                     leaf.add_argument("--actor", help="the owner's name")
                     leaf.add_argument("--actor-type", help="must be human (owner-only command)")
                 if (group, command) == ("model", "send"):

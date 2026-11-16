@@ -39,13 +39,15 @@ NEW_VERSION_SQL = (
     "%s::smallint[], %s, %s, %s, %s, %s, %s, %s, tier0_paused, trgm_threshold, %s "
     "FROM work.match_policy WHERE entity_type = %s RETURNING version"
 )
-MODELS_SQL = "SELECT model_key FROM work.model WHERE model_key = ANY(%s)"
+MODELS_SQL = "SELECT model_key, family FROM work.model WHERE model_key = ANY(%s)"
+TIERS = range(5)  # D25: tiers 0 to 4
 
 
 class PolicyError(Exception):
     """A command that cannot go on. The message says how to fix it (J11)."""
 
 
+RERUN = "Fix: run the benchmark again with `std bench run`"
 Report = tuple[dict[str, Any], dict[str, Any], dict[str, str]]
 
 
@@ -77,8 +79,15 @@ def _report(folder: Path, entity_type: str) -> Report:
         ) from exc
     if missing := [c for c in COLUMNS if c not in recommendation]:
         raise PolicyError(
-            f"the recommendation for {entity_type!r} lacks {', '.join(missing)}. "
-            "Fix: run the benchmark again with `std bench run`"
+            f"the recommendation for {entity_type!r} lacks {', '.join(missing)}. {RERUN}"
+        )
+    k, tiers = recommendation["k"], recommendation["enabled_tiers"]
+    if k is not None and type(k) is not int:
+        raise PolicyError(f"`k` in the recommendation is {k!r}, not an integer. {RERUN}")
+    if not isinstance(tiers, list) or any(type(t) is not int or t not in TIERS for t in tiers):
+        raise PolicyError(
+            f"`enabled_tiers` in the recommendation is {tiers!r}, not a list of tier numbers "
+            f"0 to 4. {RERUN}"
         )
     return recommendation, metrics, shas
 
@@ -104,11 +113,20 @@ def approve(
     rec, metrics, shas = _report(report, entity_type)
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
         named = sorted({rec[c] for c in MODEL_COLUMNS if rec[c] is not None})
-        known = {r[0] for r in work.execute(MODELS_SQL, [named])}
+        known = {r[0]: r[1] for r in work.execute(MODELS_SQL, [named])}
         if unknown := [m for m in named if m not in known]:
             raise PolicyError(
                 f"the recommendation names models that are not registered: {', '.join(unknown)}. "
                 "Fix: register them first with `std model register`"
+            )
+        if (
+            rec["tier2_model"]
+            and rec["tier3_model"]
+            and (known[rec["tier2_model"]] == known[rec["tier3_model"]])
+        ):
+            raise PolicyError(
+                "tier 3 must use a different model family than tier 2 (D26). "
+                "Fix: register a model of another family and run the benchmark again"
             )
         print(f"Recommendation for {entity_type}:\n{json.dumps(rec, indent=2)}")
         print(f"Metrics for {entity_type}:\n{json.dumps(metrics, indent=2)}", flush=True)
@@ -126,12 +144,19 @@ def approve(
             payload={**{c: rec[c] for c in COLUMNS},
                      "error_target": None if error_target is None else str(error_target)},
         )  # fmt: skip
-        row = work.execute(
-            NEW_VERSION_SQL,
-            [error_target, rec["k"], rec["enabled_tiers"], rec["tier2_model"], rec["tier3_model"],
-             rec["embedder_model"], rec["reranker_model"], rec["tier3_band_low"],
-             rec["tier3_band_high"], Jsonb(rec["calibration"]), event, entity_type],
-        ).fetchone()  # fmt: skip
+        try:
+            row = work.execute(
+                NEW_VERSION_SQL,
+                [error_target, rec["k"], rec["enabled_tiers"], rec["tier2_model"],
+                 rec["tier3_model"], rec["embedder_model"], rec["reranker_model"],
+                 rec["tier3_band_low"], rec["tier3_band_high"], Jsonb(rec["calibration"]), event,
+                 entity_type],
+            ).fetchone()  # fmt: skip
+        except psycopg.errors.UniqueViolation as exc:  # two approvals took the same next version
+            raise PolicyError(
+                f"another approval of {entity_type!r} was written first; nothing was changed. "
+                "Fix: read the current version, then retry `std policy approve`"
+            ) from exc
         if row is None:
             raise PolicyError(
                 f"{entity_type!r} has no policy to change. Fix: check --type, and run "
