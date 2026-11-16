@@ -10,9 +10,9 @@ runs ANALYZE on the permanent tables its statements read. The test names no more
 `external_concept_version` and `entity_name`; the implementer picks the rest.
 
 The world is small and generated (three releases: geonames, gleif, cpe) in a fresh stdref and
-stdwork of the empty `refdb`; never `refdb_loaded`. Autovacuum is turned off on every `ref` table before the
-load, so no statistic can come from autovacuum, only from an ANALYZE of the seed (L2: the oracle is
-Postgres's own statistics views and the test's own counts, never the seed's output).
+stdwork of the empty `refdb`; never `refdb_loaded`. Autovacuum is turned off on every `ref` table
+before the load, so no statistic can come from autovacuum, only from an ANALYZE of the seed (L2:
+the oracle is Postgres's own statistics views and the test's own counts, never the seed's output).
 `t0` is the server's `clock_timestamp()` taken after the load and before the first seed run.
 """
 
