@@ -91,6 +91,24 @@ class Ctx:
 Script = Callable[[Ctx], tuple[int, Any]]
 
 
+def fresh_work(refdb: PgServer, tmp: Path) -> WorkDb:
+    """A new migrated stdwork database (the `work_db` fixture, once per scenario)."""
+    from support.containers import _run_or_fail
+
+    name = f"stdwork_{uuid.uuid4().hex[:12]}"
+    ident = sql.Identifier(name)
+    with psycopg.connect(refdb.admin_url("postgres"), autocommit=True) as conn:
+        conn.execute(sql.SQL("CREATE DATABASE {} OWNER std_admin").format(ident))
+        conn.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(ident))
+        conn.execute(sql.SQL("GRANT CONNECT, TEMPORARY ON DATABASE {} TO std_app").format(ident))
+    with psycopg.connect(refdb.admin_url(name), autocommit=True) as conn:
+        conn.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
+        conn.execute("CREATE EXTENSION IF NOT EXISTS btree_gist")
+    env = write_env(tmp / "work-db-env", refdb=refdb, work_db=name)
+    _run_or_fail(["db", "migrate", "--target", "stdwork"], env, "work_db")
+    return WorkDb(name, refdb)
+
+
 class Run:
     """One scenario: a world, a fake LLM, `std run --phase tier3`, and the state afterwards."""
 
@@ -106,7 +124,9 @@ class Run:
         extra: dict[str, str] | None = None,
         key: str | None = None,
     ) -> None:
-        self.refdb, self.work, self.script = refdb, work, script
+        self.refdb, self.script = refdb, script
+        self.work = fresh_work(refdb, tmp)
+        work = self.work
         self.model = f"rt-llm-{uuid.uuid4().hex[:8]}"
         self.n, self.tiers = n, tiers or [0, 1, 3]
         self.seen: list[dict[str, Any]] = []
@@ -145,6 +165,8 @@ class Run:
     def __exit__(self, *exc: Any) -> None:
         self._cm.__exit__(*exc)
         self.server.close()
+        with psycopg.connect(self.refdb.admin_url("postgres"), autocommit=True) as conn:
+            conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(self.work.name)))
 
     def go(self, *args: str, extra_env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
         done = run_std(["run", "--binding", str(self.world.binding_id), "--phase", "tier3", *args],
@@ -394,17 +416,17 @@ def test_rt06_policy_and_family(refdb: PgServer, work_db: WorkDb, tmp_path: Path
         t3 = r.model
         gate = lambda tag: (lambda done: emit(f"06.{tag}", f"rc={done.returncode} sugg={len(r.suggestions())} runs={len(r.runs())} out={short(r.out[-230:])}"))(r.go())  # noqa: E731
         v = 10
-        policy_row(work_db, v, k=None, tier3_model=t3); gate("k_null"); v += 1
-        policy_row(work_db, v, tier3_model=None); gate("tier3_model_null"); v += 1
-        policy_row(work_db, v, tier3_model="nonexistent-model"); gate("tier3_model_unregistered"); v += 1
-        policy_row(work_db, v, tier3_model=t3, enabled_tiers=[0, 1]); gate("tier3_not_enabled"); v += 1
+        policy_row(r.work, v, k=None, tier3_model=t3); gate("k_null"); v += 1
+        policy_row(r.work, v, tier3_model=None); gate("tier3_model_null"); v += 1
+        policy_row(r.work, v, tier3_model="nonexistent-model"); gate("tier3_model_unregistered"); v += 1
+        policy_row(r.work, v, tier3_model=t3, enabled_tiers=[0, 1]); gate("tier3_not_enabled"); v += 1
         for i, (fam2, _) in enumerate([("P2S06-TIER3", 0), (" p2s06-tier3 ", 0), ("p2s06-tier3\u200b", 0), ("p2s06\u2011tier3", 0), ("\uff50\uff12s06-tier3", 0)]):
             t2 = f"rt-t2-{i}"
-            model_row(work_db, t2, fam2)
-            policy_row(work_db, v, tier2_model=t2, tier3_model=t3, enabled_tiers=[0, 1, 2, 3]); gate(f"family_variant_{i}_{ascii(fam2)}"); v += 1
-        model_row(work_db, "rt-t2-self", tier3_family, "llm")
-        policy_row(work_db, v, tier2_model=t3, tier3_model=t3, enabled_tiers=[0, 1, 2, 3]); gate("tier2_is_tier3_same_key"); v += 1
-        policy_row(work_db, v, tier2_model="rt-t2-0", tier3_model=t3, enabled_tiers=[0, 1, 2, 3], calibration={"2": {"x": [0, 1], "y": [0, 1]}})
+            model_row(r.work, t2, fam2)
+            policy_row(r.work, v, tier2_model=t2, tier3_model=t3, enabled_tiers=[0, 1, 2, 3]); gate(f"family_variant_{i}_{ascii(fam2)}"); v += 1
+        model_row(r.work, "rt-t2-self", tier3_family, "llm")
+        policy_row(r.work, v, tier2_model=t3, tier3_model=t3, enabled_tiers=[0, 1, 2, 3]); gate("tier2_is_tier3_same_key"); v += 1
+        policy_row(r.work, v, tier2_model="rt-t2-0", tier3_model=t3, enabled_tiers=[0, 1, 2, 3], calibration={"2": {"x": [0, 1], "y": [0, 1]}})
         gate("band_with_calibration_family_differs"); v += 1
         emit("06.final_state", f"states={r.states()} sugg={len(r.suggestions())} leaks={r.leaks()}")
 
@@ -503,7 +525,7 @@ def test_rt09_idempotence_concurrency(refdb: PgServer, work_db: WorkDb, tmp_path
         emit("09.rerun", f"rc={done.returncode} new_requests={len(r.seen) - n_before} out={short(r.out[-120:])} sugg={len(r.suggestions())}")
         emit("09.runs", short([(x[1], x[3]) for x in r.runs()]))
         # unconfirmed binding
-        with psycopg.connect(work_db.admin_url(), autocommit=True) as c:
+        with psycopg.connect(r.work.admin_url(), autocommit=True) as c:
             c.execute("UPDATE work.source_binding SET status = 'rejected' WHERE binding_id = %s", [r.world.binding_id])
         done = r.go()
         emit("09.unconfirmed", f"rc={done.returncode} out={short(r.out[-200:])}")
