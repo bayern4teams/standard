@@ -23,7 +23,7 @@ temporary probe that ran a program of its own in the container: it passed (conta
 
 ## Fix round 1 (X-series, `tests/contract/p2_s06/test_p2_s06_fix1.py`)
 
-Red-team findings F1 and F2 (REDTEAM.md, medium). Run on server clone B (head 6079537):
+Red-team findings F1 and F2 (REDTEAM.md, medium). Run on server clone B (head bcf43df, re-run after the guard fix, same reasons):
 `9 failed`. P2-S06 is not in `tests/pending.txt` (the step is implemented), so they fail hard and are
 not xfail; adding the step would turn the locked passing tests into strict XPASS, so it is not added.
 Expected run states come from `work.run.status CHECK ('running','done','failed')`
