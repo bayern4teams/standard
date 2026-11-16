@@ -3,70 +3,80 @@
 The platform maps input databases to one set of reference entities, then writes the result back.
 Phase 0 builds the reference data. Phase 1 builds matching and write-back for one tier. Phases 2 and 3 build the other matching tiers and the release-change handling.
 
-Built and tested: 20 of 53 steps.
-Phase 0: 17 of 17 built and tested.
-Phase 1: 3 of 15 built and tested, 2 in progress, 9 not started, 1 waits on the owner.
-Phase 2: 0 of 11 built.
-Phase 3: 0 of 10 built.
+Updated 2026-11-16. Replaces the 2026-11-12 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-16 10:27Z) and the git log subjects.
+
+## Summary by phase
+
+Done means the tests pass and the red team passed. "Not checked" means the sources read for this report do not show it.
+
+| Phase | Steps | Done | Built, red team open | In work | Not started | Skipped for models | Blocked by owner gate | Not checked |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 17 | 1 | 0 | 0 | 0 | 0 | 2 | 14 |
+| 1 | 15 | 0 | 7 | 0 | 0 | 0 | 1 | 7 |
+| 2 | 11 | 3 | 3 | 0 | 2 | 3 | 0 | 0 |
+| 3 | 10 | 0 | 0 | 0 | 10 | 0 | 0 | 0 |
+| Total | 53 | 4 | 10 | 0 | 12 | 3 | 3 | 21 |
+
+Phase 0 and 1 "built" states come from the lead's latest verify note. That verify was not re-run for this report.
 Nothing from this branch is merged to `main`.
 
 ## Phase 0: reference data
 
 | Step | What it delivers | State | What it covers in the whole product |
 |---|---|---|---|
-| P0-S01 | Test harness, guards and CI checks for the repository | Built and tested | Base for every later step |
-| P0-S02 | Docker services: reference database, Argilla, libpostal | Built and tested | Services the other steps use |
-| P0-S03 | Text normalization and safe quoting of names | Built and tested | Safe handling of names and text in all steps |
-| P0-S04 | Migration runner and core schemas | Built and tested | Reference database schema |
-| P0-S05 | Decision events that cannot be edited, plus an outbox | Built and tested | Audit trail of every decision |
-| P0-S06 | Source registry, download with checksums, manifest | Built and tested | Every reference source loaded with checksums |
-| P0-S07 | Loaders for ISCO, ISIC, NAICS, NACE, CIP, ISCED-F, ISCED 2011 | Built and tested | Occupation, industry and education classes |
-| P0-S08 | Loaders for ESCO and O*NET | Built and tested | Skill and occupation reference |
-| P0-S09 | Loaders for GLEIF, ELF and ROR | Built and tested | Organization reference |
-| P0-S10 | GeoNames loader | Built and tested | Place reference |
-| P0-S11 | Loaders for CPE, linguist, ISO 639-3 and PSL | Built and tested | Software, language and domain reference |
-| P0-S12 | Wikidata extract and vocabulary loader | Built and tested | Wikidata-based reference and controlled vocabulary |
-| P0-S13 | Seeding of canonical entities, links and trust | Built and tested | The canonical entity list that matching points to |
-| P0-S14 | Merge suggestions (Wikidata, identical names) | Built and tested | Clean-up of duplicate canonical entities |
-| P0-S15 | Read-only `public_api` views and the `stdref_reader` role | Built and tested | Read-only access to reference data for other programs |
-| P0-S16 | Discovery and profiling of input databases | Built and tested | Profile of each input: counts, languages, invalid and multi-value columns |
-| P0-S17 | Phase-0 exit: full load, size report, read-only acceptance | Built and tested | Phase-0 exit check |
+| P0-S01 | Test harness, guards and CI checks for the repository | Not checked: built, cloud-accepted, owner review open | Base for every later step |
+| P0-S02 | Docker services: reference database, Argilla, libpostal | Not checked: built, cloud-accepted, owner review open | Services the other steps use |
+| P0-S03 | Text normalization and safe quoting of names | Not checked: built, cloud-accepted, owner review open | Safe handling of names and text in all steps |
+| P0-S04 | Migration runner and core schemas | Not checked: built, cloud-accepted, owner review open | Reference database schema |
+| P0-S05 | Decision events that cannot be edited, plus an outbox | Not checked: built, cloud-accepted, owner review open | Audit trail of every decision |
+| P0-S06 | Source registry, download with checksums, manifest | Not checked: built, cloud-accepted, owner review open | Every reference source loaded with checksums |
+| P0-S07 | Loaders for ISCO, ISIC, NAICS, NACE, CIP, ISCED-F, ISCED 2011 | Not checked: built, cloud-accepted, owner review open | Occupation, industry and education classes |
+| P0-S08 | Loaders for ESCO and O*NET | Not checked: built, cloud-accepted, owner review open | Skill and occupation reference |
+| P0-S09 | Loaders for GLEIF, ELF and ROR | Not checked: built per verify, red team not in sources | Organization reference |
+| P0-S10 | GeoNames loader | Not checked: built per verify, red team not in sources | Place reference |
+| P0-S11 | Loaders for CPE, linguist, ISO 639-3 and PSL | Not checked: built per verify, red team not in sources | Software, language and domain reference |
+| P0-S12 | Wikidata extract and vocabulary loader | Blocked by owner gate: built; T02 waits on Wikidata terms (#214) and a release file, T06 waits on G-VOCAB | Wikidata-based reference and controlled vocabulary |
+| P0-S13 | Seeding of canonical entities, links and trust | Not checked: built per verify, red team not in sources | The canonical entity list that matching points to |
+| P0-S14 | Merge suggestions (Wikidata, identical names) | Not checked: built per verify, red team not in sources | Clean-up of duplicate canonical entities |
+| P0-S15 | Read-only `public_api` views and the `stdref_reader` role | Done: built; red team round 3 PASS (645df35) | Read-only access to reference data for other programs |
+| P0-S16 | Discovery and profiling of input databases | Not checked: built per verify, red team not in sources | Profile of each input: counts, languages, invalid and multi-value columns |
+| P0-S17 | Phase-0 exit: full load, size report, read-only acceptance | Blocked by owner gate: built; T02 passes (db6138a); T01 waits on G-NACE and Wikidata terms (#214), T04 waits on G-SRC | Phase-0 exit check |
 
 ## Phase 1: matching and write-back
 
 | Step | What it delivers | State | What it covers in the whole product |
 |---|---|---|---|
-| P1-S01 | Work database schema: bindings, values, mappings, runs, policy | Built and tested | Data model for matching and write-back |
-| P1-S02 | Reads distinct values from input columns and splits multi-value cells | In progress | Input to matching; long-value fix (hash-based keys) under way |
-| P1-S03 | Detects the type of each input column; a person confirms | Built and tested | Column step before matching |
-| P1-S04 | Write modes and per-column actions | In progress | Write-back modes; tests written, code not started |
-| P1-S05 | Tier-0 matcher (decision function in `match/tier0.py`) | Built and tested | Matching tier 0 |
-| P1-S06 | `std run` with tier 0 and mapping history | Not started | Re-runs of unchanged input make no matcher calls |
-| P1-S07 | Invalid values and recovery suggestions (libpostal) | Not started | Error handling for input values |
-| P1-S08 | DDL scripts (mode D) and own tables (mode W) | Not started | Output table creation |
-| P1-S09 | Chunked write-back to PostgreSQL | Not started | Writes mapped results to PostgreSQL |
-| P1-S10 | Undo from write history | Not started | Reverses a write |
-| P1-S11 | In-place correction | Not started | Corrects mappings after write |
-| P1-S12 | ClickHouse map tables, dictionaries, ALIAS columns | Not started | Write-back to ClickHouse |
-| P1-S13 | Argilla adapter, hardening, XSS attack test | Not started | Human review tool connection |
-| P1-S14 | 5% audit sample, Clopper-Pearson bound, pause and resume | Not started | Quality check with a statistical bound |
-| P1-S15 | Phase-1 exit and read-only acceptance | Waits on owner | Phase-1 exit; needs the input databases |
+| P1-S01 | Work database schema: bindings, values, mappings, runs, policy | Not checked: built per verify; T02 test changed on owner decision (e2edf90) | Data model for matching and write-back |
+| P1-S02 | Reads distinct values from input columns and splits multi-value cells | Not checked: built per verify; closed (570a42b) | Input to matching |
+| P1-S03 | Detects the type of each input column; a person confirms | Not checked: built per verify, red team not in sources | Column step before matching |
+| P1-S04 | Write modes and per-column actions | Built, red team open: round 1 FAIL (4c2aff4); RT-11 fixed (7f46df6); round 2 not in sources | Write-back modes |
+| P1-S05 | Tier-0 matcher (decision function in `match/tier0.py`) | Not checked: built per verify, red team not in sources | Matching tier 0 |
+| P1-S06 | `std run` with tier 0 and mapping history | Not checked: built per verify; lead-checked (841a23e) | Re-runs of unchanged input make no matcher calls |
+| P1-S07 | Invalid values and recovery suggestions (libpostal) | Not checked: built per verify; lead-checked (11d2927) | Error handling for input values |
+| P1-S08 | DDL scripts (mode D) and own tables (mode W) | Not checked: built per verify; lead-checked (273b930) | Output table creation |
+| P1-S09 | Chunked write-back to PostgreSQL | Built, red team open: round 2 FAIL (d19f3c0); fixes committed; round 3 not finished in sources | Writes mapped results to PostgreSQL |
+| P1-S10 | Undo from write history | Built, red team open: combined round 1 (ed7e92a); RT-5 to RT-10 fixes committed; round 2 not in sources | Reverses a write |
+| P1-S11 | In-place correction | Built, red team open: combined round 1 (8dda969); fixes committed; round 2 not in sources | Corrects mappings after write |
+| P1-S12 | ClickHouse map tables, dictionaries, ALIAS columns | Built, red team open: combined round 1 (e3ec9eb); no fix commit in sources | Write-back to ClickHouse |
+| P1-S13 | Argilla adapter, hardening, XSS attack test | Built, red team open: round 1 FAIL (8c3b818); fixes committed (cf220eb); round 2 not finished in sources | Human review tool connection |
+| P1-S14 | 5% audit sample, Clopper-Pearson bound, pause and resume | Built, red team open: round 1 FAIL (7276024); fixes committed; round 2 probes not finished | Quality check with a statistical bound |
+| P1-S15 | Phase-1 exit and read-only acceptance | Blocked by owner gate: G-SRC | Phase-1 exit; needs the input databases |
 
 ## Phase 2: matching tiers 1 to 3 and review
 
 | Step | What it delivers | State | What it covers in the whole product |
 |---|---|---|---|
-| P2-S01 | Schema for suggestions, review queue, model registry, embeddings | Not started | Storage for Phase 2 |
-| P2-S02 | Model client with retries and queue | Not started | Calls to the language models |
-| P2-S03 | Tier 1 lexical retrieval for all types | Not started | Matching tier 1, text search |
-| P2-S04 | Tier 1 embedding index and vector retrieval | Not started | Matching tier 1 for concept taxonomies |
-| P2-S05 | Reranking and the k cut | Not started | Candidate list size per type |
-| P2-S06 | Tier 2 decision model and tier 3 reasoning model with tools | Not started | Matching tiers 2 and 3 |
-| P2-S07 | Review queue, bulk confirm, alias growth, new entities, relation suggestions | Not started | Human review and learning of new names |
+| P2-S01 | Schema for suggestions, review queue, model registry, embeddings | Done: red team round 1 PASS (59fb8fd) | Storage for Phase 2 |
+| P2-S02 | Model client with retries and queue | Done: red team round 2 PASS (ea44639); owner items open | Calls to the language models |
+| P2-S03 | Tier 1 lexical retrieval for all types | Built, red team open: fix round 1 done (4e4aecf); T01-T04 pass on real data; round 2 red team not run | Matching tier 1, text search |
+| P2-S04 | Tier 1 embedding index and vector retrieval | Skipped for models: needs the embedder | Matching tier 1 for concept taxonomies |
+| P2-S05 | Reranking and the k cut | Skipped for models: needs the reranker | Candidate list size per type |
+| P2-S06 | Tier 2 decision model and tier 3 reasoning model with tools | Built, red team open: tier 3 built (c883457), red team running; tier 2 skipped for models | Matching tiers 2 and 3 |
+| P2-S07 | Review queue, bulk confirm, alias growth, new entities, relation suggestions | Built, red team open: IMPL 381f49f; red team running | Human review and learning of new names |
 | P2-S08 | Phase commands and run orchestration | Not started | Runs the phases end to end |
-| P2-S09 | Benchmark harness on ground truth | Not started | Measures each tier per type |
-| P2-S10 | Owner approval of the benchmark result as `match_policy` | Not started | Sets the live matching policy |
-| P2-S11 | Phase-2 exit | Not started | Phase-2 exit |
+| P2-S09 | Benchmark harness on ground truth | Not started. Whether G-GT blocks it: not checked | Measures each tier per type |
+| P2-S10 | Owner approval of the benchmark result as `match_policy` | Done: red team round 3, 9 pass, 0 fail (b0cce8a); owner items open | Sets the live matching policy |
+| P2-S11 | Phase-2 exit | Skipped for models | Phase-2 exit |
 
 ## Phase 3: release changes and maintenance
 
@@ -85,32 +95,38 @@ Nothing from this branch is merged to `main`.
 
 ## What works today end to end
 
-- Reference data: sources are registered and downloaded with checksums. The Phase-0 loaders run and seed the canonical entity list. Merge suggestions and read-only views exist.
-- Input profiling: an input database can be profiled (P0-S16).
-- Decisions: decision events are recorded and cannot be edited. Events can be applied through the CLI (P0-S05).
-- Column detection: a binding can detect and confirm column types (P1-S03).
-- Values: distinct values can be streamed and multi-value cells split (P1-S02, long-value fix still open).
-- Tier 0: the matcher decision function exists and has tests (P1-S05). No command runs it on a whole input yet.
+- Reference data: the Phase-0 steps are built per the latest verify. Sources are registered and downloaded with checksums. Most red team passes for Phase 0 are not checked.
+- Matching tier 0: `std run` with mapping history is built per verify (P1-S05, P1-S06). Red team not checked.
+- Tier 1 lexical retrieval (P2-S03): built. Tests pass on real reference data. Red team round 2 not run.
+- Model client (P2-S02): red team passed. The embedder, reranker and decision model are not available.
+- Owner approval of the policy (P2-S10): red team passed.
+- Tier 3 reasoning with tools (P2-S06) and the review queue (P2-S07): built. Red team running.
 
 ## What does not exist yet
 
-- No run that maps a whole input database (`std run` is P1-S06).
-- No write-back to PostgreSQL or ClickHouse. The results are not written to any target.
-- No undo, no in-place correction, no audit sample.
-- No Argilla review connection.
-- No matching tiers 1 to 3 and no review queue.
-- No release diff, impact analysis, merges, splits, propagation, point-in-time queries, orphan check or backup test.
+- Phase-1 write-back, undo, in-place correction and the Argilla audit (P1-S09 to P1-S14) are built. Their red teams are open, and they are not checked on real input databases.
+- Tier 1 embedding and reranking (P2-S04, P2-S05): skipped for models.
+- Tier 2 decision model (part of P2-S06): skipped for models.
+- Phase commands and run orchestration (P2-S08): not started. `std run --phase tier3` exists from P2-S06.
+- Benchmark harness (P2-S09): not started.
+- Phase 3: nothing built.
 
 ## Open items that need the owner
 
-- Phase-0 gates: NACE data (P0-S07), Wikidata and QLever (P0-S12), the seniority vocabulary file (P0-S12), and the input database block (P0-S17). These cause the 10 failures of the Phase-0 full verify.
-- Input databases: P1-S15 and the Phase-0 read-only acceptance wait on them.
-- GPU models: one P1-S03 test needs an LLM endpoint. Phase 2 needs the owner to start the models (G-GPU) and export ground truth (G-GT).
-- Seed timeout: on a freshly built test database the reference seed runs longer than the 1-hour test timeout; a second run finishes it. The Phase 1 verify must allow for this.
-- Seed timeout: the first seed run on a new volume may hit the 3600 s timeout. A re-run may be needed. The lead kept the timeout.
-- Phase-1 full verify and red-team round: not run yet.
-- Merge: nothing is merged to `main`. The owner merges.
+- Gates: G-NACE (P0-S17 T01), G-VOCAB (P0-S12 T06), G-SRC (P0-S17 T04, P1-S15), Wikidata terms (#214) (P0-S12 T02, P0-S17 T01).
+- Models: the embedder, reranker and decision model are not available. They cause the skips in P2-S04, P2-S05, P2-S06 tier 2 and P2-S11.
+- P2-S10 owner items (HANDOFF): F6 (SHA-256 only on approve, not on policy change), F8, F9, F11, unwritten policy rules, unicode lookalike families, pause of an unknown type.
+- P2-S03 owner items: "UK" blocks every match, plan says `0006_translit.sql` but the file is 0009, `trgm_threshold` has no CHECK (F5).
+- P2-S02 owner items: meaning of `work_queue.attempts`, the thread pool sentence in the plan, the `std model send` diagnostic, no batch size.
+- P2-S06: the plan names no surface for `call_tool`, transcript key or log formats. The test writer chose them.
+- Seed timeout: a cause was found and fixed in P2-S03 FIX1 (19c4108). P0-S17 T02 passes after it (db6138a). A cold seed on a new volume was about 1 h 50 min before the fix. Time after the fix: not checked.
+- Owner review: open for P0-S01 to P0-S08 (ACCEPT lines).
+- Push: nothing is merged to `main`. The owner merges. The plan is one push with CI per phase end.
 
 ## How the state was checked
 
-Taken from the run handoff (`docs/implementation/cloud/HANDOFF.md`) and the repository on 2026-11-12. Not re-tested for this report. Counts and states come from the lead's note of the same date and from the handoff rows.
+- HANDOFF.md, "Next action" section (lines 71-140). Newest entry 2026-11-16 10:27Z.
+- git log subjects with IMPL, TEST, REDTEAM or ACCEPT: 577 lines in total. The first 150 lines (head -150, ending at ed7e92a) were read for step states. ACCEPT and PASS lines were read from the full log.
+- Phase 0 and 1 "built" states come from the lead's latest verify note. Not re-run.
+- Not checked: red team results for P0-S01 to P0-S14 and P0-S16 (only P0-S15 has a PASS line); red team results for P1-S01 to P1-S08 (older than the 150-line window); whether Phase 3 steps are skipped for models; whether G-GT blocks P2-S09.
+- No test was run for this report.
