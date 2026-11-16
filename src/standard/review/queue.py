@@ -102,13 +102,15 @@ NAME_TAKEN_SQL = (
     "SELECT 1 FROM ref.entity_name WHERE entity_type = %s AND norm_name = %s AND valid_to IS NULL "
     "AND trusted AND public_api.resolve(entity_id) <> %s LIMIT 1"
 )
-# F3: another entity has this name as a global alias in an `alias.add` event the outbox has not
-# applied yet (`NAME_TAKEN_SQL` only sees `stdref`).
+# F3, F11: another entity has this name as a global alias (`alias.add`) or as the name of a new
+# entity (`entity.propose`) in an event the outbox has not applied yet (`NAME_TAKEN_SQL` only sees
+# `stdref`).
 ALIAS_PENDING_SQL = (
     "SELECT 1 FROM work.decision_event e JOIN work.outbox_state o USING (event_id) "
-    "WHERE e.action = 'alias.add' AND o.applied_at IS NULL AND e.payload->>'entity_type' = %s "
-    "AND e.payload->>'norm_name' = %s AND jsonb_typeof(e.payload->'scope_binding_id') = 'null' "
-    "AND (e.payload->>'entity_id')::bigint <> %s LIMIT 1"
+    "WHERE (e.action = 'entity.propose' OR (e.action = 'alias.add' "
+    "AND jsonb_typeof(e.payload->'scope_binding_id') = 'null')) "
+    "AND o.applied_at IS NULL AND e.payload->>'entity_type' = %s "
+    "AND e.payload->>'norm_name' = %s AND (e.payload->>'entity_id')::bigint <> %s LIMIT 1"
 )
 # F1: one pull per dataset at a time, a session lock held until the connection closes.
 PULL_LOCK_SQL = "SELECT pg_advisory_lock(hashtext(%s))"
@@ -154,7 +156,7 @@ def _best_names(ref: psycopg.Connection[Any], ids: list[int]) -> dict[int, str]:
 
 
 def _line(names: dict[int, str], entity_id: int) -> str:
-    return f"{names.get(entity_id, '?')} (id {entity_id})"
+    return f"{_one_line(names.get(entity_id, '?'))} (id {entity_id})"  # F10: one line per label
 
 
 # --------------------------------------------------------------------------- push
@@ -388,7 +390,12 @@ def pull(settings: Settings, kind: str) -> str:
         done, notes, failed = 0, [], []
         # ponytail: the first submitted response of a record counts; a later change or a second
         # reviewer is ignored. Upgrade: a `review.edit` per later response.
-        for a in sorted(answers, key=lambda a: a["inserted_at"]):
+        # F11: a new entity holds its name globally, so its answers go first and a global alias
+        # of the same name in this pull is then blocked; the first answer of a record decides.
+        first = {a["record_id"]: a for a in sorted(answers, key=_inserted, reverse=True)}
+        for a in sorted(
+            first.values(), key=lambda a: (a["values"].get("choice") != "new_entity", _inserted(a))
+        ):
             item = items.pop(a["record_id"], None)
             if item is None:
                 continue
@@ -409,6 +416,10 @@ def pull(settings: Settings, kind: str) -> str:
     if failed:  # the others are committed; the exit code is non-zero
         raise QueueError(line + "; not applied (the items stay open): " + "; ".join(failed))
     return line
+
+
+def _inserted(answer: dict[str, Any]) -> Any:
+    return answer["inserted_at"]
 
 
 def _open_items(work: psycopg.Connection[Any], dataset: str) -> dict[str, dict[str, Any]]:
