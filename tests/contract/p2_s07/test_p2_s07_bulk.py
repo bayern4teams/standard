@@ -48,7 +48,7 @@ def test_P2_S07_T03_bulk_submit_of_25_records_gives_25_review_approve_events(
     ds = f"std_review_{etype}"
     svc, rest = argilla_stack(request)
     with review_world(refdb, src_pg, work_db, tmp_path, svc, entity_type=etype, count=COUNT) as w:
-        w.run_ok("--phase", "tier0")
+        w.run_ok("--tiers", "0")
         vids = value_ids(w)
         target = plant_entity(w, etype, f"{w.prefix} bulk target")
         for vid in vids:

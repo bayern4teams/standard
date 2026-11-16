@@ -48,7 +48,7 @@ def alias_rows(t: T01, entity_id: int, norm: str) -> list[dict[str, object]]:
     ]
 
 
-def check_reviewer_events(t: T01) -> None:
+def check_reviewer_events(t: T01) -> int:
     w, name = t.w, t.reviewer["username"]
     reviews = w.rows(REVIEW_EVENTS_SQL)
     assert len(reviews) == 32, (
@@ -73,6 +73,7 @@ def check_reviewer_events(t: T01) -> None:
     assert len(others) == 2 and {e["actor"] for e in others} == {name}, (
         f"the 2 relation-suggestion reviews: {[(e['subject_kind'], e['actor']) for e in others]}"
     )
+    return len(reviews)
 
 
 def event_field_of(event: dict[str, object], key: str) -> object:
@@ -203,7 +204,7 @@ def check_relation_suggestions(t: T01) -> None:
     assert len(events_of(w, "relation.add")) >= 2, "no relation.add events for the 2 acceptances"
 
 
-def check_events_counts(t: T01) -> None:
+def check_events_counts(t: T01) -> int:
     w = t.w
     assert len(events_of(w, "alias.add")) == 15, (
         f"{len(events_of(w, 'alias.add'))} alias.add events, expected 15: one per `exact` "
@@ -211,6 +212,7 @@ def check_events_counts(t: T01) -> None:
     )
     pending = w.scalar("SELECT count(*) AS n FROM work.outbox_state WHERE applied_at IS NULL")
     assert pending == 0, f"{pending} events were not applied to stdref"
+    return len(events_of(w, "alias.add"))
 
 
 def check_review_items(t: T01) -> None:
@@ -239,12 +241,13 @@ def test_P2_S07_T01_push_30_values_answer_them_and_pull_one_event_per_response(
     tmp_path: Path,
 ) -> None:
     with t01_world(request, refdb, src_pg, work_db, tmp_path) as t:
-        check_reviewer_events(t)
+        reviews = check_reviewer_events(t)
         check_mappings_and_aliases(t)
         check_new_entities(t)
         check_relation_suggestions(t)
-        check_events_counts(t)
+        aliases = check_events_counts(t)
         check_review_items(t)
+    assert (reviews, aliases) == (32, 15), "32 review events (D29) and one alias.add per exact"
 
 
 @pytest.mark.review
@@ -266,7 +269,8 @@ def test_P2_S07_T02_alias_growth_tier_0_resolves_twins_with_no_value_going_to_ti
         with w.source() as conn:
             for i in approved:
                 conn.execute("INSERT INTO public.t (v, team) VALUES (%s, 'b')", [w.values[i]])
-        run = w.run_ok("--phase", "tier0")
+        # The plan says `--phase tier0` (P2-S08); `std run` has `--tiers 0` today: the same code.
+        run = w.run_ok("--tiers", "0")
         twins = w.rows(
             "SELECT o.norm_value, m.state, m.entity_id, m.method FROM work.observed_value o "
             "JOIN work.value_mapping m USING (value_id) WHERE o.binding_id = %s "

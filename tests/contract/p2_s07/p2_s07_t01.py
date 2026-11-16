@@ -107,7 +107,7 @@ def t01_world(
         svc, rest = argilla_stack(request)
         drop_suggestion_datasets(rest)
         with review_world(refdb, src_pg, work_db, tmp_path, svc, entity_type=JOB, count=30) as w:
-            w.run_ok("--phase", "tier0")
+            w.run_ok("--tiers", "0")
             vids = value_ids(w)
             tag = w.prefix
             filler = [plant_entity(w, JOB, f"{tag} filler {n}") for n in (1, 2)]

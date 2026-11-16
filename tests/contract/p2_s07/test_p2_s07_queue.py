@@ -77,7 +77,7 @@ def priority_world(
     with review_world(
         refdb, src_pg, work_db, tmp_path, svc, entity_type=etype, count=7, k=SHOWN
     ) as w:
-        w.run_ok("--phase", "tier0")
+        w.run_ok("--tiers", "0")
         vids = value_ids(w)
         tag = w.prefix
         answers = [plant_entity(w, etype, f"{tag} answer {i}") for i in range(7)]
@@ -186,7 +186,7 @@ def test_P2_S07_T05_reject_note_stores_a_rejection_and_the_candidate_leaves_tier
     etype = "language"
     svc, rest = argilla_stack(request)
     with review_world(refdb, src_pg, work_db, tmp_path, svc, entity_type=etype, count=1) as w:
-        w.run_ok("--phase", "tier0")
+        w.run_ok("--tiers", "0")
         (vid,) = value_ids(w)
         tag = w.prefix
         # Names close to the value `<tag> v00 engnr` (trigram similarity far above 0.3).
@@ -255,7 +255,7 @@ def test_P2_S07_T06_approve_for_an_entity_merged_in_the_meantime_is_stored_again
     etype = "country"
     svc, rest = argilla_stack(request)
     with review_world(refdb, src_pg, work_db, tmp_path, svc, entity_type=etype, count=1) as w:
-        w.run_ok("--phase", "tier0")
+        w.run_ok("--tiers", "0")
         (vid,) = value_ids(w)
         tag = w.prefix
         victim = plant_entity(w, etype, f"{tag} victim")
@@ -308,7 +308,7 @@ def test_P2_S07_X01_no_duplicate_push_one_event_per_response_and_none_stays_out(
     ds = f"std_review_{etype}"
     svc, rest = argilla_stack(request)
     with review_world(refdb, src_pg, work_db, tmp_path, svc, entity_type=etype, count=3) as w:
-        w.run_ok("--phase", "tier0")
+        w.run_ok("--tiers", "0")
         vids = value_ids(w)
         push(w, etype)
         push(w, etype)  # an item that is open is not pushed twice
