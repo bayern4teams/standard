@@ -157,7 +157,6 @@ VALUES_SQL = (
     "ORDER BY EXISTS (SELECT 1 FROM work.work_queue q WHERE q.value_id = o.value_id "
     "AND q.phase = 'tier3') DESC, o.value_id"  # queued values first (D28, P2-S08)
 )
-DEQUEUE_SQL = "DELETE FROM work.work_queue WHERE value_id = %s AND phase = 'tier3'"
 INSERT_SQL = (
     "INSERT INTO work.suggestion (value_id, run_id, tier, model_key, prompt_sha256, entity_id, "
     "match_type, evidence, ref_fingerprint, event_id) "
@@ -494,7 +493,6 @@ def _store(
                 event,
             ],
         )
-        work.execute(DEQUEUE_SQL, [value_id])
 
 
 def _check_models(

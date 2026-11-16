@@ -25,7 +25,8 @@ from standard.models.client import GpuUnavailable, ModelClient
 
 PHASES = ("tier0", "tier1", "tier3")
 SYSTEM = events.Actor("std", "system")
-# Queued values first (D28), then by value_id. `{phase}` is the work_queue phase.
+# Queued values first (D28), then by value_id. ponytail: a queue row stays after its value is done
+# (std_app may not DELETE from work.work_queue, 0011_ai.sql); a done value is never selected again.
 VALUES_SQL = (
     "SELECT o.value_id, o.norm_value, o.context FROM work.observed_value o "
     "JOIN work.value_mapping m ON m.value_id = o.value_id AND m.valid_to IS NULL "
@@ -35,7 +36,6 @@ VALUES_SQL = (
     "ORDER BY EXISTS (SELECT 1 FROM work.work_queue q WHERE q.value_id = o.value_id "
     "AND q.phase = 'tier1') DESC, o.value_id"
 )
-DEQUEUE_SQL = "DELETE FROM work.work_queue WHERE value_id = %s AND phase = 'tier1'"
 DISTINCT_SQL = "SELECT count(*) FROM work.observed_value WHERE binding_id = %s"
 VECTORS_SQL = "SELECT uses_vectors FROM ref.entity_type WHERE code = %s"
 BINDINGS_SQL = (
@@ -94,9 +94,7 @@ def _tier1(
             ref, work, binding=binding, norm_value=row["norm_value"],
             context=row["context"], policy=policy,
         )  # fmt: skip
-        with work.transaction():
-            tier1.save_retrieved(work, row["value_id"], fp, found)
-            work.execute(DEQUEUE_SQL, [row["value_id"]])
+        tier1.save_retrieved(work, row["value_id"], fp, found)
     return len(rows)
 
 
