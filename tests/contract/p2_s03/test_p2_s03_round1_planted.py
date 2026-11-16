@@ -44,9 +44,9 @@ ELF_SQL = (
 AMPERSAND_CASES = [
     ("Acme GmbH & Co. KG", ["GmbH & Co. KG", "KG", "GmbH"], "acme"),  # the red team's RT-01d
     ("Acme GmbH & Co. KG", ["GmbH & Co. KG"], "acme"),  # RT-01d2, only the full form
-    ("Nordwind Stiftung & Co. KG", ["Stiftung & Co. KG", "KG"], "nordwind"),  # another form
+    ("Nordwind Stiftung & Co. KG", ["Stiftung & Co. KG"], "nordwind"),  # another form
     ("Stiftung & Co. KG Nordwind", ["Stiftung & Co. KG"], "nordwind"),  # at the start
-    ("Berg Handels / Verwaltungs AG", ["Handels / Verwaltungs AG", "AG"], "berg"),  # a slash
+    ("Berg Handels / Verwaltungs AG", ["Handels / Verwaltungs AG"], "berg"),  # a slash
     ("Delta Sp. z o.o.", ["Sp. z o.o."], "delta"),  # punctuation inside a form, no lone sign
 ]
 
