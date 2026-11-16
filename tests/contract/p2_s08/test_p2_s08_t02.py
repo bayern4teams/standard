@@ -60,7 +60,7 @@ def test_P2_S08_T02_tier1_for_a_vector_type_with_the_embedder_down_exits_5_and_c
     model = f"p2s08-embed-{tag()}"
     env = write_env(tmp_path / "env", refdb=refdb, work_db=work_db.name)
     set_env(env, STD_EMBED_URL=CLOSED_PORT_URL, STD_EMBED_MODEL=model, **DOWN_ENV)
-    register(env, model, "embed", "p2s08-embed")
+    register(env, model, "embedder", "p2s08-embed")
     # `skill` is a vector type (`ref.entity_type.uses_vectors`, stdref/0001_core.sql).
     ((binding_id, values),) = plant_db(
         work_db, "p2s08", [("confirmed", "skill", [f"zz p2s08 {tag()} job{i}" for i in range(N)])]
