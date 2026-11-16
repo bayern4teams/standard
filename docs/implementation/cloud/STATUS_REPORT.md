@@ -13,7 +13,7 @@ Done means the tests pass and the red team passed. "Not checked" means the sourc
 |---|---|---|---|---|---|---|---|---|
 | 0 | 17 | 1 | 0 | 0 | 0 | 0 | 2 | 14 |
 | 1 | 15 | 0 | 7 | 0 | 0 | 0 | 1 | 7 |
-| 2 | 11 | 5 | 2 | 0 | 1 | 3 | 0 | 0 |
+| 2 | 11 | 6 | 1 | 0 | 1 | 3 | 0 | 0 |
 | 3 | 10 | 0 | 0 | 0 | 10 | 0 | 0 | 0 |
 | Total | 53 | 4 | 10 | 0 | 12 | 3 | 3 | 21 |
 
@@ -71,7 +71,7 @@ Nothing from this branch is merged to `main`.
 | P2-S03 | Tier 1 lexical retrieval for all types | Built, red team open: fix round 1 done (4e4aecf); T01-T04 passed on real data before the fix (10 passed); round 2 red team not run; mutation gate not run | Matching tier 1, text search |
 | P2-S04 | Tier 1 embedding index and vector retrieval | Skipped for models: needs the embedder | Matching tier 1 for concept taxonomies |
 | P2-S05 | Reranking and the k cut | Skipped for models: needs the reranker | Candidate list size per type |
-| P2-S06 | Tier 2 decision model and tier 3 reasoning model with tools | Built, red team open: tier 3 only (tier 2 skipped for models). Red team rounds 1-3 found medium faults; fix rounds 1-3 done (1231e8a, 9aaa50a, 8c1ee98); round 4 red team not run; T02 passes on the real LLM only slowly (not rechecked after S08); T04 waits on the decision model | Matching tiers 2 and 3 |
+| P2-S06 | Tier 2 decision model and tier 3 reasoning model with tools | Tier 3 done: red team round 4 PASS (777a5fa), fix rounds 1-3 done (1231e8a, 9aaa50a, 8c1ee98); tier 2 skipped for models; T04 waits on the decision model; T02 passed on the real LLM earlier, not rechecked after S08; mutation gate not run; owner items open | Matching tiers 2 and 3 |
 | P2-S07 | Review queue, bulk confirm, alias growth, new entities, relation suggestions | Done: red team round 3 PASS, no FAIL (1fa8099); fix rounds 1-2 done (1a31a6d, 2b0dcdd); mutation gate not run; owner items open | Human review and learning of new names |
 | P2-S08 | Phase commands and run orchestration | Done: red team round 1 PASS with lows only (97ce9a9); IMPL 51d9aed; phases tier0, tier1, tier3 (rerank and tier2 skipped for models); mutation gate not run; owner items open | Runs the phases end to end |
 | P2-S09 | Benchmark harness on ground truth | Not started. Whether G-GT blocks it: not checked | Measures each tier per type |
