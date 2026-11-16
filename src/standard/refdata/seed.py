@@ -25,6 +25,7 @@ import psycopg
 
 from standard import events
 from standard.config import Settings
+from standard.db import migrate
 from standard.norm import norm_value, translit_key
 from standard.refdata import crosswalk
 
@@ -244,6 +245,12 @@ IDS_SQL = (
     "SELECT row_number() OVER (ORDER BY id) AS rn, id FROM "
     "(SELECT generate_series(r.lo, r.hi) AS id FROM unnest(%s::bigint[], %s::bigint[]) "
     "AS r(lo, hi)) g"
+)
+# The permanent tables the statements above and below read. The ANALYZE of `run` needs the table
+# owner: `std_app` does not own them (stdref/0001), so it runs on the admin connection.
+ANALYZE_SQL = (
+    "ANALYZE ref.external_concept, ref.external_concept_version, ref.entity_external_map, "
+    "ref.concept_crosswalk, ref.entity, ref.entity_name, ref.entity_attribute, ref.entity_relation"
 )
 COUNT_SQL = "SELECT (SELECT count(*) FROM seed_todo), (SELECT count(*) FROM seed_ids)"
 INSERT_ENTITY_SQL = (
@@ -546,17 +553,24 @@ def run(settings: Settings, only: str | None = None) -> str:
     stage.register()
     types = seed_types(only)
     lines: list[str] = []
+    ref_url = settings.std_ref_url.get_secret_value()
+    admin_url = migrate.database_url(settings.std_admin_url.get_secret_value(), ref_url)
     with (
-        psycopg.connect(settings.std_ref_url.get_secret_value()) as ref,
+        psycopg.connect(ref_url) as ref,
         psycopg.connect(settings.std_work_url.get_secret_value()) as work,
+        psycopg.connect(admin_url, autocommit=True) as admin,
     ):
         events.take_applier_lock(work)
+        # Stale statistics made the planner choose a nested loop: one release took 54 minutes
+        # instead of seconds. Each earlier apply changes the tables, so analyze before each one.
+        admin.execute(ANALYZE_SQL)
         stage.apply_until_done(ref, work, "std refdata seed")  # events a crash left behind
         releases: dict[str, int] = dict(ref.execute(RELEASES_SQL, [list(ORDER)]).fetchall())
         for authority in ORDER:
             if authority not in releases:
                 continue
             release_id = releases[authority]
+            admin.execute(ANALYZE_SQL)  # ANALYZE samples, so it stays cheap on big tables
             attach = attachments(ref, release_id, types)
             ((covered,),) = ref.execute(COUNT_CANDIDATES_SQL, [release_id, types]).fetchall()
             new = covered - len(attach)
