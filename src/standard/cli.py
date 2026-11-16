@@ -24,6 +24,7 @@ from standard.db import migrate as migrations
 
 EXIT_NOT_IMPLEMENTED = 2
 EXIT_WAITING_VACUUM = 4  # `std writeback apply`: autovacuum has not cleaned the table (P1-S09)
+EXIT_ENDPOINT_DOWN = 5  # `std run --phase P`: the phase's model endpoint is down (P2-S08)
 
 # Command groups of 02 §4. A group with no sub-commands is a command itself.
 PLANNED: dict[str, tuple[str, ...]] = {
@@ -165,9 +166,12 @@ def build_parser() -> argparse.ArgumentParser:
                     leaf.add_argument("--actor-type", help="must be human (owner-only command)")
         elif group == "run":
             group_parser.add_argument("--binding", type=int, help="binding_id (a confirmed one)")
+            group_parser.add_argument("--db", help="NAME of a source database (all its bindings)")
             group_parser.add_argument("--tiers", default="0", help="tiers to run (only 0 so far)")
             group_parser.add_argument(
-                "--phase", choices=("tier3",), help="run one AI phase instead of tier 0"
+                "--phase",
+                choices=("tier0", "tier1", "rerank", "tier2", "tier3"),
+                help="run one phase (rerank and tier2 are not built)",
             )
     return parser
 
@@ -668,19 +672,36 @@ def review_command(settings: Settings, args: argparse.Namespace) -> int:
 
 
 def run_command(settings: Settings, args: argparse.Namespace) -> int:
-    """`std run --binding ID [--tiers 0]` (P1-S06): tier 0 on a confirmed binding (D8: nothing runs
-    on an unconfirmed one). `--phase tier3` (P2-S06) runs the tier-3 LLM instead."""
+    """`std run --binding ID | --db NAME [--phase P]` (P1-S06, P2-S06, P2-S08): tier 0 on a
+    confirmed binding (D8: nothing runs on an unconfirmed one), or one phase of the pipeline. `--db`
+    runs every confirmed binding of the database and needs a phase."""
     from standard.bindings import confirm
-    from standard.match import pipeline, tier3
+    from standard.match import phases, pipeline, tier3
     from standard.models import ModelError
 
+    if args.phase in ("rerank", "tier2"):
+        print(
+            f"error: the phase {args.phase} is not built in this version. Fix: use --phase "
+            f"{'|'.join(phases.PHASES)}",
+            file=sys.stderr,
+        )
+        return EXIT_NOT_IMPLEMENTED
+    if args.db is not None and args.phase is None:
+        print("error: std run --db needs --phase. Fix: add --phase tier0", file=sys.stderr)
+        return 2
     try:
         tiers = pipeline.parse_tiers(args.tiers)
-        confirm.require_confirmed(settings, args.binding)
-        if args.phase == "tier3":
-            line = tier3.run(settings, args.binding)
-        else:
-            line = pipeline.run(settings, args.binding, tiers)
+        ids = [args.binding] if args.db is None else phases.confirmed_bindings(settings, args.db)
+        for binding_id in ids:
+            confirm.require_confirmed(settings, binding_id)
+            if args.phase is None:
+                line = pipeline.run(settings, binding_id, tiers)
+            else:
+                line = phases.run(settings, binding_id, args.phase)
+            print(f"std run: {line}")
+    except phases.EndpointDown as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return EXIT_ENDPOINT_DOWN
     except (confirm.BindingError, pipeline.RunError, tier3.TierError, ModelError) as exc:
         print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
         return 1
@@ -692,7 +713,6 @@ def run_command(settings: Settings, args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
-    print(f"std run: {line}")
     return 0
 
 
@@ -845,7 +865,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "policy",
     ) and not (args.group == "refdata" and command not in REFDATA_BUILT)
     if args.group == "run":
-        built = args.binding is not None  # `std run --db NAME` and the rest wait for P1-S06
+        built = args.binding is not None or args.db is not None
     if args.group in ("writemode", "actions", "writeback", "audit", "review"):
         built = True
     if not built:

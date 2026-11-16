@@ -153,8 +153,11 @@ VALUES_SQL = (
     "AND s.ref_fingerprint = %(fp)s ORDER BY stage DESC LIMIT 1) c ON true "
     "WHERE o.binding_id = %(binding)s AND m.state = ANY(%(states)s) "
     "AND NOT EXISTS (SELECT 1 FROM work.suggestion s WHERE s.value_id = o.value_id "
-    "AND s.tier = 3 AND s.ref_fingerprint = %(fp)s) ORDER BY o.value_id"
+    "AND s.tier = 3 AND s.ref_fingerprint = %(fp)s) "
+    "ORDER BY EXISTS (SELECT 1 FROM work.work_queue q WHERE q.value_id = o.value_id "
+    "AND q.phase = 'tier3') DESC, o.value_id"  # queued values first (D28, P2-S08)
 )
+DEQUEUE_SQL = "DELETE FROM work.work_queue WHERE value_id = %s AND phase = 'tier3'"
 INSERT_SQL = (
     "INSERT INTO work.suggestion (value_id, run_id, tier, model_key, prompt_sha256, entity_id, "
     "match_type, evidence, ref_fingerprint, event_id) "
@@ -491,6 +494,7 @@ def _store(
                 event,
             ],
         )
+        work.execute(DEQUEUE_SQL, [value_id])
 
 
 def _check_models(
@@ -524,10 +528,10 @@ def _check_models(
     return str(tier3)
 
 
-def run(settings: Settings, binding_id: int) -> str:
-    """Tier 3 on a confirmed binding; returns the summary line. Values whose tier 1 candidates are
-    stored for the current fingerprint and that are not final get one suggestion; the mapping of a
-    value is never changed."""
+def run(settings: Settings, binding_id: int) -> tuple[int, str]:
+    """Tier 3 on a confirmed binding; returns the values answered and the summary line. Values whose
+    tier 1 candidates are stored for the current fingerprint and that are not final get one
+    suggestion; the mapping of a value is never changed."""
     with (
         psycopg.connect(settings.std_work_url.get_secret_value(), autocommit=True) as work,
         psycopg.connect(settings.std_ref_url.get_secret_value(), autocommit=True) as ref,
@@ -613,4 +617,5 @@ def run(settings: Settings, binding_id: int) -> str:
             pipeline.FINISH_SQL,
             ["done", Jsonb({"suggestions": done}), Jsonb({"tier3": done}), None, run_id],
         )
-    return f"binding {binding_id}: {done} tier-3 suggestions" + (f"; {queued}" if queued else "")
+    line = f"binding {binding_id}: {done} tier-3 suggestions" + (f"; {queued}" if queued else "")
+    return done, line
