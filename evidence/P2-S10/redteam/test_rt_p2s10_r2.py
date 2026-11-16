@@ -456,3 +456,67 @@ def test_rt2_other_unique_constraint(refdb: PgServer, work_db: WorkDb, tmp_path:
          f"approve-events+{n_events(url, 'benchmark.approve') - a0} "
          f"change-events+{n_events(url, 'policy.change') - c0} :: "
          f"{' | '.join(printed.strip().splitlines()[-2:])[:300]}")
+
+
+def test_rt2_followup(refdb: PgServer, work_db: WorkDb, tmp_path: Path, monkeypatch: Any) -> None:  # noqa: F811
+    """Probes added after reading the first run: float digits setting, JSON null as seen by the
+    Python reader, a quoted column name, and an approval racing a pause."""
+    from standard.audit import pause as audit_pause
+
+    env = make_env(tmp_path, refdb, work_db)
+    register_models(env)
+    rep = make_report(tmp_path / "rep")
+    code, _ = owner_run(env, approve_args(rep))
+    assert code == 0
+    monkeypatch.chdir(tmp_path)
+    url = work_db.admin_url()
+
+    # extra_float_digits = 0 and 3: compare the stored bits (float8send), not the text
+    for efd in (0, -15, 3):
+        with psycopg.connect(url) as conn:
+            conn.execute(f"SET LOCAL extra_float_digits = {efd}")
+            start = insert_next(conn, {"tier3_band_low": "(0.1::float8+0.2::float8)",
+                                       "trgm_threshold": "0.123456789012345678::float8"})
+            audit_pause.pause(conn, TYPE, FIG)
+            new = latest(conn)
+            r = conn.execute(
+                "SELECT a.tier3_band_low = b.tier3_band_low, a.trgm_threshold = b.trgm_threshold, "
+                "b.tier3_band_low - 0.30000000000000004::float8 FROM work.match_policy_version a "
+                "JOIN work.match_policy_version b ON a.entity_type = b.entity_type "
+                "WHERE a.entity_type=%s AND a.version=%s AND b.version=%s", [TYPE, start, new]).fetchone()
+            emit(f"Q01.extra_float_digits={efd}",
+                 f"band equal={r[0]} trgm equal={r[1]} band-0.30000000000000004={r[2]}")  # type: ignore[index]
+            conn.rollback()
+
+    # JSON null calibration: what the Python reader (psycopg) sees for jsonb 'null' and SQL NULL
+    with psycopg.connect(url, autocommit=True) as conn:
+        r = conn.execute("SELECT 'null'::jsonb, NULL::jsonb").fetchone()
+        emit("Q02.psycopg_reads", f"jsonb 'null' -> {r[0]!r}; SQL NULL -> {r[1]!r}")  # type: ignore[index]
+
+    # a column with a name that needs quoting, view refreshed
+    pause_probe(url, "Q03.quoted_column_name",
+                ['ALTER TABLE work.match_policy_version ADD COLUMN "Ex.Col ""q"""  text', VIEW],
+                {'"Ex.Col ""q"""': "'kept'"})
+
+    # an approval blocked behind an uncommitted pause (the version race between the two writers)
+    a = psycopg.connect(url)
+    audit_pause.pause(a, TYPE, FIG)
+    out: dict[str, tuple[int, str]] = {}
+    rep2 = make_report(tmp_path / "rep2", lambda r: r.update({"k": 33}))
+    v0 = len(policy_rows(work_db))
+    a0 = n_events(url, "benchmark.approve")
+    t = threading.Thread(target=lambda: out.update(x=owner_run(env, approve_args(rep2))))
+    t.start()
+    with psycopg.connect(url, autocommit=True) as w:
+        for _ in range(300):
+            if w.execute("SELECT count(*) FROM pg_locks WHERE NOT granted AND "
+                         "locktype='transactionid'").fetchone()[0] >= 1:  # type: ignore[index]
+                break
+            time.sleep(0.2)
+    a.commit()
+    t.join(120)
+    a.close()
+    code, printed = out["x"]
+    emit("Q04.approve_behind_pause", f"exit={code} versions+{len(policy_rows(work_db)) - v0} "
+         f"(1 = the pause only) approve-events+{n_events(url, 'benchmark.approve') - a0} :: "
+         f"{' | '.join(printed.strip().splitlines()[-2:])[:300]}")
