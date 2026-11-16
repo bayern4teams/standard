@@ -1,0 +1,42 @@
+7dad8091b WIP REDTEAM P2-S10: round 3 probes written
+exit=1
+src_pg = PgServer(role='src_pg', host='<ip>', port=33594)
+work_db = WorkDb(name='stdwork_edaafc1a033d', server=PgServer(role='refdb', host='<ip>', port=33593))
+tmp_path = PosixPath('/tmp/pytest-of-template/pytest-252/test_P1_S14_X06_pull_twice_wri0')
+
+    @pytest.mark.review
+    def test_P1_S14_X06_pull_twice_writes_each_result_and_the_pause_once(
+        request: pytest.FixtureRequest, refdb: PgServer, src_pg: PgServer, work_db: WorkDb,
+        tmp_path: Path,
+    ) -> None:  # fmt: skip
+        svc, rest = argilla_stack(request)
+        with audit_world(refdb, src_pg, work_db, tmp_path, svc, resolved=20, audit_rate=1.0) as w:
+            w.run_ok()
+>           draw(w)
+
+tests/contract/p1_s14/test_p1_s14_audit.py:349: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/contract/p1_s14/p1_s14_world.py:220: in draw
+    return std_ok(w, "audit", "draw", "--type", TYPE)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+w = World(refdb=PgServer(role='refdb', host='<ip>', port=33593), src=PgServer(role='src_pg', host='<ip>', port=3...1887, 1888, 1889, 1890, 1891, 1892, 1893, 1894, 1895, 1896, 1897, 1898, 1899, 1900, 1901], planted_events=[], blanks=4)
+args = ('audit', 'draw', '--type', 'skill')
+
+    def std_ok(w: World, *args: str) -> str:
+        r = run_std(list(args), w.env)
+>       assert r.returncode == 0, f"`std {' '.join(args)}` exited {r.returncode}:\n{out(r)}"
+               ^^^^^^^^^^^^^^^^^
+E       AssertionError: `std audit draw --type skill` exited 1:
+E       error: the Argilla client is not installed. Fix: run `uv sync --extra review`
+
+tests/contract/p1_s14/p1_s14_world.py:215: AssertionError
+=========================== short test summary info ============================
+FAILED tests/contract/p1_s14/test_p1_s14_audit.py::test_P1_S14_T03_draw_takes_5_percent_once_and_records_the_seed
+FAILED tests/contract/p1_s14/test_p1_s14_audit.py::test_P1_S14_X03_sample_size_is_the_rounded_up_rate_and_the_selection_is_random
+FAILED tests/contract/p1_s14/test_p1_s14_audit.py::test_P1_S14_X04_population_is_the_current_tier0_approvals_only
+FAILED tests/contract/p1_s14/test_p1_s14_audit.py::test_P1_S14_T04_five_wrong_in_100_pause_tier0_until_the_owner_resumes
+FAILED tests/contract/p1_s14/test_p1_s14_audit.py::test_P1_S14_T05_unsure_verdicts_are_not_counted_and_are_listed_separately
+FAILED tests/contract/p1_s14/test_p1_s14_audit.py::test_P1_S14_X06_pull_twice_writes_each_result_and_the_pause_once
+6 failed, 593 passed in 242.32s (0:04:02)

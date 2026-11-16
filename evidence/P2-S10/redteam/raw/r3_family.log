@@ -1,0 +1,42 @@
+7dad8091b WIP REDTEAM P2-S10: round 3 probes written
+exit=0
+RT2 F01.g-nl exit=1 versions+0 events+0 :: error: tier 3 must use a different model family than tier 2 (D26). Fix: register a model of another family and run the benchmark again
+RT2 F01.g-ideo exit=1 versions+0 events+0 :: error: tier 3 must use a different model family than tier 2 (D26). Fix: register a model of another family and run the benchmark again
+RT2 F01.g-zw exit=0 versions+1 events+2 :: > approve policy occupation 867dc80d | std policy approve: policy of occupation is now version 2 (report 867dc80d)
+RT3 F01.g-zw.stored v2 tier2='gemma-3-27b' tier3='g-zw'
+RT2 F01.g-bom exit=0 versions+1 events+2 :: > approve policy occupation 13fdf90f | std policy approve: policy of occupation is now version 3 (report 13fdf90f)
+RT3 F01.g-bom.stored v3 tier2='gemma-3-27b' tier3='g-bom'
+RT2 F01.g-wj exit=0 versions+1 events+2 :: > approve policy occupation da6c2e63 | std policy approve: policy of occupation is now version 4 (report da6c2e63)
+RT3 F01.g-wj.stored v4 tier2='gemma-3-27b' tier3='g-wj'
+RT2 F01.g-inner exit=0 versions+1 events+2 :: > approve policy occupation 8db7c493 | std policy approve: policy of occupation is now version 5 (report 8db7c493)
+RT3 F01.g-inner.stored v5 tier2='gemma-3-27b' tier3='g-inner'
+RT2 F01.g-full exit=0 versions+1 events+2 :: > approve policy occupation 8cf82e7f | std policy approve: policy of occupation is now version 6 (report 8cf82e7f)
+RT3 F01.g-full.stored v6 tier2='gemma-3-27b' tier3='g-full'
+RT2 F01.g-latin-g exit=0 versions+1 events+2 :: > approve policy occupation 8e93044d | std policy approve: policy of occupation is now version 7 (report 8e93044d)
+RT3 F01.g-latin-g.stored v7 tier2='gemma-3-27b' tier3='g-latin-g'
+RT2 F01.g-comb exit=0 versions+1 events+2 :: > approve policy occupation 0021a8e1 | std policy approve: policy of occupation is now version 8 (report 0021a8e1)
+RT3 F01.g-comb.stored v8 tier2='gemma-3-27b' tier3='g-comb'
+RT2 F01.g-ss exit=1 versions+0 events+0 :: error: tier 3 must use a different model family than tier 2 (D26). Fix: register a model of another family and run the benchmark again
+RT2 F01.q-ok exit=0 versions+1 events+2 :: > approve policy occupation c6a321d5 | std policy approve: policy of occupation is now version 9 (report c6a321d5)
+RT3 F01.q-ok.stored v9 tier2='gemma-3-27b' tier3='q-ok'
+RT2 F01.g-prefix exit=0 versions+1 events+2 :: > approve policy occupation e88f6a56 | std policy approve: policy of occupation is now version 10 (report e88f6a56)
+RT3 F01.g-prefix.stored v10 tier2='gemma-3-27b' tier3='g-prefix'
+RT2 F01.g-suffix exit=0 versions+1 events+2 :: > approve policy occupation 6dcd3b37 | std policy approve: policy of occupation is now version 11 (report 6dcd3b37)
+RT3 F01.g-suffix.stored v11 tier2='gemma-3-27b' tier3='g-suffix'
+RT2 F01.g-dash exit=0 versions+1 events+2 :: > approve policy occupation 6faa9081 | std policy approve: policy of occupation is now version 12 (report 6faa9081)
+RT3 F01.g-dash.stored v12 tier2='gemma-3-27b' tier3='g-dash'
+RT2 F01.g-ucyr exit=0 versions+1 events+2 :: > approve policy occupation b4cbfbd9 | std policy approve: policy of occupation is now version 13 (report b4cbfbd9)
+RT3 F01.g-ucyr.stored v13 tier2='gemma-3-27b' tier3='g-ucyr'
+RT2 F02.tier2_istanbul_vs_ISTANBUL exit=1 versions+0 events+0 :: error: tier 3 must use a different model family than tier 2 (D26). Fix: register a model of another family and run the benchmark again
+RT2 F02.tier2_istanbul_vs_İSTANBUL exit=0 versions+1 events+2 :: > approve policy occupation c89a6ae8 | std policy approve: policy of occupation is now version 14 (report c89a6ae8)
+RT3 F02.tier2_istanbul_vs_İSTANBUL.stored v14 tier2='tr-lo' tier3='tr-up'
+RT2 F02.tier2_istanbul_vs_ıstanbul exit=0 versions+1 events+2 :: > approve policy occupation 94c40e93 | std policy approve: policy of occupation is now version 15 (report 94c40e93)
+RT3 F02.tier2_istanbul_vs_ıstanbul.stored v15 tier2='tr-lo' tier3='tr-dotless'
+RT2 F03.strasse_vs_STRAẞE exit=1 versions+0 events+0 :: error: tier 3 must use a different model family than tier 2 (D26). Fix: register a model of another family and run the benchmark again
+RT2 F03.strasse_vs_straße exit=1 versions+0 events+0 :: error: tier 3 must use a different model family than tier 2 (D26). Fix: register a model of another family and run the benchmark again
+RT2 F03.straße_vs_ẞ exit=0 versions+1 events+2 :: > approve policy occupation 5fc11c82 | std policy approve: policy of occupation is now version 16 (report 5fc11c82)
+RT3 F03.straße_vs_ẞ.stored v16 tier2='de-sharp' tier3='de-cap'
+RT2 F04.symmetric_tier2_has_NBSP exit=1 versions+0 events+0 :: error: tier 3 must use a different model family than tier 2 (D26). Fix: register a model of another family and run the benchmark again
+RT3 done family probes ran
+.
+1 passed in 22.17s

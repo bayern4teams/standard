@@ -1,0 +1,27 @@
+7dad8091b WIP REDTEAM P2-S10: round 3 probes written
+exit=0
+RT3 A00.start tops={'occupation': 10, 'skill': 2}
+RT3 A01.pause_of_v10 occupation top 10 -> 11 paused=true vs v10: nothing; skill top 2 (was 2)
+RT3 A02.resume exit=0 :: tier 0 of occupation resumed
+RT3 A03.chain [(10, 'false'), (11, 'true'), (12, 'false'), (13, 'true')]
+RT3 A03.final_vs_v10 nothing
+RT3 A04.skill_pause skill v2 -> v3: nothing; occupation top still 13 (was 13)
+RT3 A05.skill_resume exit=0
+RT3 A05.skill_after_resume v4 nothing
+RT3 A06.approve_after_chain exit=0 :: > approve policy occupation be914b40 | std policy approve: policy of occupation is now version 16 (report be914b40)
+RT3 A06.top_row v16 k=9 paused=false ex1=dflt ex2=5 ex3=None
+RT3 A06.pause_after_approve v16->v17: nothing
+RT3 A07.pause_unknown_type['no_such_type'] returned; versions +0; audit.pause events +1
+RT3 A07.pause_unknown_type['OCCUPATION'] returned; versions +0; audit.pause events +1
+RT3 A07.pause_unknown_type["occupation' OR '1'='1"] returned; versions +0; audit.pause events +1
+RT3 A07.pause_unknown_type['occupation '] returned; versions +0; audit.pause events +1
+RT3 A07.pause_unknown_type['%'] returned; versions +0; audit.pause events +1
+RT3 A07.pause_unknown_type[''] returned; versions +0; audit.pause events +1
+RT3 done pause columns probes ran
+.RT3 B01.six_pauses results=[('other', 'committed'), ('w0', 'UniqueViolation'), ('w1', 'UniqueViolation'), ('w2', 'UniqueViolation'), ('w3', 'UniqueViolation'), ('w4', 'committed'), ('w5', 'UniqueViolation')]; occupation versions 2->3 gaps=False; skill 1->2; audit.pause events +2 (committed 2); current paused=True
+RT3 B02.event_reuse event ids used by more than one version: []
+RT3 B03.copy_equal nothing
+RT3 B04.waiter_after_rollback B=committed after 1.0s; top=4
+RT3 done concurrent probes ran
+.
+2 passed in 10.55s
