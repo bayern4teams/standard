@@ -21,3 +21,9 @@
 
 - Graphs: not used. Done: `evidence/P2-S10/redteam/test_rt_p2s10.py` (probes, run on the server twice; the second run fixed my own folder reuse in the run.json cases), `redteam/raw/probes_run2.log`, `REDTEAM.md` (10 pass, 6 fail, 2 limit, 0 owner, 2 deferred). Step tests plus unit on the server: 564 passed.
 - Open for the lead: F1 `audit/pause.py` column loss (high), F2 same-family models, F3 unchecked recommendation values, F4 Decimal traceback, F5 race message, F6 `policy.change` has no report link. Deferred: `verify.sh --cloud --step P2-S10`, `scripts/mutation_gate.py --step P2-S10`.
+
+## Implementer (fix round 1)
+
+- Graphs: not used (three small edits found by reading the red team findings and the code).
+- Done: F1 `audit/pause.py::NEW_VERSION_SQL` copies the whole current row through `jsonb_populate_record` and sets only `version`, `tier0_paused`, `event_id` (no column list, so a new column is carried over; pause and resume share it). F2 family rule and F3 `k` / `enabled_tiers` checks in `match/policy.py`. F4 `cli.py::_rate` as the argparse type of `--error-target` (exit 2). F5 `UniqueViolation` on the version insert gives the "another approval ... retry" message.
+- Not done on purpose: k <= 0, bands, calibration shape, role checks, F6 (owner items).
