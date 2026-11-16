@@ -662,3 +662,21 @@ def test_rt07b_endpoint_other_model(refdb: PgServer, work_db: WorkDb, tmp_path: 
         done = r.go()
         emit("07b.endpoint_other_model", f"rc={done.returncode} runs={[(x[1], short(x[4], 150)) for x in r.runs()]} out={short(r.out[-300:])} requests={len(r.seen)}")
         emit("07b.prompt_logged_in_stderr_has_canary", str(CANARY in done.stderr))
+
+
+# ------------------------------------------------------------------ RT-11: a huge tool result
+
+
+def test_rt11_huge_get_entity(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    from standard.match.tier3 import call_tool
+
+    with planted(refdb) as p, psycopg.connect(refdb.admin_url("stdref"), autocommit=True) as c:
+        c.execute(
+            "INSERT INTO ref.entity_attribute (entity_id, key, value) "
+            "SELECT %s, 'k' || (i % 7), repeat('v', 40) || i FROM generate_series(1, 20000) i",
+            [p.org],
+        )
+        with psycopg.connect(refdb.app_url("stdref"), autocommit=True) as ref:
+            out = call_tool(ref, None, "get_entity", {"entity_id": p.org})  # type: ignore[arg-type]
+        body = json.dumps(out)
+        emit("11.get_entity", f"attributes={len(out['result']['attributes'])} names={len(out['result']['names'])} json_bytes={len(body)}")
