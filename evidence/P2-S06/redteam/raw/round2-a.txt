@@ -1,0 +1,134 @@
+RT 2.fffd_reason.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=n- -13572447020: zz p2s06 ce2eff3035 job2 alpha\n- -13572447021: zz p2s06 ce2eff3035 job2 decoy1\n- -13572447022: zz p2s06 ce2eff3035 job2 decoy2\n- -13572447023: zz p2s06 ce2eff3035 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.fffd_reason.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.fffd_reason.sugg (1, -13572447000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.fffd_reason.sugg (2, None, 'none', [], {'reason': 'a�b', 'evidence': []})
+RT 2.fffd_reason.sugg (3, -13572447020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.fffd_reason.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.nul_reason.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=n- -13118118020: zz p2s06 c740466bf9 job2 alpha\n- -13118118021: zz p2s06 c740466bf9 job2 decoy1\n- -13118118022: zz p2s06 c740466bf9 job2 decoy2\n- -13118118023: zz p2s06 c740466bf9 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.nul_reason.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.nul_reason.sugg (1, -13118118000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_reason.sugg (2, None, 'none', [], {'reason': 'a�b', 'evidence': []})
+RT 2.nul_reason.sugg (3, -13118118020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_reason.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.nul_key_evidence.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=n- -11558378020: zz p2s06 af738abba6 job2 alpha\n- -11558378021: zz p2s06 af738abba6 job2 decoy1\n- -11558378022: zz p2s06 af738abba6 job2 decoy2\n- -11558378023: zz p2s06 af738abba6 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.nul_key_evidence.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.nul_key_evidence.sugg (1, -11558378000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_key_evidence.sugg (2, None, 'none', [], {'reason': 'r', 'evidence': [{'q�': 2}]})
+RT 2.nul_key_evidence.sugg (3, -11558378020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_key_evidence.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.nul_nested_evidence.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=<prompt log>
+RT 2.nul_nested_evidence.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.nul_nested_evidence.sugg (1, -7954657000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_nested_evidence.sugg (2, None, 'none', [], {'reason': 'r', 'evidence': [{'a': [{'b': ['x�y']}]}]})
+RT 2.nul_nested_evidence.sugg (3, -7954657020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_nested_evidence.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.nul_nested_args.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -10677109020: zz p2s06 a2011566d9 job2 alpha\n- -10677109021: zz p2s06 a2011566d9 job2 decoy1\n- -10677109022: zz p2s06 a2011566d9 job2 decoy2\n- -10677109023: zz p2s06 a2011566d9 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.nul_nested_args.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.nul_nested_args.sugg (1, -10677109000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_nested_args.sugg (2, -10677109010, 'exact', [{'tool': 'search_reference', 'result': 'bad arguments for search_reference: text and entity_type must be strings', 'arguments': {'text': ['a�'], 'entity_type': {'k�': 'v�'}}}], {'reason': 'r', 'evidence': []})
+RT 2.nul_nested_args.sugg (3, -10677109020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_nested_args.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.nul_key_args.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -14563369020: zz p2s06 dd4dc91d02 job2 alpha\n- -14563369021: zz p2s06 dd4dc91d02 job2 decoy1\n- -14563369022: zz p2s06 dd4dc91d02 job2 decoy2\n- -14563369023: zz p2s06 dd4dc91d02 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.nul_key_args.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.nul_key_args.sugg (1, -14563369000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_key_args.sugg (2, -14563369010, 'exact', [{'tool': 'get_entity', 'result': [-14563369010], 'arguments': {'a�': 2, 'entity_id': -14563369010}}], {'reason': 'r', 'evidence': []})
+RT 2.nul_key_args.sugg (3, -14563369020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_key_args.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.nul_tool_name.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=<prompt log>
+RT 2.nul_tool_name.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.nul_tool_name.sugg (1, -9517010000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_tool_name.sugg (2, -9517010010, 'exact', [{'tool': 'get�entity', 'result': "unknown tool 'get\\x00entity'. The tools are: search_reference, get_entity, get_parents, get_children", 'arguments': {'entity_id': -9517010010}}], {'reason': 'r', 'evidence': []})
+RT 2.nul_tool_name.sugg (3, -9517010020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_tool_name.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.nul_in_invalid_raw.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=n- -14342313020: zz p2s06 d9ee49e240 job2 alpha\n- -14342313021: zz p2s06 d9ee49e240 job2 decoy1\n- -14342313022: zz p2s06 d9ee49e240 job2 decoy2\n- -14342313023: zz p2s06 d9ee49e240 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.nul_in_invalid_raw.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.nul_in_invalid_raw.sugg (1, -14342313000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_in_invalid_raw.sugg (2, None, 'none', [], {'raw': 'not json � here', 'invalid_answer': True})
+RT 2.nul_in_invalid_raw.sugg (3, -14342313020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nul_in_invalid_raw.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.surrogate_reason.runs [('failed', {}, 'InvalidTextRepresentation: invalid input syntax for type json DETAIL:  Unicode low surrogate must follow a hig')]
+RT 2.surrogate_reason.sugg (1, -7579663000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_reason.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -7579663022: zz p2s06 72bdafb27d job2 decoy2\n- -7579663023: zz p2s06 72bdafb27d job2 decoy3\nok\nGive your final answer now."} 
+RT 2.surrogate_evidence_key.run1 rc=1 values=[1] types=['exact'] requests=4 out=validTextRepresentation: invalid input syntax for type json DETAIL:  Unicode low surrogate must follow a high surrogate. CONTEXT:  JSON data, line 1: {"transcript": [], "evidence": [{"\udc00... unnamed portal parameter $7 = '...' 
+RT 2.surrogate_evidence_key.runs [('failed', {}, 'InvalidTextRepresentation: invalid input syntax for type json DETAIL:  Unicode low surrogate must follow a hig')]
+RT 2.surrogate_evidence_key.sugg (1, -13652454000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_evidence_key.run2 rc=0 sugg=3 runs=['failed', 'done'] out=<prompt log>
+RT 2.surrogate_args.run1 rc=1 values=[1] types=['exact'] requests=5 out=resentation: invalid input syntax for type json DETAIL:  Unicode low surrogate must follow a high surrogate. CONTEXT:  JSON data, line 1: ...search_reference", "arguments": {"text": "\ud800"... unnamed portal parameter $7 = '...' 
+RT 2.surrogate_args.runs [('failed', {}, 'InvalidTextRepresentation: invalid input syntax for type json DETAIL:  Unicode low surrogate must follow a hig')]
+RT 2.surrogate_args.sugg (1, -8299936000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_args.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -8299936022: zz p2s06 7dbb40082f job2 decoy2\n- -8299936023: zz p2s06 7dbb40082f job2 decoy3\nok\nGive your final answer now."} 
+RT 2.surrogate_tool_name.run1 rc=1 values=[1] types=['exact'] requests=3 out= std run failed. Fix: run `std db migrate`, check that the input database is reachable and its SRC_* block in .env. Detail: UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 982: surrogates not allowed 
+RT 2.surrogate_tool_name.runs [('running', {}, 'None')]
+RT 2.surrogate_tool_name.sugg (1, -11637381000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_tool_name.run2 rc=0 sugg=3 runs=['running', 'done'] out=<prompt log>
+RT 2.surrogate_invalid_raw.run1 rc=1 values=[1] types=['exact'] requests=4 out=resentation: invalid input syntax for type json DETAIL:  Unicode low surrogate must follow a high surrogate. CONTEXT:  JSON data, line 1: ...ipt": [], "invalid_answer": true, "raw": "\ud800 ... unnamed portal parameter $7 = '...' 
+RT 2.surrogate_invalid_raw.runs [('failed', {}, 'InvalidTextRepresentation: invalid input syntax for type json DETAIL:  Unicode low surrogate must follow a hig')]
+RT 2.surrogate_invalid_raw.sugg (1, -9646833000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_invalid_raw.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -9646833022: zz p2s06 924891981b job2 decoy2\n- -9646833023: zz p2s06 924891981b job2 decoy3\nok\nGive your final answer now."} 
+RT 2.surrogate_arg_get_entity.run1 rc=1 values=[1] types=['exact'] requests=5 out=resentation: invalid input syntax for type json DETAIL:  Unicode low surrogate must follow a high surrogate. CONTEXT:  JSON data, line 1: ..."get_entity", "arguments": {"entity_id": "\ud83d"... unnamed portal parameter $7 = '...' 
+RT 2.surrogate_arg_get_entity.runs [('failed', {}, 'InvalidTextRepresentation: invalid input syntax for type json DETAIL:  Unicode low surrogate must follow a hig')]
+RT 2.surrogate_arg_get_entity.sugg (1, -3898535000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.surrogate_arg_get_entity.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -3898535022: zz p2s06 3a9247664c job2 decoy2\n- -3898535023: zz p2s06 3a9247664c job2 decoy3\nok\nGive your final answer now."} 
+RT 2.inf_1e999_evidence.runs [('failed', {}, 'InvalidTextRepresentation: invalid input syntax for type json DETAIL:  Token "Infinity" is invalid. CONTEXT:  ')]
+RT 2.inf_1e999_evidence.sugg (1, -7490731000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_1e999_evidence.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -7490731022: zz p2s06 71624b61ba job2 decoy2\n- -7490731023: zz p2s06 71624b61ba job2 decoy3\nok\nGive your final answer now."} 
+RT 2.neg_inf_1e999_evidence.run1 rc=1 values=[1] types=['exact'] requests=4 out=k in .env. Detail: InvalidTextRepresentation: invalid input syntax for type json DETAIL:  Token "-Infinity" is invalid. CONTEXT:  JSON data, line 1: {"transcript": [], "evidence": [-Infinity... unnamed portal parameter $7 = '...' 
+RT 2.neg_inf_1e999_evidence.runs [('failed', {}, 'InvalidTextRepresentation: invalid input syntax for type json DETAIL:  Token "-Infinity" is invalid. CONTEXT: ')]
+RT 2.neg_inf_1e999_evidence.sugg (1, -14888367000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.neg_inf_1e999_evidence.run2 rc=0 sugg=3 runs=['failed', 'done'] out=<prompt log>
+RT 2.inf_const_evidence.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=n- -15733744020: zz p2s06 ef2990ffef job2 alpha\n- -15733744021: zz p2s06 ef2990ffef job2 decoy1\n- -15733744022: zz p2s06 ef2990ffef job2 decoy2\n- -15733744023: zz p2s06 ef2990ffef job2 decoy3\nok\nGive your final answer now."} 
+RT 2.inf_const_evidence.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.inf_const_evidence.sugg (1, -15733744000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_const_evidence.sugg (2, None, 'none', [], {'raw': '{"entity_id": null, "match_type": "none", "evidence": [Infinity], "reason": "r"}', 'invalid_answer': True})
+RT 2.inf_const_evidence.sugg (3, -15733744020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_const_evidence.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.neg_inf_const_evidence.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=<prompt log>
+RT 2.neg_inf_const_evidence.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.neg_inf_const_evidence.sugg (1, -2591744000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.neg_inf_const_evidence.sugg (2, None, 'none', [], {'raw': '{"entity_id": null, "match_type": "none", "evidence": [-Infinity], "reason": "r"}', 'invalid_answer': True})
+RT 2.neg_inf_const_evidence.sugg (3, -2591744020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.neg_inf_const_evidence.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.nan_const_args.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=<prompt log>
+RT 2.nan_const_args.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.nan_const_args.sugg (1, -6032318000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nan_const_args.sugg (2, -6032318010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': '{"entity_id": NaN}'}], {'reason': 'r', 'evidence': []})
+RT 2.nan_const_args.sugg (3, -6032318020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.nan_const_args.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.inf_1e999_args.run1 rc=1 values=[1] types=['exact'] requests=5 out= Detail: InvalidTextRepresentation: invalid input syntax for type json DETAIL:  Token "Infinity" is invalid. CONTEXT:  JSON data, line 1: ..."get_entity", "arguments": {"entity_id": Infinity... unnamed portal parameter $7 = '...' 
+RT 2.inf_1e999_args.runs [('failed', {}, 'InvalidTextRepresentation: invalid input syntax for type json DETAIL:  Token "Infinity" is invalid. CONTEXT:  ')]
+RT 2.inf_1e999_args.sugg (1, -9697756000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_1e999_args.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -9697756022: zz p2s06 930f7c4322 job2 decoy2\n- -9697756023: zz p2s06 930f7c4322 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.inf_1e999_args_other_key.run1 rc=1 values=[1] types=['exact'] requests=5 out= Detail: InvalidTextRepresentation: invalid input syntax for type json DETAIL:  Token "Infinity" is invalid. CONTEXT:  JSON data, line 1: ...uments": {"entity_id": -3979581010, "x": Infinity... unnamed portal parameter $7 = '...' 
+RT 2.inf_1e999_args_other_key.runs [('failed', {}, 'InvalidTextRepresentation: invalid input syntax for type json DETAIL:  Token "Infinity" is invalid. CONTEXT:  ')]
+RT 2.inf_1e999_args_other_key.sugg (1, -3979581000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_1e999_args_other_key.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -3979581022: zz p2s06 3bcedd52df job2 decoy2\n- -3979581023: zz p2s06 3bcedd52df job2 decoy3\nok\nGive your final answer now."} 
+RT 2.inf_const_entity.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=<prompt log>
+RT 2.inf_const_entity.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.inf_const_entity.sugg (1, -9235130000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_const_entity.sugg (2, None, 'none', [], {'raw': '{"entity_id": Infinity, "match_type": "exact", "evidence": [], "reason": "r"}', 'invalid_answer': True})
+RT 2.inf_const_entity.sugg (3, -9235130020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_const_entity.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.inf_1e999_entity.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=<prompt log>
+RT 2.inf_1e999_entity.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.inf_1e999_entity.sugg (1, -8545603000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_1e999_entity.sugg (2, None, 'none', [], {'raw': '{"entity_id": 1e999, "match_type": "exact", "evidence": [], "reason": "r"}', 'invalid_answer': True})
+RT 2.inf_1e999_entity.sugg (3, -8545603020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.inf_1e999_entity.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.bigint_4400_digits.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=n- -15209526020: zz p2s06 e729d65632 job2 alpha\n- -15209526021: zz p2s06 e729d65632 job2 decoy1\n- -15209526022: zz p2s06 e729d65632 job2 decoy2\n- -15209526023: zz p2s06 e729d65632 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.bigint_4400_digits.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.bigint_4400_digits.sugg (1, -15209526000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.bigint_4400_digits.sugg (2, None, 'none', [], {'raw': '{"entity_id": null, "match_type": "none", "evidence": [9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999
+RT 2.bigint_4400_digits.sugg (3, -15209526020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.bigint_4400_digits.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.bigint_4000_digits.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=<prompt log>
+RT 2.bigint_4000_digits.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.bigint_4000_digits.sugg (1, -7966079000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.bigint_4000_digits.sugg (2, None, 'none', [], {'reason': 'r', 'evidence': [999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999
+RT 2.bigint_4000_digits.sugg (3, -7966079020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.bigint_4000_digits.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.tiny_float_evidence.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out= name):\n- -384916020: zz p2s06 04f534b58d job2 alpha\n- -384916021: zz p2s06 04f534b58d job2 decoy1\n- -384916022: zz p2s06 04f534b58d job2 decoy2\n- -384916023: zz p2s06 04f534b58d job2 decoy3\nok\nGive your final answer now."} 
+RT 2.tiny_float_evidence.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.tiny_float_evidence.sugg (1, -384916000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.tiny_float_evidence.sugg (2, None, 'none', [], {'reason': 'r', 'evidence': [0.0, 0.0]})
+RT 2.tiny_float_evidence.sugg (3, -384916020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.tiny_float_evidence.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 

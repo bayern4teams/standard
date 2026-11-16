@@ -1,0 +1,160 @@
+RT 2.dup_keys_answer.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=<prompt log>
+RT 2.dup_keys_answer.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.dup_keys_answer.sugg (1, -5121845000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.dup_keys_answer.sugg (2, None, 'none', [], {'reason': 'r', 'evidence': ['b']})
+RT 2.dup_keys_answer.sugg (3, -5121845020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.dup_keys_answer.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.dup_keys_args.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=<prompt log>
+RT 2.dup_keys_args.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.dup_keys_args.sugg (1, -8991289000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.dup_keys_args.sugg (2, -8991289010, 'exact', [{'tool': 'get_entity', 'result': [-8991289010], 'arguments': {'entity_id': -8991289010}}], {'reason': 'r', 'evidence': []})
+RT 2.dup_keys_args.sugg (3, -8991289020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.dup_keys_args.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.deep_evidence_100k.runs [('running', {}, 'None')]
+RT 2.deep_evidence_100k.sugg (1, -5443017000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_evidence_100k.run2 rc=0 sugg=3 runs=['running', 'done'] out=2 decoy1\n- -5443017022: zz p2s06 522369acb0 job2 decoy2\n- -5443017023: zz p2s06 522369acb0 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.deep_evidence_900.run1 rc=0 values=[1, 2, 3] types=['exact', 'none', 'exact'] requests=6 out=<prompt log>
+RT 2.deep_evidence_900.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.deep_evidence_900.sugg (1, -5127713000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_evidence_900.sugg (2, None, 'none', [], {'reason': 'r', 'evidence': [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+RT 2.deep_evidence_900.sugg (3, -5127713020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_evidence_900.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.deep_evidence_5000.run1 rc=1 values=[1] types=['exact'] requests=4 out=ae8 job1 decoy3\nok\nGive your final answer now."} error: std run failed. Fix: run `std db migrate`, check that the input database is reachable and its SRC_* block in .env. Detail: RecursionError: maximum recursion depth exceeded 
+RT 2.deep_evidence_5000.runs [('running', {}, 'None')]
+RT 2.deep_evidence_5000.sugg (1, -9407103000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_evidence_5000.run2 rc=0 sugg=3 runs=['running', 'done'] out=2 decoy1\n- -9407103022: zz p2s06 8ea01fcae8 job2 decoy2\n- -9407103023: zz p2s06 8ea01fcae8 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.deep_content_100k.run1 rc=1 values=[1] types=['exact'] requests=4 out= error: std run failed. Fix: run `std db migrate`, check that the input database is reachable and its SRC_* block in .env. Detail: RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string 
+RT 2.deep_content_100k.runs [('running', {}, 'None')]
+RT 2.deep_content_100k.sugg (1, -15783463000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_content_100k.run2 rc=0 sugg=3 runs=['running', 'done'] out=<prompt log>
+RT 2.deep_args_100k.run1 rc=1 values=[1] types=['exact'] requests=3 out= error: std run failed. Fix: run `std db migrate`, check that the input database is reachable and its SRC_* block in .env. Detail: RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string 
+RT 2.deep_args_100k.runs [('running', {}, 'None')]
+RT 2.deep_args_100k.sugg (1, -9873841000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_args_100k.run2 rc=0 sugg=3 runs=['running', 'done'] out=2 decoy1\n- -9873841022: zz p2s06 95bf5133ca job2 decoy2\n- -9873841023: zz p2s06 95bf5133ca job2 decoy3\nok\nGive your final answer now."} 
+RT 2.deep_args_900.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=<prompt log>
+RT 2.deep_args_900.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.deep_args_900.sugg (1, -8116007000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_args_900.sugg (2, -8116007010, 'exact', [{'tool': 'get_entity', 'result': [-8116007010], 'arguments': {'x': [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+RT 2.deep_args_900.sugg (3, -8116007020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_args_900.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.deep_args_500.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -16462963020: zz p2s06 fa4a136c29 job2 alpha\n- -16462963021: zz p2s06 fa4a136c29 job2 decoy1\n- -16462963022: zz p2s06 fa4a136c29 job2 decoy2\n- -16462963023: zz p2s06 fa4a136c29 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.deep_args_500.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.deep_args_500.sugg (1, -16462963000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_args_500.sugg (2, -16462963010, 'exact', [{'tool': 'get_entity', 'result': [-16462963010], 'arguments': {'x': [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+RT 2.deep_args_500.sugg (3, -16462963020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_args_500.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.deep_args_5000.run1 rc=1 values=[1] types=['exact'] requests=3 out=n- -12002238013: zz p2s06 b6395e6e08 job1 decoy3"} error: std run failed. Fix: run `std db migrate`, check that the input database is reachable and its SRC_* block in .env. Detail: RecursionError: maximum recursion depth exceeded 
+RT 2.deep_args_5000.runs [('running', {}, 'None')]
+RT 2.deep_args_5000.sugg (1, -12002238000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.deep_args_5000.run2 rc=0 sugg=3 runs=['running', 'done'] out=<prompt log>
+RT 2.mixed_valid_then_bad.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.mixed_valid_then_bad.sugg (1, -8337288000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.mixed_valid_then_bad.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -8337288022: zz p2s06 7e4d28b1a7 job2 decoy2\n- -8337288023: zz p2s06 7e4d28b1a7 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.mixed_bad_then_valid.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 d1d9da5a43 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.mixed_bad_then_valid.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.mixed_bad_then_valid.sugg (1, -13812794000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.mixed_bad_then_valid.run2 rc=0 sugg=3 runs=['failed', 'done'] out=<prompt log>
+RT 2.mixed_args_dict_last.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 ecad5dbf85 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.mixed_args_dict_last.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.mixed_args_dict_last.sugg (1, -15570877000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.mixed_args_dict_last.run2 rc=0 sugg=3 runs=['failed', 'done'] out=<prompt log>
+RT 2.function_is_list.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 80d89820f9 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.function_is_list.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.function_is_list.sugg (1, -8504056000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.function_is_list.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -8504056022: zz p2s06 80d89820f9 job2 decoy2\n- -8504056023: zz p2s06 80d89820f9 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.function_is_string.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 a787d95c46 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.function_is_string.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.function_is_string.sugg (1, -11039289000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.function_is_string.run2 rc=0 sugg=3 runs=['failed', 'done'] out=<prompt log>
+RT 2.call_is_null.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 43c096c3e0 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.call_is_null.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.call_is_null.sugg (1, -4500214000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.call_is_null.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -4500214022: zz p2s06 43c096c3e0 job2 decoy2\n- -4500214023: zz p2s06 43c096c3e0 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.call_is_string.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 797bf4fa31 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.call_is_string.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.call_is_string.sugg (1, -8021588000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.call_is_string.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -8021588022: zz p2s06 797bf4fa31 job2 decoy2\n- -8021588023: zz p2s06 797bf4fa31 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.id_null.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -14286187020: zz p2s06 d9130b13c7 job2 alpha\n- -14286187021: zz p2s06 d9130b13c7 job2 decoy1\n- -14286187022: zz p2s06 d9130b13c7 job2 decoy2\n- -14286187023: zz p2s06 d9130b13c7 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.id_null.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.id_null.sugg (1, -14286187000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.id_null.sugg (2, -14286187010, 'exact', [{'tool': 'get_entity', 'result': 'bad arguments for get_entity: entity_id must be an integer', 'arguments': {}}], {'reason': 'r', 'evidence': []})
+RT 2.id_null.sugg (3, -14286187020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.id_null.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.id_int.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -10766555020: zz p2s06 a35e7b3cc8 job2 alpha\n- -10766555021: zz p2s06 a35e7b3cc8 job2 decoy1\n- -10766555022: zz p2s06 a35e7b3cc8 job2 decoy2\n- -10766555023: zz p2s06 a35e7b3cc8 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.id_int.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.id_int.sugg (1, -10766555000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.id_int.sugg (2, -10766555010, 'exact', [{'tool': 'get_entity', 'result': 'bad arguments for get_entity: entity_id must be an integer', 'arguments': {}}], {'reason': 'r', 'evidence': []})
+RT 2.id_int.sugg (3, -10766555020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.id_int.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.name_null.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=<prompt log>
+RT 2.name_null.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.name_null.sugg (1, -8656981000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.name_null.sugg (2, -8656981010, 'exact', [{'tool': 'None', 'result': "unknown tool 'None'. The tools are: search_reference, get_entity, get_parents, get_children", 'arguments': {}}], {'reason': 'r', 'evidence': []})
+RT 2.name_null.sugg (3, -8656981020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.name_null.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.name_dict.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=<prompt log>
+RT 2.name_dict.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.name_dict.sugg (1, -6355054000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.name_dict.sugg (2, -6355054010, 'exact', [{'tool': "{'x': 1}", 'result': 'unknown tool "{\'x\': 1}". The tools are: search_reference, get_entity, get_parents, get_children', 'arguments': {}}], {'reason': 'r', 'evidence': []})
+RT 2.name_dict.sugg (3, -6355054020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.name_dict.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.args_int_zero.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=<prompt log>
+RT 2.args_int_zero.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.args_int_zero.sugg (1, -1025824000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_int_zero.sugg (2, -1025824010, 'exact', [{'tool': 'get_entity', 'result': 'bad arguments for get_entity: entity_id must be an integer', 'arguments': {}}], {'reason': 'r', 'evidence': []})
+RT 2.args_int_zero.sugg (3, -1025824020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_int_zero.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.args_empty_dict.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -13849090020: zz p2s06 d267a2f372 job2 alpha\n- -13849090021: zz p2s06 d267a2f372 job2 decoy1\n- -13849090022: zz p2s06 d267a2f372 job2 decoy2\n- -13849090023: zz p2s06 d267a2f372 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.args_empty_dict.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.args_empty_dict.sugg (1, -13849090000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_empty_dict.sugg (2, -13849090010, 'exact', [{'tool': 'get_entity', 'result': 'bad arguments for get_entity: entity_id must be an integer', 'arguments': {}}], {'reason': 'r', 'evidence': []})
+RT 2.args_empty_dict.sugg (3, -13849090020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_empty_dict.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.args_list_nonempty.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 a5b1ba5fa1 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.args_list_nonempty.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.args_list_nonempty.sugg (1, -10918938000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_list_nonempty.run2 rc=0 sugg=3 runs=['failed', 'done'] out=<prompt log>
+RT 2.tool_calls_dict.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 07b11d0cba job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.tool_calls_dict.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.tool_calls_dict.sugg (1, -564093000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.tool_calls_dict.run2 rc=0 sugg=3 runs=['failed', 'done'] out=ob2 decoy1\n- -564093022: zz p2s06 07b11d0cba job2 decoy2\n- -564093023: zz p2s06 07b11d0cba job2 decoy3\nok\nGive your final answer now."} 
+RT 2.tool_calls_int.run1 rc=1 values=[1] types=['exact'] requests=3 out= p2s06 4554872044 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 2.tool_calls_int.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .')]
+RT 2.tool_calls_int.sugg (1, -4603623000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.tool_calls_int.run2 rc=0 sugg=3 runs=['failed', 'done'] out=2 decoy1\n- -4603623022: zz p2s06 4554872044 job2 decoy2\n- -4603623023: zz p2s06 4554872044 job2 decoy3\nok\nGive your final answer now."} 
+RT 2.args_json_list.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=n- -14480451020: zz p2s06 dc09e3276d job2 alpha\n- -14480451021: zz p2s06 dc09e3276d job2 decoy1\n- -14480451022: zz p2s06 dc09e3276d job2 decoy2\n- -14480451023: zz p2s06 dc09e3276d job2 decoy3\nok\nGive your final answer now."} 
+RT 2.args_json_list.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.args_json_list.sugg (1, -14480451000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_list.sugg (2, -14480451010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': [1]}], {'reason': 'r', 'evidence': []})
+RT 2.args_json_list.sugg (3, -14480451020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_list.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.args_json_int.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=<prompt log>
+RT 2.args_json_int.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.args_json_int.sugg (1, -6850147000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_int.sugg (2, -6850147010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': 1}], {'reason': 'r', 'evidence': []})
+RT 2.args_json_int.sugg (3, -6850147020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_int.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.args_json_str.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=<prompt log>
+RT 2.args_json_str.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.args_json_str.sugg (1, -1832536000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_str.sugg (2, -1832536010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': 'x�'}], {'reason': 'r', 'evidence': []})
+RT 2.args_json_str.sugg (3, -1832536020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_str.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.args_json_null.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=<prompt log>
+RT 2.args_json_null.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.args_json_null.sugg (1, -6641327000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_null.sugg (2, -6641327010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': None}], {'reason': 'r', 'evidence': []})
+RT 2.args_json_null.sugg (3, -6641327020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_null.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.args_json_true.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=<prompt log>
+RT 2.args_json_true.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.args_json_true.sugg (1, -2225021000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_true.sugg (2, -2225021010, 'exact', [{'tool': 'get_entity', 'result': 'the arguments of get_entity must be a JSON object', 'arguments': True}], {'reason': 'r', 'evidence': []})
+RT 2.args_json_true.sugg (3, -2225021020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_json_true.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 
+RT 2.args_empty_string.run1 rc=0 values=[1, 2, 3] types=['exact', 'exact', 'exact'] requests=7 out=<prompt log>
+RT 2.args_empty_string.runs [('done', {'suggestions': 3}, 'None')]
+RT 2.args_empty_string.sugg (1, -8405701000, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_empty_string.sugg (2, -8405701010, 'exact', [{'tool': 'get_entity', 'result': 'bad arguments for get_entity: entity_id must be an integer', 'arguments': {}}], {'reason': 'r', 'evidence': []})
+RT 2.args_empty_string.sugg (3, -8405701020, 'exact', [], {'reason': 'r', 'evidence': []})
+RT 2.args_empty_string.run2 rc=0 sugg=3 runs=['done', 'done'] out=std run: binding 1: 0 tier-3 suggestions 

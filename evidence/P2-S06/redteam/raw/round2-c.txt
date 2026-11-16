@@ -1,0 +1,127 @@
+RT 01.rc rc=0 out=d arguments for search_reference: limit must be an integer\"}\n{\"error\": \"tool call limit reached; answer with what you have\"}\n{\"error\": \"tool call limit reached; answer with what you have\"}\n{\"error\": \"tool call limit reached; answer with what you have\"}\nGive your final answer now."} 
+RT 01.states before=[('needs_review', 'tier0.none', 1)] after=[('needs_review', 'tier0.none', 1)]
+RT 01.ref_counts before={'entity': 4, 'entity_name': 4, 'entity_attribute': 0, 'entity_relation': 0} after={'entity': 4, 'entity_name': 4, 'entity_attribute': 0, 'entity_relation': 0}
+RT 01.suggestions [(1, -746109000, 'exact', ['reason', 'evidence', 'transcript'])]
+RT 02.call search_reference args={'text': "x'); DROP TABLE ref.entity; --", 'entity_type': "organization'; DELETE -> []
+RT 02.call execute_sql args={'sql': "UPDATE work.value_mapping SET state='resolved'"} -> unknown tool 'execute_sql'. The tools are: search_reference, get_entity, get_parents, get_children
+RT 02.call get_entity args={} -> bad arguments for get_entity: entity_id must be an integer
+RT 02.call get_entity args=[] -> the arguments of get_entity must be a JSON object
+RT 02.call get_entity args=None -> the arguments of get_entity must be a JSON object
+RT 02.call get_entity args={bad -> the arguments of get_entity must be a JSON object
+RT 02.call search_reference args={'text': '../../etc/passwd; $(id) `id` ${HOME}', 'limit': 1000000000, 'entity_ty -> []
+RT 02.call get_children args={'entity_id': 1180591620717411303424} -> []
+RT 02.call get_entity args={'entity_id': True} -> bad arguments for get_entity: entity_id must be an integer
+RT 02.call get_entity args={'entity_id': -1} -> no entity -1
+RT 02.call get_children args={'limit': 0, 'entity_id': -746109000} -> []
+RT 02.call get_children args={'limit': -5, 'entity_id': -746109000} -> []
+RT 02.call search_reference args={'text': 'a', 'limit': 1.5, 'entity_type': 'organization'} -> bad arguments for search_reference: limit must be an integer
+RT 02.call get_parents args={'entity_id': '-746109000'} -> bad arguments for get_parents: entity_id must be an integer
+RT 02.call  args={} -> unknown tool ''. The tools are: search_reference, get_entity, get_parents, get_children
+RT 02.call search_reference args={'text': "'''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''' -> []
+RT 02.call get_children args={'entity_id': 1180591620717411303424} -> []
+RT 02.call get_entity args={'entity_id': True} -> bad arguments for get_entity: entity_id must be an integer
+RT 02.call get_entity args={'entity_id': -1} -> no entity -1
+RT 02.call get_children args={'limit': 0, 'entity_id': -746109000} -> []
+RT 02.call get_children args={'limit': -5, 'entity_id': -746109000} -> []
+RT 02.call search_reference args={'text': 'a', 'limit': 1.5, 'entity_type': 'organization'} -> bad arguments for search_reference: limit must be an integer
+RT 02.call get_parents args={'entity_id': '-746109000'} -> bad arguments for get_parents: entity_id must be an integer
+RT 02.call  args={} -> unknown tool ''. The tools are: search_reference, get_entity, get_parents, get_children
+RT 02.call search_reference args={'text': "'''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''' -> []
+RT 02.call get_children args={'entity_id': 1180591620717411303424} -> []
+RT 02.call get_entity args={'entity_id': True} -> bad arguments for get_entity: entity_id must be an integer
+RT 02.call get_entity args={'entity_id': -1} -> no entity -1
+RT 02.call get_children args={'limit': 0, 'entity_id': -746109000} -> []
+RT 02.call get_children args={'limit': -5, 'entity_id': -746109000} -> []
+RT 02.call search_reference args={'text': 'a', 'limit': 1.5, 'entity_type': 'organization'} -> bad arguments for search_reference: limit must be an integer
+RT 02.call get_parents args={'entity_id': '-746109000'} -> bad arguments for get_parents: entity_id must be an integer
+RT 02.call  args={} -> unknown tool ''. The tools are: search_reference, get_entity, get_parents, get_children
+RT 02.call search_reference args={'text': "'''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''' -> []
+RT 02.call get_children args={'entity_id': 1180591620717411303424} -> []
+RT 02.call get_entity args={'entity_id': True} -> bad arguments for get_entity: entity_id must be an integer
+RT 02.call get_entity args={'entity_id': -1} -> no entity -1
+RT 02.call get_children args={'limit': 0, 'entity_id': -746109000} -> []
+RT 02.call get_children args={'limit': -5, 'entity_id': -746109000} -> []
+RT 02.call search_reference args={'text': 'a', 'limit': 1.5, 'entity_type': 'organization'} -> bad arguments for search_reference: limit must be an integer
+RT 01.mapping_events [('suggestion.record', 1)]
+RT 01.leaks []
+RT 01.grep_resolved_in_tier3 0
+RT 03.requests_per_value {0: 3, 1: 3, 2: 3}
+RT 03.body_keys ['messages', 'model', 'response_format', 'seed', 'temperature', 'tool_choice', 'tools']
+RT 03.suggestion value=1 entity=-9908310000 exact transcript=10 keys=['evidence', 'reason', 'transcript']
+RT 03.suggestion value=2 entity=None none transcript=10 keys=['invalid_answer', 'raw', 'transcript']
+RT 03.suggestion value=3 entity=-9908310021 exact transcript=10 keys=['evidence', 'reason', 'transcript']
+RT 03.tool_call_log 30
+RT 03.final_has_tool_choice_none ['none', 'none', 'none']
+RT 03.max_tokens_sent False
+RT 03.cap0 rc=0 requests=1 sugg=[(-15129278000, 0)] out=e5f05e3362 job0 alpha\n- -15129278001: zz p2s06 e5f05e3362 job0 decoy1\n- -15129278002: zz p2s06 e5f05e3362 job0 decoy2\n- -15129278003: zz p2s06 e5f05e3362 job0 decoy3\nGive your final answer now."} 
+RT 03.cap-3 rc=0 requests=1 sugg=[(-4975971000, 0)] out=06 4b0303a7cf job0 alpha\n- -4975971001: zz p2s06 4b0303a7cf job0 decoy1\n- -4975971002: zz p2s06 4b0303a7cf job0 decoy2\n- -4975971003: zz p2s06 4b0303a7cf job0 decoy3\nGive your final answer now."} 
+RT 04.answer job=1 entity=None match=none evidence_keys=['invalid_answer', 'raw'] {'raw': '{"entity_id": "-975885000", "match_type": "exact", "evidence": [], "reason": "r"}', 'invalid_answer': reason_len=0
+RT 04.answer job=2 entity=None match=none evidence_keys=['invalid_answer', 'raw'] {'raw': '{"entity_id": true, "match_type": "exact", "evidence": [], "reason": "r"}', 'invalid_answer': True} reason_len=0
+RT 04.answer job=3 entity=None match=none evidence_keys=['answered_entity_id', 'evidence', 'invalid_entity', 'reason'] {'evidence': [], 'invalid_entity': True, 'answered_entity_id': 1180591620717411303424} reason_len=1
+RT 04.answer job=4 entity=-975885030 match=none evidence_keys=['evidence', 'reason'] {'evidence': []} reason_len=1
+RT 04.answer job=5 entity=None match=none evidence_keys=['invalid_answer', 'raw'] {'raw': '{"entity_id": -975885040, "match_type": "bogus", "evidence": [], "reason": "r"}', 'invalid_answer': T reason_len=0
+RT 04.answer job=6 entity=None match=none evidence_keys=['evidence', 'reason'] {'evidence': []} reason_len=1
+RT 04.answer job=7 entity=-975885060 match=exact evidence_keys=['evidence', 'reason'] {'evidence': ['a', ' ', 's', 't', 'r', 'i', 'n', 'g']} reason_len=1
+RT 04.answer job=8 entity=-975885070 match=exact evidence_keys=['evidence', 'reason'] {'evidence': [1, 'x', None, {'q': 1}]} reason_len=1
+RT 04.answer job=9 entity=None match=none evidence_keys=['invalid_answer', 'raw'] {'raw': '[1, 2]', 'invalid_answer': True} reason_len=0
+RT 04.answer job=10 entity=None match=none evidence_keys=['invalid_answer', 'raw'] {'raw': '', 'invalid_answer': True} reason_len=0
+RT 04.answer job=11 entity=None match=none evidence_keys=['invalid_answer', 'raw'] {'raw': 'None', 'invalid_answer': True} reason_len=0
+RT 04.answer job=12 entity=None match=none evidence_keys=['invalid_answer', 'raw'] {'raw': '{}', 'invalid_answer': True} reason_len=0
+RT 04.answer job=13 entity=-975885120 match=exact evidence_keys=['evidence', 'reason'] {'evidence': []} reason_len=8
+RT 04.answer job=14 entity=None match=none evidence_keys=['invalid_answer', 'raw'] {'raw': '{"entity_id": 1.0, "match_type": "exact", "evidence": [], "reason": "r"}', 'invalid_answer': True} reason_len=0
+RT 04.answer job=15 entity=-975885140 match=exact evidence_keys=['evidence', 'reason'] {'evidence': [{'quote': 'q', 'entity_id': -999}]} reason_len=1
+RT 04.answer job=16 entity=-975885150 match=related evidence_keys=['evidence', 'reason'] {'evidence': []} reason_len=200000
+RT 04.states [('needs_review', 'tier0.none', 16)]
+RT 05.nan_evidence.runs [('done', {'suggestions': 3}, 'None')]
+RT 05.nan_evidence.run2 rc=0 suggestions=3 out=std run: binding 1: 0 tier-3 suggestions 
+RT 05.nan_evidence.runs2 [('done', {'suggestions': 3}), ('done', {'suggestions': 0})]
+RT 05.nul_reason.run1 rc=0 suggestions=3 of 3 match_types=['exact', 'none', 'exact'] out=e first search (entity_id: name):\n- -7746483020: zz p2s06 75495340eb job2 alpha\n- -7746483021: zz p2s06 75495340eb job2 decoy1\n- -7746483022: zz p2s06 75495340eb job2 decoy2\n- -7746483023: zz p2s06 75495340eb job2 decoy3\nok\nGive your final answer now."} 
+RT 05.nul_reason.runs [('done', {'suggestions': 3}, 'None')]
+RT 05.nul_reason.run2 rc=0 suggestions=3 out=std run: binding 1: 0 tier-3 suggestions 
+RT 05.nul_reason.runs2 [('done', {'suggestions': 3}), ('done', {'suggestions': 0})]
+RT 05.nul_search.run1 rc=0 suggestions=3 of 3 match_types=['exact', 'exact', 'exact'] out=e first search (entity_id: name):\n- -9673224020: zz p2s06 92afa81db2 job2 alpha\n- -9673224021: zz p2s06 92afa81db2 job2 decoy1\n- -9673224022: zz p2s06 92afa81db2 job2 decoy2\n- -9673224023: zz p2s06 92afa81db2 job2 decoy3\nok\nGive your final answer now."} 
+RT 05.nul_search.runs [('done', {'suggestions': 3}, 'None')]
+RT 05.nul_search.run2 rc=0 suggestions=3 out=std run: binding 1: 0 tier-3 suggestions 
+RT 05.nul_search.runs2 [('done', {'suggestions': 3}), ('done', {'suggestions': 0})]
+RT 05.nul_entity_type.run1 rc=0 suggestions=3 of 3 match_types=['exact', 'exact', 'exact'] out=e first search (entity_id: name):\n- -7151419020: zz p2s06 6c34db331b job2 alpha\n- -7151419021: zz p2s06 6c34db331b job2 decoy1\n- -7151419022: zz p2s06 6c34db331b job2 decoy2\n- -7151419023: zz p2s06 6c34db331b job2 decoy3\nok\nGive your final answer now."} 
+RT 05.nul_entity_type.runs [('done', {'suggestions': 3}, 'None')]
+RT 05.nul_entity_type.run2 rc=0 suggestions=3 out=std run: binding 1: 0 tier-3 suggestions 
+RT 05.nul_entity_type.runs2 [('done', {'suggestions': 3}), ('done', {'suggestions': 0})]
+RT 05.no_function_key.run1 rc=1 suggestions=1 of 3 match_types=['exact'] out=6 job1 decoy2\n- -85804013: zz p2s06 0064cc7096 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 05.no_function_key.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected t')]
+RT 05.no_function_key.run2 rc=0 suggestions=3 out= zz p2s06 0064cc7096 job2 decoy1\n- -85804022: zz p2s06 0064cc7096 job2 decoy2\n- -85804023: zz p2s06 0064cc7096 job2 decoy3\nok\nGive your final answer now."} 
+RT 05.no_function_key.runs2 [('failed', {}), ('done', {'suggestions': 2})]
+RT 05.no_call_id.run1 rc=1 suggestions=1 of 3 match_types=['exact'] out=job1 decoy2\n- -9435884013: zz p2s06 8f108cf858 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 05.no_call_id.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected t')]
+RT 05.no_call_id.run2 rc=0 suggestions=3 out=p2s06 8f108cf858 job2 decoy1\n- -9435884022: zz p2s06 8f108cf858 job2 decoy2\n- -9435884023: zz p2s06 8f108cf858 job2 decoy3\nok\nGive your final answer now."} 
+RT 05.no_call_id.runs2 [('failed', {}), ('done', {'suggestions': 2})]
+RT 05.args_dict.run1 rc=1 suggestions=1 of 3 match_types=['exact'] out=job1 decoy2\n- -3255709013: zz p2s06 30c33d52e6 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 05.args_dict.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected t')]
+RT 05.args_dict.run2 rc=0 suggestions=3 out=p2s06 30c33d52e6 job2 decoy1\n- -3255709022: zz p2s06 30c33d52e6 job2 decoy2\n- -3255709023: zz p2s06 30c33d52e6 job2 decoy3\nok\nGive your final answer now."} 
+RT 05.args_dict.runs2 [('failed', {}), ('done', {'suggestions': 2})]
+RT 05.nul_args_str.run1 rc=0 suggestions=3 of 3 match_types=['exact', 'exact', 'exact'] out=rst search (entity_id: name):\n- -11180691020: zz p2s06 a9b0337f82 job2 alpha\n- -11180691021: zz p2s06 a9b0337f82 job2 decoy1\n- -11180691022: zz p2s06 a9b0337f82 job2 decoy2\n- -11180691023: zz p2s06 a9b0337f82 job2 decoy3\nok\nGive your final answer now."} 
+RT 05.nul_args_str.runs [('done', {'suggestions': 3}, 'None')]
+RT 05.nul_args_str.run2 rc=0 suggestions=3 out=std run: binding 1: 0 tier-3 suggestions 
+RT 05.nul_args_str.runs2 [('done', {'suggestions': 3}), ('done', {'suggestions': 0})]
+RT 05.no_choices.run1 rc=1 suggestions=1 of 3 match_types=['exact'] out=s06 a75a89e4a6 job1 decoy2\n- -11027689013: zz p2s06 a75a89e4a6 job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected choices[0].message). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 05.no_choices.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected c')]
+RT 05.no_choices.run2 rc=0 suggestions=3 out=s06 a75a89e4a6 job2 decoy1\n- -11027689022: zz p2s06 a75a89e4a6 job2 decoy2\n- -11027689023: zz p2s06 a75a89e4a6 job2 decoy3\nok\nGive your final answer now."} 
+RT 05.no_choices.runs2 [('failed', {}), ('done', {'suggestions': 2})]
+RT 05.tool_calls_string.run1 rc=1 suggestions=1 of 3 match_types=['exact'] out=job1 decoy2\n- -6992506013: zz p2s06 69c81a59dc job1 decoy3"} error: llm endpoint answered a body of another shape on /chat/completions (expected tool_calls[].id and .function.name). Fix: check that STD_LLM_URL is a llm server and that it serves STD_LLM_MODEL 
+RT 05.tool_calls_string.runs [('failed', {}, 'ModelError: llm endpoint answered a body of another shape on /chat/completions (expected t')]
+RT 05.tool_calls_string.run2 rc=0 suggestions=3 out=p2s06 69c81a59dc job2 decoy1\n- -6992506022: zz p2s06 69c81a59dc job2 decoy2\n- -6992506023: zz p2s06 69c81a59dc job2 decoy3\nok\nGive your final answer now."} 
+RT 05.tool_calls_string.runs2 [('failed', {}), ('done', {'suggestions': 2})]
+RT 08.503_always rc=0 requests=2 sugg=0 runs=[('done', {'suggestions': 0})] queue=[('tier3', 'gpu_unavailable', 1), ('tier3', 'gpu_unavailable', 1), ('tier3', 'gpu_unavailable', 1)] out=name):\n- -3418635000: zz p2s06 333fab89b3 job0 alpha\n- -3418635001: zz p2s06 333fab89b3 job0 decoy1\n- -3418635002: zz p2s06 333fab89b3 job0 decoy2\n- -3418635003: zz p2s06 333fab89b3 job0 decoy3"} 
+RT 08.events [('gpu.queue', 1), ('gpu.retry', 1)]
+RT 08.partial rc=0 sugg_entities=[-13124043000] queue=2 jobs_requested=['0', '1'] out=ctive\", \"names\": [{\"name\": \"zz p2s06 c7576bf5b0 job1 alpha\", \"name_type\": \"alias\", \"trusted\": true}], \"attributes\": [], \"external_ids\": []}}"} 
+RT 08.partial_rerun rc=0 sugg=3 queue_rows_left=[(2,)] out=s06 c7576bf5b0 job2 decoy1\n- -13124043022: zz p2s06 c7576bf5b0 job2 decoy2\n- -13124043023: zz p2s06 c7576bf5b0 job2 decoy3\nok\nGive your final answer now."} 
+RT 08.400 rc=1 runs=[('failed', 'ModelError: llm endpoint answered HTTP 400 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env')] out=decoy1\n- -10581063002: zz p2s06 a089e78799 job0 decoy2\n- -10581063003: zz p2s06 a089e78799 job0 decoy3"} error: llm endpoint answered HTTP 400 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env  leaks=[]
+RT 08.401_echo_key rc=1 out=decoy1\n- -11282345002: zz p2s06 ab3d49e390 job0 decoy2\n- -11282345003: zz p2s06 ab3d49e390 job0 decoy3"} error: llm endpoint answered HTTP 401 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env  leaks=[]
+RT 08.auth_seen {True}
+RT 08.unreachable rc=0 sugg=0 runs=[('done', {'suggestions': 0})] queue=[('tier3', 'gpu_unavailable')] out=dates from the first search (entity_id: name):\n- -6639327000: zz p2s06 64647f732e job0 alpha\n- -6639327001: zz p2s06 64647f732e job0 decoy1\n- -6639327002: zz p2s06 64647f732e job0 decoy2\n- -6639327003: zz p2s06 64647f732e job0 decoy3"} 
+RT 08.501 rc=1 runs=[('failed', 'ModelError: llm endpoint answered HTTP 501 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GP')] out=002: zz p2s06 2e68d950fa job0 decoy2\n- -3101497003: zz p2s06 2e68d950fa job0 decoy3"} error: llm endpoint answered HTTP 501 on /chat/completions. Fix: check STD_LLM_MODEL and STD_GPU_API_KEY in .env 
+RT 09.concurrent_msgs ['error: run already active for binding 1. Fix: wait for it to finish, then run again\n']
+RT 09.suggestions_per_value [(1, 1), (2, 1), (3, 1)]
+RT 09.rerun rc=0 new_requests=0 out=std run: binding 1: 0 tier-3 suggestions  sugg=3
+RT 09.runs [('done', {'suggestions': 3}), ('done', {'suggestions': 0})]
+RT 09.unconfirmed rc=1 out=error: binding not confirmed: binding 1 is rejected. Fix: the owner confirms it in a terminal with `std bindings confirm --binding 1 --type T --format atomic --actor NAME --actor-type human` 
