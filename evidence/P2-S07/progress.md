@@ -26,4 +26,5 @@
 
 - Graphs: not used (the code is small and was read directly: `cli.py`, `events.py`, `audit/sample.py` as the pattern, `match/tier0.py`, `match/tier1.py`, `review/argilla_adapter.py`).
 - Done (WIP): migration `stdwork/0013_review.sql` (plan name 0008 is taken), `review/queue.py`, `review/handlers.py` (outbox handlers of `alias.add`, `entity.propose`, `entity.approve`, `relation.add`, registered in `stage.register`), adapter extensions (job-title layout, suggestion datasets, `record_ids`, per-record agent and priority), `std review push|pull --type` in `cli.py`.
-- Next: run `tests/contract/p2_s07`, `p1_s13`, `p1_s14`, `tests/unit` on the server; guards; `scripts/verify.sh --cloud --step P2-S07`.
+- Done: server run of `tests/contract/p2_s07` (9 passed), `p1_s13` + `p1_s14` (27 passed), `tests/unit` (557 passed); guards 8 of 8; `tests/pending.txt` line removed; report in `.handoff/P2-S07.impl.md`.
+- Not done: `scripts/verify.sh --cloud --step P2-S07` and the mutation gate (left to the lead).
