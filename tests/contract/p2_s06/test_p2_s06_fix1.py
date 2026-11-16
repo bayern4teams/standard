@@ -35,7 +35,6 @@ import pytest
 from p2_s06_world import gpu_world, model_server, set_env
 from support.cli import run_std
 from support.containers import PgServer, WorkDb, write_env
-from support.evidence import register_secret
 
 JOB = re.compile(r"job(\d+)")
 CANDIDATE = re.compile(r"^- (-?\d+):", re.M)
@@ -79,15 +78,12 @@ class Scenario:
     def __init__(self, refdb: PgServer, work_db: WorkDb, tmp_path: Path, hostile: Any) -> None:
         self.work, self.hostile = work_db, hostile
         self.model = f"x-llm-{uuid.uuid4().hex[:8]}"
-        self.key = f"x-key-{uuid.uuid4().hex}"
-        register_secret(self.key)
         self.server = model_server(self.answer)
         self.env = write_env(tmp_path / "env", refdb=refdb, work_db=work_db.name)
         set_env(
             self.env,
             STD_LLM_URL=self.server.url,
             STD_LLM_MODEL=self.model,
-            STD_GPU_API_KEY=self.key,
             STD_GPU_MAX_RETRIES="0",
             STD_GPU_CONNECT_TIMEOUT_S="2",
         )
