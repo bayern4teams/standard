@@ -15,3 +15,7 @@
   7. "Queued values first" (carried open item, HANDOFF): X05 expects a value with a `work_queue` row for the phase to be processed first. It does not assert that the queue row is removed afterwards (the plan says nothing).
   8. tier1 for organization needs no endpoint: its `.env` embedder URL is a closed port (X01, X04, T03).
 - `P2-S08` is in `tests/pending.txt`; all tests of the step are expected to fail until the implementation (checked in TESTS_FAIL.md).
+
+## Implementer
+
+- Graphs: not used. Done: `src/standard/match/phases.py`, `tier3.py` (queue first, `check_models`, returns count), `cli.py` (`--phase`, `--db`, exit 5); 10 contract tests pass on the server. See `.handoff/P2-S08.impl.md` for the owner items.
