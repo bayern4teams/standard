@@ -1,0 +1,19 @@
+RT2 l1 sim(full,bare)=0.484 (<0.3 needed) forms XA=['Zzq Handel & Co. KG', 'zzq handel & co. kg', 'Zzq & Co.']
+RT2 l2 planted ids -10000000,-10000001 in db [-10000001, -10000000]; ctx XA -> [-10000000]; ctx XB -> [-10000001]; no ctx -> [-10000001, -10000000]
+.RT2 m1 applied_event last=None analyze_count=0 live=6 reloptions=['autovacuum_enabled=false'] t0=2026-11-16 22:23:04.949759+00:00
+RT2 m1 authority last=None analyze_count=0 live=24 reloptions=['autovacuum_enabled=false'] t0=2026-11-16 22:23:04.949759+00:00
+RT2 m1 authority_release last=None analyze_count=0 live=3 reloptions=['autovacuum_enabled=false'] t0=2026-11-16 22:23:04.949759+00:00
+RT2 m1 concept_crosswalk last=2026-11-16 22:23:05.278851+00:00 analyze_count=4 live=0 reloptions=['autovacuum_enabled=false'] t0=2026-11-16 22:23:04.949759+00:00
+RT2 m1 entity last=2026-11-16 22:23:05.278973+00:00 analyze_count=4 live=64 reloptions=['autovacuum_enabled=false'] t0=2026-11-16 22:23:04.949759+00:00
+RT2 m1 entity_attribute last=2026-11-16 22:23:05.282206+00:00 analyze_count=4 live=84 reloptions=['autovacuum_enabled=false'] t0=2026-11-16 22:23:04.949759+00:00
+RT2 m1 entity_external_map last=2026-11-16 22:23:05.278103+00:00 analyze_count=4 live=64 reloptions=['autovacuum_enabled=false'] t0=2026-11-16 22:23:04.949759+00:00
+RT2 m1 entity_name last=2026-11-16 22:23:05.280701+00:00 analyze_count=4 live=360 reloptions=['autovacuum_enabled=false'] t0=2026-11-16 22:23:04.949759+00:00
+RT2 m1 entity_redirect last=None analyze_count=0 live=0 reloptions=['autovacuum_enabled=false'] t0=2026-11-16 22:23:04.949759+00:00
+RT2 m1 entity_relation last=2026-11-16 22:23:05.283138+00:00 analyze_count=4 live=26 reloptions=['autovacuum_enabled=false'] t0=2026-11-16 22:23:04.949759+00:00
+RT2 m1 entity_split last=None analyze_count=0 live=0 reloptions=['autovacuum_enabled=false'] t0=2026-11-16 22:23:04.949759+00:00
+RT2 m1 entity_type last=None analyze_count=0 live=12 reloptions=['autovacuum_enabled=false'] t0=2026-11-16 22:23:04.949759+00:00
+RT2 m1 external_concept last=2026-11-16 22:23:05.275132+00:00 analyze_count=4 live=40 reloptions=['autovacuum_enabled=false'] t0=2026-11-16 22:23:04.949759+00:00
+RT2 m1 external_concept_version last=2026-11-16 22:23:05.277214+00:00 analyze_count=4 live=40 reloptions=['autovacuum_enabled=false'] t0=2026-11-16 22:23:04.949759+00:00
+RT2 m1 legal_form last=None analyze_count=0 live=0 reloptions=['autovacuum_enabled=false'] t0=2026-11-16 22:23:04.949759+00:00
+RT2 m2 n_distinct release_id [(3.0,)]; distinct releases with versions (3,)
+2 passed in 5.26s
