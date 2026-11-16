@@ -13,8 +13,8 @@ gets the hostile reply. The expected behaviour is the one X01 and X02 lock for t
 
 Y01 (F10): a lone surrogate (`\\ud800`, not encodable in UTF-8 or in jsonb) in the reason, an
 evidence key, tool arguments, the raw text of an invalid answer or a tool name.
-Y02 (F11): `1e999` and `-1e999` parse as inf, which jsonb cannot store; like the `NaN` of X02, the answer is an
-`invalid_answer` for that value. Y03 (F12): JSON nested 5,000 and 50,000 deep in the final content,
+Y02 (F11): `1e999` and `-1e999` parse as inf, which jsonb cannot store; like the `NaN` of X02,
+the answer is an `invalid_answer` for that value. Y03 (F12): JSON nested 5,000 and 50,000 deep in the final content,
 in the evidence and in tool arguments. After a run with a hostile reply, a rerun against a healthy
 model must end `done`, answer every value, and leave no `running` row (the stale row of a dead run
 must not block it).
@@ -181,7 +181,7 @@ def test_P2_S06_Y02_infinity_in_tool_arguments_fails_one_value_not_the_run(
 
 def deep_hostiles(depth: int) -> dict[str, Hostile]:
     return {
-        "content": on_final(lambda f: "[" * depth),
+        "content": on_final(lambda f: nest(depth)),
         "evidence": on_final(lambda f: answer(evidence=nest(depth))),
         "arguments": on_tool(
             lambda f: tool_call("get_entity", f'{{"entity_id": {f}, "x": {nest(depth)}}}')
