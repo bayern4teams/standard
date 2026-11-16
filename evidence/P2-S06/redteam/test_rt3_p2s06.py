@@ -197,10 +197,15 @@ test_rt3_emoji = group(("emoji", "reversed", "high_then", "pair_split", "lone_",
 
 
 # --------------------------------------------------------------------- swallow: what `except Exception` hides
+def msgline(out: str) -> str:
+    keep = [ln for ln in out.splitlines() if ln.startswith(("error", "std run", "Detail", "Traceback", "  File")) or "Error" in ln[:80]]
+    return " | ".join(keep[-4:]) or out[-200:]
+
+
 def report(tag: str, r: Run, first: Any, second: Any = None) -> None:
     sugg = r.suggestions()
     emit(f"3.{tag}.run1", f"rc={first.returncode} values={[s[0] for s in sugg]} types={[s[2] for s in sugg]} "
-         f"requests={len(r.seen)} out={short(r.out[-260:])}")
+         f"requests={len(r.seen)} msg={short(msgline(r.out), 330)}")
     emit(f"3.{tag}.runs", short([(x[1], x[3], short(x[4], 120)) for x in r.runs()], 480))
     for s in sugg:
         ev = dict(s[3])
@@ -223,6 +228,7 @@ def swallow_case(refdb: PgServer, work_db: WorkDb, tmp: Path, tag: str, bad: Any
     try:
         with Run(refdb, work_db, tmp / tag, script, n=3) as r:
             first = r.go(extra_env=extra_env)
+            report(tag + ".first", r, first)  # state after run 1, before the healed rerun
             healed["on"] = True
             second = r.go()
             report(tag, r, first, second)
@@ -283,6 +289,7 @@ def db_kill(refdb: PgServer, work_db: WorkDb, tmp: Path, tag: str, which: str, p
         with Run(refdb, work_db, tmp / tag, script, n=3) as r:
             holder["r"] = r
             first = r.go(extra_env={"PGAPPNAME": APP})
+            report(tag + ".first", r, first)
             healed["on"] = True
             second = r.go()
             report(tag, r, first, second)
