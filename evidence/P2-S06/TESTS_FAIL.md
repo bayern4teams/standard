@@ -49,7 +49,7 @@ values get their suggestion in the same run.
 ## Fix round 2 (Y-series, `tests/contract/p2_s06/test_p2_s06_fix2.py`)
 
 Red-team round 2 findings F10, F11, F12 (REDTEAM.md, medium; F13 low and the owner item: no test).
-Run on server clone B (head 0b99c482): `17 failed`. Same world and oracle as X01/X02 (imported from
+Run on server clone B (head after the last WIP commit, same 17 failures): `17 failed`. Same world and oracle as X01/X02 (imported from
 `test_p2_s06_fix1.py`: `Scenario`, `check_run_closed`, `WRONG_FIX`): the run row is final, the values
 before and after the bad one get their suggestion, no input-database Fix. Y02 answer cases also need
 `invalid_answer: true` on the bad value (the way the `NaN` case ends); Y03 and the `tool_name` case
