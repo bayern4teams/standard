@@ -13,7 +13,7 @@ Done means the tests pass and the red team passed. "Not checked" means the sourc
 |---|---|---|---|---|---|---|---|---|
 | 0 | 17 | 1 | 0 | 0 | 0 | 0 | 2 | 14 |
 | 1 | 15 | 0 | 7 | 0 | 0 | 0 | 1 | 7 |
-| 2 | 11 | 3 | 4 | 0 | 1 | 3 | 0 | 0 |
+| 2 | 11 | 4 | 3 | 0 | 1 | 3 | 0 | 0 |
 | 3 | 10 | 0 | 0 | 0 | 10 | 0 | 0 | 0 |
 | Total | 53 | 4 | 10 | 0 | 12 | 3 | 3 | 21 |
 
@@ -73,7 +73,7 @@ Nothing from this branch is merged to `main`.
 | P2-S05 | Reranking and the k cut | Skipped for models: needs the reranker | Candidate list size per type |
 | P2-S06 | Tier 2 decision model and tier 3 reasoning model with tools | Built, red team open: tier 3 only (tier 2 skipped for models). Red team rounds 1-3 found medium faults; fix rounds 1-3 done (1231e8a, 9aaa50a, 8c1ee98); round 4 red team not run; T02 passes on the real LLM only slowly (not rechecked after S08); T04 waits on the decision model | Matching tiers 2 and 3 |
 | P2-S07 | Review queue, bulk confirm, alias growth, new entities, relation suggestions | Built, red team open: round 1 and 2 found high and medium faults; fix rounds 1-2 done (1a31a6d, 2b0dcdd); round 3 red team not run; mutation gate not run | Human review and learning of new names |
-| P2-S08 | Phase commands and run orchestration | Built, no red team yet: IMPL 51d9aed (10 tests pass; phases tier0, tier1, tier3; rerank and tier2 skipped for models) | Runs the phases end to end |
+| P2-S08 | Phase commands and run orchestration | Done: red team round 1 PASS with lows only (97ce9a9); IMPL 51d9aed; phases tier0, tier1, tier3 (rerank and tier2 skipped for models); mutation gate not run; owner items open | Runs the phases end to end |
 | P2-S09 | Benchmark harness on ground truth | Not started. Whether G-GT blocks it: not checked | Measures each tier per type |
 | P2-S10 | Owner approval of the benchmark result as `match_policy` | Done: red team round 3, 9 pass, 0 fail (b0cce8a); owner items open | Sets the live matching policy |
 | P2-S11 | Phase-2 exit | Skipped for models | Phase-2 exit |
