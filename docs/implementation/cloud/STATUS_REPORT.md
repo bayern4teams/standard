@@ -13,7 +13,7 @@ Done means the tests pass and the red team passed. "Not checked" means the sourc
 |---|---|---|---|---|---|---|---|---|
 | 0 | 17 | 1 | 0 | 0 | 0 | 0 | 2 | 14 |
 | 1 | 15 | 0 | 7 | 0 | 0 | 0 | 1 | 7 |
-| 2 | 11 | 6 | 1 | 0 | 1 | 3 | 0 | 0 |
+| 2 | 11 | 7 | 0 | 0 | 1 | 3 | 0 | 0 |
 | 3 | 10 | 0 | 0 | 0 | 10 | 0 | 0 | 0 |
 | Total | 53 | 4 | 10 | 0 | 12 | 3 | 3 | 21 |
 
@@ -68,7 +68,7 @@ Nothing from this branch is merged to `main`.
 |---|---|---|---|
 | P2-S01 | Schema for suggestions, review queue, model registry, embeddings | Done: red team round 1 PASS (59fb8fd) | Storage for Phase 2 |
 | P2-S02 | Model client with retries and queue | Done: red team round 2 PASS (ea44639); owner items open | Calls to the language models |
-| P2-S03 | Tier 1 lexical retrieval for all types | Built, red team open: fix round 1 done (4e4aecf); T01-T04 passed on real data before the fix (10 passed); round 2 red team not run; mutation gate not run | Matching tier 1, text search |
+| P2-S03 | Tier 1 lexical retrieval for all types | Done: red team round 2 no high or medium finding (23be693; 14 pass, 2 fail low, 4 limit); fix round 1 (4e4aecf) and FIX1 (19c4108); T01-T04 passed on real data before the fix; not rerun on real data; mutation gate not run; owner items open | Matching tier 1, text search |
 | P2-S04 | Tier 1 embedding index and vector retrieval | Skipped for models: needs the embedder | Matching tier 1 for concept taxonomies |
 | P2-S05 | Reranking and the k cut | Skipped for models: needs the reranker | Candidate list size per type |
 | P2-S06 | Tier 2 decision model and tier 3 reasoning model with tools | Tier 3 done: red team round 4 PASS (777a5fa), fix rounds 1-3 done (1231e8a, 9aaa50a, 8c1ee98); tier 2 skipped for models; T04 waits on the decision model; T02 passed on the real LLM earlier, not rechecked after S08; mutation gate not run; owner items open | Matching tiers 2 and 3 |
