@@ -520,3 +520,37 @@ def test_rt2_followup(refdb: PgServer, work_db: WorkDb, tmp_path: Path, monkeypa
     emit("Q04.approve_behind_pause", f"exit={code} versions+{len(policy_rows(work_db)) - v0} "
          f"(1 = the pause only) approve-events+{n_events(url, 'benchmark.approve') - a0} :: "
          f"{' | '.join(printed.strip().splitlines()[-2:])[:300]}")
+
+    # type confusion in the recommendation (the new int checks cover k and enabled_tiers only)
+    def whole(entry: Any) -> Any:
+        def f(folder: Path) -> Path:
+            make_report(folder)
+            (folder / "recommendation.json").write_text(json.dumps({TYPE: entry}), encoding="utf-8")
+            run = json.loads((folder / "run.json").read_text())
+            run["sha256"]["recommendation.json"] = sha256(folder / "recommendation.json")
+            (folder / "run.json").write_text(json.dumps(run), encoding="utf-8")
+            return folder
+        return f
+
+    odd = {
+        "T01.entry_null": whole(None), "T02.entry_list": whole([]), "T03.entry_string": whole("k"),
+        "T04.entry_number": whole(7),
+    }
+    for label, build in odd.items():
+        go(env, work_db, label, approve_args(build(tmp_path / f"o_{label}")))
+    muts: dict[str, Any] = {
+        "T05.tier2_model_int": {"tier2_model": 5},
+        "T06.tier2_model_list": {"tier2_model": ["gemma-3-27b"]},
+        "T07.tier2_model_empty_string": {"tier2_model": ""},
+        "T08.band_low_string": {"tier3_band_low": "x"},
+        "T09.band_low_bool": {"tier3_band_low": True},
+        "T10.k_2_pow_40": {"k": 2**40},
+        "T11.k_bool": {"k": True},
+        "T12.enabled_dupes": {"enabled_tiers": [0, 0, 1, 1]},
+        "T13.enabled_unsorted_with_4": {"enabled_tiers": [3, 4, 0]},
+        "T14.calibration_huge_nested": {"calibration": {"a": [[[[1]]]] * 1000}},
+        "T15.embedder_model_int": {"embedder_model": 3},
+    }
+    for label, change in muts.items():
+        r = make_report(tmp_path / "rt", lambda rec, c=change: rec.update(c))
+        go(env, work_db, label, approve_args(r))
