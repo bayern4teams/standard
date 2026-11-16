@@ -34,3 +34,11 @@
 - Done: probe script `evidence/P2-S03/redteam/test_rt_p2s03.py` (13 probes), run on server clone B through `srv-test.sh` (tags `rt-p2s03-probe1` to `-probe5`, `rt-p2s03-step`); step tests 22 passed; guards 8 of 8; one read-only probe on the real volume (RT-13); `REDTEAM.md` and `redteam/raw/probes_round1.log` written.
 - Result: 23 pass, 3 fail (F1 `&` forms in `org_key`, F2 wrong `Fix:` text for a failing `STD_ADMIN_URL`, F3 contract tests that a wrong implementation passes), 1 limit, 1 owner (`trgm_threshold` range), 2 deferred (mutation gate; seed on the real volume with FIX1).
 - Next: round 2 re-checks F1 to F3 only. Open questions for the owner are listed at the end of `REDTEAM.md`.
+
+## Test writer (fix round 1)
+
+- Graphs: not used (the code is small; `tier1.py`, `seed.py`, `cli.py::seed_command`, `0009_translit.sql` read directly).
+- Done: `tests/contract/p2_s03/test_p2_s03_round1_planted.py` (X09 F1, X11-X13, X16, X17 F3) and `test_p2_s03_round1_cli.py` (X10 F2, X14, X15 F3). Server run on clone B at `3979c72`: 6 fail (X09 x5, X10), 11 pass; each passing test was failed by a hand-applied mutation in clone B and reverted (see `TESTS_FAIL.md`, "Fix round 1"). Guards `run_all.sh --cloud` 8 of 8.
+- `tests/pending.txt` is empty and stays so: adding the step turns the passing tests into strict XPASS.
+- Next: the implementer fixes F1 (`org_key` with a lone punctuation sign in a form) and F2 (the `Fix:` text of `seed_command` names `STD_ADMIN_URL`).
+- Open question for the lead: X09 `[slash]` asserts that a lone "/" in a form behaves like a lone "&" (the plan says whole tokens; it names no punctuation rule). Drop that case if the owner wants only "&".
