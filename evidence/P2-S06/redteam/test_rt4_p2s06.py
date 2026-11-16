@@ -452,3 +452,21 @@ def test_rt4_client_heal(tmp_path: Path) -> None:
     for sv in started:
         with contextlib.suppress(Exception):
             sv.shutdown()
+
+
+def test_rt4_client_health_badgzip(tmp_path: Path) -> None:
+    """`health` says it returns False when the endpoint is down; a bad-gzip answer on /health and /models?"""
+    srv = RawServer(lambda n, p, s: s.sendall(reply(b"bad", GZ)))
+    try:
+        cl = ModelClient(settings(srv.url, tmp_path))
+        try:
+            emit("4.health.badgzip", f"returned {cl.health('llm')}")
+        except BaseException as exc:  # noqa: BLE001
+            emit("4.health.badgzip", f"RAISED {type(exc).__name__}: {short(exc, 100)}")
+    finally:
+        srv.close()
+    srv = RawServer(lambda n, p, s: s.sendall(head(503, 0)))
+    try:
+        emit("4.health.http503", f"returned {ModelClient(settings(srv.url, tmp_path)).health('llm')}")
+    finally:
+        srv.close()
