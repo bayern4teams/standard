@@ -37,7 +37,16 @@ from test_p2_s06_fix1 import (
 )
 
 LONE = "\ud800"  # a lone high surrogate; JSON text spells it \ud800
-DEPTHS = (5_000, 50_000)
+# (where, depth). Content 5,000 deep is left out: Python 3.13's JSON decoder reads it, the answer is
+# then a list and counts as invalid_answer today, so a test for it cannot fail first (L3). Measured
+# on the server in fix round 2: content-5000 passes on the unfixed code, the other five fail.
+DEEP = [
+    ("content", 50_000),
+    ("evidence", 5_000),
+    ("evidence", 50_000),
+    ("arguments", 5_000),
+    ("arguments", 50_000),
+]
 
 
 def answer(**part: str) -> str:
@@ -189,8 +198,7 @@ def deep_hostiles(depth: int) -> dict[str, Hostile]:
     }
 
 
-@pytest.mark.parametrize("depth", DEPTHS)
-@pytest.mark.parametrize("where", ["content", "evidence", "arguments"])
+@pytest.mark.parametrize(("where", "depth"), DEEP)
 def test_P2_S06_Y03_deeply_nested_json_fails_one_value_and_the_run_row_ends_final(
     refdb: PgServer, work_db: WorkDb, tmp_path: Path, where: str, depth: int
 ) -> None:
