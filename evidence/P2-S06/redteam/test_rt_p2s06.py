@@ -465,7 +465,7 @@ def test_rt08_retry_queue(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> N
     with Run(refdb, work_db, tmp_path / "b", lambda c: (503, {"e": 1}), n=3, extra={"STD_GPU_MAX_RETRIES": "1"}) as r:
         done = r.go()
         emit("08.503_always", f"rc={done.returncode} requests={len(r.seen)} sugg={len(r.suggestions())} runs={[(x[1], x[3]) for x in r.runs()]} queue={r.q('SELECT phase, reason, attempts FROM work.work_queue')} out={short(r.out[-200:])}")
-        emit("08.events", short(r.q("SELECT action, count(*) FROM work.decision_event WHERE action LIKE 'gpu.%' GROUP BY 1")))
+        emit("08.events", short(r.q("SELECT action, count(*) FROM work.decision_event WHERE action = ANY(%s) GROUP BY 1", ["gpu.retry", "gpu.queue"])))
 
     mode = {"fail": True}
 
