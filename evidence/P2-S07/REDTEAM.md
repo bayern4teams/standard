@@ -73,3 +73,52 @@ Not run: `scripts/verify.sh --cloud --step P2-S07` (the lead allowed only `srv-t
 | 8b | Idempotence: `std db migrate` twice | PASS. `0 applied` twice, one `queue.push` row | RT-8c |
 | 8c | Append-only guards (`tests/contract/p0_s05`, `p0_s04`) | PASS. 9 + more tests of the two steps pass with the migration | `contract_run.log` |
 | 8d | `review_item.candidates` shape check | FAIL, low (F8) | RT-8k |
+
+# Round 2
+
+Fix under test: IMPL f085b2f / 1a31a6d (`src/standard/review/queue.py` only). Server clone B through `srv-test.sh`, head at run time contained both commits. Probes: `redteam/test_rt_p2s07.py` (round 1, re-run unchanged) and `redteam/test_rt2_p2s07.py` (round 2, 6 tests). Raw: `redteam/raw/r2_probe_round1_rerun.log` (13 passed), `r2_probe_round2.log` (6 passed; verdicts are the `RT2` lines), `r2_contract_run.log` (`tests/contract/p2_s07 p0_s05 p0_s04`: 28 passed, 0 skipped, X04 to X08 included). Not run: `verify.sh --cloud` and the mutation gate (lead allowed only `srv-test.sh`; DEFERRED, command `uv run --frozen python scripts/mutation_gate.py --step P2-S07`). Graphs not used (one file read directly). F6 to F9 not retested (owner items).
+
+## Round 2 summary
+
+Re-check of round 1: F1, F3 (two global aliases), F4, F5 closed. F2 closed for the name of a new entity; the same push failure for a reference name with a line break is not closed (F10). New: F11 (same-pull `new_entity` and global alias for one name), F12 (empty name), F13, F14 (low). Round-2 attacks: 24 pass, 3 fail (F10, F11, F12), 4 limit, 0 owner, 1 deferred (mutation gate), 0 N/A. Medium or higher: F10, F11 (fix cycle). F12 and below are low.
+
+## Round 2 findings
+
+| # | Sev | Where | What | Reproduction |
+|---|---|---|---|---|
+| F10 | medium | `queue.py::_one_line` is applied to new names only; `argilla_adapter.py::_candidates` (refuses `\n`, `\r`); `queue.py::_push_values` | Round-1 row 6d (RT-6h) is still FAIL: an existing reference entity whose name has a line break makes the whole push of its type fail with the generic "start Argilla ..." line (J11). The fix cleans names that review creates, not names that reference data holds (nothing in `refdata/` collapses names; the grep for whitespace handling found none). Every later push of the type stops until the name is edited in SQL. | RT-6h / N8: `rc=1 ... ValueError: candidate c1 contains a line break`. Fix idea: build the candidate text from `_one_line(name)` in `_push_values` (or in `_candidates`). |
+| F11 | medium | `queue.py:107-112` (`ALIAS_PENDING_SQL`), `_new_entity` | F3 is closed for two aliases, not for the same class: a `new_entity` answer for one twin and a global `exact` answer for the other twin in one pull (or before `std events apply`) give a name that is global for two entities. `NAME_TAKEN_SQL` sees only applied `stdref` names, `ALIAS_PENDING_SQL` sees only pending `alias.add`; a pending `entity.propose` is in neither. Both orders fail. Sequential case is correct once events are applied. | RT2 A3: `new_first [{'entity_id': 55, 'name_type': 'common', 'scope_binding_id': None}, {'entity_id': 54, 'name_type': 'alias', 'scope_binding_id': None}]`; `alias_first` the same. Fix idea: also look for an unapplied `entity.propose` with the same `norm_name` and type. |
+| F12 | low | `queue.py:549-553` (`_one_line`) | A display value of only control characters (`"\x01\x02"`) becomes the empty name: a trusted active entity with `name = ''` and `norm_name = '\x01\x02'`. A later push shows `c1: `. Not reachable for blank or whitespace values (`is_blank` stops them). | RT2 N4 ctl_only `names=[('', '\x01\x02')]`; N5 FAIL. Fix idea: refuse (`QueueError`) when the cleaned name is empty. |
+| F13 | low | `queue.py::_apply` / `_one_line` | `name` and `norm_name` of a new entity can disagree: `"d\x01up"` is stored with name `dup` and `norm_name` `d\x01up`; an existing entity named `dup` then looks identical in a candidate list while tier 0 treats them as two names. Collision is cosmetic (two equal lines `c1`, `c2`). | N4 ctl_mixed `('zz.. dup', 'zz.. d\x01up')`; push with both as candidates `rc=0`. |
+| F14 | low | `queue.py:373` (`PULL_LOCK_SQL`), `queue.py:517` | (a) The lock wait has no timeout and prints nothing: a second pull of a dataset waits as long as the first one lives (Argilla call timeout 60 s per request, plus a stopped process). (b) Full-width and Arabic digits in `other_entity_id` were accepted in round 1 (RT-7i) and are now refused, with the message; a deliberate tightening, listed so the owner knows. | L1c below; E4 `arabic`, `fullw` `item=open`. |
+
+## Round 2 attacks
+
+| ID | Attack | Result | Raw excerpt |
+|---|---|---|---|
+| R2-ALL-01 | `srv-test.sh` on p2_s07 + p0_s05 + p0_s04 | PASS: 28 passed, 0 skipped (X04 to X08 among them) | `28 passed in 146.25s` |
+| R2-ALL-02 | Mutation gate | DEFERRED (local or server): `uv run --frozen python scripts/mutation_gate.py --step P2-S07` | not run |
+| R2-ALL-03 | Claims by own SQL (D1) | PASS. (1) `pg_locks` shows the pull's wait as one ungranted advisory row, key `objsubid=1` (bigint form); (2) after SIGKILL no advisory row is left; (3) `ref.entity_name` rows for the three twins are 1 global, 2 scoped to the binding | L1c `waiting=[{'pid': 140, 'granted': False, 'objid': 2773005509, 'objsubid': 1}]`; L2b `[]`; A1b |
+| R2-ALL-04 | Round-1 probes re-run on the head | PASS for F1 (RT-2f/2g/2h/2i: 12 of 12 once each, 6 proposes), F3 (RT-3b `scope_binding_id` 15 None, 16 1), F4 (RT-5b/5g/5h), F5 (RT-7g/7h: later value resolved, message with Fix); FAIL RT-6h (F10) | `r2_probe_round1_rerun.log`: `13 passed` |
+| 1a | Lock: second pull while the first holds it | PASS (RT-DATA-06 "waits"): blocks, one waiting backend, no output; after release it applies its 4 responses once each | L1c `alive=True`; L1g `rc=0 'skill: 4 responses applied'`; L1h `{2: 1, 3: 1, 4: 1, 5: 1}` |
+| 1b | Lock wait has a limit | LIMIT (F14a): no timeout and no message; a stopped holder hangs the second pull. Needs a stopped or hostile process | L1c |
+| 1c | Two datasets in parallel | PASS: pull of `language` while `skill` is locked returns in 0.7 s | L1d `0.7s rc=0 nothing open for language` |
+| 1d | Hash collision | PASS for the real keys: 17 real keys (all `match_policy` types, both suggestion datasets, `std.events.apply`, `std.migrate`, `std.run`) have distinct `hashtext`. LIMIT for free `--type` text: a collision exists (types `t16568`, `t303384`, hash 269581952); there the second pull blocks on an unrelated dataset (liveness only, no wrong write) | L1a `17 keys`; L1b/L1f `blocked=True` |
+| 1e | Lock released on crash | PASS: SIGKILL of the process group after 3 or more events: no advisory row left; re-pull applies the rest | L2a, L2b `[]`, L2c `rc=0 skill: 14 responses applied` |
+| 1f | Mid-chunk crash: no loss, no double | PASS: 22 values, one `review.approve` each, 14 `entity.propose` for 14 `new_entity`, 22 current mappings, 22 done items (1 open item is the world's own value) | L2d `[1]`, L2e `14`, L2f `22`, L2g |
+| 1g | Lock lost: applied twice? | LIMIT: `DONE_ITEM_SQL` still has no `status = 'open'` check or row count. The lock is a session lock on the same connection as the transaction (`queue.py:373`, same `work`), so it is lost only when that connection dies (the pull then dies with it, nothing applies) or when code outside the diff takes the same key. A pooler in transaction mode (not used: direct `std_work_url`) would break it. No attack from the diff's own code reaches it | `queue.py:80-83`, `:373` |
+| 1h | Pull while a push runs | PASS: 8 answers once each, no value with two open items, no open item for a resolved value | L3b/L3c/L3e |
+| 1i | Idle-in-transaction timeout kills the lock holder during the Argilla call | LIMIT / not checked in production: the connection is idle in a transaction while Argilla is read; a global `idle_in_transaction_session_timeout` (none in this repository: only `stdref_reader` has one, `0007_database_hardening.sql:22`) would end the pull with a connection error, not a double apply | grep |
+| 2a | `_one_line`: names that differ only in control characters | PASS (F13 low): no collision error, `events apply` rc 0, later push with both as candidates rc 0 | N3, N6 |
+| 2b | Unicode white space: NBSP, U+2028, NEL, VT/FF | PASS: each becomes one space; names `... nb sp`, `... ls sp`, `... nel sp`, `... vt ff` | N5 |
+| 2c | Bidi control (U+202E) | LIMIT: stays in the name (category Cf, not Cc); the display value already has it in the record, so no new exposure | N4 bidi |
+| 2d | 3,000-character name, ESC control | PASS: stored whole (push cuts text at 2,000 as before), ESC removed | N4 long/esc, N6 |
+| 2e | Name empty after cleaning | FAIL, low (F12) | N4 ctl_only `('', '\x01\x02')` |
+| 2f | Reference names with U+2028, NEL, VT as candidates | INFO: push rc 0 each (the adapter refuses only `\n` and `\r`); not checked how the Argilla UI draws them | N7 |
+| 3a | Three twins, all `global` | PASS: 1 global, 2 scoped to the binding, both blocked ones carry "global blocked: name not unique" in the evidence | A1b, A1c |
+| 3b | Alias pending from an earlier pull blocks a later pull | PASS | A2 |
+| 3c | Alias vs a pending new entity (same name, same pull) | FAIL (F11), both orders | A3 |
+| 3d | Idempotent re-pull and apply | PASS: 31 events before and after | A1d |
+| 4a | F4: subject and object one survivor | PASS: item `open`, pull rc 1, message names both entities and says how to fix; the other suggestion `accepted`, relation applied, outbox pending 0, second `events apply` rc 0 | RT-5b/5c/5e/5f: `{1: 'open', 2: 'accepted', 3: 'open'}` |
+| 5a | F5 forms | PASS: `"5"`, `"05"`, `"000N"`, `" N "`, `"N\n"` resolve to the right entity; `"٣"`-style Arabic digits, full-width digits, `"+N"`, `"-N"`, `"N_0"`, `"²"`, empty, 30 nines are refused (item open, message, no traceback), the later valid response of the same pull is applied | E2, E3, E4, E5, E6 |
+| 5b | 30 digits | known owner item F9b (message only): item open, no traceback | E4 long30 |

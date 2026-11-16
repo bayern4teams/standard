@@ -1,0 +1,73 @@
+RT2 L1a hashtext of all real dataset keys and the other single-key locks are distinct PASS 17 keys
+RT2 L1b collision of two --type names (liveness only) INFO [{'h': 269581952, 'a': 16568, 'b': 303384}]
+RT2 L1c second pull blocks while the lock is held (no timeout, no message) PASS alive=True waiting=[{'pid': 140, 'granted': False, 'objid': 2773005509, 'objsubid': 1}]
+RT2 L1d another dataset's pull is not blocked PASS 0.7s rc=0 nothing open for language
+RT2 L1f collision t16568/t303384: pull of an unrelated type blocked by the other's lock INFO blocked=True
+RT2 L1g blocked pull after release INFO rc=0 'skill: 4 responses applied'
+RT2 L1h after release: exactly one review.approve per value PASS {2: 1, 3: 1, 4: 1, 5: 1}
+RT2 L1i no advisory lock left after the pull exits PASS []
+.RT2 L2a SIGKILL during pull INFO killed at approve-events=5 held=1 rc=-9
+RT2 L2b lock released after SIGKILL of the pull PASS []
+RT2 L2c pull after the crash INFO 1.3s rc=0 skill: 14 responses applied
+RT2 L2d after crash + re-pull: one review.approve per value PASS killed=True [1]
+RT2 L2e entity.propose == new_entity answers PASS 14
+RT2 L2f one current mapping per value PASS [{'n': 22}]
+RT2 L2g review_item states INFO [{'status': 'open', 'n': 1}, {'status': 'done', 'n': 22}]
+.RT2 L3a pull || push INFO pull rc=0 skill: 8 responses applied | push rc=0 sing value 5. |  | Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] | Sending records...: 100%|██████████| 1/1 [00:00<00:00, 16.43batch/s]
+RT2 L3b one review.approve per answered value PASS {2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1}
+RT2 L3c no value has two open items PASS []
+RT2 L3d review_item states INFO [{'status': 'open', 'n': 6}, {'status': 'done', 'n': 8}]
+RT2 L3e no open item for an already resolved value PASS []
+.RT2 N0 observed INFO {'ctl_only': True, 'ctl_mixed': True, 'nbsp': True, 'u2028': True, 'nel': True, 'bidi': True, 'long': True, 'vt': True, 'esc': True}
+RT2 N2 pull INFO rc=0 field_of_study: 9 responses applied
+RT2 N3 events apply rc 0 PASS std events apply: 18 applied, 0 already applied
+RT2 N4 ctl_only INFO mapping=('resolved', 36) names=[('', '\x01\x02')]
+RT2 N5 ctl_only: name non-empty, one line, no Cc FAIL ''
+RT2 N4 ctl_mixed INFO mapping=('resolved', 37) names=[('zzdcd356f2 dup', 'zzdcd356f2 d\x01up')]
+RT2 N5 ctl_mixed: name non-empty, one line, no Cc PASS 'zzdcd356f2 dup'
+RT2 N4 nbsp INFO mapping=('resolved', 38) names=[('zzdcd356f2 nb sp', 'zzdcd356f2 nb sp')]
+RT2 N5 nbsp: name non-empty, one line, no Cc PASS 'zzdcd356f2 nb sp'
+RT2 N4 u2028 INFO mapping=('resolved', 39) names=[('zzdcd356f2 ls sp', 'zzdcd356f2 ls sp')]
+RT2 N5 u2028: name non-empty, one line, no Cc PASS 'zzdcd356f2 ls sp'
+RT2 N4 nel INFO mapping=('resolved', 40) names=[('zzdcd356f2 nel sp', 'zzdcd356f2 nel sp')]
+RT2 N5 nel: name non-empty, one line, no Cc PASS 'zzdcd356f2 nel sp'
+RT2 N4 bidi INFO mapping=('resolved', 41) names=[('zzdcd356f2 bi\u202edi', 'zzdcd356f2 bi\u202edi')]
+RT2 N5 bidi: name non-empty, one line, no Cc PASS 'zzdcd356f2 bi\u202edi'
+RT2 N4 long INFO mapping=('resolved', 42) names=[('zzdcd356f2 xxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 'zzdcd356f2 xxxxxxxxxxxxxxxxxxxxxxxxxxxxx')]
+RT2 N5 long: name non-empty, one line, no Cc PASS 'zzdcd356f2 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+RT2 N4 vt INFO mapping=('resolved', 43) names=[('zzdcd356f2 vt ff', 'zzdcd356f2 vt ff')]
+RT2 N5 vt: name non-empty, one line, no Cc PASS 'zzdcd356f2 vt ff'
+RT2 N4 esc INFO mapping=('resolved', 44) names=[('zzdcd356f2 esc', 'zzdcd356f2 es\x1bc')]
+RT2 N5 esc: name non-empty, one line, no Cc PASS 'zzdcd356f2 esc'
+RT2 N6 later push with all new entities as candidates PASS rc=0 pushed 1 values of field_of_study to std_review_field_of_study | WARNING:argilla.sdk:DatasetRecords: The provided batch size 256 was normalized. Using value 1. |  | Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] | Sending records...: 100%|██████████| 1/1 [00:00<00:00, 17.89batch/s]
+RT2 N7 planted ref name with u2028 as candidate INFO rc=0 rds: The provided batch size 256 was normalized. Using value 1. |  | Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] | Sending records...: 100%|██████████| 1/1 [00:00<00:00, 18.52batch/s]
+RT2 N7 planted ref name with nel as candidate INFO rc=0 rds: The provided batch size 256 was normalized. Using value 1. |  | Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] | Sending records...: 100%|██████████| 1/1 [00:00<00:00, 18.16batch/s]
+RT2 N7 planted ref name with vt as candidate INFO rc=0 rds: The provided batch size 256 was normalized. Using value 1. |  | Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] | Sending records...: 100%|██████████| 1/1 [00:00<00:00, 20.94batch/s]
+RT2 N8 planted reference name with a line break does not fail the push (F2b, round-1 RT-6h) FAIL rc=1 error: std review push failed. Fix: run `std db migrate`, start Argilla, check STD_WORK_URL, STD_REF_URL and STD_ARGILLA_* in .env. Detail: ValueError: candidate c1 contains a line break, which would fake a numbered line. Fix: remove the line break from the candidate before the push
+.RT2 A1a three twins pull INFO rc=0 industry: 3 responses applied; value 3: global blocked: name not unique; value 4: global blocked: name not unique
+RT2 A1b three twins: exactly one global, two scoped to the binding PASS [{'entity_id': 49, 'scope_binding_id': None}, {'entity_id': 50, 'scope_binding_id': 1}, {'entity_id': 51, 'scope_binding_id': 1}]
+RT2 A1c the two blocked ones carry the message in review.approve evidence PASS [('3', 'global blocked: name not unique'), ('4', 'global blocked: name not unique')]
+RT2 A1d idempotent re-pull adds no event PASS 31->31
+RT2 A2 pending alias.add of an earlier pull blocks a later global PASS [{'entity_id': 52, 'scope_binding_id': None}, {'entity_id': 53, 'scope_binding_id': 1}]
+RT2 A3 new_first: a global name has one owner (new entity vs global alias of one pull) FAIL rc=0 [{'entity_id': 55, 'name_type': 'common', 'scope_binding_id': None}, {'entity_id': 54, 'name_type': 'alias', 'scope_binding_id': None}]
+RT2 A3 alias_first: a global name has one owner (new entity vs global alias of one pull) FAIL rc=0 [{'entity_id': 56, 'name_type': 'alias', 'scope_binding_id': None}, {'entity_id': 57, 'name_type': 'common', 'scope_binding_id': None}]
+.RT2 E1 pull INFO rc=1 error: language: 6 responses applied; not applied (the items stay open): value 2: other_entity needs an entity ID in other_entity_id, got '٥٩'. Fix: write the ID as the digits 0 to 9; value 4: other_entity needs an entity ID in other_entity_id, got '６０'. Fix: write the ID as the digits 0 to 9; value 11: other_entity needs an entity ID in other_entity_id, got '+61'. Fix: write the ID as the digits 0 to 9; value 7: function public_api.resolve(numeric) does not exist | LINE 1: ...status, version FROM ref.entity WHERE entity_id = public_api... |                                                              ^ | HINT:  No function matches the given name and argument types. You might need to add explicit type casts.; value 13: other_entity needs an entity ID in other_entity_id, got '²'. Fix: write the ID as the digits 0 to 9; value 3: other_entity needs an entity ID in other_entity_id, got ''. Fix: write the ID as the digits 0 to 9; value 8: other_entity needs an entity ID in other_entity_id, got '-69'. Fix: write the ID as the digits 0 to 9; value 14: other_entity needs an entity ID in other_entity_id, got '70_0'. Fix: write the ID as the digits 0 to 9
+RT2 E2 no Python traceback in the pull output PASS 
+RT2 E3 the later valid response is applied PASS 
+RT2 E4 ok INFO mapping=('resolved', 58) entity_expected=58 item=done
+RT2 E4 arabic INFO mapping=('unresolved', None) entity_expected=59 item=open
+RT2 E4 fullw INFO mapping=('unresolved', None) entity_expected=60 item=open
+RT2 E4 plus INFO mapping=('unresolved', None) entity_expected=61 item=open
+RT2 E4 lead INFO mapping=('resolved', 62) entity_expected=62 item=done
+RT2 E4 space INFO mapping=('resolved', 63) entity_expected=63 item=done
+RT2 E4 nl INFO mapping=('resolved', 64) entity_expected=64 item=done
+RT2 E4 zeros INFO mapping=('resolved', 65) entity_expected=65 item=done
+RT2 E4 long30 INFO mapping=('unresolved', None) entity_expected=66 item=open
+RT2 E4 sup INFO mapping=('unresolved', None) entity_expected=67 item=open
+RT2 E4 empty INFO mapping=('unresolved', None) entity_expected=68 item=open
+RT2 E4 minus INFO mapping=('unresolved', None) entity_expected=69 item=open
+RT2 E4 ugr INFO mapping=('unresolved', None) entity_expected=70 item=open
+RT2 E5 plain digits, leading zeros/spaces/newline resolve to the right entity PASS ['lead', 'nl', 'ok', 'space', 'zeros']
+RT2 E6 non-ASCII, signed, underscored, 30-digit and empty IDs are refused (item open) PASS 
+.
+6 passed in 131.22s (0:02:11)

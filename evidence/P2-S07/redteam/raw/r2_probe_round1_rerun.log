@@ -1,0 +1,91 @@
+RT RT-1a push writes no review.* event PASS queue.push events=1
+RT RT-1b pull INFO rc=0 skill: 1 responses applied
+RT RT-1c AI-agreed/draft/discarded values stay unresolved; only the submitted one resolves PASS before={'draft': ('unresolved', None, 'tier0.none', 'none'), 'discarded': ('unresolved', None, 'tier0.none', 'none'), 'human': ('unresolved', None, 'tier0.none', 'none'), 'ai only': ('unresolved', None, 'tier0.none', 'none')} after={'draft': ('unresolved', None, 'tier0.none', 'none'), 'discarded': ('unresolved', None, 'tier0.none', 'none'), 'human': ('resolved', 3, 'review', 'exact'), 'ai only': ('unresolved', None, 'tier0.none', 'none')}
+RT RT-1d no resolved mapping from any method except tier0/review PASS [{'n': 0}]
+RT RT-1e review mapping's event is human + review.approve by the reviewer PASS [{'actor': 'rev3646dc47', 'actor_type': 'human', 'action': 'review.approve'}]
+RT RT-1f late second response on a done record changes nothing PASS rc=0 skill: 0 responses applied events 46->46
+RT RT-1g draft later submitted is applied once PASS ('resolved', 1, 'review', 'exact')
+RT RT-1h every review.* event has actor_type human PASS non-human=0
+.RT RT-2a pull INFO rc=1 error: technology: 2 responses applied; not applied (the items stay open): value 7: entity 6 is deprecated and of type technology, but an active technology is needed. Fix: answer with another entity; value 4: entity 12 is active and of type skill, but an active technology is needed. Fix: answer with another entity; value 5: entity 8 is proposed and of type technology, but an active technology is needed. Fix: answer with another entity; value 2: function public_api.resolve(numeric) does not exist | LINE 1: ...status, version FROM ref.entity WHERE entity_id = public_api... |                                                              ^ | HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+RT RT-2b pull with unappliable responses exits 1 PASS 
+RT RT-2c the good response is applied and committed PASS 
+RT RT-7a stale: no event, item stays open, mapping unchanged PASS events=0 item=open mapping=('unresolved', None, 'tier0.none', 'none')
+RT RT-7a otype: no event, item stays open, mapping unchanged PASS events=0 item=open mapping=('unresolved', None, 'tier0.none', 'none')
+RT RT-7a proposed: no event, item stays open, mapping unchanged FAIL events=1 item=open mapping=('unresolved', None, 'tier0.none', 'none')
+RT RT-7a badid: no event, item stays open, mapping unchanged PASS events=0 item=open mapping=('unresolved', None, 'tier0.none', 'none')
+RT RT-7b stale response: no half-written candidate rejection PASS [{'n': 0}]
+RT RT-2d choose-and-reject the same candidate is not accepted as both FAIL mapping=('resolved', 10, 'review', 'exact') rejections=1
+RT RT-7c second pull: exit 1 again, 'ok' value still has exactly 1 review event PASS rc=1 d of type technology, but an active technology is needed. Fix: answer with another entity; value 2: function public_api.resolve(numeric) does not exist | LINE 1: ...status, version FROM ref.entity WHERE entity_id = public_api... |                                                              ^ | HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+RT RT-7d INFO events 40 -> 45
+RT RT-7e queue.push is not a review.* action and exists PASS 
+RT RT-1i every review.* event has actor_type human PASS non-human=0
+.RT RT-7f poison pull INFO rc=1 error: language: 1 responses applied; not applied (the items stay open): value 3: other_entity needs an entity ID in other_entity_id, got '²'. Fix: write the ID as the digits 0 to 9
+RT RT-7g a typo answer (superscript digit) does not stop the later good response PASS after=('resolved', 14, 'review', 'exact') poison item=open
+RT RT-7h second pull INFO rc=1 error: language: 0 responses applied; not applied (the items stay open): value 3: other_entity needs an entity ID in other_entity_id, got '²'. Fix: write the ID as the digits 0 to 9
+.RT RT-3a pull INFO rc=0 industry: 5 responses applied; value 6: global blocked: name not unique
+RT RT-3b #120: two answers of ONE pull cannot both make the same name global for 2 entities PASS alias rows=[{'entity_id': 15, 'scope_binding_id': None}, {'entity_id': 16, 'scope_binding_id': 1}]
+RT RT-3c review evidence of the twins INFO {"choice": "c1", "argilla": {"updated_at": "2026-11-16T19:30:34.414667", "inserted_at": "2026-11-16T19:30:34.414667"}, "entity_id": 15, "record_id": "e3ea5866-d441-4567-85db-520f043af4a8", "match_type": "exact", "alias_scope": "global"}; {"choice": "c1", "result": "global blocked: name not unique", "argilla": {"updated_at": "2026-11-16T19:30:34.515042", "inserted_at": "2026-11-16T19:30:34.515042"}, "entity_id": 16, "record_id": "dc0a923f-5185-4aba-b576-eb62ebdfeda5", "match_type": "exact", "alias_scope": "global"}
+RT RT-3d same name+entity answered twice, applied twice: one alias row PASS [{'n': 1}]
+RT RT-3e full-width value: alias norm_name equals the value's NFKC norm PASS [{'name': 'zz681b29b5 ＦＵＬＬ ＷＩＤＴＨ', 'norm_name': 'zz681b29b5 full width'}] norm='zz681b29b5 full width'
+RT RT-3f second pull: no new events PASS 
+RT RT-3g sequential global for a name another entity already has is blocked, scoped, message PASS global blocked: name not unique {'name': 'zz681b29b5 twin', 'value_id': 13, 'entity_id': 19, 'norm_name': 'zz681b29b5 twin', 'entity_type': 'industry', 'scope_binding_id': 1} pull=industry: 1 responses applied; value 13: global blocked: name not unique
+.RT RT-4a repeated pull does not create a second entity (3 values -> 3 proposes) PASS proposes=3 rc=0 field_of_study: 3 responses applied
+RT RT-4b entity IDs come from ref.entity_id_seq (above the pre-pull value, unique) PASS [21, 22, 23] top_before=20
+RT RT-4c new entities are active and of the dataset's type PASS [{'entity_id': 21, 'entity_type': 'field_of_study', 'status': 'active'}, {'entity_id': 22, 'entity_type': 'field_of_study', 'status': 'active'}, {'entity_id': 23, 'entity_type': 'field_of_study', 'status': 'active'}]
+RT RT-4d each new entity's mapping is resolved PASS [('resolved', 21, 'review', 'exact'), ('resolved', 22, 'review', 'exact'), ('resolved', 23, 'review', 'exact')]
+RT RT-4e twin values both new_entity: distinct entities per trusted norm name INFO [{'norm_name': 'zz65f76d0a fresh', 'n': 2}, {'norm_name': 'zz65f76d0a nl', 'n': 1}]
+RT RT-4f names with a newline INFO []
+RT RT-4g a new entity whose name has a line break does not break later pushes PASS rc=0 pushed 1 values of field_of_study to std_review_field_of_study | WARNING:argilla.sdk:DatasetRecords: The provided batch size 256 was normalized. Using value 1. |  | Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] | Sending records...: 100%|██████████| 1/1 [00:00<00:00, 17.51batch/s]
+.RT RT-6a push INFO rc=0 set with name {name!r} not found in workspace {workspace.name!r}") | WARNING:argilla.sdk:DatasetRecords: The provided batch size 256 was normalized. Using value 7. |  | Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] | Sending records...: 100%|██████████| 1/1 [00:00<00:00, 14.45batch/s]
+RT RT-6b no raw '<' or '>' in any pushed field PASS records=7 []
+RT RT-6c every text field has use_markdown false PASS {'value': False, 'context': False, 'candidates': False, 'ai_opinions': False}
+RT RT-6d very long value is cut and its full length noted PASS longest=2000 cut-meta=[{'value_id': '5', 'batch': '1045', 'priority': 1, 'value_full_length': 9016}]
+RT RT-6e suggestion sample INFO [None]
+RT RT-6f pull INFO rc=1 error: country: 1 responses applied; not applied (the items stay open): value 2: other_entity needs an entity ID in other_entity_id, got '1; DROP TABLE work.decision_event'. Fix: write the ID as the digits 0 to 9
+RT RT-6g injection text in note/other_entity_id is inert (decision_event intact) PASS 
+.RT RT-6h entity name with a line break as candidate INFO rc=1 error: std review push failed. Fix: run `std db migrate`, start Argilla, check STD_WORK_URL, STD_REF_URL and STD_ARGILLA_* in .env. Detail: ValueError: candidate c1 contains a line break, which would fake a numbered line. Fix: remove the line break from the candidate before the push
+.RT RT-5a push INFO rds: The provided batch size 256 was normalized. Using value 3. |  | Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] | Sending records...: 100%|██████████| 1/1 [00:00<00:00, 22.11batch/s] || rds: The provided batch size 256 was normalized. Using value 1. |  | Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] | Sending records...: 100%|██████████| 1/1 [00:00<00:00, 27.00batch/s]
+RT RT-5b pull relation_suggest INFO rc=1 error: relation_suggest: 1 responses applied; not applied (the items stay open): suggestion 1: entity 31 and entity 32 are both entity 36 now, a relation needs two entities. Fix: answer reject, or merge or undo the merge and push the suggestion again; suggestion 3: entity 35 is deprecated and of type technology, but an active entity is needed. Fix: answer with another entity
+RT RT-5c statuses INFO {1: 'open', 2: 'accepted', 3: 'open'}
+RT RT-5d pull merge_suggest INFO rc=0 merge_suggest: 1 responses applied
+RT RT-5e events apply INFO rc=0 std events apply: 1 applied, 0 already applied
+RT RT-5f outbox pending INFO [{'n': 0, 'att': None, 'err': None}] second apply rc=0 std events apply: 0 applied, 0 already applied
+RT RT-5g accepted relation whose subject and object resolve to one survivor is refused at pull (open, exit 1), not left to wedge the outbox PASS status=open rc=1 outbox=[{'n': 0, 'att': None, 'err': None}]
+RT RT-5h control relation s2 reaches ref.entity_relation PASS apply: std events apply: 1 applied, 0 already applied
+RT RT-5i relation to a deprecated object stays open PASS status=open
+RT RT-5j merge accept: stored only, no stdref change PASS merge status=accepted
+RT RT-5k second pull creates no extra relation.add PASS 
+.RT RT-2e concurrent pulls INFO rc=0 seniority: 0 responses applied || rc=0 seniority: 0 responses applied || rc=0 seniority: 12 responses applied
+RT RT-2f concurrent pulls: exactly one review.approve per value PASS {'n0': 1, 'n1': 1, 'n2': 1, 'n3': 1, 'n4': 1, 'n5': 1, 'c0': 1, 'c1': 1, 'c2': 1, 'c3': 1, 'c4': 1, 'c5': 1}
+RT RT-2g concurrent pulls: exactly 6 entity.propose PASS proposes=6
+RT RT-2h one current mapping per value PASS [{'n': 12}]
+RT RT-2i one alias per approved value PASS [{'n': 6}]
+RT RT-2j pull || run INFO pull rc=0 seniority: 1 responses applied | run rc=0 std run: binding 1: 1 values evaluated, 0 new; {'resolved': 12, 'unresolved': 2}
+RT RT-2k RT-DATA-06 current mappings = values after pull||run PASS 14 vs 14
+.RT RT-8a grants INFO action_type:std_admin:DELETE; action_type:std_admin:INSERT; action_type:std_admin:REFERENCES; action_type:std_admin:SELECT; action_type:std_admin:TRIGGER; action_type:std_admin:TRUNCATE; action_type:std_admin:UPDATE; action_type:std_app:SELECT; decision_event:std_admin:DELETE; decision_event:std_admin:INSERT; decision_event:std_admin:REFERENCES; decision_event:std_admin:SELECT; decision_event:std_admin:TRIGGER; decision_event:std_admin:TRUNCATE; decision_event:std_admin:UPDATE; decision_event:std_app:INSERT; decision_event:std_app:SELECT; merge_suggestion:std_admin:DELETE; merge_suggestion:std_admin:INSERT; merge_suggestion:std_admin:REFERENCES; merge_suggestion:std_admin:SELECT; merge_suggestion:std_admin:TRIGGER; merge_suggestion:std_admin:TRUNCATE; merge_suggestion:std_admin:UPDATE; merge_suggestion:std_app:INSERT; merge_suggestion:std_app:SELECT; merge_suggestion:std_app:UPDATE; relation_suggestion:std_admin:DELETE; relation_suggestion:std_admin:INSERT; relation_suggestion:std_admin:REFERENCES; relation_suggestion:std_admin:SELECT; relation_suggestion:std_admin:TRIGGER; relation_suggestion:std_admin:TRUNCATE; relation_suggestion:std_admin:UPDATE; relation_suggestion:std_app:INSERT; relation_suggestion:std_app:SELECT; relation_suggestion:std_app:UPDATE; review_item:std_admin:DELETE; review_item:std_admin:INSERT; review_item:std_admin:REFERENCES; review_item:std_admin:SELECT; review_item:std_admin:TRIGGER; review_item:std_admin:TRUNCATE; review_item:std_admin:UPDATE; review_item:std_app:INSERT; review_item:std_app:SELECT; review_item:std_app:UPDATE
+RT RT-8b review_item: std_app has exactly SELECT, INSERT, UPDATE and nobody else but owner roles PASS [('std_admin', 'DELETE'), ('std_admin', 'INSERT'), ('std_admin', 'REFERENCES'), ('std_admin', 'SELECT'), ('std_admin', 'TRIGGER'), ('std_admin', 'TRUNCATE'), ('std_admin', 'UPDATE'), ('std_app', 'INSERT'), ('std_app', 'SELECT'), ('std_app', 'UPDATE')]
+RT RT-8c migrate twice: ok, one queue.push action_type row PASS rc=0,0 std db migrate: stdref: 0 applied, stdwork: 0 applied
+RT RT-8d std_app DELETE review_item INFO denied: InsufficientPrivilege
+RT RT-8e std_app TRUNCATE review_item INFO denied: InsufficientPrivilege
+RT RT-8f std_app UPDATE decision_event INFO denied: InsufficientPrivilege
+RT RT-8g std_app INSERT action_type INFO denied: InsufficientPrivilege
+RT RT-8h std_app DELETE decision_event INFO denied: InsufficientPrivilege
+RT RT-8i std_app CREATE TABLE in work INFO denied: InsufficientPrivilege
+RT RT-8j review_item constraints INFO review_item_pkey=PRIMARY KEY (dataset, record_id); review_item_pushed_event_fkey=FOREIGN KEY (pushed_event) REFERENCES work.decision_event(event_id); review_item_response_event_fkey=FOREIGN KEY (response_event) REFERENCES work.decision_event(event_id); review_item_status_check=CHECK ((status = ANY (ARRAY['open'::text, 'done'::text]))); review_item_value_id_fkey=FOREIGN KEY (value_id) REFERENCES work.observed_value(value_id)
+RT RT-8k review_item.candidates has a shape check FAIL no CHECK on candidates
+.RT RT-7i full-width digits as other_entity_id INFO rc=1 error: language: 0 responses applied; not applied (the items stay open): value 2: other_entity needs an entity ID in other_entity_id, got '５０'. Fix: write the ID as the digits 0 to 9 mapping=('unresolved', None, 'tier0.none', 'none') want entity 50
+.RT RT-9a items after push INFO [{'status': 'open', 'pushed_event': 1009, 'action': 'queue.push'}, {'status': 'open', 'pushed_event': 1009, 'action': 'queue.push'}, {'status': 'open', 'pushed_event': 1009, 'action': 'queue.push'}]
+RT RT-9b second push pushes nothing again PASS nothing to push for skill
+RT RT-9c claim: response_event of a done item is the human review.approve event PASS [{'status': 'done', 'action': 'review.approve', 'actor': 'rev2bb969c1', 'actor_type': 'human'}]
+RT RT-9d dataset lost: pull / push / pull INFO 1 e!r} not found in workspace {workspace.name!r}") | error: no dataset 'std_review_skill' in workspace 'standard'; push records first (push_audit or push_review). Fix: run `std review push --type skill` || 0 nothing to push for skill || 1 e!r} not found in workspace {workspace.name!r}") | error: no dataset 'std_review_skill' in workspace 'standard'; push records first (push_audit or push_review). Fix: run `std review push --type skill`
+RT RT-9e after losing the Argilla dataset, the open item can be pushed again (the pull hint says to push) FAIL push said: nothing to push for skill
+RT RT-9f pull --type "x'; DROP TABLE work.decision_event; --" INFO rc=0 nothing open for x'; DROP TABLE work.decision_event; --
+RT RT-9f pull --type '../std_audit_skill' INFO rc=0 nothing open for ../std_audit_skill
+RT RT-9f pull --type 'relation_suggest ' INFO rc=0 nothing open for relation_suggest
+RT RT-9f pull --type 'Skill' INFO rc=0 nothing open for Skill
+RT RT-9g hostile --type values left decision_event intact PASS 
+.RT RT-9h reject pulls INFO 0 relation_suggest: 1 responses applied | 0 merge_suggest: 1 responses applied
+RT RT-9i rejected suggestions: status rejected, no relation, review.reject by human PASS ('rejected', 'rejected') relations=0
+RT RT-9j push again INFO nothing to push for relation_suggest
+.
+13 passed in 122.84s (0:02:02)
