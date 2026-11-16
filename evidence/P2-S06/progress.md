@@ -17,4 +17,4 @@
 
 - Graphs: not used (small code, read directly: `match/tier1.py`, `pipeline.py`, `policy.py`, `models/client.py`, `models/gpuqueue.py`).
 - Done: `match/tier3.py` (tools, `call_tool`, the LLM loop, `run`), `std run --phase tier3`, family rule shared with `policy.py` (`FAMILY_RULE`, `same_family`), `tool_choice` in `ModelClient.chat`, `retrying_for` and `queue` extracted from `gpuqueue.send` (D28 reuse), `STD_TIER3_MAX_TOOL_CALLS` and `STD_LOG_PROMPTS` in `Settings` and `.env.example`, `tests/unit/test_tier3.py`.
-- Next: server run of `tests/contract/p2_s06`, `tests/unit`, `tests/contract/p2_s02`; guards; handoff.
+- Server run (--runxfail) of p2_s06 + test_tier3: 7 passed (T02 with the real LLM, T03, T05, T06, 3 unit), T04 failed only with the decision-endpoint-down message. Next: final run of p2_s06, tests/unit, tests/contract/p2_s02; `P2-S06` deleted from tests/pending.txt.
