@@ -21,3 +21,9 @@
   12. Not tested: the `ambiguous` response (the plan does not say how a reviewer selects the candidates), the `other_entity` ID of an entity that does not exist, a response for a value whose mapping changed after the push.
 - T01 and T02 share one world (job titles) and the lock below, so they never run together. The other tests use their own entity type (technology, industry, field_of_study, language, country, seniority), so the Argilla datasets `std_review_<type>` of tests that run side by side do not meet; the two suggestion datasets are guarded by a file lock (`/tmp/std-p2s07-suggestion-datasets.lock`). Each test deletes only its own datasets.
 - Server: `tests/contract/p2_s07` with `--runxfail` on clone B; see `TESTS_FAIL.md`.
+
+## Implementer
+
+- Graphs: not used (the code is small and was read directly: `cli.py`, `events.py`, `audit/sample.py` as the pattern, `match/tier0.py`, `match/tier1.py`, `review/argilla_adapter.py`).
+- Done (WIP): migration `stdwork/0013_review.sql` (plan name 0008 is taken), `review/queue.py`, `review/handlers.py` (outbox handlers of `alias.add`, `entity.propose`, `entity.approve`, `relation.add`, registered in `stage.register`), adapter extensions (job-title layout, suggestion datasets, `record_ids`, per-record agent and priority), `std review push|pull --type` in `cli.py`.
+- Next: run `tests/contract/p2_s07`, `p1_s13`, `p1_s14`, `tests/unit` on the server; guards; `scripts/verify.sh --cloud --step P2-S07`.

@@ -156,6 +156,10 @@ def build_parser() -> argparse.ArgumentParser:
                     add_actions_arguments(leaf, group, command)
                 if group == "audit" and command != "pull":
                     leaf.add_argument("--type", help="entity type, e.g. skill")
+                if group == "review":
+                    leaf.add_argument(
+                        "--type", help="entity type, e.g. skill, or relation_suggest, merge_suggest"
+                    )
                 if (group, command) == ("audit", "resume"):  # owner-only
                     leaf.add_argument("--actor", help="the owner's name")
                     leaf.add_argument("--actor-type", help="must be human (owner-only command)")
@@ -638,6 +642,31 @@ def audit_command(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def review_command(settings: Settings, args: argparse.Namespace) -> int:
+    """`std review push|pull --type T` (P2-S07): the review queue in Argilla."""
+    from standard.audit import AuditError
+    from standard.review import queue
+
+    if args.type is None:
+        print(f"error: std review {args.command} needs --type", file=sys.stderr)
+        return 2
+    try:
+        line = (queue.push if args.command == "push" else queue.pull)(settings, args.type)
+    except (queue.QueueError, AuditError) as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return 1
+    except Exception as exc:  # ponytail: a database or Argilla failure must stay one redacted line
+        print(
+            f"error: std review {args.command} failed. Fix: run `std db migrate`, start Argilla, "
+            "check STD_WORK_URL, STD_REF_URL and STD_ARGILLA_* in .env. Detail: "
+            f"{type(exc).__name__}: {redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    print(line)
+    return 0
+
+
 def run_command(settings: Settings, args: argparse.Namespace) -> int:
     """`std run --binding ID [--tiers 0]` (P1-S06): tier 0 on a confirmed binding (D8: nothing runs
     on an unconfirmed one). `--phase tier3` (P2-S06) runs the tier-3 LLM instead."""
@@ -817,7 +846,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ) and not (args.group == "refdata" and command not in REFDATA_BUILT)
     if args.group == "run":
         built = args.binding is not None  # `std run --db NAME` and the rest wait for P1-S06
-    if args.group in ("writemode", "actions", "writeback", "audit"):
+    if args.group in ("writemode", "actions", "writeback", "audit", "review"):
         built = True
     if not built:
         print(f"std {args.group} {command or ''}".rstrip() + ": not implemented in this version")
@@ -847,6 +876,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return actions_command(settings, args)
     if args.group == "audit":
         return audit_command(settings, args)
+    if args.group == "review":
+        return review_command(settings, args)
     return events_command(settings) if args.group == "events" else db_command(settings, args)
 
 

@@ -534,13 +534,15 @@ def insert_legal_forms(ref: psycopg.Connection[Any], release_id: int) -> None:
 
 
 def register() -> None:
-    """Register the handlers of `release.activate`, `entity.seed` and `vocab.approve` (`std
-    refdata load`, `std refdata seed`, `std events apply`)."""
+    """Register the handlers of `release.activate`, `entity.seed`, `vocab.approve` and the review
+    decisions (`std refdata load`, `std refdata seed`, `std events apply`)."""
     from standard import vocab  # lazy: vocab imports this module
+    from standard.review import handlers
 
     events.register_handler("release.activate", activate_release)
     seed.register()
     vocab.register()
+    handlers.register()
 
 
 def verify(folder: Path) -> None:
