@@ -9,6 +9,7 @@ call); when the retries run out, its values go to `work.work_queue` as `gpu_unav
 from __future__ import annotations
 
 import random
+from typing import Any
 
 import psycopg
 from tenacity import RetryCallState, Retrying, retry_if_exception_type, stop_after_attempt
@@ -43,6 +44,49 @@ def backoff(n: int, rng: random.Random) -> float:
     return float(min(CAP_S, BASE_S * 2 ** (n - 1) * rng.uniform(0.5, 1.5)))
 
 
+def retrying_for(
+    settings: Settings, work: psycopg.Connection[Any], role: str, binding_id: int
+) -> Retrying:
+    """The retry policy of D28: exponential backoff, one `gpu.retry` event per retry, the last
+    `GpuUnavailable` re-raised. The caller must not be inside a transaction (each retry commits)."""
+
+    def record_retry(state: RetryCallState) -> None:
+        exc = state.outcome.exception() if state.outcome else None
+        events.record(
+            work, ACTOR, "gpu.retry", "binding", str(binding_id),
+            reason=str(exc), payload={"role": role, "retry": state.attempt_number},
+        )  # fmt: skip
+        work.commit()  # the retry is on record before the wait
+
+    rng = random.Random()  # noqa: S311
+    return Retrying(
+        stop=stop_after_attempt(settings.std_gpu_max_retries + 1),
+        wait=lambda state: backoff(state.attempt_number, rng),
+        retry=retry_if_exception_type(GpuUnavailable),
+        before_sleep=record_retry,
+        reraise=True,
+    )
+
+
+def queue(
+    settings: Settings,
+    work: psycopg.Connection[Any],
+    role: str,
+    binding_id: int,
+    ids: list[int],
+    exc: GpuUnavailable,
+) -> str:
+    """Put the values on `work.work_queue` as `gpu_unavailable` (one `gpu.queue` event); returns the
+    line to print."""
+    event_id = events.record(
+        work, ACTOR, "gpu.queue", "binding", str(binding_id),
+        reason=str(exc), payload={"role": role, "values": len(ids)},
+    )  # fmt: skip
+    work.execute(QUEUE_SQL, [ids, PHASE[role], settings.std_gpu_max_retries, event_id])
+    work.commit()
+    return f"{len(ids)} values queued as gpu_unavailable: {exc}"
+
+
 def send(settings: Settings, role: str, binding_id: int) -> str:
     """Send the values of a binding to the endpoint of `role` (embed or llm) in one batch.
     Returns the line to print."""
@@ -63,30 +107,9 @@ def send(settings: Settings, role: str, binding_id: int) -> str:
             )
         ids, texts = [r[0] for r in rows], [r[1] for r in rows]
 
-        def record_retry(state: RetryCallState) -> None:
-            exc = state.outcome.exception() if state.outcome else None
-            events.record(
-                work, ACTOR, "gpu.retry", "binding", str(binding_id),
-                reason=str(exc), payload={"role": role, "retry": state.attempt_number},
-            )  # fmt: skip
-            work.commit()  # the retry is on record before the wait
-
-        rng = random.Random()  # noqa: S311
-        retrying = Retrying(
-            stop=stop_after_attempt(settings.std_gpu_max_retries + 1),
-            wait=lambda state: backoff(state.attempt_number, rng),
-            retry=retry_if_exception_type(GpuUnavailable),
-            before_sleep=record_retry,
-            reraise=True,
-        )
+        retrying = retrying_for(settings, work, role, binding_id)
         try:
             retrying(calls[role], texts)
         except GpuUnavailable as exc:
-            event_id = events.record(
-                work, ACTOR, "gpu.queue", "binding", str(binding_id),
-                reason=str(exc), payload={"role": role, "values": len(ids)},
-            )  # fmt: skip
-            work.execute(QUEUE_SQL, [ids, PHASE[role], settings.std_gpu_max_retries, event_id])
-            work.commit()
-            return f"{len(ids)} values queued as gpu_unavailable: {exc}"
+            return queue(settings, work, role, binding_id, ids, exc)
     return f"{len(ids)} values sent to the {role} endpoint"

@@ -84,6 +84,8 @@ class Settings(BaseSettings):
     std_gpu_read_timeout_s: float = 120
     std_gpu_max_retries: int = 5
     std_gpu_max_concurrency: int = 4
+    std_tier3_max_tool_calls: int = 10  # P2-S06: a starting value, measured in P2-S09
+    std_log_prompts: bool = False  # P2-S06: with 1, `std run` logs every model request on stderr
     # review (Argilla)
     std_argilla_url: str = "http://127.0.0.1:6900"
     std_argilla_api_key: SecretStr = SecretStr("")

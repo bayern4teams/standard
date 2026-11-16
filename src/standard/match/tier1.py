@@ -106,7 +106,7 @@ def legal_forms(ref: psycopg.Connection[Any], country: str | None) -> list[str]:
 
 def retrieve(
     ref: psycopg.Connection[Any],
-    work: psycopg.Connection[Any],
+    work: psycopg.Connection[Any] | None,
     *,
     binding: Mapping[str, Any],
     norm_value: str,
@@ -115,7 +115,8 @@ def retrieve(
 ) -> list[dict[str, Any]]:
     """The lexical candidates of one value: up to 50 entities, one per surviving entity with its
     best name (`name_id`) and best similarity (`lexical`), best first. `binding` holds
-    `binding_id` and `entity_type`; `policy` the key `trgm_threshold` (None: pg_trgm's 0.3)."""
+    `binding_id` and `entity_type`; `policy` the key `trgm_threshold` (None: pg_trgm's 0.3). With
+    `work` None no rejection is applied (the free search of the tier-3 tools)."""
     entity_type, binding_id = binding["entity_type"], binding["binding_id"]
     country = tier0._given(context, "country")
     country = country.upper() if country and entity_type in BLOCKED_TYPES else None
@@ -146,8 +147,10 @@ def retrieve(
         if threshold is not None:
             ref.execute(RESET_THRESHOLD_SQL)
         survivors = ref.execute(RESOLVE_SQL, [list(found)]).fetchall()
-    rejected = tier0._rejected(
-        work, entity_type, norm_value, binding_id, tier0.context_hash(context)
+    rejected = (
+        set()
+        if work is None
+        else tier0._rejected(work, entity_type, norm_value, binding_id, tier0.context_hash(context))
     )
     best: dict[int, tuple[float, int]] = {}
     for found_id, survivor, version in survivors:

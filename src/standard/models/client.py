@@ -204,8 +204,10 @@ class ModelClient:
         messages: list[dict[str, Any]],
         schema: dict[str, Any] | None = None,
         tools: list[dict[str, Any]] | None = None,
+        tool_choice: str | None = None,
     ) -> dict[str, Any]:
-        """`choices[0].message`: JSON content for a schema, or `tool_calls`."""
+        """`choices[0].message`: JSON content for a schema, or `tool_calls`. `tool_choice` is the
+        OpenAI field ("none" makes the model answer in text)."""
         _, model = self._endpoint("llm")
         body: dict[str, Any] = {
             "model": model,
@@ -217,6 +219,8 @@ class ModelClient:
             body["response_format"] = response_format(self.engine("llm"), schema)
         if tools is not None:
             body["tools"] = tools
+        if tool_choice is not None:
+            body["tool_choice"] = tool_choice
         reply = self.request("llm", "POST", "/chat/completions", body)
         return shaped(
             "llm",

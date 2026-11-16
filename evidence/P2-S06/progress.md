@@ -12,3 +12,9 @@
   5. T04 reads "no tier-2 probability or answer string" as: no stored tier-2 probability (repr and 4 decimals), no tier-2 model name, no "p(exact)" or "tier 2". The tier-2 answer is an entity ID that is in the top k anyway.
   6. T05 also asserts the error for an unknown tool names the tool; `limit` above 50 gives 50 and `limit` 7 gives 7.
 - T02 and T04 run only with the real endpoints (`gpu`); T04 is blocked on the decision model (owner 2026-11-15, review 2026-11-30).
+
+## Implementer (tier 3 only)
+
+- Graphs: not used (small code, read directly: `match/tier1.py`, `pipeline.py`, `policy.py`, `models/client.py`, `models/gpuqueue.py`).
+- Done: `match/tier3.py` (tools, `call_tool`, the LLM loop, `run`), `std run --phase tier3`, family rule shared with `policy.py` (`FAMILY_RULE`, `same_family`), `tool_choice` in `ModelClient.chat`, `retrying_for` and `queue` extracted from `gpuqueue.send` (D28 reuse), `STD_TIER3_MAX_TOOL_CALLS` and `STD_LOG_PROMPTS` in `Settings` and `.env.example`, `tests/unit/test_tier3.py`.
+- Next: server run of `tests/contract/p2_s06`, `tests/unit`, `tests/contract/p2_s02`; guards; handoff.

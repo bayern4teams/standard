@@ -41,6 +41,12 @@ NEW_VERSION_SQL = (
 )
 MODELS_SQL = "SELECT model_key, family FROM work.model WHERE model_key = ANY(%s)"
 TIERS = range(5)  # D25: tiers 0 to 4
+FAMILY_RULE = "tier 3 must use a different model family than tier 2 (D26)"
+
+
+def same_family(a: str, b: str) -> bool:
+    """D26, #62: two models of one family; the case and the edges of the name do not count."""
+    return a.strip().casefold() == b.strip().casefold()
 
 
 class PolicyError(Exception):
@@ -122,14 +128,11 @@ def approve(
         if (
             rec["tier2_model"]
             and rec["tier3_model"]
-            and (
-                known[rec["tier2_model"]].strip().casefold()
-                == known[rec["tier3_model"]].strip().casefold()
-            )
+            and same_family(known[rec["tier2_model"]], known[rec["tier3_model"]])
         ):
             raise PolicyError(
-                "tier 3 must use a different model family than tier 2 (D26). "
-                "Fix: register a model of another family and run the benchmark again"
+                f"{FAMILY_RULE}. Fix: register a model of another family and run the benchmark "
+                "again"
             )
         print(f"Recommendation for {entity_type}:\n{json.dumps(rec, indent=2)}")
         print(f"Metrics for {entity_type}:\n{json.dumps(metrics, indent=2)}", flush=True)

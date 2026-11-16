@@ -162,6 +162,9 @@ def build_parser() -> argparse.ArgumentParser:
         elif group == "run":
             group_parser.add_argument("--binding", type=int, help="binding_id (a confirmed one)")
             group_parser.add_argument("--tiers", default="0", help="tiers to run (only 0 so far)")
+            group_parser.add_argument(
+                "--phase", choices=("tier3",), help="run one AI phase instead of tier 0"
+            )
     return parser
 
 
@@ -637,15 +640,19 @@ def audit_command(settings: Settings, args: argparse.Namespace) -> int:
 
 def run_command(settings: Settings, args: argparse.Namespace) -> int:
     """`std run --binding ID [--tiers 0]` (P1-S06): tier 0 on a confirmed binding (D8: nothing runs
-    on an unconfirmed one)."""
+    on an unconfirmed one). `--phase tier3` (P2-S06) runs the tier-3 LLM instead."""
     from standard.bindings import confirm
-    from standard.match import pipeline
+    from standard.match import pipeline, tier3
+    from standard.models import ModelError
 
     try:
         tiers = pipeline.parse_tiers(args.tiers)
         confirm.require_confirmed(settings, args.binding)
-        line = pipeline.run(settings, args.binding, tiers)
-    except (confirm.BindingError, pipeline.RunError) as exc:
+        if args.phase == "tier3":
+            line = tier3.run(settings, args.binding)
+        else:
+            line = pipeline.run(settings, args.binding, tiers)
+    except (confirm.BindingError, pipeline.RunError, tier3.TierError, ModelError) as exc:
         print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
         return 1
     except Exception as exc:  # ponytail: any failure here must stay one redacted line
