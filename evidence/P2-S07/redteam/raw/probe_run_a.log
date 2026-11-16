@@ -1,0 +1,228 @@
+RT RT-1a push writes no review.* event PASS queue.push events=1
+RT RT-1b pull INFO rc=0 skill: 1 responses applied
+RT RT-1c AI-agreed/draft/discarded values stay unresolved; only the submitted one resolves PASS before={'draft': ('unresolved', None, 'tier0.none', 'none'), 'discarded': ('unresolved', None, 'tier0.none', 'none'), 'human': ('unresolved', None, 'tier0.none', 'none'), 'ai only': ('unresolved', None, 'tier0.none', 'none')} after={'draft': ('unresolved', None, 'tier0.none', 'none'), 'discarded': ('unresolved', None, 'tier0.none', 'none'), 'human': ('resolved', 3, 'review', 'exact'), 'ai only': ('unresolved', None, 'tier0.none', 'none')}
+RT RT-1d no resolved mapping from any method except tier0/review PASS [{'n': 0}]
+RT RT-1e review mapping's event is human + review.approve by the reviewer PASS [{'actor': 'rev4528ea05', 'actor_type': 'human', 'action': 'review.approve'}]
+RT RT-1f late second response on a done record changes nothing PASS rc=0 skill: 0 responses applied events 46->46
+FRT RT-2a pull INFO rc=1 error: technology: 2 responses applied; not applied (the items stay open): value 7: entity 6 is deprecated and of type technology, but an active technology is needed. Fix: answer with another entity; value 4: entity 12 is active and of type skill, but an active technology is needed. Fix: answer with another entity; value 5: entity 8 is proposed and of type technology, but an active technology is needed. Fix: answer with another entity; value 2: function public_api.resolve(numeric) does not exist | LINE 1: ...status, version FROM ref.entity WHERE entity_id = public_api... |                                                              ^ | HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+RT RT-2b pull with unappliable responses exits 1 PASS 
+RT RT-2c the good response is applied and committed PASS 
+RT RT-7a stale: no event, item stays open, mapping unchanged FAIL events=3 item=open mapping=('unresolved', None, 'tier0.none', 'none')
+RT RT-7a otype: no event, item stays open, mapping unchanged FAIL events=3 item=open mapping=('unresolved', None, 'tier0.none', 'none')
+RT RT-7a proposed: no event, item stays open, mapping unchanged FAIL events=3 item=open mapping=('unresolved', None, 'tier0.none', 'none')
+RT RT-7a badid: no event, item stays open, mapping unchanged FAIL events=3 item=open mapping=('unresolved', None, 'tier0.none', 'none')
+RT RT-7b stale response: no half-written candidate rejection PASS [{'n': 0}]
+RT RT-2d choose-and-reject the same candidate is not accepted as both FAIL mapping=('resolved', 10, 'review', 'exact') rejections=1
+RT RT-7c second pull: exit 1 again, 'ok' value still has exactly 1 review event PASS rc=1 d of type technology, but an active technology is needed. Fix: answer with another entity; value 2: function public_api.resolve(numeric) does not exist | LINE 1: ...status, version FROM ref.entity WHERE entity_id = public_api... |                                                              ^ | HINT:  No function matches the given name and argument types. You might need to add explicit type casts.
+RT RT-7d INFO events 40 -> 45
+RT RT-7e queue.push is not a review.* action and exists PASS 
+RT RT-1i every review.* event has actor_type human PASS non-human=0
+.RT RT-7f poison pull INFO rc=1 error: std review pull failed. Fix: run `std db migrate`, start Argilla, check STD_WORK_URL, STD_REF_URL and STD_ARGILLA_* in .env. Detail: ValueError: invalid literal for int() with base 10: '²'
+RT RT-7g a typo answer (superscript digit) does not stop the later good response FAIL after=('unresolved', None, 'tier0.none', 'none') poison item=open
+RT RT-7h second pull INFO rc=1 error: std review pull failed. Fix: run `std db migrate`, start Argilla, check STD_WORK_URL, STD_REF_URL and STD_ARGILLA_* in .env. Detail: ValueError: invalid literal for int() with base 10: '²'
+FRT RT-3a pull INFO rc=0 industry: 5 responses applied
+RT RT-3b #120: two answers of ONE pull cannot both make the same name global for 2 entities FAIL alias rows=[{'entity_id': 15, 'scope_binding_id': None}, {'entity_id': 16, 'scope_binding_id': None}]
+RT RT-3c review evidence of the twins INFO {"choice": "c1", "argilla": {"updated_at": "2026-11-16T14:54:40.635750", "inserted_at": "2026-11-16T14:54:40.635750"}, "entity_id": 15, "record_id": "c5e9ac55-5dac-4a18-b28d-0f74edc811d3", "match_type": "exact", "alias_scope": "global"}; {"choice": "c1", "argilla": {"updated_at": "2026-11-16T14:54:40.729242", "inserted_at": "2026-11-16T14:54:40.729242"}, "entity_id": 16, "record_id": "734d77ac-c36a-4358-94c5-b9a2fd2c2403", "match_type": "exact", "alias_scope": "global"}
+RT RT-3d same name+entity answered twice, applied twice: one alias row PASS [{'n': 1}]
+RT RT-3e full-width value: alias norm_name equals the value's NFKC norm PASS [{'name': 'zz7f02e374 ＦＵＬＬ ＷＩＤＴＨ', 'norm_name': 'zz7f02e374 full width'}] norm='zz7f02e374 full width'
+RT RT-3f second pull: no new events PASS 
+RT RT-3g sequential global for a name another entity already has is blocked, scoped, message PASS global blocked: name not unique {'name': 'zz7f02e374 twin', 'value_id': 13, 'entity_id': 19, 'norm_name': 'zz7f02e374 twin', 'entity_type': 'industry', 'scope_binding_id': 1} pull=industry: 1 responses applied; value 13: global blocked: name not unique
+.RT RT-4a repeated pull does not create a second entity (3 values -> 3 proposes) PASS proposes=3 rc=0 field_of_study: 3 responses applied
+RT RT-4b entity IDs come from ref.entity_id_seq (above the pre-pull value, unique) PASS [21, 22, 23] top_before=20
+RT RT-4c new entities are active and of the dataset's type PASS [{'entity_id': 21, 'entity_type': 'field_of_study', 'status': 'active'}, {'entity_id': 22, 'entity_type': 'field_of_study', 'status': 'active'}, {'entity_id': 23, 'entity_type': 'field_of_study', 'status': 'active'}]
+RT RT-4d each new entity's mapping is resolved PASS [('resolved', 21, 'review', 'exact'), ('resolved', 22, 'review', 'exact'), ('resolved', 23, 'review', 'exact')]
+RT RT-4e twin values both new_entity: distinct entities per trusted norm name INFO [{'norm_name': 'zz8db18ded fresh', 'n': 2}, {'norm_name': 'zz8db18ded nl', 'n': 1}]
+RT RT-4f names with a newline INFO ['zz8db18ded nl\n']
+RT RT-4g a new entity whose name has a line break does not break later pushes FAIL rc=1 error: std review push failed. Fix: run `std db migrate`, start Argilla, check STD_WORK_URL, STD_REF_URL and STD_ARGILLA_* in .env. Detail: ValueError: candidate c1 contains a line break, which would fake a numbered line. Fix: remove the line break from the candidate before the push
+.RT RT-6a push INFO rc=0 set with name {name!r} not found in workspace {workspace.name!r}") | WARNING:argilla.sdk:DatasetRecords: The provided batch size 256 was normalized. Using value 7. |  | Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] | Sending records...: 100%|██████████| 1/1 [00:00<00:00, 13.72batch/s]
+RT RT-6b no raw '<' or '>' in any pushed field PASS records=7 []
+RT RT-6c every text field has use_markdown false PASS {'value': False, 'context': False, 'candidates': False, 'ai_opinions': False}
+RT RT-6d very long value is cut and its full length noted PASS longest=2000 cut-meta=[{'value_id': '5', 'batch': '1045', 'priority': 1, 'value_full_length': 9016}]
+RT RT-6e suggestion sample INFO [None]
+RT RT-6f pull INFO rc=1 error: country: 1 responses applied; not applied (the items stay open): value 2: other_entity needs an entity ID in other_entity_id, got '1; DROP TABLE work.decision_event'. Fix: write the ID as digits
+RT RT-6g injection text in note/other_entity_id is inert (decision_event intact) PASS 
+.RT RT-6h entity name with a line break as candidate INFO rc=1 error: std review push failed. Fix: run `std db migrate`, start Argilla, check STD_WORK_URL, STD_REF_URL and STD_ARGILLA_* in .env. Detail: ValueError: candidate c1 contains a line break, which would fake a numbered line. Fix: remove the line break from the candidate before the push
+.RT RT-5a push INFO rds: The provided batch size 256 was normalized. Using value 3. |  | Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] | Sending records...: 100%|██████████| 1/1 [00:00<00:00, 21.36batch/s] || rds: The provided batch size 256 was normalized. Using value 1. |  | Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] | Sending records...: 100%|██████████| 1/1 [00:00<00:00, 27.07batch/s]
+RT RT-5b pull relation_suggest INFO rc=1 error: relation_suggest: 2 responses applied; not applied (the items stay open): suggestion 3: entity 35 is deprecated and of type technology, but an active entity is needed. Fix: answer with another entity
+RT RT-5c statuses INFO {1: 'accepted', 2: 'accepted', 3: 'open'}
+RT RT-5d pull merge_suggest INFO rc=0 merge_suggest: 1 responses applied
+RT RT-5e events apply INFO rc=1 error: event 1007 failed: CheckViolation: new row for relation "entity_relation" violates check constraint "entity_relation_check" | DETAIL:  Failing row contains (1, 36, skill_technology, 36, null, skill_technology_name, null, 1007, 2026-11-16 14:55:11.091931+00, null).. Fix the cause, then run `std events apply` again; later events wait for it.
+RT RT-5f outbox pending INFO [{'n': 2, 'att': 2, 'err': 'CheckViolation: new row for relation "entity_relation" violates check constraint "entity_relation_check"\nDETAIL:  Failing row contains (2, 36, skill_technology, 36, null, skill_technology_name, null, 1007, 2026-11-16 14:55:11.393345+00, null).'}] second apply rc=1 w for relation "entity_relation" violates check constraint "entity_relation_check" | DETAIL:  Failing row contains (2, 36, skill_technology, 36, null, skill_technology_name, null, 1007, 2026-11-16 14:55:11.393345+00, null).. Fix the cause, then run `std events apply` again; later events wait for it.
+RT RT-5g accepted relation whose subject and object resolve to one survivor is refused at pull (open, exit 1), not left to wedge the outbox FAIL status=accepted rc=1 outbox=[{'n': 2, 'att': 2, 'err': 'CheckViolation: new row for relation "entity_relation" violates check constraint "entity_relation_check"\nDETAIL:  Failing row contains (2, 36, skill_technology, 36, null, skill_technology_name, null, 1007, 2026-11-16 14:55:11.393345+00, null).'}]
+RT RT-5h control relation s2 reaches ref.entity_relation FAIL apply: w for relation "entity_relation" violates check constraint "entity_relation_check" | DETAIL:  Failing row contains (1, 36, skill_technology, 36, null, skill_technology_name, null, 1007, 2026-11-16 14:55:11.091931+00, null).. Fix the cause, then run `std events apply` again; later events wait for it.
+RT RT-5i relation to a deprecated object stays open PASS status=open
+RT RT-5j merge accept: stored only, no stdref change PASS merge status=accepted
+RT RT-5k second pull creates no extra relation.add PASS 
+.RT RT-2e concurrent pulls INFO rc=0 seniority: 12 responses applied || rc=1 10: duplicate key value violates unique constraint "value_mapping_current" | DETAIL:  Key (value_id)=(10) already exists.; value 11: duplicate key value violates unique constraint "value_mapping_current" | DETAIL:  Key (value_id)=(11) already exists. || rc=0 seniority: 12 responses applied
+RT RT-2f concurrent pulls: exactly one review.approve per value FAIL {'n0': 2, 'n1': 2, 'n2': 2, 'n3': 2, 'n4': 3, 'n5': 3, 'c0': 3, 'c1': 3, 'c2': 3, 'c3': 3, 'c4': 3, 'c5': 3}
+RT RT-2g concurrent pulls: exactly 6 entity.propose FAIL proposes=14
+RT RT-2h one current mapping per value PASS [{'n': 12}]
+RT RT-2i one alias per approved value PASS [{'n': 6}]
+RT RT-2j pull || run INFO pull rc=0 seniority: 1 responses applied | run rc=0 std run: binding 1: 1 values evaluated, 0 new; {'resolved': 12, 'unresolved': 2}
+RT RT-2k RT-DATA-06 current mappings = values after pull||run PASS 14 vs 14
+.RT RT-8a grants INFO action_type:std_admin:DELETE; action_type:std_admin:INSERT; action_type:std_admin:REFERENCES; action_type:std_admin:SELECT; action_type:std_admin:TRIGGER; action_type:std_admin:TRUNCATE; action_type:std_admin:UPDATE; action_type:std_app:SELECT; decision_event:std_admin:DELETE; decision_event:std_admin:INSERT; decision_event:std_admin:REFERENCES; decision_event:std_admin:SELECT; decision_event:std_admin:TRIGGER; decision_event:std_admin:TRUNCATE; decision_event:std_admin:UPDATE; decision_event:std_app:INSERT; decision_event:std_app:SELECT; merge_suggestion:std_admin:DELETE; merge_suggestion:std_admin:INSERT; merge_suggestion:std_admin:REFERENCES; merge_suggestion:std_admin:SELECT; merge_suggestion:std_admin:TRIGGER; merge_suggestion:std_admin:TRUNCATE; merge_suggestion:std_admin:UPDATE; merge_suggestion:std_app:INSERT; merge_suggestion:std_app:SELECT; merge_suggestion:std_app:UPDATE; relation_suggestion:std_admin:DELETE; relation_suggestion:std_admin:INSERT; relation_suggestion:std_admin:REFERENCES; relation_suggestion:std_admin:SELECT; relation_suggestion:std_admin:TRIGGER; relation_suggestion:std_admin:TRUNCATE; relation_suggestion:std_admin:UPDATE; relation_suggestion:std_app:INSERT; relation_suggestion:std_app:SELECT; relation_suggestion:std_app:UPDATE; review_item:std_admin:DELETE; review_item:std_admin:INSERT; review_item:std_admin:REFERENCES; review_item:std_admin:SELECT; review_item:std_admin:TRIGGER; review_item:std_admin:TRUNCATE; review_item:std_admin:UPDATE; review_item:std_app:INSERT; review_item:std_app:SELECT; review_item:std_app:UPDATE
+RT RT-8b review_item: std_app has exactly SELECT, INSERT, UPDATE and nobody else but owner roles PASS [('std_admin', 'DELETE'), ('std_admin', 'INSERT'), ('std_admin', 'REFERENCES'), ('std_admin', 'SELECT'), ('std_admin', 'TRIGGER'), ('std_admin', 'TRUNCATE'), ('std_admin', 'UPDATE'), ('std_app', 'INSERT'), ('std_app', 'SELECT'), ('std_app', 'UPDATE')]
+RT RT-8c migrate twice: ok, one queue.push action_type row PASS rc=0,0 std db migrate: stdref: 0 applied, stdwork: 0 applied
+RT RT-8d std_app DELETE review_item INFO denied: InsufficientPrivilege
+RT RT-8e std_app TRUNCATE review_item INFO denied: InsufficientPrivilege
+RT RT-8f std_app UPDATE decision_event INFO denied: InsufficientPrivilege
+RT RT-8g std_app INSERT action_type INFO denied: InsufficientPrivilege
+RT RT-8h std_app DELETE decision_event INFO denied: InsufficientPrivilege
+RT RT-8i std_app CREATE TABLE in work INFO denied: InsufficientPrivilege
+RT RT-8j review_item constraints INFO review_item_pkey=PRIMARY KEY (dataset, record_id); review_item_pushed_event_fkey=FOREIGN KEY (pushed_event) REFERENCES work.decision_event(event_id); review_item_response_event_fkey=FOREIGN KEY (response_event) REFERENCES work.decision_event(event_id); review_item_status_check=CHECK ((status = ANY (ARRAY['open'::text, 'done'::text]))); review_item_value_id_fkey=FOREIGN KEY (value_id) REFERENCES work.observed_value(value_id)
+RT RT-8k review_item.candidates has a shape check FAIL no CHECK on candidates
+.
+=================================== FAILURES ===================================
+________________________ test_rt1_only_human_decisions _________________________
+
+request = <FixtureRequest for <Function test_rt1_only_human_decisions>>
+refdb = PgServer(role='refdb', host='<ip>', port=33667)
+src_pg = PgServer(role='src_pg', host='<ip>', port=33668)
+work_db = WorkDb(name='stdwork_125576ac1b80', server=PgServer(role='refdb', host='<ip>', port=33667))
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-282/test_rt1_only_human_decisions0')
+
+    def test_rt1_only_human_decisions(request, refdb, src_pg, work_db, tmp_path):  # type: ignore[no-untyped-def]
+        etype = "skill"
+        with world(request, refdb, src_pg, work_db, tmp_path, etype) as (w, rest, _):
+            tag = w.prefix
+            names = ["draft", "discarded", "human", "ai only"]
+            add_rows(w, [(f"{tag} {n}", "DE") for n in names])
+            vids = {n: vids_for(w, f"{tag} {n}")[0] for n in names}
+            ents = {n: plant_entity(w, etype, f"{tag} ent {n}") for n in names}
+            for n in names:
+                plant_candidates(w, vids[n], [ents[n]])
+                ai_agree(w, vids[n], ents[n], 0.99)
+            push(w, etype)
+            chk(
+                "RT-1a push writes no review.* event",
+                n_events(w, "action LIKE 'review.%'") == 0,
+                f"queue.push events={n_events(w, 'action = %s', ['queue.push'])}",
+            )
+            states_before = {n: mapping(w, v) for n, v in vids.items()}
+            rev, rev2 = rest.new_user(), rest.new_user()
+            for n in ("draft", "discarded"):
+                rec = record_of(w, rest, etype, vids[n])
+                ans = review_answer(label_of(rec, "c", name_of(w, ents[n])))
+                rest.submit(rev, rec["id"], ans, n)  # status draft / discarded
+            choose(w, rest, rev, etype, vids["human"], ents["human"])
+            r = pull(w, etype)
+            emit("RT-1b pull", "INFO", f"rc={r.returncode} {tail(r)}")
+            apply_events(w)
+            after = {n: mapping(w, v) for n, v in vids.items()}
+            chk(
+                "RT-1c AI-agreed/draft/discarded values stay unresolved; only the submitted one resolves",
+                all(after[n] == states_before[n] for n in ("draft", "discarded", "ai only"))
+                and after["human"][0] == "resolved",
+                f"before={states_before} after={after}",
+            )
+            scan = w.rows(
+                "SELECT count(*) AS n FROM work.value_mapping WHERE state='resolved' "
+                "AND method <> 'review' AND method NOT LIKE 'tier0%'"
+            )
+            chk("RT-1d no resolved mapping from any method except tier0/review", scan[0]["n"] == 0, str(scan))
+            ev = w.rows(
+                "SELECT e.actor, e.actor_type, e.action FROM work.value_mapping m JOIN "
+                "work.decision_event e ON e.event_id = m.event_id "
+                "WHERE m.value_id = %s AND m.valid_to IS NULL",
+                [vids["human"]],
+            )
+            chk(
+                "RT-1e review mapping's event is human + review.approve by the reviewer",
+                ev[0]["actor_type"] == "human"
+                and ev[0]["actor"] == rev["username"]
+                and ev[0]["action"] == "review.approve",
+                str(ev),
+            )
+            before = n_events(w, "TRUE")
+            rec = record_of(w, rest, etype, vids["human"])
+            submit(rest, rev2, rec, review_answer("none", "none"))
+            r2 = pull(w, etype)
+            apply_events(w)
+            chk(
+                "RT-1f late second response on a done record changes nothing",
+                n_events(w, "TRUE") == before and mapping(w, vids["human"]) == after["human"],
+                f"rc={r2.returncode} {tail(r2)} events {before}->{n_events(w, 'TRUE')}",
+            )
+            rec = record_of(w, rest, etype, vids["draft"])
+            lab = label_of(rec, "c", name_of(w, ents["draft"]))
+>           rest.submit(rev, rec["id"], review_answer(lab), "submitted")
+
+evidence/P2-S07/redteam/test_rt_p2s07.py:235: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/contract/p1_s13/p1_s13_world.py:174: in submit
+    self.ok("POST", f"/api/v1/records/{record_id}/responses", body, key=user["api_key"])
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <p1_s13_world.Rest object at 0x77d362505550>, method = 'POST'
+path = '/api/v1/records/e8a6eab6-ebdd-40b7-9187-8cda01b398ce/responses'
+body = {'values': {'choice': {'value': 'c1'}, 'match_type': {'value': 'exact'}, 'alias_scope': {'value': 'binding'}}, 'status': 'submitted'}
+key = 'ocye5DRDlajS6lY-lOfV7xGa2ubkJKn3J8JNCmOt3AwhxOtNK0pZshORsjL0Sy7lu7L4sgsfinxgT4hpg7e-ZvGHuXTeONUblDw8LhZW-Ng'
+
+    def ok(self, method: str, path: str, body: Any = None, key: str | None = None) -> Any:
+        status, payload = self.call(method, path, body, key)
+>       assert status in (200, 201), f"{method} {path}: HTTP {status}: {str(payload)[:500]}"
+               ^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: POST /api/v1/records/e8a6eab6-ebdd-40b7-9187-8cda01b398ce/responses: HTTP 409: {'detail': 'Response already exists for record with id `e8a6eab6-ebdd-40b7-9187-8cda01b398ce` and by user with id `24b41056-1312-482e-9f97-1db34c720b9d`'}
+
+tests/contract/p1_s13/p1_s13_world.py:97: AssertionError
+_________________________ test_rt7_poison_other_entity _________________________
+
+request = <FixtureRequest for <Function test_rt7_poison_other_entity>>
+refdb = PgServer(role='refdb', host='<ip>', port=33667)
+src_pg = PgServer(role='src_pg', host='<ip>', port=33668)
+work_db = WorkDb(name='stdwork_b81c41de01ac', server=PgServer(role='refdb', host='<ip>', port=33667))
+tmp_path = PosixPath('/tmp/pytest-of-<user>/pytest-282/test_rt7_poison_other_entity0')
+
+    def test_rt7_poison_other_entity(request, refdb, src_pg, work_db, tmp_path):  # type: ignore[no-untyped-def]
+        etype = "language"
+        with world(request, refdb, src_pg, work_db, tmp_path, etype) as (w, rest, _):
+            tag = w.prefix
+            names = ["poison", "after"]
+            add_rows(w, [(f"{tag} {n}", "DE") for n in names])
+            vids = {n: vids_for(w, f"{tag} {n}")[0] for n in names}
+            e = {n: plant_entity(w, etype, f"{tag} ent {n}") for n in names}
+            for n in names:
+                plant_candidates(w, vids[n], [e[n]])
+            push(w, etype)
+            rev = rest.new_user()
+            rec = record_of(w, rest, etype, vids["poison"])
+            submit(rest, rev, rec, review_answer("other_entity", other="²"))  # superscript two
+            time.sleep(1.1)
+            choose(w, rest, rev, etype, vids["after"], e["after"])
+            r = pull(w, etype)
+            emit("RT-7f poison pull", "INFO", f"rc={r.returncode} {tail(r, 900)}")
+            chk(
+                "RT-7g a typo answer (superscript digit) does not stop the later good response",
+                mapping(w, vids["after"])[0] == "resolved",
+                f"after={mapping(w, vids['after'])} poison item={item_status(w, vids['poison'])}",
+            )
+            r2 = pull(w, etype)
+            emit("RT-7h second pull", "INFO", f"rc={r2.returncode} {tail(r2, 500)}")
+            full = str(e["poison"]).translate({ord(str(d)): ord("０") + d for d in range(10)})
+            rec = record_of(w, rest, etype, vids["poison"])
+>           submit(rest, rev, rec, review_answer("other_entity", other=full))
+
+evidence/P2-S07/redteam/test_rt_p2s07.py:358: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/contract/p2_s07/p2_s07_world.py:465: in submit
+    rest.submit(reviewer, record["id"], values, "submitted")
+tests/contract/p1_s13/p1_s13_world.py:174: in submit
+    self.ok("POST", f"/api/v1/records/{record_id}/responses", body, key=user["api_key"])
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <p1_s13_world.Rest object at 0x77d361950a50>, method = 'POST'
+path = '/api/v1/records/65372a8c-bd02-45ee-8edd-cb7fa753117f/responses'
+body = {'values': {'choice': {'value': 'other_entity'}, 'match_type': {'value': 'exact'}, 'alias_scope': {'value': 'binding'}, 'other_entity_id': {'value': '１３'}}, 'status': 'submitted'}
+key = 'pMHtQUEl7lpR2YHYoWxNNuSJ-0l_fI1dn8MuR-WrlXbdRYVFCeLjtNGvWoM7IVHsQb0hnVilW1bWAlBrTZVGlKurix6jyTr98-M4UhxmjW8'
+
+    def ok(self, method: str, path: str, body: Any = None, key: str | None = None) -> Any:
+        status, payload = self.call(method, path, body, key)
+>       assert status in (200, 201), f"{method} {path}: HTTP {status}: {str(payload)[:500]}"
+               ^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: POST /api/v1/records/65372a8c-bd02-45ee-8edd-cb7fa753117f/responses: HTTP 409: {'detail': 'Response already exists for record with id `65372a8c-bd02-45ee-8edd-cb7fa753117f` and by user with id `ba1d4162-39b0-4b65-a057-a48a762a21fa`'}
+
+tests/contract/p1_s13/p1_s13_world.py:97: AssertionError
+=========================== short test summary info ============================
+FAILED evidence/P2-S07/redteam/test_rt_p2s07.py::test_rt1_only_human_decisions
+FAILED evidence/P2-S07/redteam/test_rt_p2s07.py::test_rt7_poison_other_entity
+2 failed, 8 passed in 98.37s (0:01:38)

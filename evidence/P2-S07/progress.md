@@ -28,3 +28,9 @@
 - Done (WIP): migration `stdwork/0013_review.sql` (plan name 0008 is taken), `review/queue.py`, `review/handlers.py` (outbox handlers of `alias.add`, `entity.propose`, `entity.approve`, `relation.add`, registered in `stage.register`), adapter extensions (job-title layout, suggestion datasets, `record_ids`, per-record agent and priority), `std review push|pull --type` in `cli.py`.
 - Done: server run of `tests/contract/p2_s07` (9 passed), `p1_s13` + `p1_s14` (27 passed), `tests/unit` (557 passed); guards 8 of 8; `tests/pending.txt` line removed; report in `.handoff/P2-S07.impl.md`.
 - Not done: `scripts/verify.sh --cloud --step P2-S07` and the mutation gate (left to the lead).
+
+## Red team
+
+- Graphs: not used (about 1,000 lines read directly).
+- Round 1 done: probes `evidence/P2-S07/redteam/test_rt_p2s07.py` (13 pass on the server), `std review` contract and guard tests (23 pass), `REDTEAM.md`: 33 pass, 10 fail, 1 deferred. Findings F1 and F2 high, F3 to F5 medium (fix cycle), F6 to F9 low.
+- Open: mutation gate (DEFERRED, local), `verify.sh --cloud` not run by the red team (lead's rule: `srv-test.sh` only). Round 2: re-run the FAIL probes (`-k rt2 or rt3 or rt4 or rt5 or rt7 or rt9` as separate runs, quoting breaks in `srv-test.sh`: run the whole file).
