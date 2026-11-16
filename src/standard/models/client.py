@@ -133,6 +133,11 @@ class ModelClient:
                     f"{role} endpoint did not answer ({type(exc).__name__}). Fix: start the "
                     f"{role} model, or check STD_{role.upper()}_URL and the timeouts in .env"
                 ) from exc
+            except httpx.RequestError as exc:  # not transport: bad gzip, redirect loop
+                raise ModelError(
+                    f"{role} endpoint answered something unreadable ({type(exc).__name__}). "
+                    f"Fix: check STD_{role.upper()}_URL in .env and any proxy in front of the model"
+                ) from exc
 
     def request(self, role: str, method: str, path: str, body: Any = None) -> dict[str, Any]:
         """One request, the JSON object of the answer."""
@@ -146,8 +151,11 @@ class ModelClient:
             )
         try:
             result = response.json()
-        except ValueError as exc:
-            raise ModelError(f"{role} endpoint answered with no JSON on {path}") from exc
+        except (ValueError, RecursionError) as exc:  # RecursionError: body nested too deep
+            raise ModelError(
+                f"{role} endpoint answered with no usable JSON on {path}. "
+                f"Fix: check STD_{role.upper()}_URL in .env"
+            ) from exc
         if not isinstance(result, dict):
             raise ModelError(f"{role} endpoint answered with no JSON object on {path}")
         return result
