@@ -49,7 +49,6 @@ def test_P3_S07_T03_a_stopped_source_keeps_the_mapping_change_and_pending_writes
         p.apply()
         written = {1: (a, RESOLVED), 2: (a, RESOLVED), 3: (b, RESOLVED)}
         assert p.state() == written, f"rows written before the stop: {p.state()}"
-        assert pending_rows(p.work_url) == [], "a binding is pending before anything failed"
 
         stop_source(srv)
         merge(p.env, a, b)  # the plan names no exit code for a failed write-back

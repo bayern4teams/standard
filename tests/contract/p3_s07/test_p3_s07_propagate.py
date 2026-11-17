@@ -60,12 +60,13 @@ def t01_body(p: Prop, svc: HttpService) -> tuple[State, State]:
     std_ok(p.env, "review", "pull", "--type", "skill")
 
     got = p.state()
+    want = {i: (target, RESOLVED) for i in (1, 2, 3, 4)} | {5: NEEDS, 6: NEEDS}
+    assert got == want, f"the rows right after `std review pull`: {got}, expected {want}"
     if p.updated:
         assert p.updated() - base == 4, (
             f"{p.updated() - base} rows were updated, expected only the 4 that changed"
         )
     check_link(p, before, ("review.approve",))
-    want = {i: (target, RESOLVED) for i in (1, 2, 3, 4)} | {5: NEEDS, 6: NEEDS}
     return got, want
 
 
@@ -117,12 +118,14 @@ def t02_body(p: Prop) -> tuple[State, State]:
 
     assert code == 0, f"`std entity merge --from {a} --into {b}` exited {code}:\n{printed[-2000:]}"
     got = p.state()
+    want = written | {i: (b, RESOLVED) for i in (1, 2, 3)}
+    assert got == want, f"the rows right after the merge: {got}, expected {want}"
     if p.updated:
         assert p.updated() - base == 3, (
             f"{p.updated() - base} rows were updated, expected only the 3 rows of A"
         )
     check_link(p, before, ("entity.merge",))
-    return got, written | {i: (b, RESOLVED) for i in (1, 2, 3)}
+    return got, want
 
 
 def test_P3_S07_T02_pg_a_merge_rewrites_the_postgresql_rows_of_the_merged_entity(
