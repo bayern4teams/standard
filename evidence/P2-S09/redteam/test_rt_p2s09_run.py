@@ -539,3 +539,37 @@ def test_rt_tier3_boundary(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> 
         set_env(w.env, STD_LLM_URL=w.llm.server.url)
         d2 = w.bench(c, "--final")
         emit("T.final_after_endpoint_down", f"down exit={d1.returncode}, then up exit={d2.returncode} (must be 0: the failed final used nothing)")
+
+
+def test_rt_approve_of_harness_output(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    """What the harness itself emits (no forged file) and `std policy approve` accepts."""
+    with bench_world(refdb, work_db, tmp_path) as w:
+        n = w.name[-8:]
+        work_url = work_db.admin_url()
+
+        def approve(tag: str, done: Any, name: str) -> None:
+            fo = [f for f in folders(w) if f.endswith(name)]
+            if done.returncode or not fo:
+                emit(f"A.{tag}", f"bench exit={done.returncode} :: {tail(done, 1)}")
+                return
+            rec = rjson(w.gt / "benchmark" / fo[0] / "recommendation.json")["organization"]
+            code, shown = owner_run(w.env, approve_args(w.gt / "benchmark" / fo[0], "organization"))
+            with psycopg.connect(work_url, autocommit=True) as c:
+                row = c.execute("SELECT version, k, enabled_tiers FROM work.match_policy WHERE entity_type='organization'").fetchone()
+            emit(f"A.{tag}", f"recommendation k={rec['k']} tiers={rec['enabled_tiers']} -> approve exit={code}; policy row now {row} :: {' | '.join(shown.strip().splitlines()[-1:])[:200]}")
+
+        # a --final run: its recommendation (k and the tier-3 model chosen on the TEST split) is approvable
+        done = rerun(w, "afinal", std_cfg(f"afinal-{n}", split="calibration"), "--final")
+        approve("final_report_approvable", done, f"afinal-{n}")
+        for tag, ks, pool in (("k0", "[0]", 50), ("kneg", "[-5]", 50), ("pool0", "[1, 5]", 0)):
+            done = rerun(w, f"a{tag}", std_cfg(f"a{tag}-{n}", ks=ks, pool=pool))
+            approve(f"harness_{tag}", done, f"a{tag}-{n}")
+        # all labels unmappable (ids in another case) -> no recall at all -> k None
+        put_labels(w, [{**r, "authority_id": (r["authority_id"] or "").lower() if r["authority_id"] else None} for r in label_rows(w.planted, "2.0")])
+        done = rerun(w, "aunmap", std_cfg(f"aunmap-{n}"))
+        approve("all_labels_unmappable", done, f"aunmap-{n}")
+        fo = [f for f in folders(w) if f.endswith(f"aunmap-{n}")]
+        if fo:
+            m = rjson(w.gt / "benchmark" / fo[0] / "metrics.json")["organization"]
+            emit("A.all_labels_unmappable.metrics", f"tier1={m['systems']['tier1:lexical']} tier0={m['tier0']} (run exit 0, no warning)")
+        restore(w)
