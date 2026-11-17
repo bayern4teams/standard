@@ -366,7 +366,9 @@ def push_items(
         found[entity_type] = [
             (a["value_id"], a["values"]["decision"], a["username"])
             for a in first.values()
-            if a["batch"] == str(release_id) and a["value_id"] in open_items
+            if a["batch"] == str(release_id)
+            and a["value_id"] in open_items
+            and a["values"].get("decision") in (ACCEPT, KEEP)
         ]
     return found
 

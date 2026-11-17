@@ -59,4 +59,4 @@
 
 - Graphs: not used (read `release/*`, `refdata/stage.py`, `refdata/seed.py`, `review/queue.py`, `review/argilla_adapter.py`, `events.py`, `cli.py` directly).
 - Done: `release/apply.py` (command, stdref handler, push, decisions), `refdata/prune.py`, `seed.py` (`concept_ids` filter), `stage.py::activate_release` dispatch on `payload["diff"]`, adapter `push_impact`, CLI wiring. No migration.
-- Next: server run of tests/contract/p3_s04 then p3_s03, guards, remove P3-S04 from tests/pending.txt in a separate commit.
+- Server run at a4a86e4: p3_s04 10 passed (--runxfail), p3_s03 28 passed, guards 8 pass. Next: report; the pending.txt line is removed in a separate commit.
