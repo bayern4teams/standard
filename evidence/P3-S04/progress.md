@@ -1,0 +1,53 @@
+# P3-S04 progress
+
+## Test writer
+
+- Graphs: not used (surface read from `refdata/stage.py`, `release/daily.py`, `release/impact.py`, `review/queue.py`, `cli.py` and the
+  P0-S07, P1-S03, P1-S13, P2-S07, P3-S02 and P3-S03 test helpers directly).
+- Scope (owner, 2026-11-15): embedder, reranker and decision model are not available. No test of this step needs a model (apply, the
+  Argilla decisions, tier 0 and prune are lexical or plain), so none is blocked-owner and nothing is skipped.
+- Rule (lead, 2026-11-17): decide only from the plan text of P3-S04; where it is silent, no test and an owner item below.
+- Tests in `tests/contract/p3_s04/`: `test_p3_s04_review.py` (marker `review`: T01, T02, X03, X04, X05), `test_p3_s04_safe.py` (X01, X02,
+  X02b, T03), `test_p3_s04_prune.py` (T04). Helpers: `p3_s04_world.py`, which reuses the P3-S03 world (CIP, ISIC releases in the real file
+  formats, diff, impact, planted values and mappings). No real data, no network.
+- MUTATE.txt lists no module and no test: no test of the plan's table is marked M, and the plan names no file.
+
+### Owner items (the plan is silent; the test makes the smallest choice, or none)
+
+1. **How a decision is read back.** T01, T02, X04 and X05 decide the items through the Argilla REST API and then run `std release apply
+   --source S --version V` again, then `std events apply`. The plan names no pull command for `std_release_impact_<type>` (P3-S07 names
+   "`release apply` impact decisions" as a command that ends with propagation). Alternative: `std review pull --type ...`.
+2. **Dataset layout.** The label question is found by its labels (exactly `accept_change` and `keep`); a record is found by its
+   `external_id` as a whole word in its fields; the record text must show the affected values' display text and the current mapping's
+   entity (name or ID). No question or field names.
+3. **accept_change then review.** "Send each affected value to review" is not asserted as a record in `std_review_<type>`: T01 reads
+   the plan's step 3 literally (every mapping row created after the decision has a `review.approve` or `review.reject` event, exactly one
+   such event per affected value). Whether accept_change needs a second review decision per value is open.
+4. **Item status after a decision**: `accept_change` gives `accepted`, `keep` gives `rejected` (the plan lists open, accepted,
+   rejected).
+5. **keep**: the mapping rows stay equal to the snapshot, the old name stays as a current trusted entity_name scoped to the binding
+   of each affected value (`scope_binding_id`), and each affected value has one `review.approve` event. The event of the alias is not
+   checked ("recorded" has no named action).
+6. **Event `release.activate` payload**: only that it names the release ID (`payload->>'release_id'`), and that the event is in
+   `ref.applied_event`. The diff counts have no named keys, so they are not checked.
+7. **No Argilla for a release with no touching item**: the safe tests run without Argilla settings. The plan does not say what apply
+   does when Argilla is unreachable.
+8. **Safe status change**: the entity of a removed concept with no mapping is not `active` (the plan names no value; `deprecated`
+   is likely). The removal of an old name by a safe rename is not asserted (the plan lists only "new names").
+9. **A touching added concept** has no entity-name test beyond: no current name `norm_name` equal to the touching new names before
+   the decision, and the new name current after `accept_change`.
+10. **prune**: owner-only per 02 §4 (`--actor-type human`, no `--actor`), the confirmation is whatever the command prints after
+    `type exactly:`; the listing must show the old folder on a line with a size (a number and a unit B, KB, KiB, MB, MiB, GB). Which other
+    folders are listed, and the size format, are open. A second prune with nothing older left is run but its output is not checked.
+11. **Not tested** (plan silent): a newer validated release winning over an older validated one; apply of a rejected, missing, already
+    active or non-diffed release; a re-run of apply with nothing decided; what apply does with a delta release.
+12. **Safe changes and mappings**: "mappings are not changed by safe changes" is asserted only in T01 (snapshot equality right after
+    apply on a release with both parts).
+
+### Done
+
+- All 10 tests written (T01-T04, X01, X02, X02b, X03-X05); ruff and the test guards pass locally.
+
+### Next
+
+- One server run of the whole directory; `TESTS_FAIL.md`; the TEST commit.

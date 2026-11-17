@@ -1,0 +1,4 @@
+# Mutation gate input for P3-S04 (03-test-strategy.md §6). LOCKED.
+# Modules: none. The plan names no module file for this step, and no test of its contract table is marked M
+# (T01 to T04 are all "—" or "review"), so the gate has nothing to run (03 §6: no modules and no M tests passes).
+# Tests: none.
