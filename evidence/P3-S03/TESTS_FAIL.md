@@ -27,3 +27,12 @@ Counts from the log: 25 tests end with `std release impact: not implemented in t
 
 Not shown by this run: everything after the impact command (the item rows, `affected_value_ids`, the event, the report), because the
 stub stops each test first. Owner items (no test, the plan is silent): evidence/P3-S03/progress.md.
+
+## Red team round 1 (tests/contract/p3_s03/test_p3_s03_redteam1.py)
+
+Server run `rt1-p3s03`, 2 failed. Both fail for the missing behaviour, after the command ran.
+
+| Test | Failure reason |
+|---|---|
+| `test_P3_S03_RT01_a_mapping_matched_via_any_row_of_a_duplicate_name_touches` (RT-S03-01) | `AssertionError: affected_value_ids [2], planted {'via_en': 1, 'via_de': 2}`: `classify` keeps one `name_id` per (entity, text); the value matched via the other name row is lost |
+| `test_P3_S03_RT02_impact_refuses_a_release_that_was_never_diffed` (RT-S03-02) | `AssertionError: impact of a never-diffed release exited 0 (all-clear): ... 0 of 0 diff rows touching`: no refusal, no "run `std release diff` first" |
