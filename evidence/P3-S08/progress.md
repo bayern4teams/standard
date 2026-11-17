@@ -55,8 +55,8 @@
 
 ### Done
 
-- 13 tests (T01, T02, T02a x10, T02b, T03, T03a, T03b); ruff and the test guards pass locally; the step is in `tests/pending.txt`.
+- 16 tests (T01, T02, T02a x10, T02b, T03, T03a, T03b); ruff and the test guards pass locally; the step is in `tests/pending.txt`; failures proved on the server (see `TESTS_FAIL.md`).
 
 ### Next
 
-- Prove the failures on the server (`TESTS_FAIL.md`), then the TEST commit.
+- Nothing; the implementer starts from here.
