@@ -39,3 +39,9 @@
 
 - T01: the `--dry-run wrote no decision event` check compared the count with 0; a fresh work DB holds 12 `policy.change` events (stdwork/0004). It now compares the count before and after the dry run (delta). Other tests: T02, T03 and X03 filter on `action = 'release.manual_needed'` (no baseline), X02 and X01 count nothing; no other baseline mistake.
 - Seam `STD_TEST_SOURCE_URL_<CODE>`: kept. The plan (40-phase-3.md P3-S01 T02) names it as "the allowed test seam", `check_no_mocks.py` allows the literal prefix `STD_TEST_SOURCE_URL_*` (ALLOWED_SEAMS and its message), and no per-source URL setting exists in the registry, `.env` or `Settings` that a test could use instead (the registry URLs are constants of `refdata/sources.py`; P0-S06 and P0-S09 tests reach the real URLs or register local files). Redesigning would add a setting to src, an architecture choice (A1) and a change of the plan's contract. The guard flags only the implementer's f-string form `f"STD_TEST_SOURCE_URL_{code}"`; the fix is on the src or guard side (a form with the whole name as a literal), not in the tests.
+
+## Red team, round 1
+
+- Graphs: not used (six small files read directly).
+- Done: all attacks of the lead's list; probes in `evidence/P3-S01/redteam/test_rt_p3s01.py`, raw logs in `evidence/P3-S01/redteam/raw/`, result in `REDTEAM.md`. Contract tests re-run on the server: 6 passed.
+- Result: 13 pass, 6 fail, 4 limit, 1 owner, 2 deferred. Fix cycle needed for F1 (changed automatic source always raises RuntimeError), F2 (HEAD 4xx/5xx recorded as unchanged check), F3 (failed load masked). OWNER: F5 (first-load activation in the daily job).

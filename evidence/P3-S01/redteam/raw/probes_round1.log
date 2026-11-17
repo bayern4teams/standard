@@ -1,0 +1,73 @@
+RT RT01 T+24h-1s: rc=0 n_due=0 OK [] 
+RT RT01 T+24h: rc=0 n_due=3 OK ['cpe', 'geonames', 'gleif'] 
+RT RT01 T+24h as +02:00: rc=0 n_due=3 OK ['cpe', 'geonames', 'gleif'] 
+RT RT01 T+24h as -11:00 (the previous local day): rc=0 n_due=3 OK ['cpe', 'geonames', 'gleif'] 
+RT RT01 T+24h naive (UTC by 02 6.5): rc=0 n_due=3 OK ['cpe', 'geonames', 'gleif'] 
+RT RT01 T+24h as Z: rc=0 n_due=3 OK ['cpe', 'geonames', 'gleif'] 
+RT RT01 T+7d-1s: rc=0 n_due=3 OK ['cpe', 'geonames', 'gleif'] 
+RT RT01 T+7d (crosses leap day): rc=0 n_due=4 OK ['cpe', 'geonames', 'gleif', 'ror'] 
+RT RT01 T-1d (now in the past): rc=0 n_due=0 OK [] 
+RT RT01 T+0: rc=0 n_due=0 OK [] 
+RT RT01 DST day Berlin, T+30d as +02:00: rc=0 n_due=9 n/a ['cpe', 'esco', 'geonames', 'gleif', 'linguist', 'onet'] 
+RT RT01 far future: rc=0 n_due=21 OK ['cip2020', 'cpe', 'esco', 'geonames', 'gleif', 'gleif_elf'] 
+RT RT01 far future +14:00: rc=0 n_due=21 OK ['cip2020', 'cpe', 'esco', 'geonames', 'gleif', 'gleif_elf'] 
+RT RT01 far past -14:00: rc=0 n_due=0 OK [] 
+RT RT01 invalid --now 'garbage': rc=2 traceback=False usage: std release daily [-h] [--dry-run] [--now NOW] | std release daily: error: argument --now: invalid fromisoformat value: 'garbage'
+RT RT01 invalid --now '2026-02-30': rc=2 traceback=False usage: std release daily [-h] [--dry-run] [--now NOW] | std release daily: error: argument --now: invalid fromisoformat value: '2026-02-30'
+RT RT01 invalid --now '': rc=2 traceback=False usage: std release daily [-h] [--dry-run] [--now NOW] | std release daily: error: argument --now: invalid fromisoformat value: ''
+RT RT01 invalid --now '2026-11-17T25:00': rc=2 traceback=False usage: std release daily [-h] [--dry-run] [--now NOW] | std release daily: error: argument --now: invalid fromisoformat value: '2026-11-17T25:00'
+RT RT01 invalid --now '99999-01-01': rc=2 traceback=False usage: std release daily [-h] [--dry-run] [--now NOW] | std release daily: error: argument --now: invalid fromisoformat value: '99999-01-01'
+RT RT01 invalid --now '2026-11-17 04:30 CET': rc=2 traceback=False usage: std release daily [-h] [--dry-run] [--now NOW] | std release daily: error: argument --now: invalid fromisoformat value: '2026-11-17 04:30 CET'
+RT RT01 row 10 d in the future, now = T+6d (16 d before the row +1 d..): rc=0 due=[]
+RT RT01 gleif newest row at T, an older row 40 d before: due at T+24h=['cpe', 'geonames', 'gleif']
+RT RT01 cadence in code: esco=monthly, isco08=quarterly, soc_isco=quarterly, onet=monthly, isic5=quarterly, isic4=quarterly, naics2022=quarterly, nace2=quarterly, nace21=quarterly, cip2020=quarterly, iscedf2013=quarterly, isced2011=quarterly, gleif=daily, gleif_elf=quarterly, ror=weekly, geonames=daily, cpe=daily, linguist=monthly, iso639_3=quarterly, psl=monthly, wikidata=monthly
+RT RT01 manual in code: esco, soc_isco, nace2, nace21
+.RT RT02 isco08 HEAD 500: rc=0 row=[('-', False, None)] nace21_row=[('2.2', True, 13)] out=MANUAL DOWNLOAD NEEDED: nace21 2.2 — see 90-owner-actions.md §2 | checked 2 of 2 due source(s) |  | 
+RT RT02 isco08 HEAD 503: rc=0 row=[('-', False, None)] nace21_row=[('2.2', True, 14)] out=MANUAL DOWNLOAD NEEDED: nace21 2.2 — see 90-owner-actions.md §2 | checked 2 of 2 due source(s) |  | 
+RT RT02 isco08 HEAD 404: rc=0 row=[('-', False, None)] nace21_row=[('2.2', True, 15)] out=MANUAL DOWNLOAD NEEDED: nace21 2.2 — see 90-owner-actions.md §2 | checked 2 of 2 due source(s) |  | 
+RT RT02 isco08 HEAD 429 Retry-After 3600: rc=0 row=[('-', False, None)] nace21_row=[('2.2', True, 16)] out=MANUAL DOWNLOAD NEEDED: nace21 2.2 — see 90-owner-actions.md §2 | checked 2 of 2 due source(s) |  | 
+RT RT02 isco08 HEAD 200 no Last-Modified: rc=0 row=[('-', False, None)] nace21_row=[('2.2', True, 17)] out=MANUAL DOWNLOAD NEEDED: nace21 2.2 — see 90-owner-actions.md §2 | checked 2 of 2 due source(s) |  | 
+RT RT02 isco08 HEAD 200 Last-Modified garbage: rc=1 row=[] nace21_row=[('2.2', True, 18)] out=MANUAL DOWNLOAD NEEDED: nace21 2.2 — see 90-owner-actions.md §2 | checked 1 of 2 due source(s); 1 failed. Fix: read the lines below, then run the job again | FAILED: isco08: RuntimeError: Cannot open a client instance more than once. |  | 
+RT RT02 isco08 redirect loop: rc=1 0.3s row=[] nace21_row=[('2.2', True, 19)] out=MANUAL DOWNLOAD NEEDED: nace21 2.2 — see 90-owner-actions.md §2 | checked 1 of 2 due source(s); 1 failed. Fix: read the lines below, then run the job again | FAILED: isco08: TooManyRedirects: Exceeded maximum allowed redirects. |  |  | {"event": "htt
+RT RT02 isco08 DNS failure: rc=1 0.3s row=[] nace21_row=[('2.2', True, 20)] out=MANUAL DOWNLOAD NEEDED: nace21 2.2 — see 90-owner-actions.md §2 | checked 1 of 2 due source(s); 1 failed. Fix: read the lines below, then run the job again | FAILED: isco08: ConnectError: [Errno -2] Name or service not known | 
+RT RT02 isco08 TLS to a plain port: rc=1 0.3s row=[] nace21_row=[('2.2', True, 21)] out=MANUAL DOWNLOAD NEEDED: nace21 2.2 — see 90-owner-actions.md §2 | checked 1 of 2 due source(s); 1 failed. Fix: read the lines below, then run the job again | FAILED: isco08: ConnectError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1032) | 
+.RT RT02 esco page 500: rc=1 row=[] nace21_row=[('2.2', True, 13)] out=MANUAL DOWNLOAD NEEDED: nace21 2.2 — see 90-owner-actions.md §2 | checked 1 of 2 due source(s); 1 failed. Fix: read the lines below, then run the job again | FAILED: esco: HTTPStatusError: Server error '500 Internal Server Error' for url 'http://<ip>:37815/m0' | For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500 | {"event": "http", "method": "GET", "url": "http://<ip>:3
+RT RT02 esco page 404: rc=1 row=[] nace21_row=[('2.2', True, 14)] out=MANUAL DOWNLOAD NEEDED: nace21 2.2 — see 90-owner-actions.md §2 | checked 1 of 2 due source(s); 1 failed. Fix: read the lines below, then run the job again | FAILED: esco: HTTPStatusError: Client error '404 Not Found' for url 'http://<ip>:37815/m1' | For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404 | {"event": "http", "method": "GET", "url": "http://<ip>:37815/m1", "s
+RT RT02 esco page 429 Retry-After: rc=1 row=[] nace21_row=[('2.2', True, 15)] out=MANUAL DOWNLOAD NEEDED: nace21 2.2 — see 90-owner-actions.md §2 | checked 1 of 2 due source(s); 1 failed. Fix: read the lines below, then run the job again | FAILED: esco: HTTPStatusError: Client error '429 Too Many Requests' for url 'http://<ip>:37815/m2' | For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429 | {"event": "http", "method": "GET", "url": "http://<ip>:37815
+RT RT02 esco page garbage binary: rc=1 row=[] nace21_row=[('2.2', True, 16)] out=MANUAL DOWNLOAD NEEDED: nace21 2.2 — see 90-owner-actions.md §2 | checked 1 of 2 due source(s); 1 failed. Fix: read the lines below, then run the job again | FAILED: esco: RefdataError: esco: no version like v1.2 on https://esco.ec.europa.eu/en/use-esco/download. Fix: read the page, then run `std refdata register-manual` (reference-data-setup.md §9 handoff 02) | {"event": "http", "method": "GET", "url": "http://127.0
+RT RT02 esco page empty: rc=1 row=[] nace21_row=[('2.2', True, 17)] out=MANUAL DOWNLOAD NEEDED: nace21 2.2 — see 90-owner-actions.md §2 | checked 1 of 2 due source(s); 1 failed. Fix: read the lines below, then run the job again | FAILED: esco: RefdataError: esco: no version like v1.2 on https://esco.ec.europa.eu/en/use-esco/download. Fix: read the page, then run `std refdata register-manual` (reference-data-setup.md §9 handoff 02) | {"event": "http", "method": "GET", "url": "http://127.0
+RT RT02 esco page no version: rc=1 row=[] nace21_row=[('2.2', True, 18)] out=MANUAL DOWNLOAD NEEDED: nace21 2.2 — see 90-owner-actions.md §2 | checked 1 of 2 due source(s); 1 failed. Fix: read the lines below, then run the job again | FAILED: esco: RefdataError: esco: no version like v1.2 on https://esco.ec.europa.eu/en/use-esco/download. Fix: read the page, then run `std refdata register-manual` (reference-data-setup.md §9 handoff 02) | {"event": "http", "method": "GET", "url": "http://127.0
+.RT RT02 slow drip (1 byte/s, endless): STILL RUNNING after 100 s (httpx timeout is per read, no total deadline)
+RT RT02 huge body 200 MB: 1.8s rc=1 out=checked 0 of 1 due source(s); 1 failed. Fix: read the lines below, then run the job again | FAILED: esco: RefdataError: esco: no version like v1.2 on https://esco.ec.europa.eu/en/use-esco/download. Fix: read the page, then run `std refdata register-manual` (reference-data-setup.md §9 handoff 02) | {
+.RT RT03 two parallel jobs: rcs=[0, 0] esco_requests=2 release_check_rows=[('1.2.2', True, 13), ('1.2.2', True, 14)] manual_needed_events=2 alert_lines=2
+.RT RT03 after kill -9: rc=-9 esco_rows=[('1.2.2', True, 13)] nace21_rows=[] events=1
+RT RT03 rerun: rc=0 esco_rows=1 nace21_rows=1 events=2 esco_requested_again=False out=MANUAL DOWNLOAD NEEDED: nace21 2.2 — see 90-owner-actions.md §2 | checked 1 of 1 due source(s) | 
+.RT RT04 --dry-run: rc=0 out=DUE: esco | DUE: isco08 | DUE: nace21 http_hits=[] work_changed=[] ref_changed=[] data_dir_changed=False n_ref_tables=15 n_work_tables=28
+RT RT04 --dry-run without STD_DATA_DIR: rc=0 first=DUE: esco | DUE: isco08 | DUE: nace21
+RT RT04 real run (esco and nace21 manual-needed, isco08 real probe not reachable offline?): rc=1 ref_changed=[] work_changed=['work.decision_event', 'work.release_check']
+RT RT06 unicode digits: rc=0 row=[('١٢.٣', True)] out=MANUAL DOWNLOAD NEEDED: esco ١٢.٣ — see 90-owner-actions.md §2 | checked 1 of 1 due source(s) | 
+RT RT06 huge digits 100k: rc=0 row=[('999999999999999999999999999999..len100000', True)] out=MANUAL DOWNLOAD NEEDED: esco 999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999
+RT RT06 trailing dot: rc=0 row=[('1.2.1', False)] out=checked 1 of 1 due source(s) | 
+RT RT06 same as local: rc=0 row=[('1.2.1', False)] out=checked 1 of 1 due source(s) | 
+RT RT06 same as local <ip>: rc=0 row=[('<ip>', True)] out=MANUAL DOWNLOAD NEEDED: esco <ip> — see 90-owner-actions.md §2 | checked 1 of 1 due source(s) | 
+RT RT06 older than local: rc=0 row=[('1.2.0', True)] out=MANUAL DOWNLOAD NEEDED: esco 1.2.0 — see 90-owner-actions.md §2 | checked 1 of 1 due source(s) | 
+RT RT06 nav2 no boundary: rc=1 row=[] out=checked 0 of 1 due source(s); 1 failed. Fix: read the lines below, then run the job again | FAILED: esco: RefdataError: esco: no version like v1.2 on https://esco.ec.europa.eu/en/use-esco/download. Fi
+RT RT06 V uppercase: rc=1 row=[] out=checked 0 of 1 due source(s); 1 failed. Fix: read the lines below, then run the job again | FAILED: esco: RefdataError: esco: no version like v1.2 on https://esco.ec.europa.eu/en/use-esco/download. Fi
+RT RT06 newline injection: rc=0 row=[('1.2.9', True)] out=MANUAL DOWNLOAD NEEDED: esco 1.2.9 — see 90-owner-actions.md §2 | checked 1 of 1 due source(s) | 
+.RT RT05 seam -> redirect -> internal host: rc=0 internal_hits=[('GET', '/meta')] row=[('9.9.9', True, 13)] out=MANUAL DOWNLOAD NEEDED: esco 9.9.9 — see 90-owner-actions.md §2 | checked 1 of 1 due source(s) |  | {"event": "http"
+RT RT05 url_override used in: ['page_version', 'probe_source']
+.RT RT07 grants on work.release_check: [('std_admin', 'DELETE'), ('std_admin', 'INSERT'), ('std_admin', 'REFERENCES'), ('std_admin', 'SELECT'), ('std_admin', 'TRIGGER'), ('std_admin', 'TRUNCATE'), ('std_admin', 'UPDATE'), ('std_app', 'INSERT'), ('std_app', 'SELECT')]
+RT RT07 std_app grants in work: [('action_type', 'SELECT'), ('audit_item', 'INSERT,SELECT,UPDATE'), ('candidate_rejection', 'INSERT,SELECT'), ('candidate_set', 'INSERT,SELECT,UPDATE'), ('column_action', 'INSERT,SELECT,UPDATE'), ('decision_event', 'INSERT,SELECT'), ('match_policy', 'SELECT'), ('match_policy_version', 'INSERT,SELECT'), ('merge_suggestion', 'INSERT,SELECT,UPDATE'), ('model', 'INSERT,SELECT'), ('observed_value', 'INSERT,SELECT,UPDATE'), ('outbox_state', 'INSERT,SELECT,UPDATE'), ('profile_column', 'INSERT,SELECT,UPDATE'), ('profile_run', 'INSERT,SELECT,UPDATE'), ('raw_cell', 'INSERT,SELECT,UPDATE'), ('raw_variant', 'INSERT,SELECT,UPDATE'), ('recovery_suggestion', 'INSERT,SELECT,U
+RT RT07 constraints: [('release_check_event_id_fkey', 'f', 'FOREIGN KEY (event_id) REFERENCES work.decision_event(event_id)')]
+RT RT07 triggers on release_check: []
+RT RT07 triggers on decision_event: [('decision_event_no_update',), ('decision_event_no_truncate',)]
+RT RT07 owner: ('std_admin',)
+RT RT07 std_app `UPDATE work.release_check SET changed=true`: InsufficientPrivilege permission denied for table release_check
+RT RT07 std_app `DELETE FROM work.release_check`: InsufficientPrivilege permission denied for table release_check
+RT RT07 std_app `TRUNCATE work.release_check`: InsufficientPrivilege permission denied for table release_check
+RT RT07 std_app `INSERT INTO work.release_check(source, remote_version, changed) VALUES`: ALLOWED
+RT RT07 std_app `INSERT INTO work.release_check(source, remote_version, changed, checke`: ALLOWED
+RT RT07 std_app `INSERT INTO work.release_check(source, remote_version, changed, event_`: ForeignKeyViolation insert or update on table "release_check" violates foreign key constra
+RT RT07 std_app `INSERT INTO work.action_type VALUES ('x.y', false)`: InsufficientPrivilege permission denied for table action_type
+RT RT07 after a 'infinity' row: rc=1 out=error: std release daily failed. Fix: start docker/refdb, run `std db migrate`, and check STD_WORK_URL and STD_DATA_DIR in .env. Detail: timestamp too large (after year 10K): 'infinity'
+RT RT07 re-run migrate: rc=0 std db migrate: stdwork: 0 applied
