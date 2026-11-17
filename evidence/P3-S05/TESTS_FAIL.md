@@ -1,10 +1,10 @@
 # P3-S05 tests: failure before the implementation
 
-Run on the server clone at the WIP commit e3f2c7d (`srv-test.sh p3s05b --runxfail -q -p no:randomly tests/contract/p3_s05`, the step is
-in `tests/pending.txt`): `12 failed in 57 s`. In every test the generated world builds without error first: the CIP release loads
+Run on the server clone at the WIP commit a5bcd41 (`srv-test.sh p3s05c --runxfail -q -p no:randomly tests/contract/p3_s05`, the step is
+in `tests/pending.txt`): `11 failed in 27 s`. In every test the generated world builds without error first: the CIP release loads
 (`active`), the seed makes one entity per concept, the values, bindings and mappings are planted, and the preconditions of the tests
-(entities `active`, no redirect, A's external-map rows and public names exist, the planted mappings are current) hold. X07 also starts
-the Argilla stack, pushes the two merge suggestions, submits the responses and pulls them. Each test then stops at its first use of the
+(entities `active`, no redirect, A's external-map rows and public names exist, the planted mappings are current) hold.
+Each test then stops at its first use of the
 missing behaviour: `std entity merge` is a stub. No test needs a model, so none is blocked-owner; nothing is skipped.
 
 | Test | Failure reason |
@@ -19,9 +19,8 @@ missing behaviour: `std entity merge` is a stub. No test needs a model, so none 
 | `test_P3_S05_X04_the_names_of_a_stay_on_a_and_the_public_view_shows_them_under_b` | same |
 | `test_P3_S05_X05_..._cannot_merge_again[deprecated]`, `[split]` | same (the control merge, before the refusals) |
 | `test_P3_S05_X06_b_must_not_redirect_anywhere_and_the_cycle_check` | same (the control merge) |
-| `test_P3_S05_X07_an_accepted_merge_suggestion_merges_by_the_reviewer_a_rejected_one_does_not` | `AssertionError: 0 entity.merge events, expected 1 (the accepted one)`, after push, submit, pull and `std events apply` all exited 0 and the suggestions were `accepted` and `rejected` |
 
 Not shown by this run: everything after the first merge (the redirect, the views, tier 0, the mappings and their event, the point-in-time
 reading, the external map, the names, the refusals themselves), because the stub stops each test first. The refusal tests start with a
 successful merge as a control so that the stub cannot satisfy them; the checks that a refused merge changes nothing are therefore not
-shown to fail yet. Owner items (no test, the plan is silent) and one conflict with P2-S07 X03: evidence/P3-S05/progress.md.
+shown to fail yet. Owner items (no test, the plan is silent), among them the unspecified executor of a merge for an accepted merge suggestion (X07 was dropped): evidence/P3-S05/progress.md.

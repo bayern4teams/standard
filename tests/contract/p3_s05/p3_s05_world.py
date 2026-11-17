@@ -4,8 +4,8 @@ The plan names `entities/merge.py`, the owner-only command `std entity merge --f
 --reason R`, the event `entity.merge` (actor = the reviewer or the owner, applied through the
 outbox), the rows `entity_redirect(A -> B)`, `A.status = 'merged'`, `B.version += 1`, the closing
 and re-opening of A's `entity_external_map` rows on B with `via = 'merge'`, the mappings closed and
-re-inserted on B with method `propagation` and the merge's `event_id`,
-. It names no output text, no event subject, no payload key
+re-inserted on B with method `propagation` and the merge's `event_id`. It names no output text, no
+event subject, no payload key
 and no exit code. The surface the tests use is the smallest one; every choice is an owner item in
 evidence/P3-S05/progress.md:
 
