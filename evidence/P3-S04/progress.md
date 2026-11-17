@@ -60,3 +60,9 @@
 - Graphs: not used (read `release/*`, `refdata/stage.py`, `refdata/seed.py`, `review/queue.py`, `review/argilla_adapter.py`, `events.py`, `cli.py` directly).
 - Done: `release/apply.py` (command, stdref handler, push, decisions), `refdata/prune.py`, `seed.py` (`concept_ids` filter), `stage.py::activate_release` dispatch on `payload["diff"]`, adapter `push_impact`, CLI wiring. No migration.
 - Server run at a4a86e4: p3_s04 10 passed (--runxfail), p3_s03 28 passed, guards 8 pass. Next: report; the pending.txt line is removed in a separate commit.
+
+## Red team
+
+- Graphs: not used (apply.py and prune.py read directly).
+- Round 1 done: `evidence/P3-S04/REDTEAM.md` (F1 high: an older validated release overwrites the newer; F2 medium: impact not re-checked; F3 medium: attributes never applied; F4 low; F5, F6 owner). Probe files in `evidence/P3-S04/redteam/`.
+- Next: round 2 re-checks F1 to F4 after the fix.

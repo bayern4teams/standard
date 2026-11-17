@@ -1,0 +1,41 @@
+"""Red-team probes 3 of P3-S04."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from random import Random
+
+import psycopg
+from contract.p3_s02.p3_s02_world import CIP
+from contract.p3_s03.p3_s03_world import impact_world
+from p3_s04_world import PARENT, TOUCHING, apply, release_status, rows, item_statuses
+from support.cli import run_std
+from support.containers import PgServer, WorkDb
+
+
+def say(*a):
+    print("RT:", *a, flush=True)
+
+
+def test_rt6b_unapplied_event_left_behind(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    with impact_world(refdb, work_db, tmp_path, rng, PARENT) as o:
+        counts = rows(o.ref_url, "SELECT change, count(*) FROM ref.release_diff WHERE release_id=%s GROUP BY 1", (o.release_id,))
+        payload = {"release_id": o.release_id, "diff": {c: n for c, n in counts}, "skip": [], "id_ranges": []}
+        with psycopg.connect(o.work_db.admin_url(), autocommit=True) as c:
+            (eid,) = c.execute("INSERT INTO work.decision_event (actor, actor_type, action, subject_kind, subject_id, payload) VALUES ('std release apply','system','release.activate','release',%s,%s::jsonb) RETURNING event_id", (str(o.release_id), json.dumps(payload))).fetchone()
+            c.execute("INSERT INTO work.outbox_state (event_id) VALUES (%s)", (eid,))
+        say("rt6b status before", rows(o.ref_url, "SELECT status::text FROM ref.authority_release WHERE release_id=%s", (o.release_id,)))
+        r = apply(o.env, o.source, o.version)
+        say("rt6b rc", r.returncode, (r.stdout + r.stderr)[-200:])
+        say("rt6b activate events", rows(o.work_db.admin_url(), "SELECT e.event_id, (SELECT applied_at IS NOT NULL FROM work.outbox_state o WHERE o.event_id=e.event_id) FROM work.decision_event e WHERE action='release.activate' AND payload->>'release_id' = %s ORDER BY 1", (str(o.release_id),)))
+
+
+def test_rt11_no_argilla(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    with impact_world(refdb, work_db, tmp_path, rng, TOUCHING) as o:
+        r = apply(o.env, o.source, o.version)
+        say("rt11 rc", r.returncode, (r.stdout + r.stderr)[-500:].replace("\n", " | "))
+        say("rt11 status", release_status(o.ref_url, o.source, o.version), item_statuses(o.work_db, o.release_id))
+        r = apply(o.env, o.source, o.version)
+        say("rt11 rerun rc", r.returncode, (r.stdout + r.stderr)[-300:].replace("\n", " | "))
+        say("rt11 activate events", rows(o.work_db.admin_url(), "SELECT count(*) FROM work.decision_event WHERE action='release.activate'"))

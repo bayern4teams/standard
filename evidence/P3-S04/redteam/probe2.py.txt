@@ -1,0 +1,44 @@
+"""Red-team probes 2 of P3-S04 (GLEIF world; observations printed with RT:)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from random import Random
+
+from contract.p3_s03.p3_s03_world import ALT, G_FORMER, Case, entity_of, impact_world
+from p3_s04_world import apply, current_names, release_status, rows, activation_events
+from support.containers import PgServer, WorkDb
+
+
+def say(*a):
+    print("RT:", *a, flush=True)
+
+
+def test_rt9_gleif_attribute_and_status(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    case = Case("gl", "gleif", {"R1": "changed", "R2": "changed"}, {}, gleif={1: {"country": "FR"}, 2: {"registration_status": "RETIRED"}}, etype="organization")
+    with impact_world(refdb, work_db, tmp_path, rng, case) as o:
+        say("rt9 items", o.items)
+        leis = sorted(o.diff)
+        before = {l: rows(o.ref_url, "SELECT key, value FROM ref.entity_attribute WHERE entity_id=%s AND valid_to IS NULL ORDER BY 1", (entity_of(o.ref_url, "gleif", l),)) for l in leis}
+        r = apply(o.env, "gleif", o.version)
+        say("rt9 rc", r.returncode, (r.stdout + r.stderr)[-200:])
+        for l in leis:
+            e = entity_of(o.ref_url, "gleif", l)
+            say("rt9", l, "detail", rows(o.ref_url, "SELECT detail FROM ref.release_diff WHERE release_id=%s AND external_id=%s", (o.release_id, l)))
+            say("rt9", l, "attrs before", before[l])
+            say("rt9", l, "attrs after", rows(o.ref_url, "SELECT key, value, valid_to IS NULL FROM ref.entity_attribute WHERE entity_id=%s ORDER BY 1", (e,)))
+            say("rt9", l, "status", rows(o.ref_url, "SELECT status::text FROM ref.entity WHERE entity_id=%s", (e,)))
+
+
+def test_rt10_unknown_name_kind(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    case = Case("gl2", "gleif", {"R3": "changed"}, {}, gleif={3: {"other": [(G_FORMER, "en", ALT), ("Acme Foo Name", "en", "FOO_BAR")]}}, etype="organization")
+    with impact_world(refdb, work_db, tmp_path, rng, case) as o:
+        say("rt10 world built; items", o.items)
+        r = apply(o.env, "gleif", o.version)
+        say("rt10 rc", r.returncode, (r.stdout + r.stderr)[-400:].replace("\n", " | "))
+        say("rt10 status", release_status(o.ref_url, "gleif", o.version))
+        say("rt10 events", rows(o.work_db.admin_url(), "SELECT event_id, applied_at IS NOT NULL, attempts FROM work.decision_event WHERE action='release.activate'"))
+        # a later, unrelated event: is the outbox blocked?
+        from support.cli import run_std
+        r2 = run_std(["events", "apply"], o.env)
+        say("rt10 events apply rc", r2.returncode, (r2.stdout + r2.stderr)[-300:].replace("\n", " | "))

@@ -1,0 +1,236 @@
+"""Red-team probes of P3-S04 (observations are printed with the RT: prefix; run with -s)."""
+
+from __future__ import annotations
+
+import subprocess
+import time
+from pathlib import Path
+from random import Random
+
+import psycopg
+import pytest
+from contract.p0_s07.p0_s07_refdata import load, write_cip_release
+from contract.p3_s02.p3_s02_world import CIP, diff_ok
+from contract.p3_s03.p3_s03_world import (
+    CIP_TITLE,
+    CIP_V1,
+    Case,
+    Plant,
+    cip_rows,
+    entity_of,
+    impact_ok,
+    impact_world,
+    plant_values,
+)
+from p3_s04_world import (
+    PARENT,
+    SAFE,
+    T,
+    activation_events,
+    apply,
+    apply_ok,
+    release_status,
+    rows,
+    touching_world,
+    mapping_rows,
+    item_statuses,
+    current_names,
+    decision_question,
+    record_of,
+    review_events,
+    ACCEPT,
+    KEEP,
+    ITEM_A,
+    ITEM_B,
+    AFFECTED,
+    prune_under_terminal,
+    three_releases,
+)
+from support.cli import REPO, child_env, run_std
+from support.containers import PgServer, WorkDb
+
+V3 = "2020-v3z"
+
+
+def say(*a):
+    print("RT:", *a, flush=True)
+
+
+def statuses(o) -> dict:
+    return {
+        v: rows(o.ref_url, "SELECT status::text FROM ref.authority_release r WHERE version=%s", (v,))
+        for v in (CIP_V1, o.version, V3)
+    }
+
+
+@pytest.mark.parametrize("order", ["v3_then_v2", "v2_then_v3"])
+def test_rt1_two_validated_releases(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random, order: str) -> None:
+    with impact_world(refdb, work_db, tmp_path, rng, SAFE) as o:
+        write_cip_release(tmp_path / "data", V3, cip_rows({"03.0103": "Craft Rho Three"}, {}, []))
+        r = load(o.env, CIP, V3)
+        assert r.returncode == 0, r.stdout
+        diff_ok(o.env, CIP, V3)
+        impact_ok(o.env, CIP, V3)
+        say(order, "before", statuses(o))
+        first, second = (V3, o.version) if order == "v3_then_v2" else (o.version, V3)
+        r1 = apply(o.env, CIP, first)
+        say(order, "apply", first, "rc", r1.returncode, (r1.stdout + r1.stderr)[-300:])
+        r2 = apply(o.env, CIP, second)
+        say(order, "apply", second, "rc", r2.returncode, (r2.stdout + r2.stderr)[-300:])
+        say(order, "after", statuses(o))
+        for code in ("03.0102", "03.0103"):
+            try:
+                e = entity_of(o.ref_url, CIP, code)
+            except Exception as exc:  # noqa
+                e = f"none ({exc!s:.60})"
+            say(order, "entity of", code, e)
+        say(order, "activate events",
+            rows(o.work_db.admin_url(), "SELECT payload->>'release_id', count(*) FROM work.decision_event WHERE action='release.activate' GROUP BY 1"))
+        # hostile source / unknown release
+        for src, ver in (("x'; DROP TABLE ref.entity; --", "1"), (CIP, "nope"), (CIP, "../../etc")):
+            r = apply(o.env, src, ver)
+            say("bad args", repr(src), ver, "rc", r.returncode, (r.stdout + r.stderr)[-200:].replace("\n", " | "))
+
+
+def test_rt2_stale_impact(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    case = Case("late", "cip", {"02.0102": "changed", "02.0103": "removed"}, {}, rename={"02.0102": "Craft Psi"}, remove=("02.0103",))
+    with impact_world(refdb, work_db, tmp_path, rng, case) as o:
+        assert o.items == {}
+        late = Case("late2", "cip", {}, {}, (
+            Plant("late1", T["02.0103"], "02.0103", matched=T["02.0103"]),
+            Plant("late2", T["02.0102"], "02.0102", matched=T["02.0102"], binding="b2"),
+        ))
+        rows(work_db.admin_url(), "UPDATE work.source_db SET name='p3s03_first' WHERE name='p3s03' RETURNING 1")
+        plant_values(work_db, o.ref_url, CIP, late)
+        apply_ok(o.env, CIP, o.version)
+        e103 = entity_of(o.ref_url, CIP, "02.0103")
+        e102 = entity_of(o.ref_url, CIP, "02.0102")
+        say("rt2 entity 02.0103 status",
+            rows(o.ref_url, "SELECT status::text FROM ref.entity WHERE entity_id=%s", (e103,)))
+        say("rt2 names of 02.0102", current_names(o.ref_url, e102))
+        say("rt2 resolved mappings to them", rows(o.work_db.admin_url(),
+            "SELECT value_id, state, entity_id, method FROM work.value_mapping WHERE valid_to IS NULL AND entity_id = ANY(%s)", ([e103, e102],)))
+        say("rt2 items", item_statuses(o.work_db, o.release_id))
+
+
+def test_rt3_hostile_names(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    h1 = "x'); DROP TABLE ref.entity_name; -- $$ \"q\" \\ %s {0} {rule} $1"
+    h2 = "Ünï‮code \U0001F600 " + "z" * 250
+    case = Case("host", "cip", {"03.0103": "added", "02.0102": "changed"}, {}, add={"03.0103": h1}, rename={"02.0102": h2})
+    with impact_world(refdb, work_db, tmp_path, rng, case) as o:
+        r = apply(o.env, CIP, o.version)
+        say("rt3 rc", r.returncode, (r.stdout + r.stderr)[-300:])
+        e = entity_of(o.ref_url, CIP, "03.0103")
+        say("rt3 names new", [n["name"] == h1 for n in current_names(o.ref_url, e)])
+        e2 = entity_of(o.ref_url, CIP, "02.0102")
+        say("rt3 names renamed", [(n["name"][:20], n["name"] == h2 + ".") for n in current_names(o.ref_url, e2)])
+        say("rt3 table still there", rows(o.ref_url, "SELECT count(*) FROM ref.entity_name"))
+
+
+def test_rt4_kill_and_concurrency(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    with impact_world(refdb, work_db, tmp_path, rng, SAFE) as o:
+        def popen():
+            return subprocess.Popen(
+                ["uv", "run", "--frozen", "--project", str(REPO), "std", "release", "apply", "--source", CIP, "--version", o.version],
+                cwd=o.env.parent, env=child_env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        admin = o.work_db.admin_url()
+        p = popen()
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < 60:
+            if rows(admin, "SELECT 1 FROM work.decision_event WHERE action='release.activate' AND payload->>'release_id'=%s", (str(o.release_id),)):
+                break
+            time.sleep(0.01)
+        p.kill()
+        p.wait()
+        say("rt4 killed right after the event was recorded; status", release_status(o.ref_url, CIP, o.version))
+        say("rt4 events before final", rows(o.work_db.admin_url(), "SELECT event_id, (SELECT applied_at IS NOT NULL FROM work.outbox_state o WHERE o.event_id=e.event_id) FROM work.decision_event e WHERE action='release.activate'"))
+        r = apply(o.env, CIP, o.version)
+        say("rt4 final rc", r.returncode, (r.stdout + r.stderr)[-200:])
+        say("rt4 status", release_status(o.ref_url, CIP, o.version), release_status(o.ref_url, CIP, CIP_V1))
+        say("rt4 activate events", activation_events(o.work_db, o.release_id))
+        say("rt4 dup names", rows(o.ref_url, "SELECT entity_id, norm_name, count(*) FROM ref.entity_name WHERE valid_to IS NULL AND scope_binding_id IS NULL GROUP BY 1,2, lang, source_kind HAVING count(*)>1"))
+        say("rt4 entities of seeds", rows(o.ref_url, "SELECT count(*), count(DISTINCT seed_concept_id) FROM ref.entity"))
+
+
+def test_rt5_two_applies_at_once(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    with impact_world(refdb, work_db, tmp_path, rng, SAFE) as o:
+        def popen():
+            return subprocess.Popen(
+                ["uv", "run", "--frozen", "--project", str(REPO), "std", "release", "apply", "--source", CIP, "--version", o.version],
+                cwd=o.env.parent, env=child_env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        ps = [popen(), popen()]
+        outs = [p.communicate()[0] for p in ps]
+        say("rt5 rc", [p.returncode for p in ps], [x[-150:] for x in outs])
+        say("rt5 activate events", activation_events(o.work_db, o.release_id))
+        say("rt5 status", release_status(o.ref_url, CIP, o.version), release_status(o.ref_url, CIP, CIP_V1))
+        say("rt5 dup names", rows(o.ref_url, "SELECT entity_id, norm_name, count(*) FROM ref.entity_name WHERE valid_to IS NULL AND scope_binding_id IS NULL GROUP BY 1,2, lang, source_kind HAVING count(*)>1"))
+        say("rt5 entities", rows(o.ref_url, "SELECT count(*), count(DISTINCT seed_concept_id) FROM ref.entity"))
+
+
+def test_rt6_unapplied_event_left_behind(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    with impact_world(refdb, work_db, tmp_path, rng, PARENT) as o:
+        counts = rows(o.ref_url, "SELECT change, count(*) FROM ref.release_diff WHERE release_id=%s GROUP BY 1", (o.release_id,))
+        import json
+        payload = {"release_id": o.release_id, "diff": {c: n for c, n in counts}, "skip": [], "id_ranges": []}
+        with psycopg.connect(o.work_db.admin_url(), autocommit=True) as c:
+            c.execute("INSERT INTO work.decision_event (actor, actor_type, action, subject_kind, subject_id, payload) VALUES ('std release apply','system','release.activate','release',%s,%s::jsonb)", (str(o.release_id), json.dumps(payload)))
+        say("rt6 status before", release_status(o.ref_url, CIP, o.version) if False else rows(o.ref_url, "SELECT status::text FROM ref.authority_release WHERE release_id=%s", (o.release_id,)))
+        r = apply(o.env, o.source, o.version)
+        say("rt6 rc", r.returncode, (r.stdout + r.stderr)[-200:])
+        say("rt6 activate events", rows(o.work_db.admin_url(), "SELECT event_id, (SELECT applied_at IS NOT NULL FROM work.outbox_state o WHERE o.event_id=e.event_id) FROM work.decision_event e WHERE action='release.activate' AND payload->>'release_id' = %s", (str(o.release_id),)))
+
+
+@pytest.mark.review
+def test_rt7_decisions(request: pytest.FixtureRequest, refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    with touching_world(request, refdb, work_db, tmp_path, rng) as a:
+        o = a.out
+        # draft response must not decide
+        reviewer = a.rest.new_user()
+        q = decision_question(a.rest)
+        recs = a.records()
+        a.rest.submit(a.rest.new_user(), record_of(recs, ITEM_A)["id"], {q: KEEP}, "draft")
+        apply_ok(o.env, o.source, o.version)
+        say("rt7 after draft", item_statuses(work_db, o.release_id), len(mapping_rows(work_db)) == len(a.before))
+        # A: keep; B: accept
+        a.rest.submit(reviewer, record_of(recs, ITEM_A)["id"], {q: KEEP}, "submitted")
+        reviewer2 = a.rest.new_user()
+        a.rest.submit(reviewer2, record_of(recs, ITEM_A)["id"], {q: ACCEPT}, "submitted")  # second reviewer disagrees
+        a.rest.submit(reviewer, record_of(recs, ITEM_B)["id"], {q: ACCEPT}, "submitted")
+        apply_ok(o.env, o.source, o.version)
+        from p3_s04_world import events_apply
+        events_apply(o.env)
+        snap = (mapping_rows(work_db), rows(work_db.admin_url(), "SELECT count(*) FROM work.decision_event"), item_statuses(work_db, o.release_id))
+        say("rt7 statuses", snap[2])
+        for _ in range(2):
+            apply_ok(o.env, o.source, o.version)
+            events_apply(o.env)
+        snap2 = (mapping_rows(work_db), rows(work_db.admin_url(), "SELECT count(*) FROM work.decision_event"), item_statuses(work_db, o.release_id))
+        say("rt7 idempotent", snap == snap2, snap[1], snap2[1])
+        for label in AFFECTED:
+            vid = o.ids[label]
+            say("rt7 value", label, review_events(work_db, vid))
+        say("rt7 current mappings of affected", rows(work_db.admin_url(),
+            "SELECT value_id, state, entity_id, method, event_id FROM work.value_mapping WHERE valid_to IS NULL AND value_id = ANY(%s) ORDER BY 1", ([o.ids[l] for l in AFFECTED],)))
+        say("rt7 aliases", rows(o.ref_url, "SELECT entity_id, name, scope_binding_id, trusted, name_type FROM ref.entity_name WHERE source_kind='review' AND valid_to IS NULL"))
+        say("rt7 names A", current_names(o.ref_url, entity_of(o.ref_url, CIP, ITEM_A)))
+        say("rt7 names new B concept", rows(o.ref_url, "SELECT e.status::text, n.name FROM ref.entity e LEFT JOIN ref.entity_name n ON n.entity_id=e.entity_id AND n.valid_to IS NULL WHERE e.seed_concept_id = (SELECT concept_id FROM ref.external_concept WHERE external_id=%s)", (ITEM_B,)))
+        say("rt7 apply_ok events", rows(work_db.admin_url(), "SELECT action, count(*) FROM work.decision_event GROUP BY 1 ORDER BY 1"))
+        r = run_std(["review", "push", "--type", "field_of_study"], o.env)
+        say("rt7 review push rc", r.returncode, (r.stdout + r.stderr)[-300:].replace("\n", " | "))
+
+
+def test_rt8_prune(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    with three_releases(refdb, work_db, tmp_path) as f:
+        say("rt8 versions", rows(f.ref_url, "SELECT version, status::text FROM ref.authority_release ORDER BY release_id"))
+        # no terminal, piped confirm
+        r = subprocess.run(["uv", "run", "--frozen", "--project", str(REPO), "std", "refdata", "prune", "--source", CIP, "--actor-type", "human"],
+                           cwd=f.env.parent, env=child_env(), input="prune cip2020 1\n", capture_output=True, text=True)
+        say("rt8 piped rc", r.returncode, (r.stdout + r.stderr)[-200:].replace("\n", " | "), [f.exists(v) for v in ("2020-s04a", "2020-s04b", "2020-s04c")])
+        r = subprocess.run(["uv", "run", "--frozen", "--project", str(REPO), "std", "refdata", "prune", "--source", CIP, "--actor-type", "agent"],
+                           cwd=f.env.parent, env=child_env(), capture_output=True, text=True)
+        say("rt8 agent rc", r.returncode, (r.stdout + r.stderr)[-200:].replace("\n", " | "))
+        code, text = prune_under_terminal(f.env, CIP, confirm=True)
+        say("rt8 tty rc", code, text[-300:].replace("\r\n", " | "), [f.exists(v) for v in ("2020-s04a", "2020-s04b", "2020-s04c")])
+        code, text = prune_under_terminal(f.env, CIP, confirm=True)
+        say("rt8 again rc", code, text[-200:].replace("\r\n", " | "))
+        say("rt8 events", rows(f.ref_url, "SELECT 1") and "no prune event by design")
