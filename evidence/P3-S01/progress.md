@@ -24,5 +24,5 @@
 
 ### Weak spots (told, not fixed)
 
-- T03 has one completing source (`esco`, first in registry order). An implementation that stops at the first failure and iterates in registry order would still pass T03, because `isco08` comes after `esco`. A completer that works without the network does not exist for an automatic source (the manifest comparison details are implementation specific), so none was added.
+- T03 (strengthened): `esco` (first in registry order) and `isco08` fail (connection refused), `nace21` (later in registry and alphabetical order, manual source with a registered release 2.1 and a page `NACE v2.2`) must still be checked: stdout line `MANUAL DOWNLOAD NEEDED: nace21 2.2 ...`, one `release.manual_needed` event and a `release_check` row. The NACE page uses the same `<label> v<version>` format as ESCO (choice 6); the local NACE version is the registered `nace21` release `2.1`.
 - The plan's migration name `stdwork/0009_release_check.sql` is taken: `0009_write_history.sql` exists and `0013_review.sql` is the newest. The tests do not depend on the file name; the implementer needs the next free number.

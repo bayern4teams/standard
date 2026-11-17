@@ -20,11 +20,15 @@ from p3_s01_world import (
     ESCO_LOCAL,
     ESCO_NEW,
     MANUAL_LINE,
+    NACE_LOCAL,
+    NACE_NEW,
     SourceServer,
     dead_url,
     esco_page,
     make_env,
+    manual_page,
     register_esco,
+    register_manual,
     seed_all_but,
     utc_now,
     work_conn,
@@ -49,7 +53,7 @@ def _latest_check(conn: Any, source: str, since: datetime) -> tuple[Any, ...] | 
 
 
 def _world(
-    request: pytest.FixtureRequest, tmp_path: Path, due: set[str]
+    request: pytest.FixtureRequest, tmp_path: Path, due: set[str], nace: bool = False
 ) -> tuple[Path, Path, WorkDb]:
     refdb: PgServer = request.getfixturevalue("refdb")
     work_db: WorkDb = request.getfixturevalue("work_db")
@@ -57,6 +61,8 @@ def _world(
     data_dir.mkdir()
     env = make_env(refdb, work_db, tmp_path / "env", data_dir)
     register_esco(env, tmp_path)
+    if nace:
+        register_manual(env, tmp_path, "nace21", NACE_LOCAL)
     with work_conn(work_db) as conn:
         seed_all_but(conn, due)
     return env, data_dir, work_db
@@ -84,7 +90,7 @@ def test_P3_S01_T02_manual_source_with_new_version_raises_event_and_stdout_line(
         f"`std release daily` exited {r.returncode} (a manual download is not a failure):\n"
         f"{_out(r)[-2000:]}"
     )
-    line = MANUAL_LINE.format(ESCO_NEW)
+    line = MANUAL_LINE.format("esco", ESCO_NEW)
     assert line in r.stdout.splitlines(), f"stdout has no line {line!r}:\n{r.stdout[-2000:]}"
     assert requests, "the probe did not ask the URL of STD_TEST_SOURCE_URL_ESCO"
     # no download is attempted: only the page is read, with GET or HEAD
@@ -138,29 +144,42 @@ def test_P3_S01_X03_unchanged_source_records_a_row_and_nothing_else(
 def test_P3_S01_T03_one_failing_source_does_not_stop_the_others(
     request: pytest.FixtureRequest, tmp_path: Path
 ) -> None:
-    env, _data_dir, work_db = _world(request, tmp_path, {"esco", "isco08"})
+    # esco is the first source of the registry and isco08 the third; both fail (connection
+    # refused). nace21 comes after both in the registry order and in alphabetical order, and has a
+    # changed release: a job that stops at the first failure never checks it.
+    due = {"esco", "isco08", "nace21"}
+    env, _data_dir, work_db = _world(request, tmp_path, due, nace=True)
     since = utc_now()
-    with SourceServer({ESCO_PATH: esco_page(ESCO_LOCAL)}) as server:
+    with SourceServer({"/nace": manual_page("NACE", NACE_NEW)}) as server:
         r = run_std(
             ["release", "daily"],
             env,
             extra_env={
-                "STD_TEST_SOURCE_URL_ESCO": server.url(ESCO_PATH),
+                "STD_TEST_SOURCE_URL_ESCO": dead_url(ESCO_PATH),
                 "STD_TEST_SOURCE_URL_ISCO08": dead_url("/ISCO-08-EN.csv"),
+                "STD_TEST_SOURCE_URL_NACE21": server.url("/nace"),
             },
         )
 
     text = _out(r)
-    assert r.returncode != 0, f"`std release daily` exited 0 with a failing source:\n{text[-2000:]}"
-    failed = [ln for ln in text.splitlines() if "isco08" in ln and "fail" in ln.lower()]
-    assert failed, (
-        f"the summary names no failed source isco08 (on a line with FAIL):\n{text[-2000:]}"
+    assert r.returncode != 0, f"`std release daily` exited 0 with failing sources:\n{text[-2000:]}"
+    for source in ("esco", "isco08"):
+        failed = [ln for ln in text.splitlines() if source in ln and "fail" in ln.lower()]
+        assert failed, f"the summary names no failed source {source}:\n{text[-2000:]}"
+    assert not [ln for ln in text.splitlines() if "nace21" in ln and "fail" in ln.lower()], (
+        f"nace21 is named as failed:\n{text[-2000:]}"
     )
-    assert not [ln for ln in text.splitlines() if "esco" in ln.lower() and "fail" in ln.lower()], (
-        f"esco is named as failed:\n{text[-2000:]}"
+    line = MANUAL_LINE.format("nace21", NACE_NEW)
+    assert line in r.stdout.splitlines(), (
+        f"stdout has no line {line!r}: nace21 was not checked after esco and isco08 failed:\n"
+        f"{text[-2000:]}"
     )
     with work_conn(work_db) as conn:
-        row = _latest_check(conn, "esco", since)
-    assert row == (ESCO_LOCAL, False, None), (
-        f"esco was not checked after isco08 failed: release_check row {row}"
+        row = _latest_check(conn, "nace21", since)
+        event = conn.execute(
+            "SELECT event_id FROM work.decision_event WHERE action = 'release.manual_needed'"
+        ).fetchall()
+    assert len(event) == 1, f"{len(event)} release.manual_needed events, expected 1 (nace21)"
+    assert row == (NACE_NEW, True, event[0][0]), (
+        f"nace21 release_check row {row}, expected ({NACE_NEW!r}, True, event {event[0][0]})"
     )

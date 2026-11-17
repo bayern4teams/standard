@@ -76,7 +76,8 @@ NOW = datetime(2026, 11, 17, 4, 30, tzinfo=UTC)  # the "now" of the due-logic te
 
 ESCO_LOCAL = "1.2.1"  # the version the owner registered (reference-data-setup §4.1)
 ESCO_NEW = "1.2.2"
-MANUAL_LINE = "MANUAL DOWNLOAD NEEDED: esco {} — see 90-owner-actions.md §2"  # plan step 3
+MANUAL_LINE = "MANUAL DOWNLOAD NEEDED: {} {} — see 90-owner-actions.md §2"  # plan step 3
+NACE_LOCAL, NACE_NEW = "2.1", "2.2"  # NACE is the second manual source (plan step 3)
 
 
 def registry_codes() -> list[str]:
@@ -162,26 +163,34 @@ def dead_url(path: str) -> str:
     return f"http://127.0.0.1:{port}{path}"
 
 
-def esco_page(version: str) -> bytes:
+def manual_page(label: str, version: str) -> bytes:
     return (
-        "<html><body><h1>Download ESCO</h1>"
-        f"<p>Latest release: ESCO v{version} (CSV, all languages)</p></body></html>"
+        f"<html><body><h1>Download {label}</h1>"
+        f"<p>Latest release: {label} v{version} (CSV, all languages)</p></body></html>"
     ).encode()
 
 
-def register_esco(env: Path, tmp_path: Path) -> None:
-    """The owner's manual registration of ESCO 1.2.1 through the existing command (P0-S06)."""
-    src = tmp_path / "esco-download"
+def esco_page(version: str) -> bytes:
+    return manual_page("ESCO", version)
+
+
+def register_manual(env: Path, tmp_path: Path, source: str, version: str) -> None:
+    """The owner's manual registration through the existing command (P0-S06), generated file."""
+    src = tmp_path / f"{source}-download"
     src.mkdir()
-    (src / "skills_en.csv").write_text("conceptUri,preferredLabel\nurn:test:1,alpha\n", "utf-8")
+    (src / "data.csv").write_text("conceptUri,preferredLabel\nurn:test:1,alpha\n", "utf-8")
     r = run_std(
-        ["refdata", "register-manual", "--source", "esco", "--version", ESCO_LOCAL]
+        ["refdata", "register-manual", "--source", source, "--version", version]
         + ["--path", str(src), "--copy"],
         env,
     )
     assert r.returncode == 0, (
-        f"register-manual esco {ESCO_LOCAL} exited {r.returncode}:\n{r.stderr}"
+        f"register-manual {source} {version} exited {r.returncode}:\n{r.stderr}"
     )
+
+
+def register_esco(env: Path, tmp_path: Path) -> None:
+    register_manual(env, tmp_path, "esco", ESCO_LOCAL)
 
 
 def seed_all_but(conn: psycopg.Connection[Any], due: set[str]) -> None:
