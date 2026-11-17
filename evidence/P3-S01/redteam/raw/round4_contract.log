@@ -1,0 +1,2 @@
+FAILED evidence/P3-S01/redteam/test_rt4_p3s01.py::test_rt4_failed_stage_then_validated_state
+6 failed, 16 passed in 47.35s

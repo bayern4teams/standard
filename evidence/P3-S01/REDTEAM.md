@@ -125,3 +125,23 @@ Verdict: **FAIL**. F7 and F8 (download part) are fixed. The reload of a `validat
 DEFERRED (local): none new. The earlier local checks of round 2 remain (`curl -sI` of the first file of every source for a `Last-Modified` or `ETag` header).
 
 Counts (round 3, 15 rows): 9 pass, 3 fail (R3-4 F11, R3-6 F12, R3-13), 3 limit (R3-9, R3-11, R3-12), 0 owner, 0 deferred.
+
+# Round 4 (final check of the F11 fix)
+
+Head attacked: branch head `85458db` on the test server, which contains `c1b8fd8` (`release_loaded` counts `validated` as loaded). Probes: `evidence/P3-S01/redteam/test_rt4_p3s01.py` (real CLI, real work DB, fresh migrated stdref per test, loopback server). Raw: `redteam/raw/round4_probes.log` (`6 passed`), `redteam/raw/round4_contract.log`. Graphs not used (one small file read). `tests/contract/p3_s01` run once on the server together with the probes: the 6 probe tests are the only failures of that first run (a `%` in my own SQL, fixed in `WIP REDTEAM` commit); the step's 16 contract tests passed (`16 passed, 6 failed` of 22).
+
+Verdict: **PASS for F11**. No new medium or high finding. F12 stays an owner item (not retested).
+
+| # | Attack | Result | Evidence |
+|---|---|---|---|
+| R4-1 | Validated newest release (V1 active, V2 validated), remote unchanged, three due runs; own SQL on `pg_class`, `work.decision_event`, `work.release_check` | PASS | `RT41` before and after: `stage_tables=['stage_2','stage_2_xw']`, `release.stage 2, release.validate 2, release.activate 1`; runs 1-3: `new GETs=0 rows=[('"p1"', False, None)] stage+0 validate+0`. No staging table dropped or created, no event |
+| R4-2 | `staged` release (load died after the INSERT; set by SQL) | PASS | `RT42`: run 1 `changed True stage+1 validate+1` (retried once, now `validated`), runs 2-3 `False stage+0`. Still retried, then settles |
+| R4-3 | Validated release that is later `rejected` (apply or owner, P3-S04) | LIMIT | `RT43`: run 1 restages it to `validated` (`stage+1`), runs 2-3 nothing. The job resurrects a rejected release. This is the documented `ponytail:` behaviour of `release_loaded` and was so before the fix; P3-S04 must not rely on `rejected` surviving the daily job |
+| R4-4 | Newer version arrives while an older one is validated (ETag p1 to p2) | PASS (LIMIT for P3-S04) | `RT44`: run 1 `new GETs=1 changed True stage+1`, runs 2-3 `False stage+0`; `rels=[V1 active, V2 validated, 2026-11-17 validated]`, `stage_tables` `stage_2, stage_2_xw, stage_3, stage_3_xw`, three folders. V2 is neither superseded nor rejected: two validated releases of one authority wait for apply; P3-S04 must pick the newest |
+| R4-5 | Remote changes again the same day (p2 to p3, the dated folder exists) | LIMIT (low) | `RT44b`: runs 1 and 2 `changed True stage+1 validate+1 new GETs=0`: `fetch_release` says "already present", so the stale same-day content is restaged at every run that day, until the next day gives a new folder. Needs two remote changes in one day; no download, no corruption |
+| R4-6 | Corrupt validated release on disk (byte flipped) | LIMIT (low) | `RT45`: `rc=0`, `changed False`, no report. Round 3 (R3-5) reported `checksum mismatch` at every run; the fix no longer re-verifies a `validated` file, like an `active` one. The staged rows are in `stage_2` already and apply reads them, not the file |
+| R4-7 | Never-loaded release, then second run | PASS | `RT46`: run 1 `changed True`, `rels=[2026-11-10 active]`, run 2 `False stage+0`; `release.* = activate 1, stage 1, validate 1` |
+| R4-8 | Test X10 against a wrong implementation | PASS (low gap) | X10 asserts no new `release.*` event, one `changed=false` row, unchanged statuses: a restaging implementation fails it. No test covers a `staged` release (R4-2 passes only by probe), so counting `staged` as loaded would pass every contract test (low) |
+| R4-9 | D1 own SQL | PASS | `pg_class` staging tables, `ref.authority_release` statuses, `work.decision_event` and `work.release_check` counts in every `RT4n` line |
+
+Counts (round 4, 9 rows): 6 pass, 0 fail, 3 limit (R4-3, R4-5, R4-6), 0 owner, 0 deferred. F11 closed; F12 (owner) and F9, F10, F4 and earlier LIMIT rows carried.
