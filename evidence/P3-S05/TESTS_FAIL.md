@@ -24,3 +24,15 @@ Not shown by this run: everything after the first merge (the redirect, the views
 reading, the external map, the names, the refusals themselves), because the stub stops each test first. The refusal tests start with a
 successful merge as a control so that the stub cannot satisfy them; the checks that a refused merge changes nothing are therefore not
 shown to fail yet. Owner items (no test, the plan is silent), among them the unspecified executor of a merge for an accepted merge suggestion (X07 was dropped): evidence/P3-S05/progress.md.
+
+## Red team round 1 (evidence/P3-S05/REDTEAM.md F1, F2)
+
+Run on the server clone at the WIP commit 4c303ac6 (`srv-test.sh p3s05rt1 --runxfail -q -p no:randomly tests/contract/p3_s05/test_p3_s05_redteam1.py`): `2 failed in 7.72 s`.
+The failure is injected with a trigger the test creates in its own `stdref` database (blocks the update that marks A `merged`); the injection is checked first (the first merge exits non-zero, its event is the one unapplied outbox row, A is `active`, no redirect). No seam in `src/`.
+
+| Test | Failure reason |
+|---|---|
+| `test_P3_S05_RT1_F1_a_merge_b_into_a_is_refused_while_a_into_b_is_unapplied` | `AssertionError: a new entity.merge event was recorded for 8 -> 4: [{'event_id': 18, ... 'from': 4, 'into': 8}, {'event_id': 19, 'subject_id': '8', ...}]` (`check` ignores the unapplied event 18) |
+| `test_P3_S05_RT1_F2_a_failed_apply_leaves_no_mappings_on_b_while_a_is_active` | `AssertionError: after the failed apply: A is 'active' with redirects [], the current mappings of its values point to {'a1': [8], 'a2': [8], 'a3': [8]}, expected [4]` |
+
+No test for the lows and owner items (F3 to F9), as instructed.
