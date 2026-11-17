@@ -80,3 +80,10 @@
   source down, never-recovering binding, concurrency, crash mid-chunk, interrupted batch, scale (300k values), `entity at` boundaries and formats, migration 0016.
   REDTEAM.md: 18 pass, 4 fail (F1, F2 high; F3, F4 medium), 2 limit, 1 owner, 1 not run.
 - Next: round 2 re-checks F1 to F4 only. Not run: a ClickHouse source failing inside `ch.refresh`, and a command changing two bindings with one failing.
+
+## Implementer, red team round 1 fixes
+
+- Graphs: not used (read propagate.py, pit.py, pg.py, ddl.py directly).
+- Done: F1 per-binding advisory lock in `propagate` and a clear that only deletes a row not re-marked since the run started; F2 `pg.write_back`
+  sets a stale open batch `failed` and starts a new one (`batch_is_current`); F3 pending row marked before the write; F4 `pit.at` reads a
+  naive datetime as UTC (owner item: plan-silent). No migration. Server: 6 new tests, p3_s07 + unit 570, p3_s05 + p3_s06 24 passed.

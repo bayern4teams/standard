@@ -7,7 +7,10 @@ and updates only the rows that differ (P1-S09, P1-S12), so the corrected values 
 an in-place binding follow too (D17). Mode R writes nothing and says so.
 
 A failure (the source is down, the DBA has not run the script) never rolls back the mapping change:
-the binding goes to `work.writeback_pending` and `std writeback apply --pending` retries it.
+the binding goes to `work.writeback_pending` and `std writeback apply --pending` retries it. The
+binding is marked there before the write (a killed command leaves the row) and cleared after a
+success, unless another run marked it again since this run read the mapping. Runs on one binding
+are serialised by a lock, so each writes the mapping current when it starts (red team round 1).
 """
 
 from __future__ import annotations
