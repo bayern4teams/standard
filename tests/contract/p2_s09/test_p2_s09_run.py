@@ -58,7 +58,7 @@ def test_P2_S09_T03_the_suggestions_of_blind_items_are_in_no_output_and_no_log(
         folder = w.only_run(done)
 
         seen = {r["value_id"] for r in predictions(folder)}
-        assert seen == set(w.calibration), (
+        assert seen == set(w.calibration_ids), (
             f"the run did not cover the calibration items (the blind ones are benchmarked, only "
             f"their suggestions are not used): {sorted(seen)}"
         )
@@ -129,8 +129,8 @@ def test_P2_S09_X02_a_run_uses_the_split_of_its_config_and_final_uses_the_test_s
         normal = w.only_run(w.bench(w.config(name=f"{w.name}-n")), f"{w.name}-n")
         final = w.only_run(w.bench(w.config(name=f"{w.name}-f"), "--final"), f"{w.name}-f")
 
-        assert {r["value_id"] for r in predictions(normal)} == set(w.calibration)
-        assert {r["value_id"] for r in predictions(final)} == set(w.test)
+        assert {r["value_id"] for r in predictions(normal)} == set(w.calibration_ids)
+        assert {r["value_id"] for r in predictions(final)} == set(w.final_ids)
 
 
 def test_P2_S09_X03_the_report_is_the_folder_that_std_policy_approve_reads(

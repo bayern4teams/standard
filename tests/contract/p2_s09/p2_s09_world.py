@@ -225,11 +225,11 @@ class BenchWorld:
     name: str
 
     @property
-    def calibration(self) -> list[str]:
+    def calibration_ids(self) -> list[str]:
         return [self.planted.items[i].value_id for i in CALIBRATION]
 
     @property
-    def test(self) -> list[str]:
+    def final_ids(self) -> list[str]:
         return [self.planted.items[i].value_id for i in TEST]
 
     @property
@@ -314,7 +314,7 @@ def bench_world(
             world = BenchWorld(world_env, gt, planted, fake, f"p2s09-{tag}")
             world.write_labels(label_version)
             (gt / "splits" / "organization.json").write_text(
-                json.dumps({"calibration": world.calibration, "test": world.test}),
+                json.dumps({"calibration": world.calibration_ids, "test": world.final_ids}),
                 encoding="utf-8",
             )
             yield world
