@@ -1,10 +1,10 @@
-"""P2-S09 fix round 1 (REDTEAM F1): `std bench run` range-checks `k_values` and `pool` at config load.
+"""P2-S09 fix round 1 (REDTEAM F1): `std bench run` range-checks `k_values` and `pool` at load.
 
 Spec: 30-phase-2.md P2-S09, step 4 (recall@k "for k in `k_values`", the smallest k) and step 5
-("the smallest k"); P2-S09 config block (`pool: 50`, `k_values: [1, 5, 10, 20, 50]`). The plan has no
-sentence that states the range; a k is a count of candidates kept, so it is an integer >= 1, and the
-pool is the number of candidates tier 1 keeps, so it is an integer >= 1 (a pool of 0 or less empties
-or truncates every candidate list). Owner items not tested here: whether `pool` must be >= the
+("the smallest k"); P2-S09 config block (`pool: 50`, `k_values: [1, 5, 10, 20, 50]`). The plan has
+no sentence that states the range; a k is a count of candidates kept, so it is an integer >= 1,
+and the pool is the number of candidates tier 1 keeps, so it is an integer >= 1 (a pool of 0 or
+less empties or truncates every candidate list). Owner items not tested here: whether `pool` must be >= the
 largest k, whether a run that ends with no usable k is refused, and whether `std policy approve`
 refuses k <= 0 (see evidence/P2-S09/TESTS_FAIL.md, "Fix round 1").
 
