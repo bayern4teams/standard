@@ -41,6 +41,24 @@ def due_sources(work: psycopg.Connection[Any], now: datetime) -> list[Source]:
     ]
 
 
+def release_loaded(settings: Settings, source: Source, version: str) -> bool:
+    """Whether `ref.authority_release` holds `version` of the source as active or superseded.
+    ponytail: a source with no loader counts as loaded, there is nothing to retry; a rejected
+    release is retried (and reported) at every run until the owner fixes it."""
+    if source.code not in stage.LOADER_MODULES:
+        return True
+    with psycopg.connect(settings.std_ref_url.get_secret_value()) as ref:
+        return (
+            ref.execute(
+                "SELECT 1 FROM ref.authority_release r JOIN ref.authority a "
+                "ON a.authority_id = r.authority_id WHERE a.code = %s AND r.version = %s "
+                "AND r.status IN ('active', 'superseded')",
+                (source.authority_code, version),
+            ).fetchone()
+            is not None
+        )
+
+
 def check_source(
     settings: Settings,
     data_dir: Path,
@@ -61,6 +79,9 @@ def check_source(
         # ponytail: a remote with no version (changed unknown) counts as not changed, so nothing
         # is loaded on a guess (P3); the owner can still run `std refdata fetch`.
         remote, changed = probe.latest_remote, bool(probe.changed)
+        # A release that was fetched but never loaded (the load failed) is not "unchanged": the
+        # manifest equals the remote, so the probe alone would never retry it.
+        changed = changed or bool(local and not release_loaded(settings, source, current))
     event_id, alert = None, None
     if changed and source.manual:
         event_id = events.record(

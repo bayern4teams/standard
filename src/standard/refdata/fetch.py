@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import sys
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -112,6 +113,11 @@ def new_client() -> httpx.Client:
     )
 
 
+def open_client(client: httpx.Client | None) -> AbstractContextManager[httpx.Client]:
+    """A client the caller gave stays the caller's: httpx refuses to open it a second time."""
+    return nullcontext(client) if client else new_client()
+
+
 def today() -> str:
     """Today's date, the version scheme of GeoNames, CPE, linguist and PSL (§4). UTC (02 §6.5)."""
     return datetime.now(UTC).date().isoformat()
@@ -187,7 +193,9 @@ def gleif_latest(client: httpx.Client, api: str) -> tuple[str, list[str]]:
 def resolve(
     source: Source, client: httpx.Client, override: str | None = None
 ) -> tuple[str, list[str]]:
-    """The version of the release and the URLs of its files (P0-S06 Fetch step 1)."""
+    """The version of the release and the URLs of its files (P0-S06 Fetch step 1); the first URL is
+    the test seam's, when set (`url_override`), for the download and the probe alike."""
+    source = with_seam(source)
     if source.manual:
         raise RefdataError(
             f"{source.code} is a manual download. Fix: get the files from {source.manual}, then "
@@ -358,7 +366,7 @@ def fetch(
     source = get_source(source_code)
     if source.code == "wikidata":
         check_qlever_gate()
-    with client or new_client() as http:
+    with open_client(client) as http:
         try:
             version, urls = resolve(source, http, version)
             folder = release_dir(data_dir, source, version)
@@ -461,7 +469,9 @@ def _header_probe(
     the local manifest."""
     header = "ETag" if source.version_probe == "etag" else "Last-Modified"
     url = source.files[0]  # ponytail: the first file stands for the release; one request per source
-    remote = client.head(url).headers.get(header)
+    response = client.head(url)
+    response.raise_for_status()  # a 404, 429 or 5xx is a failed check, never "unchanged"
+    remote = response.headers.get(header)
     if remote is None:
         return "-", None
     recorded = None
@@ -520,6 +530,13 @@ def url_override(source: Source) -> str | None:
     return os.environ.get(SOURCE_URL_SEAMS[source.code])
 
 
+def with_seam(source: Source) -> Source:
+    """`source` with its first file replaced by the seam URL, when the seam is set."""
+    if (override := url_override(source)) and source.files:
+        return replace(source, files=(override, *source.files[1:]))
+    return source
+
+
 def page_version(client: httpx.Client, source: Source) -> str:
     """The version a manual source's download page names: the first `v<digits and dots>`."""
     response = client.get(url_override(source) or str(source.manual))
@@ -535,8 +552,7 @@ def page_version(client: httpx.Client, source: Source) -> str:
 
 def probe_source(client: httpx.Client, source: Source, data_dir: Path) -> Probe:
     """One version probe, with no download (P0-S06 Check)."""
-    if (override := url_override(source)) and source.files:
-        source = replace(source, files=(override, *source.files[1:]))
+    source = with_seam(source)
     local = latest_local(data_dir, source)
     current = local[0] if local else "-"
     if source.manual or not source.files:
@@ -565,7 +581,7 @@ def check(
     """`std refdata check [--source S]`: the probe of one source or all, and the failures."""
     sources = [get_source(source_code)] if source_code else list(SOURCES.values())
     rows, failures = [], []
-    with client or new_client() as http:
+    with open_client(client) as http:
         for source in sources:
             try:
                 rows.append(probe_source(http, source, data_dir))
