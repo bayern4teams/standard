@@ -49,15 +49,13 @@ def recall(rows: list[Row], k_values: list[int]) -> dict[str, Any]:
         if gold:
             found = [i for i, e in enumerate(row["candidates"], start=1) if e in gold]
             ranks.append(found[0] if found else None)
+    if not ranks:
+        return {"recall_at_k": {}, "smallest_k": None, "cap": None}
     ks = sorted(k_values)
-    at = (
-        {k: sum(1 for r in ranks if r is not None and r <= k) / len(ranks) for k in ks}
-        if ranks
-        else {}
-    )
+    at = {k: sum(1 for r in ranks if r is not None and r <= k) / len(ranks) for k in ks}
     smallest = next((k for k in ks if at[k] >= TARGET), None)
-    best = max(ks, key=lambda k: (at[k], -k)) if at else None
-    cap = None if smallest is not None or best is None else {"k": best, "recall": at[best]}
+    best = max(ks, key=lambda k: (at[k], -k))
+    cap = None if smallest is not None else {"k": best, "recall": at[best]}
     return {"recall_at_k": {str(k): v for k, v in at.items()}, "smallest_k": smallest, "cap": cap}
 
 
