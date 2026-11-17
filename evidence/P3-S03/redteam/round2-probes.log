@@ -1,0 +1,33 @@
+# round 2 probes (head 46d6d45, impact.py as b723ba2); run in server clone B, probe file removed afterwards
+FRT2[B cross-entity] exit=0 | std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md | 
+RT2[B] items [('01.0102', 'changed', [1], 'open')] ids {'a': 1, 'y': 2}
+.RT2[C] zero-change run: std release impact: cip2020 2020-s03b: 0 of 0 diff rows touching, report release-reports/cip2020-2020-s03b.md | counts [({'diff': {'added': 0, 'changed': 0, 'removed': 0}, 'rows': 13, 'errors': [], 'records': 13, 'deferred': 0, 'excluded': 0, 'reloaded': 0, 'unresolved': [], 'errors_count': 0, 'aggregate_code': 0, 'crosswalk_rows': 0, 'unresolved_count': 0, 'unresolved_empty_code': 0},)] | diff rows [(0,)]
+.RT2[D first diff fails] exit=1 |  | error: std release diff failed. Fix: start docker/refdb and run `std db migrate`. Detail: rt2 boom
+RT2[D] after failed first diff: [({'rows': 13, 'errors': [], 'records': 13, 'deferred': 0, 'excluded': 0, 'reloaded': 0, 'unresolved': [], 'errors_count': 0, 'aggregate_code': 0, 'crosswalk_rows': 0, 'unresolved_count': 0, 'unresolved_empty_code': 0}, 0)]
+RT2[D impact after failed diff] exit=1 |  | error: cip2020 2020-s03b has no diff, so no impact can be told. Fix: run `std release diff --source cip2020 --version 2020-s03b` first
+RT2[D] after good diff: [({'diff': {'added': 1, 'changed': 1, 'removed': 1}, 'rows': 13, 'errors': [], 'records': 13, 'deferred': 0, 'excluded': 0, 'reloaded': 0, 'unresolved': [], 'errors_count': 0, 'aggregate_code': 0, 'crosswalk_rows': 0, 'unresolved_count': 0, 'unresolved_empty_code': 0}, 3)]
+RT2[D impact ok] exit=0 | std release impact: cip2020 2020-s03b: 0 of 3 diff rows touching, report release-reports/cip2020-2020-s03b.md | 
+RT2[D re-run diff fails] exit=1 |  | error: std release diff failed. Fix: start docker/refdb and run `std db migrate`. Detail: rt2 boom
+RT2[D] after failed re-run: [({'diff': {'added': 1, 'changed': 1, 'removed': 1}, 'rows': 13, 'errors': [], 'records': 13, 'deferred': 0, 'excluded': 0, 'reloaded': 0, 'unresolved': [], 'errors_count': 0, 'aggregate_code': 0, 'crosswalk_rows': 0, 'unresolved_count': 0, 'unresolved_empty_code': 0}, 3)]
+RT2[D re-run diff ok] exit=0 | std release diff: cip2020 2020-s03b: 1 added, 1 removed, 1 changed | 
+RT2[D] after re-run: [({'diff': {'added': 1, 'changed': 1, 'removed': 1}, 'rows': 13, 'errors': [], 'records': 13, 'deferred': 0, 'excluded': 0, 'reloaded': 0, 'unresolved': [], 'errors_count': 0, 'aggregate_code': 0, 'crosswalk_rows': 0, 'unresolved_count': 0, 'unresolved_empty_code': 0}, 3)]
+RT2[D impact after re-diff] exit=0 | std release impact: cip2020 2020-s03b: 0 of 3 diff rows touching, report release-reports/cip2020-2020-s03b.md | 
+RT2[D] items before/after re-diff: [] []
+.RT2[E] diffed: [({'diff': {'added': 1, 'changed': 1, 'removed': 1}, 'rows': 13, 'errors': [], 'records': 13, 'deferred': 0, 'excluded': 0, 'reloaded': 0, 'unresolved': [], 'errors_count': 0, 'aggregate_code': 0, 'crosswalk_rows': 0, 'unresolved_count': 0, 'unresolved_empty_code': 0}, 3)]
+RT2[E reload v2] exit=0 | std refdata load: cip2020 2020-s03b validated: diff/apply arrives in Phase 3; only first loads are supported now | 
+RT2[E] after reload: [({'rows': 13, 'errors': [], 'records': 13, 'deferred': 0, 'excluded': 0, 'reloaded': 0, 'unresolved': [], 'errors_count': 0, 'aggregate_code': 0, 'crosswalk_rows': 0, 'unresolved_count': 0, 'unresolved_empty_code': 0}, 3)] [('validated',)]
+RT2[E impact after reload] exit=1 |  | error: cip2020 2020-s03b has no diff, so no impact can be told. Fix: run `std release diff --source cip2020 --version 2020-s03b` first
+.RT2[F job0] exit=0 | std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md | 
+RT2[F job1] exit=0 | std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md | 
+RT2[F job2] exit=0 | std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md | 
+RT2[F job3] exit=0 | std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md | 
+RT2[F job4] exit=0 | std release diff: cip2020 2020-s03b: 0 added, 0 removed, 1 changed | 
+RT2[F job5] exit=0 | std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md | 
+RT2[F] items [('01.0102', 'changed', [1, 2, 3], 'open')] marker [({'diff': {'added': 0, 'changed': 1, 'removed': 0}, 'rows': 13, 'errors': [], 'records': 13, 'deferred': 0, 'excluded': 0, 'reloaded': 0, 'unresolved': [], 'errors_count': 0, 'aggregate_code': 0, 'crosswalk_rows': 0, 'unresolved_count': 0, 'unresolved_empty_code': 0},)]
+RT2[F final impact] exit=0 | std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md | 
+RT2[F] items final [('01.0102', 'changed', [1, 2, 3], 'open')] ids {'a': 1, 'b': 2, 'c': 3}
+--- test A re-run (closed-row fix of my own probe)
+RT2[A] name rows [(7, 'en', False), (27, 'de', False), (28, 'fr', False), (29, 'it', True)]
+RT2[A 3 rows+closed] exit=0 | std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md | 
+RT2[A] items [('01.0102', 'changed', [1, 2, 3, 4], 'open')] ids {'a': 1, 'b': 2, 'c': 3, 'd': 4}
+--- srv-test p3_s03: 28 passed in 76.88s exit=0; p3_s02: 15 passed in 47.46s exit=0
