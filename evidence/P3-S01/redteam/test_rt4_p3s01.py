@@ -32,7 +32,7 @@ def mutable_srv() -> Srv:
 
 def stage_tables(w: SimpleNamespace) -> list[str]:
     return [r[0] for r in ref_sql(w, "SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace "
-                                     "WHERE n.nspname='ref' AND relname LIKE 'stage\\_%' ORDER BY 1")]
+                                     "WHERE n.nspname='ref' AND position('stage_' in relname)=1 ORDER BY 1")]
 
 
 def snap(w: SimpleNamespace) -> str:
