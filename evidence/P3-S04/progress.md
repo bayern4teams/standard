@@ -48,6 +48,9 @@
 
 - All 10 tests written (T01-T04, X01, X02, X02b, X03-X05); ruff and the test guards pass locally.
 
+- Server run of the directory at 351b010: 10 failed, all with `std release apply: not implemented in this version` after the world built.
+  `TESTS_FAIL.md` written; TEST commit made.
+
 ### Next
 
-- One server run of the whole directory; `TESTS_FAIL.md`; the TEST commit.
+- Nothing; the implementer starts from here.
