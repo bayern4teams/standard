@@ -59,3 +59,10 @@
 ### Next
 
 - Nothing; the implementer starts from here.
+
+## Implementer
+
+- Graphs: not used (the code to mirror, `entities/merge.py`, `cli.py::entity_command` and `stage.register`, was named by the lead and read directly).
+- Done: `src/standard/entities/split.py` (command, `entity.split` handler on stdref, work-side `needs_review` step), `std entity split` in `cli.py` (shared `entity_command`), `split.register()` in `stage.register()`, `tests/unit/test_cli.py` stub assertion moved from `entity split` to `entity at` (P3-S07).
+- Server: `tests/contract/p3_s06 --runxfail` 6 passed (T02 with Argilla), `tests/unit/test_cli.py` 40 passed; guards 8 pass. No migration.
+- Next: the lead removes P3-S06 from `tests/pending.txt` after the red team (the owner items above stand).
