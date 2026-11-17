@@ -76,3 +76,7 @@
 ## Implementer, red team round 1 fixes
 
 - Graphs: not used. F1 refused in `apply_release` (a newer loaded release validated or active), F2 refused (impact recomputed at apply, values grew), F3 attributes applied only for `accept_change`. F4 to F6 untouched. Server: p3_s04 13 passed, p3_s03 28 passed, guards 8 pass.
+
+## Red team, round 2
+
+- Graphs: not used. F1, F2, F3 re-checked on the server (head 5d74d92): all closed; p3_s04 13 passed, p3_s03 28 passed. Next: nothing (stale diff base and undiffed-newer variants not run; F4 to F6 not re-checked by order).

@@ -1,0 +1,235 @@
+"""Red-team round 2 probes of P3-S04 (observations printed with the RT: prefix; run with -s)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from random import Random
+
+import pytest
+from contract.p0_s07.p0_s07_refdata import load, write_cip_release
+from contract.p1_s13.p1_s13_world import Rest
+from contract.p3_s02.p3_s02_world import CIP, diff_ok
+from contract.p3_s03.p3_s03_world import (
+    CIP_V1,
+    G_LEGAL,
+    Case,
+    Plant,
+    cip_rows,
+    entity_of,
+    impact,
+    impact_ok,
+    impact_world,
+    plant_values,
+)
+from p3_s04_world import (
+    ACCEPT,
+    KEEP,
+    SAFE,
+    T,
+    add_argilla,
+    apply,
+    current_names,
+    events_apply,
+    field_text,
+    item_statuses,
+    record_of,
+    release_status,
+    rows,
+)
+from support.cli import run_std
+from support.containers import PgServer, WorkDb
+
+V3 = "2020-v3z"
+V4 = "2020-v4z"
+
+
+def say(*a):
+    print("RT:", *a, flush=True)
+
+
+def stat(o, versions):
+    return {v: release_status(o.ref_url, CIP, v) for v in versions}
+
+
+def acts(o):
+    return rows(
+        o.work_db.admin_url(),
+        "SELECT payload->>'release_id', count(*) FROM work.decision_event "
+        "WHERE action='release.activate' GROUP BY 1 ORDER BY 1",
+    )
+
+
+def tail(r):
+    return (r.stdout + r.stderr)[-260:].replace("\n", " | ")
+
+
+def test_a_three_validated(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    with impact_world(refdb, work_db, tmp_path, rng, SAFE) as o:
+        write_cip_release(tmp_path / "data", V3, cip_rows({"03.0103": "Craft Rho Three"}, {}, []))
+        assert load(o.env, CIP, V3).returncode == 0
+        diff_ok(o.env, CIP, V3)
+        impact_ok(o.env, CIP, V3)
+        vs = (CIP_V1, o.version, V3)
+        say("a before", stat(o, vs))
+        r = apply(o.env, CIP, o.version)
+        say("a apply OLDER first rc", r.returncode, tail(r))
+        say("a after", stat(o, vs), "events", acts(o))
+        r = apply(o.env, CIP, V3)
+        say("a apply NEWEST rc", r.returncode, tail(r))
+        say("a after", stat(o, vs), "events", acts(o))
+        r = apply(o.env, CIP, o.version)
+        say("a apply OLDER after newest rc", r.returncode, tail(r))
+        r = apply(o.env, CIP, V3)
+        say("a re-apply newest rc", r.returncode, tail(r), "events", acts(o))
+        say("a final", stat(o, vs))
+        say(
+            "a entities of 03.0102 / 03.0103",
+            rows(o.ref_url, "SELECT count(*) FROM ref.entity"),
+        )
+
+
+def test_b_rejected_between(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    with impact_world(refdb, work_db, tmp_path, rng, SAFE) as o:
+        good = cip_rows({"03.0103": "Craft Rho Three"}, {}, [])
+        dup = dict(good[-1])
+        write_cip_release(tmp_path / "data", V3, good + [dup])  # same CIPCode twice: rejected
+        r = load(o.env, CIP, V3)
+        vs = (CIP_V1, o.version, V3)
+        say("b load v3 rc", r.returncode, "status", stat(o, vs))
+        r = apply(o.env, CIP, o.version)
+        say("b apply v2 (v3 rejected) rc", r.returncode, tail(r), stat(o, vs))
+        # a v4 loaded but never diffed / impacted
+        write_cip_release(tmp_path / "data", V4, cip_rows({"04.0104": "Craft Sigma"}, {}, []))
+        r = load(o.env, CIP, V4)
+        say("b load v4 rc", r.returncode, stat(o, (V4,)))
+        r = apply(o.env, CIP, o.version)
+        say("b re-apply active v2, v4 validated undiffed rc", r.returncode, tail(r))
+        r = apply(o.env, CIP, V4)
+        say("b apply v4 undiffed rc", r.returncode, tail(r))
+
+
+def test_c_stale_base_order(refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random) -> None:
+    case = Case("c", "cip", {"02.0102": "changed"}, {}, rename={"02.0102": "Craft Psi"})
+    with impact_world(refdb, work_db, tmp_path, rng, case) as o:
+        write_cip_release(tmp_path / "data", V3, cip_rows({}, {"02.0102": "Craft Omega"}, []))
+        assert load(o.env, CIP, V3).returncode == 0
+        diff_ok(o.env, CIP, V3)
+        impact_ok(o.env, CIP, V3)
+        vs = (CIP_V1, o.version, V3)
+        r = apply(o.env, CIP, o.version)
+        say("c apply v2 rc", r.returncode, tail(r))
+        r = apply(o.env, CIP, V3)
+        say("c apply v3 rc", r.returncode, tail(r), stat(o, vs))
+        e = entity_of(o.ref_url, CIP, "02.0102")
+        say("c names of 02.0102", [(n["name"], n.get("kind")) for n in current_names(o.ref_url, e)])
+
+
+@pytest.mark.review
+def test_d_late_mapping(
+    request: pytest.FixtureRequest, refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+) -> None:
+    svc = request.getfixturevalue("argilla")
+    case = Case(
+        "d", "cip", {"02.0102": "changed", "02.0103": "removed"}, {},
+        rename={"02.0102": "Craft Psi"}, remove=("02.0103",),
+    )
+    with impact_world(refdb, work_db, tmp_path, rng, case) as o:
+        add_argilla(o.env, svc)
+        rows(work_db.admin_url(), "UPDATE work.source_db SET name = 'p3s04_first' RETURNING 1")
+        late = Case(
+            "late", "cip", {}, {},
+            (Plant("late1", T["02.0103"], "02.0103", matched=T["02.0103"]),
+             Plant("late2", T["02.0102"], "02.0102", matched=T["02.0102"], binding="b2")),
+        )
+        plant_values(work_db, o.ref_url, CIP, late)
+        removed, renamed = (entity_of(o.ref_url, CIP, c) for c in ("02.0103", "02.0102"))
+
+        def snap(tag):
+            say(tag, "release", stat(o, (o.version,)), "events", acts(o),
+                "entity status", rows(o.ref_url, "SELECT entity_id, status::text FROM ref.entity WHERE entity_id = ANY(%s)", ([removed, renamed],)),
+                "names", [(n["name"]) for n in current_names(o.ref_url, renamed)],
+                "items", item_statuses(work_db, o.release_id))
+
+        r = apply(o.env, CIP, o.version)
+        say("d apply after late mapping rc", r.returncode, tail(r))
+        snap("d after refused apply")
+        r = apply(o.env, CIP, o.version)
+        say("d apply again rc", r.returncode)
+        r = impact(o.env, CIP, o.version)
+        say("d impact re-run rc", r.returncode)
+        snap("d after impact re-run")
+        r = apply(o.env, CIP, o.version)
+        say("d apply after re-impact rc", r.returncode, tail(r))
+        snap("d after apply")
+        r = apply(o.env, CIP, o.version)
+        say("d re-apply rc", r.returncode)
+        snap("d after re-apply")
+        # a mapping made after the safe part was applied (release active): no re-check, no change
+        rows(work_db.admin_url(), "SELECT 1")
+
+
+ORG_DATASET = "std_release_impact_organization"
+
+
+@pytest.mark.review
+def test_e_attributes(
+    request: pytest.FixtureRequest, refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
+) -> None:
+    svc = request.getfixturevalue("argilla")
+    rest = Rest(svc)
+    rest.wait_ready()
+    stale = rest.dataset(ORG_DATASET)
+    if stale is not None:
+        rest.ok("DELETE", f"/api/v1/datasets/{stale['id']}")
+    hostile = "x'); DROP TABLE ref.entity_attribute; -- $$ %s {0}"
+    changes = {0: {"country": None}, 1: {"country": "FR"}, 2: {"country": hostile}, 5: {"country": ""}}
+    plants = tuple(
+        Plant(f"v{i}", G_LEGAL[i], f"R{i}", method="tier0.org_rule", matched=G_LEGAL[i])
+        for i in changes
+    )
+    case = Case(
+        "e", "gleif",
+        {f"R{i}": "changed" for i in changes},
+        {f"R{i}": [f"v{i}"] for i in changes},
+        plants,
+        gleif={i: c for i, c in changes.items()},
+        etype="organization",
+    )
+    with impact_world(refdb, work_db, tmp_path, rng, case) as o:
+        add_argilla(o.env, svc)
+        ents = {lei: entity_of(o.ref_url, o.source, lei) for lei in o.items}
+        say("e items", sorted(o.items), "entities", ents)
+
+        def attrs():
+            return rows(
+                o.ref_url,
+                "SELECT entity_id, key, value, valid_to IS NULL FROM ref.entity_attribute "
+                "WHERE entity_id = ANY(%s) AND key = 'country' ORDER BY entity_id, valid_from, value",
+                (list(ents.values()),),
+            )
+
+        say("e attrs before", attrs())
+        r = apply(o.env, o.source, o.version)
+        say("e apply1 rc", r.returncode, tail(r))
+        say("e attrs after automatic apply", attrs())
+        ds_id = rest.must_dataset(ORG_DATASET)["id"]
+        (question,) = (
+            name
+            for name, q in rest.questions(ds_id).items()
+            if q["settings"]["type"] == "label_selection"
+            and {x["value"] for x in q["settings"]["options"]} == {ACCEPT, KEEP}
+        )
+        for lei in o.items:
+            record = record_of(rest.records(ds_id), lei)
+            assert field_text(record)
+            rest.submit(rest.new_user(), record["id"], {question: ACCEPT}, "submitted")
+        r = apply(o.env, o.source, o.version)
+        say("e apply2 rc", r.returncode, tail(r), item_statuses(work_db, o.release_id))
+        a2 = attrs()
+        say("e attrs after accept", a2)
+        for _ in range(2):
+            r = apply(o.env, o.source, o.version)
+            events_apply(o.env)
+        say("e idempotent", attrs() == a2, "rc", r.returncode)
+        say("e table", rows(o.ref_url, "SELECT count(*) FROM ref.entity_attribute"))
+        say("e activate events", acts(o))

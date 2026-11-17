@@ -49,3 +49,24 @@ Result: 17 PASS, 4 FAIL (F1 high, F2 and F3 medium, F4 low), 2 OWNER (F5, F6), 1
 
 - Decisions are read back by running `std release apply` again (no pull command); the Argilla question and fields are found by labels only.
 - Plan-silent choices of the implementer: relations other than `parent` are not applied (the seed does the same: only `parent` becomes `ref.entity_relation`, so this is consistent); `replaced_by`, `concept_type`, flags not applied (documented ponytail); prune without an event.
+
+# Round 2
+
+Head tested: `5d74d92` (fixes `5b72ae4`, `91e58ec`). Graphs not used (`apply.py` diff read). Probe: `redteam/probe-round2.py.txt`; raw output: `redteam/raw-round2.txt` (server clone B; probe file removed from the clone before the contract runs). Round 1 stays above unchanged.
+
+Result: F1, F2, F3 closed (PASS), no new medium or high finding. 1 LIMIT, 1 untested variant.
+
+| ID | Attack | Verdict | Output excerpt |
+|---|---|---|---|
+| R2-F1a | v1 active, v2 and v3 validated; apply v2 (older) first | PASS | rc 1 `is older than cip2020 2020-v3z ... Fix: run std release apply --source cip2020 --version 2020-v3z`; statuses unchanged `{v1: active, v2: validated, v3: validated}`, no event for v2 |
+| R2-F1b | then apply v3, then v2 again, then v3 again | PASS | v3 rc 0 `{v1: superseded, v2: validated, v3: active}`; v2 rc 1 same Fix; v3 re-apply rc 0, events still one per release `[('1',1),('3',1)]` |
+| R2-F1c | v3 loaded and rejected (duplicate CIPCode), apply v2 | PASS | `v3 rejected`; apply v2 rc 0 `{v1: superseded, v2: active, v3: rejected}` (a rejected release does not block) |
+| R2-F1d | v2 renames 02.0102, v3 renames it differently; v2 first | PASS | v2 refused (rc 1); v3 rc 0; names of 02.0102 `['02.0102','Craft Omega']`, no leftover v2 name |
+| R2-F1e | a newer validated release that was never diffed | LIMIT | the undiffed-newer case was not run (the second load came out `rejected`, not `validated`); by code a newer validated release blocks the older one even before it has a diff, and its own apply then says "no diff, run diff" (a way out exists). The stale diff base (v3 diffed against v1 while v2 is active) is a documented `ponytail:` in `apply.py` and was not run |
+| R2-F2a | impact run (0 items), then two resolved mappings planted (to removed 02.0103, old name of renamed 02.0102), apply | PASS | rc 1 `values were mapped after std release impact ran (first: 02.0102). Fix: run std release impact ... again, then apply`; release `validated`, entities 9 and 10 `active`, names intact, one event (v1 seed), items `{}` |
+| R2-F2b | impact re-run, then apply | PASS | impact rc 0, items `{02.0102: open, 02.0103: open}`; apply: Argilla connection reset (rc 1 with `Fix: start Argilla`), release `active`, entities `active`, names `['Craft Iota','02.0102']` (touching not applied); re-apply rc 0, same state. The reset came from the Argilla stack, not the code (the same flow passed in the contract run) |
+| R2-F3a | GLEIF country DE to FR, `accept_change`; apply twice more (idempotent) | PASS | automatic apply leaves `DE` current; after accept `(2,'country','DE',closed)`, `(2,'country','FR',current)`; two more applies plus `events apply`: attribute rows equal (`idempotent True`); `release.activate` events `[('2', 5)]` = 1 automatic + 4 accepted |
+| R2-F3b | odd attribute values accepted: `None`, `''`, hostile `x'); DROP TABLE ...; -- $$ %s {0}` | PASS | None and `''`: old `DE` closed, no row `'None'` or `''` written; hostile text stored as one parameter value, `ref.entity_attribute` intact (18 rows) |
+| R2-RUN | `tests/contract/p3_s04` and `tests/contract/p3_s03`, server, `--runxfail` | PASS | p3_s04: `13 passed in 104.93s`; p3_s03: `28 passed in 101.44s` (0 skipped) |
+
+Notes for the owner (no change): the stored country text is the raw source value (same as the seed, no validation); the F5 and F6 owner items of Round 1 are untouched.

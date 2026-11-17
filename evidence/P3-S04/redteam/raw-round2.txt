@@ -1,0 +1,39 @@
+# Round 2 raw output (probe run on server clone B, head 5d74d92; 5 passed)
+RT: a before {'2020-s03a': 'active', '2020-s03b': 'validated', '2020-v3z': 'validated'}
+RT: a apply OLDER first rc 1 error: cip2020 2020-s03b is older than cip2020 2020-v3z, which is validated or active, so applying it would replace the newer release. Fix: run `std release apply --source cip2020 --version 2020-v3z` instead | 
+RT: a after {'2020-s03a': 'active', '2020-s03b': 'validated', '2020-v3z': 'validated'} events [('1', 1)]
+RT: a apply NEWEST rc 0 std release apply: cip2020 2020-v3z: safe changes applied, 0 touching items open before this run, 0 decided | 
+RT: a after {'2020-s03a': 'superseded', '2020-s03b': 'validated', '2020-v3z': 'active'} events [('1', 1), ('3', 1)]
+RT: a apply OLDER after newest rc 1 error: cip2020 2020-s03b is older than cip2020 2020-v3z, which is validated or active, so applying it would replace the newer release. Fix: run `std release apply --source cip2020 --version 2020-v3z` instead | 
+RT: a re-apply newest rc 0 std release apply: cip2020 2020-v3z: 0 touching items open before this run, 0 decided |  events [('1', 1), ('3', 1)]
+RT: a final {'2020-s03a': 'superseded', '2020-s03b': 'validated', '2020-v3z': 'active'}
+RT: a entities of 03.0102 / 03.0103 [(14,)]
+RT: b load v3 rc 1 status {'2020-s03a': 'active', '2020-s03b': 'validated', '2020-v3z': 'rejected'}
+RT: b apply v2 (v3 rejected) rc 0 std release apply: cip2020 2020-s03b: safe changes applied, 0 touching items open before this run, 0 decided |  {'2020-s03a': 'superseded', '2020-s03b': 'active', '2020-v3z': 'rejected'}
+RT: b load v4 rc 1 {'2020-v4z': 'rejected'}
+RT: b re-apply active v2, v4 validated undiffed rc 0 std release apply: cip2020 2020-s03b: 0 touching items open before this run, 0 decided | 
+RT: b apply v4 undiffed rc 1 error: cip2020 2020-v4z is rejected, not validated or active. Fix: run `std refdata load --source cip2020 --version 2020-v4z`, then `std release diff` and `std release impact` | 
+RT: c apply v2 rc 1 error: cip2020 2020-s03b is older than cip2020 2020-v3z, which is validated or active, so applying it would replace the newer release. Fix: run `std release apply --source cip2020 --version 2020-v3z` instead | 
+RT: c apply v3 rc 0 std release apply: cip2020 2020-v3z: safe changes applied, 0 touching items open before this run, 0 decided |  {'2020-s03a': 'superseded', '2020-s03b': 'validated', '2020-v3z': 'active'}
+RT: c names of 02.0102 [('02.0102', None), ('Craft Omega', None)]
+RT: d apply after late mapping rc 1 error: cip2020 2020-s03b: values were mapped after `std release impact` ran (first: 02.0102). Fix: run `std release impact --source cip2020 --version 2020-s03b` again, then apply | 
+RT: d after refused apply release {'2020-s03b': 'validated'} events [('1', 1)] entity status [(9, 'active'), (10, 'active')] names ['Craft Iota', '02.0102'] items {}
+RT: d apply again rc 1
+RT: d impact re-run rc 0
+RT: d after impact re-run release {'2020-s03b': 'validated'} events [('1', 1)] entity status [(9, 'active'), (10, 'active')] names ['Craft Iota', '02.0102'] items {'02.0102': 'open', '02.0103': 'open'}
+RT: d apply after re-impact rc 1 error: std release apply failed. Fix: start Argilla and check STD_ARGILLA_* in .env, then run the same command again. Detail: ReadError: [Errno 104] Connection reset by peer | 
+RT: d after apply release {'2020-s03b': 'active'} events [('1', 1), ('2', 1)] entity status [(9, 'active'), (10, 'active')] names ['Craft Iota', '02.0102'] items {'02.0102': 'open', '02.0103': 'open'}
+RT: d re-apply rc 0
+RT: d after re-apply release {'2020-s03b': 'active'} events [('1', 1), ('2', 1)] entity status [(9, 'active'), (10, 'active')] names ['Craft Iota', '02.0102'] items {'02.0102': 'open', '02.0103': 'open'}
+RT: e items ['21DICJ4LA7BULXWWRI48', '5QMG7FDV4WPQW8UQQP13', 'PJULP0KLF01S0MPGII29', 'PQX4G6JX45MF8WGNKE79'] entities {'21DICJ4LA7BULXWWRI48': 1, '5QMG7FDV4WPQW8UQQP13': 2, 'PJULP0KLF01S0MPGII29': 3, 'PQX4G6JX45MF8WGNKE79': 6}
+RT: e attrs before [(1, 'country', 'DE', True), (2, 'country', 'DE', True), (3, 'country', 'DE', True), (6, 'country', 'DE', True)]
+RT: e apply1 rc 0 in workspace {workspace.name!r}") | WARNING:argilla.sdk:DatasetRecords: The provided batch size 256 was normalized. Using value 4. |  | Sending records...:   0%|          | 0/1 [00:00<?, ?batch/s] | Sending records...: 100%|██████████| 1/1 [00:00<00:00, 15.62batch/s] | 
+RT: e attrs after automatic apply [(1, 'country', 'DE', True), (2, 'country', 'DE', True), (3, 'country', 'DE', True), (6, 'country', 'DE', True)]
+RT: e apply2 rc 0 std release apply: gleif 2026-11-11-s03b: 4 touching items open before this run, 4 decided |  {'21DICJ4LA7BULXWWRI48': 'accepted', '5QMG7FDV4WPQW8UQQP13': 'accepted', 'PJULP0KLF01S0MPGII29': 'accepted', 'PQX4G6JX45MF8WGNKE79': 'accepted'}
+RT: e attrs after accept [(1, 'country', 'DE', False), (2, 'country', 'DE', False), (2, 'country', 'FR', True), (3, 'country', 'DE', False), (3, 'country', "x'); DROP TABLE ref.entity_attribute; -- $$ %s {0}", True), (6, 'country', 'DE', False)]
+RT: e idempotent True rc 0
+RT: e table [(18,)]
+RT: e activate events [('1', 1), ('2', 5)]
+.
+
+============================== 5 passed in 59.79s ==============================
