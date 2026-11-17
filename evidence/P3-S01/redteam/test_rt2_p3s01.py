@@ -505,3 +505,29 @@ def test_rt2_listing_without_match(w: SimpleNamespace) -> None:
         srv.close()
     emit("RT30", f"geonames listing without a matching line: rc={r.returncode} rows={rows(w,'geonames',since)} "
          f"files={folder_state(w,'geonames')} out=[{short(out(r),300)}]")
+
+
+# ------------------------------------------------------------------ K: fixed-version source, remote changed
+
+def test_rt2_fixed_version_changed_remote(w: SimpleNamespace) -> None:
+    """isco08 has the registry version 08-2021. The publisher changes the file (new Last-Modified)."""
+    due(w, {"isco08"})
+    state = {"mod": MOD}
+
+    def fn(h: BaseHTTPRequestHandler, n: int) -> None:
+        send(h, 200, {"Last-Modified": state["mod"]}, GOOD)
+
+    srv = Srv(fn)
+    extra = {"STD_TEST_SOURCE_URL_ISCO08": srv.url(PATH)}
+    try:
+        r1 = go(w, extra)
+        state["mod"] = "Thu, 12 Nov 2026 10:00:00 GMT"
+        for i in (2, 3):
+            due(w, {"isco08"})
+            g, e = srv.count("GET"), events(w, "release.stage")
+            r = go(w, extra)
+            emit("RT31", f"run {i} after the remote changed: rc={r.returncode} new GETs={srv.count('GET')-g} "
+                 f"stage events +{events(w,'release.stage')-e} rels={rels(w,'isco08')} out=[{short(out(r),420)}]")
+        emit("RT31", f"run 1 rc={r1.returncode}")
+    finally:
+        srv.close()
