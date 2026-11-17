@@ -16,11 +16,11 @@ import io
 import sqlite3
 import tempfile
 import zipfile
-from collections.abc import Generator, Iterator
+from collections.abc import Generator, Iterable, Iterator
 from pathlib import Path
 
 from standard.refdata.loaders import LoaderError, columns
-from standard.refdata.stage import ConceptRecord, Name, Parsed
+from standard.refdata.stage import ConceptRecord, Delta, Name, Parsed
 
 AUTHORITY = "geonames"
 
@@ -94,6 +94,16 @@ def alternate_kind(
     return "geonames_alt"
 
 
+def alternate_fields(row: list[str]) -> tuple[str, str, str | None, str] | None:
+    """(geonameid, kind, lang, text) of one alternateNamesV2 row; None = excluded. A code is not in
+    a language."""
+    _, gid, lang, text, pref, short, colloq, hist, _, _ = row
+    kind = alternate_kind(lang, text, pref, short, colloq, hist)
+    if kind is None:
+        return None
+    return gid, kind, None if kind.startswith("geonames_code_") else lang or None, text
+
+
 def name_of(text: str, kind: str, lang: str | None = None) -> Name:
     """ponytail: `model_construct` skips pydantic's validation, which costs 30 of the 70 us a record
     takes (13.5M records); every value here is a str by construction. Upgrade path: validate."""
@@ -107,10 +117,25 @@ def missing(path: Path) -> LoaderError:
     )
 
 
+def split_rows(lines: Iterable[str], member: str, width: int | None) -> Iterator[list[str]]:
+    """The rows of tab-separated text lines (UTF-8, LF; names may hold quote characters, so no csv
+    module). Empty lines are not rows. With `width`, a row with another field count stops the
+    load."""
+    for line in lines:
+        line = line.rstrip("\n").rstrip("\r")
+        if not line:
+            continue
+        row = line.split("\t")
+        if width is not None and len(row) != width:
+            raise LoaderError(
+                f"{member} has a row with {len(row)} fields, not {width}: {row[:3]}. "
+                "Fix: stop and ask the owner; the file format changed"
+            )
+        yield row
+
+
 def zip_rows(folder: Path, archive: str, member: str, width: int | None) -> Iterator[list[str]]:
-    """The rows of a tab-separated text member of a zip, streamed (UTF-8, LF; names may hold
-    quote characters, so no csv module). Empty lines are not rows. With `width`, a row with
-    another field count stops the load."""
+    """The rows of a tab-separated text member of a zip, streamed (see `split_rows`)."""
     path = folder / archive
     if not path.is_file():
         raise missing(path)
@@ -121,17 +146,9 @@ def zip_rows(folder: Path, archive: str, member: str, width: int | None) -> Iter
                 "the owner; the file format changed"
             )
         with zf.open(member) as raw:
-            for line in io.TextIOWrapper(raw, encoding="utf-8", newline="\n"):
-                line = line.rstrip("\n").rstrip("\r")
-                if not line:
-                    continue
-                row = line.split("\t")
-                if width is not None and len(row) != width:
-                    raise LoaderError(
-                        f"{member} has a row with {len(row)} fields, not {width}: {row[:3]}. "
-                        "Fix: stop and ask the owner; the file format changed"
-                    )
-                yield row
+            yield from split_rows(
+                io.TextIOWrapper(raw, encoding="utf-8", newline="\n"), member, width
+            )
 
 
 def text_rows(path: Path) -> list[list[str]]:
@@ -206,15 +223,12 @@ def stage_alternates(folder: Path, db: sqlite3.Connection) -> int:
     batch: list[tuple[int, str, str | None, str]] = []
     width = len(COLUMNS["alternateNamesV2"])
     for row in zip_rows(folder, "alternateNamesV2.zip", "alternateNamesV2.txt", width):
-        _, gid, lang, text, pref, short, colloq, hist, _, _ = row
-        kind = alternate_kind(lang, text, pref, short, colloq, hist)
-        if kind is None:
+        fields = alternate_fields(row)
+        if fields is None:
             excluded += 1
             continue
-        # a code is not in a language
-        batch.append(
-            (int(gid), kind, None if kind.startswith("geonames_code_") else lang or None, text)
-        )
+        gid, kind, lang, text = fields
+        batch.append((int(gid), kind, lang, text))
         if len(batch) >= BATCH:
             db.executemany("INSERT INTO alt VALUES (?, ?, ?, ?)", batch)
             batch.clear()
@@ -222,6 +236,20 @@ def stage_alternates(folder: Path, db: sqlite3.Connection) -> int:
     db.execute("CREATE INDEX alt_geonameid ON alt (geonameid)")
     db.commit()
     return excluded
+
+
+def main_fields(row: list[str]) -> tuple[list[Name], dict[str, str | list[str]]]:
+    """The names and attributes that one allCountries row (or modifications row) carries."""
+    cls, code, cc, a1 = row[6], row[7], row[8], row[10]
+    names = [name_of(row[1], "geonames_name"), name_of(row[2], "geonames_ascii")]
+    attributes: dict[str, str | list[str]] = {}
+    if cc:
+        attributes["country"] = cc
+    if a1:
+        attributes["admin1"] = a1
+    if cls or code:
+        attributes["feature_code"] = f"{cls}.{code}"
+    return names, attributes
 
 
 def derived_parent(
@@ -261,23 +289,13 @@ def records(folder: Path, parsed: Parsed) -> Generator[ConceptRecord]:
             rows = 0
             for row in zip_rows(folder, "allCountries.zip", "allCountries.txt", width):
                 rows += 1
-                gid, name, ascii_name, cls, code, cc, a1 = (
-                    row[0], row[1], row[2], row[6], row[7], row[8], row[10],
-                )  # fmt: skip
-                names = [name_of(name, "geonames_name")]
-                names.append(name_of(ascii_name, "geonames_ascii"))
+                gid, cc, a1 = row[0], row[8], row[10]
+                names, attributes = main_fields(row)
                 for kind, lang, text in db.execute(
                     "SELECT kind, lang, text FROM alt WHERE geonameid = ? ORDER BY rowid",
                     (int(gid),),
                 ):
                     names.append(name_of(text, kind, lang))
-                attributes: dict[str, str | list[str]] = {}
-                if cc:
-                    attributes["country"] = cc
-                if a1:
-                    attributes["admin1"] = a1
-                if cls or code:
-                    attributes["feature_code"] = f"{cls}.{code}"
                 concept_type = "geonames_feature"
                 if gid in countries:
                     seen_countries.add(gid)
@@ -311,4 +329,50 @@ def parse(folder: Path) -> Parsed:
     return parsed
 
 
+def delta_rows(folder: Path, prefix: str, width: int | None) -> list[list[str]]:
+    """The rows of the one `<prefix>-<date>.txt` file of a daily delta (plain text, as GeoNames
+    publishes it); a missing file means the fetch was incomplete."""
+    found = sorted(folder.glob(f"{prefix}-*.txt"))
+    if len(found) != 1:
+        raise LoaderError(
+            f"{folder.name} must hold one {prefix}-<date>.txt file, it has "
+            f"{[p.name for p in found]}. Fix: fetch the daily delta again"
+        )
+    with found[0].open(encoding="utf-8", newline="\n") as lines:
+        return list(split_rows(lines, found[0].name, width))
+
+
+def parse_delta(folder: Path) -> Delta:
+    """A daily delta (readme.txt, "daily modifications"): `modifications-<date>.txt` (the
+    allCountries columns), `deletes-<date>.txt`, `alternateNamesModifications-<date>.txt` and
+    `alternateNamesDeletes-<date>.txt`. A feature's parents are not in the delta files.
+    ponytail: a modified alternate name is added as a new name (the old spelling stays unless a
+    delete row names it); a new feature has no parents. Upgrade: key names by alternateNameId."""
+    records = []
+    for row in delta_rows(folder, "modifications", len(COLUMNS["allCountries"])):
+        names, attributes = main_fields(row)
+        records.append(
+            ConceptRecord.model_construct(
+                authority=AUTHORITY,
+                external_id=row[0],
+                concept_type="geonames_feature",
+                names=names,
+                attributes=attributes,
+            )
+        )
+    delta = Delta(
+        records,
+        frozenset({"geonames_name", "geonames_ascii"}),
+        [r[0] for r in delta_rows(folder, "deletes", None)],
+    )
+    for row in delta_rows(folder, "alternateNamesModifications", len(COLUMNS["alternateNamesV2"])):
+        if (fields := alternate_fields(row)) is not None:
+            gid, kind, lang, text = fields
+            delta.names_added.setdefault(gid, []).append(name_of(text, kind, lang))
+    for row in delta_rows(folder, "alternateNamesDeletes", None):
+        delta.names_deleted.setdefault(row[1], []).append(row[2])
+    return delta
+
+
 PARSERS = {"geonames": parse}
+DELTAS = {"geonames": parse_delta}

@@ -44,7 +44,7 @@ PLANNED: dict[str, tuple[str, ...]] = {
     "model": ("register", "send"),
     "bench": ("run", "report"),
     "policy": ("approve",),
-    "release": ("daily", "impact", "apply"),
+    "release": ("daily", "diff", "impact", "apply"),
     "entity": ("show", "at", "merge", "split"),
     "ops": ("orphan-check", "backup", "restore-test"),
 }
@@ -125,6 +125,12 @@ def build_parser() -> argparse.ArgumentParser:
                 if (group, command) == ("release", "daily"):
                     leaf.add_argument("--dry-run", action="store_true", help="list the due sources")
                     leaf.add_argument("--now", type=datetime.fromisoformat, default=None)
+                if (group, command) == ("release", "diff"):
+                    leaf.add_argument("--source", help="source code, e.g. cip2020")
+                    leaf.add_argument("--version", help="the release version to diff")
+                    leaf.add_argument(
+                        "--delta", action="store_true", help="releases/S/V holds only the changes"
+                    )
                 if group == "vocab":
                     leaf.add_argument("--file", type=Path, help="the vocabulary YAML file")
                 if (group, command) == ("vocab", "approve"):
@@ -681,10 +687,33 @@ def review_command(settings: Settings, args: argparse.Namespace) -> int:
 
 
 def release_command(settings: Settings, args: argparse.Namespace) -> int:
-    """`std release daily [--dry-run] [--now ISO]` (P3-S01): the owner's cron job."""
-    from standard.refdata import fetch
-    from standard.release import daily
+    """`std release daily [--dry-run] [--now ISO]` (P3-S01): the owner's cron job.
+    `std release diff --source S --version V [--delta]` (P3-S02)."""
+    from standard.refdata import fetch, stage
+    from standard.refdata.loaders import LoaderError
+    from standard.release import daily, diff
 
+    if args.command == "diff":
+        missing = [f"--{n}" for n in ("source", "version") if getattr(args, n) is None]
+        if missing:
+            print(f"error: std release diff needs {' '.join(missing)}", file=sys.stderr)
+            return 2
+        try:
+            line = diff.diff_release(
+                settings, settings.std_data_dir, args.source, args.version, args.delta
+            )
+        except (stage.LoadError, LoaderError, fetch.RefdataError) as exc:
+            print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+            return 1
+        except psycopg.Error as exc:
+            print(
+                "error: std release diff failed. Fix: start docker/refdb and run `std db migrate`. "
+                f"Detail: {redact(str(exc), settings)}",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"std release diff: {line}")
+        return 0
     try:
         lines, code = daily.run(
             settings, settings.std_data_dir, args.now or datetime.now(UTC), args.dry_run
@@ -921,7 +950,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         built = args.binding is not None or (args.db is not None and args.phase is not None)
     if args.group in ("writemode", "actions", "writeback", "audit", "review"):
         built = True
-    if (args.group, command) == ("release", "daily"):
+    if (args.group, command) in (("release", "daily"), ("release", "diff")):
         built = True
     if (args.group, command) == ("bench", "run"):
         built = True

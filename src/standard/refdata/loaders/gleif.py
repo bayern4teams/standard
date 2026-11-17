@@ -15,7 +15,7 @@ from collections.abc import Generator, Iterator
 from pathlib import Path
 
 from standard.refdata.loaders import LoaderError, columns
-from standard.refdata.stage import ConceptRecord, Name, Parsed, Rel
+from standard.refdata.stage import ConceptRecord, Delta, Name, Parsed, Rel
 
 AUTHORITY = "gleif"
 OTHER = "Entity.OtherEntityNames.OtherEntityName"
@@ -160,4 +160,11 @@ def parse(folder: Path) -> Parsed:
     return parsed
 
 
+def parse_delta(folder: Path) -> Delta:
+    """The 24 h delta (`*-lei2-last-day.csv.zip`, `*-rr-last-day.csv.zip`) has the columns of the
+    full files and only the changed records; a record holds all of its names."""
+    return Delta(records=list(parse(folder).stream or ()))
+
+
 PARSERS = {"gleif": parse}
+DELTAS = {"gleif": parse_delta}
