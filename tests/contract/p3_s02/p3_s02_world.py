@@ -159,6 +159,16 @@ def diff(env: Path, source: str, version: str, delta: bool = False) -> Completed
     return run_std(args + (["--delta"] if delta else []), env)
 
 
+def diff_ok(env: Path, source: str, version: str, delta: bool = False) -> CompletedProcess[str]:
+    """`diff` that must exit 0; checked at once so that a missing command stops the test here."""
+    r = diff(env, source, version, delta)
+    assert r.returncode == 0, (
+        f"`std release diff --source {source} --version {version}{' --delta' if delta else ''}` "
+        f"exited {r.returncode}:\n{out(r)[-2000:]}"
+    )
+    return r
+
+
 def rows_of(ref_url: str, sql_text: str, params: tuple[Any, ...] = ()) -> list[tuple[Any, ...]]:
     with psycopg.connect(ref_url, autocommit=True) as conn:
         return conn.execute(sql_text, params).fetchall()

@@ -30,6 +30,7 @@ from p3_s02_world import (
     cip_world,
     concept_status,
     diff,
+    diff_ok,
     diff_rows,
     field_change,
     isic_world,
@@ -51,14 +52,10 @@ def test_P3_S02_T02_diff_lists_exactly_the_added_removed_and_renamed_codes(
     exactly those; every other code is `same` or not listed. A renamed code is `changed` and its
     detail names the title that went and the title that came (names per kind)."""
     with cip_world(refdb, work_db, tmp_path) as w:
-        r = diff(w.env, CIP, CIP_V2)
+        diff_ok(w.env, CIP, CIP_V2)
         found = diff_rows(w.ref_url, CIP, CIP_V2)
         status = concept_status(w.ref_url, CIP, list(CIP_REMOVED))
 
-    assert r.returncode == 0, (
-        f"`std release diff --source {CIP} --version {CIP_V2}` exited {r.returncode}:\n"
-        f"{out(r)[-2000:]}"
-    )
     expected = (
         dict.fromkeys(CIP_ADDED, "added")
         | dict.fromkeys(CIP_REMOVED, "removed")
@@ -95,13 +92,9 @@ def test_P3_S02_T02b_diff_lists_the_reparented_code_with_old_and_new_parent(
     release, where division 05 moves from section B to section A: exactly that code is `changed`,
     and its detail holds the parent that went and the parent that came."""
     with isic_world(refdb, work_db, tmp_path) as w:
-        r = diff(w.env, ISIC, ISIC_V2)
+        diff_ok(w.env, ISIC, ISIC_V2)
         found = diff_rows(w.ref_url, ISIC, ISIC_V2)
 
-    assert r.returncode == 0, (
-        f"`std release diff --source {ISIC} --version {ISIC_V2}` exited {r.returncode}:\n"
-        f"{out(r)[-2000:]}"
-    )
     assert listed(found) == dict.fromkeys(ISIC_REPARENTED, "changed"), (
         f"the diff lists {listed(found)}; planted: only the parent of 05 changed"
     )
@@ -125,7 +118,7 @@ def test_P3_S02_T03_version_rows_only_for_added_and_changed_concepts(
     concept X look like in release R" is the latest version with release_id <= R. The diff leaves
     v1 active and v2 `validated` (P3-S04 applies)."""
     with cip_world(refdb, work_db, tmp_path) as w:
-        r = diff(w.env, CIP, CIP_V2)
+        diff_ok(w.env, CIP, CIP_V2)
         in_v2 = version_ids(w.ref_url, w.v2_id)
         in_v1 = version_ids(w.ref_url, w.v1_id)
         views = {
@@ -143,7 +136,6 @@ def test_P3_S02_T03_version_rows_only_for_added_and_changed_concepts(
         row2 = release_row(w.ref_url, CIP, CIP_V2)
         active = active_release(w.ref_url, CIP)
 
-    assert r.returncode == 0, f"`std release diff` exited {r.returncode}:\n{out(r)[-2000:]}"
     changed_or_added = sorted(CIP_ADDED + CIP_RENAMED)
     assert in_v2 == changed_or_added, (
         f"version rows of the new release: {in_v2}; planted added + changed: {changed_or_added}"
@@ -199,8 +191,8 @@ def test_P3_S02_X02_diff_of_a_release_that_was_not_loaded_fails_and_names_the_fi
     to load it first (J11), and no release_diff row."""
     with fresh_stdref(refdb, work_db, tmp_path / "env", tmp_path / "data") as (env, ref_url):
         r = diff(env, CIP, "never-loaded")
+        assert r.returncode == 1, f"exit code {r.returncode}, expected 1:\n{out(r)[-2000:]}"
+        assert "std refdata load" in out(r), f"the message does not name the fix:\n{out(r)[-2000:]}"
         n = rows_of(ref_url, "SELECT count(*) FROM ref.release_diff")[0][0]
 
-    assert r.returncode == 1, f"exit code {r.returncode}, expected 1:\n{out(r)[-2000:]}"
-    assert "std refdata load" in out(r), f"the message does not name the fix:\n{out(r)[-2000:]}"
     assert n == 0, f"{n} release_diff rows after a failed diff"

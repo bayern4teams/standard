@@ -36,7 +36,7 @@ from p3_s02_world import (
     GLEIF_DELTA_KEYS,
     concept_status,
     csv_lines,
-    diff,
+    diff_ok,
     diff_rows,
     entity_snapshot,
     listed,
@@ -89,16 +89,12 @@ def test_P3_S02_T01_gleif_delta_changes_exactly_the_leis_of_the_delta_file(
 
     with fresh_stdref(refdb, work_db, tmp_path / "env", data_dir) as (env, ref_url):
         v1_id = load_first(env, ref_url, "gleif", GLEIF_V1)
-        r = diff(env, "gleif", GLEIF_V2, delta=True)
+        diff_ok(env, "gleif", GLEIF_V2, delta=True)
         row = release_row(ref_url, "gleif", GLEIF_V2)
         found = diff_rows(ref_url, "gleif", GLEIF_V2)
         v2_versions = version_ids(ref_url, int(row["release_id"])) if row else []
         active = active_release(ref_url, "gleif")
 
-    assert r.returncode == 0, (
-        f"`std release diff --source gleif --version {GLEIF_V2} --delta` exited {r.returncode}:\n"
-        f"{out(r)[-2000:]}"
-    )
     assert len(in_file) == 3, f"the planted delta file lists {in_file}"
     changes = listed(found)
     assert sorted(changes) == sorted(in_file), (
@@ -181,7 +177,7 @@ def test_P3_S02_T04_geonames_deletes_remove_the_features_and_leave_their_entitie
         )
         entities_before = rows_of(ref_url, ENTITY_OF_SQL, (deleted,))
         snapshot_before = entity_snapshot(ref_url)
-        r = diff(env, "geonames", GN_DELTA, delta=True)
+        diff_ok(env, "geonames", GN_DELTA, delta=True)
         row = release_row(ref_url, "geonames", GN_DELTA)
         found = diff_rows(ref_url, "geonames", GN_DELTA)
         status = concept_status(ref_url, "geonames", sorted(info["concepts"]))
@@ -193,10 +189,6 @@ def test_P3_S02_T04_geonames_deletes_remove_the_features_and_leave_their_entitie
         )[0][0]
 
     assert len(entities_before) == 2, f"the seed made no entity for the features: {entities_before}"
-    assert r.returncode == 0, (
-        f"`std release diff --source geonames --version {GN_DELTA} --delta` exited "
-        f"{r.returncode}:\n{out(r)[-2000:]}"
-    )
     assert row is not None, "no release row for the delta"
     assert {g for g, s in status.items() if s == "removed"} == set(deleted), (
         f"features with status removed: {[g for g, s in status.items() if s == 'removed']}, "
