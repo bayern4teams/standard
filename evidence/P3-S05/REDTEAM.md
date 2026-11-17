@@ -26,3 +26,23 @@ Totals: 9 pass, 3 fail, 1 limit, 4 owner, 1 deferred.
 | F7 | Undo / write-back after a merge | OWNER | `writeback/undo.py` restores from `write_history*` and does not read `value_mapping`, so P1-S10 undo is unaffected. Destination tables keep A's ID until the propagation of P3-S07. Plan assigns this to P3-S07. Not run. |
 | F8 | Owner items from the brief | OWNER | (a) no executor or command for an accepted `std_merge_suggest` item and no direction rule (P2-S07 says "when P3-S05 lands"); (b) no test and no code for the GLEIF `MERGED` trigger or which entity survives; (c) T03's point-in-time rule is computed in SQL, `std entity at` is P3-S07; (d) no mutation gate for `merge.py` (MUTATE.txt empty). |
 | F9 | Kill the process between the ref commit and `DONE_SQL` (`STD_TEST_CRASH_AFTER_REF_COMMIT=1`) | DEFERRED (local) | The seam is not forwarded by `owner_run` (probe p06: merge exited 0 and applied normally; the outbox row was marked applied), so the result says nothing. The trigger run (F1, F2) covers failure after the work commit. Command, in a real terminal on a local stack: `STD_TEST_CRASH_AFTER_REF_COMMIT=1 uv run std entity merge --from A --into B --reason r --actor NAME --actor-type human`, then `uv run std events apply` and compare `ref.entity`, `ref.applied_event`, `work.outbox_state`. |
+
+## Round 2 (head 5d74d92, fixes F1 and F2 of 95f3ca3)
+
+Method: `tests/contract/p0_s05`, `tests/contract/p3_s05`, `tests/unit/test_events.py` on the server: 37 passed (exit 0). Own
+attacks in a scratch test (copied to the server clone, run, removed; not committed), own SQL on `ref.*` and `work.*`.
+No graph used (diff read directly).
+
+| # | Attack | Result | Raw excerpt |
+|---|---|---|---|
+| R2-01 | Regression of shared `events.py` (other handlers, outbox, crash seam) | PASS | `37 passed in 64.09s`; no other module registers a work handler |
+| R2-02 | F1: failed apply of A->B, then B->A and C->A | PASS | `C->A while A->B pending: 1 error: entity merge event 18 of entity 4 is not applied yet. Fix: run std events apply`; events `[(18,'4')]` only |
+| R2-03 | F1: chain A->B pending, then B->C | PASS | B->C allowed (from-side not pending), stops at event 18; after the cause is lifted: redirects `[(4,8),(8,13)]`, a1..a3 and bb current on C (13), propagation rows `[(18,3),(19,4)]` |
+| R2-04 | F2: kill after the stdref commit (`STD_TEST_CRASH_AFTER_REF_COMMIT=1`) | PASS | after crash: A `merged`, redirect `(4,8)`, outbox event unapplied, mappings still on A, `prop=[]`; next `events apply`: `prop=[(18,3)]`, current all on 8 |
+| R2-05 | F2: idempotence and exactly-once (apply twice, crash var with nothing pending) | PASS | `prop=[(18, 3)]` after apply 1, 2 and 3; current mappings unchanged |
+| R2-06 | F2: work handler itself fails (trigger on `work.value_mapping` insert) | PASS (retried; see R2-07) | `unapplied=[(18, 0, '-')]`, A merged, mappings still on A (txn rolled back, no half move); after trigger dropped: `prop=[(18,3)]`, current on B, a second apply no change |
+| R2-07 | Work-handler failure is reported as a database setup problem and leaves no `last_error`/`attempts` | LOW (not a FAIL: nothing is lost, retry works) | `error: std entity merge failed. Fix: start docker/refdb, run std db migrate ...  Detail: rt2 work fail`; outbox row `attempts=0, last_error NULL` (the work step sits outside the `try` in `events.apply_pending`) |
+| R2-08 | Concurrent merges A->B, B->A, A->C | PASS | codes `ac 0, ab 1, ba 1`; one event, one redirect `(4,13)`, no cycle, `prop=[(18,3)]` |
+| R2-09 | Reverse merge B->A inside the crash window | PASS | refused by `check` ("entity 4 is merged, not active"); no new event |
+
+Verdict: F1 and F2 hold; no medium or high finding. Open low: R2-07.
