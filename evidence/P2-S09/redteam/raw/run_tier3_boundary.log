@@ -1,0 +1,14 @@
+RT T.run exit=0 :: std bench run: report written to /tmp/pytest-of-template/pytest-372/test_rt_tier3_boundary0/ground-truth/benchmark/20261117-0826-p2s09-92ece50a-t3
+RT T.readonly.ref {}
+RT T.readonly.work {'work.decision_event': (13, 14)} (decision_event/other tables written by a tier-3 benchmark; value_mapping/suggestion untouched?)
+RT T.rows tier3 rows=10 runs=[0, 1] items=5
+RT T.accuracy metrics=0.6 own(from predictions 'correct')=0.6 flip_rate=0.8 confusion={'exact': {'exact': 4}, 'invalid': {'exact': 1}}
+RT T.correct_column_vs_own disagreements=[]
+RT T.invalid_item tier3 on the planted `invalid` item: [(-9708901003, 'exact', False), (-9708901003, 'exact', False)] (tier 3's schema has no `invalid` answer)
+RT T.recommendation {'calibration': {}, 'embedder_model': None, 'enabled_tiers': [0, 1, 3], 'k': 5, 'reranker_model': None, 'tier2_model': None, 'tier3_band_high': None, 'tier3_band_low': None, 'tier3_model': 'p2s08-llm-9b47a025'}
+RT T.run_json models={'p2s08-llm-9b47a025': 'p2s08-llm-9b47a025'} engines={'p2s08-llm-9b47a025': 'vllm'} prompts=['tier3.final', 'tier3.system'] seed=0 git_commit=5e6cda38abf321c85c6fff1a89aea734b73aa80c
+RT T.approve exit=0 :: > approve policy organization 3a34e1b5 | std policy approve: policy of organization is now version 2 (report 3a34e1b5)
+RT T.endpoint_down exit=5 traceback=False fix=False new_folders=[] work_changed={} :: error: start p2s08-llm-9b47a025 on the GPU (90-owner-actions.md §5), then re-run
+RT T.final_after_endpoint_down down exit=5, then up exit=0 (must be 0: the failed final used nothing)
+.
+1 passed in 8.00s

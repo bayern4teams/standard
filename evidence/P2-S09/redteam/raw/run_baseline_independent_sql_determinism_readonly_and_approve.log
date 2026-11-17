@@ -1,0 +1,43 @@
+RT R1.run exit=0 std bench run: report written to /tmp/pytest-of-template/pytest-363/test_rt_baseline_independent_s0/ground-truth/benchmark/20261117-0824-p2s09-53857662-a
+RT R4.readonly.ref_tables_changed {}
+RT R4.readonly.work_tables_changed {'work.decision_event': (12, 13)}
+RT R4.files ['metrics.json', 'predictions.parquet', 'recommendation.json', 'report.md', 'run.json']
+RT R1.sql_gold_entities disagreements gold vs own SQL: []
+RT R1.sql_tier0 0:answer=-5553654000,type=exact,sql_name_hit=[-5553654000] 1:answer=-5553654001,type=exact,sql_name_hit=[-5553654001] 3:answer=-5553654003,type=exact,sql_name_hit=[-5553654003] 4:answer=None,type=None,sql_name_hit=[] 5:answer=None,type=None,sql_name_hit=[]
+RT R1.recompute metrics.json tier0={'coverage': 0.6, 'precision': 0.6666666666666666}  own precision=0.6666666666666666 coverage=0.6  recall={'1': 0.75, '10': 1.0, '20': 1.0, '5': 1.0, '50': 1.0} smallest_k=5 cap=None
+RT R1.recompute.recall k=1 own=0.75 file=0.75
+RT R1.recompute.recall k=5 own=1.0 file=1.0
+RT R1.recompute.recall k=10 own=1.0 file=1.0
+RT R2.second_folder 20261117-0824-p2s09-53857662-a then 20261117-0825-p2s09-53857662-a
+RT R2.determinism metrics.json: byte-identical=False
+RT R2.determinism recommendation.json: byte-identical=True
+RT R2.determinism report.md: byte-identical=True
+RT R2.determinism predictions.parquet: byte-identical=False
+RT R2.determinism run.json: byte-identical=False
+RT R2.run_json_diff_keys ['client_rss_mb', 'sha256', 'wall_clock_s']
+RT R2.metrics_diff ['speed'] speed1={'values_per_s': 867.9839676987058} speed2={'values_per_s': 1080.323342861296}
+RT R2.format trailing newline=True keys sorted=True utf8_ascii=True
+RT R2.sha_scope recommendation sha8 f1=f0581ee2 f2=f0581ee2
+RT R2.rec {'calibration': {}, 'embedder_model': None, 'enabled_tiers': [0, 1], 'k': 5, 'reranker_model': None, 'tier2_model': None, 'tier3_band_high': None, 'tier3_band_low': None, 'tier3_model': None}
+RT R2.tamper.metrics_number exit=1 versions+0 traceback=False fix=True :: error: metrics.json does not match the SHA-256 in run.json: the file changed after the run. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT R2.tamper.rec_k exit=1 versions+0 traceback=False fix=True :: error: recommendation.json does not match the SHA-256 in run.json: the file changed after the run. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT R2.tamper.append_newline exit=1 versions+0 traceback=False fix=True :: error: recommendation.json does not match the SHA-256 in run.json: the file changed after the run. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT R2.tamper.swap_shas exit=1 versions+0 traceback=False fix=True :: error: metrics.json does not match the SHA-256 in run.json: the file changed after the run. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT R2.tamper.missing_rec exit=1 versions+0 traceback=False fix=True :: error: cannot read the report /tmp/pytest-of-template/pytest-363/test_rt_baseline_independent_s0/tamper-missing_rec (No such file or directory). Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT R2.tamper.missing_run exit=1 versions+0 traceback=False fix=True :: error: cannot read the report /tmp/pytest-of-template/pytest-363/test_rt_baseline_independent_s0/tamper-missing_run (No such file or directory). Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT R2.tamper.run_not_json exit=1 versions+0 traceback=False fix=True :: error: /tmp/pytest-of-template/pytest-363/test_rt_baseline_independent_s0/tamper-run_not_json/run.json has no `sha256` object. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT R2.tamper.sha_nan_text exit=1 versions+0 traceback=False fix=True :: error: metrics.json does not match the SHA-256 in run.json: the file changed after the run. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT R2.tamper.resigned_missing_type exit=1 versions+0 traceback=False fix=True :: error: the report has no entry for 'organization' in metrics.json and recommendation.json. Fix: check --type, or run the benchmark for this type
+RT R2.tamper.resigned_swapped_type exit=1 versions+0 traceback=False fix=True :: error: the report has no entry for 'organization' in metrics.json and recommendation.json. Fix: check --type, or run the benchmark for this type
+RT R2.tamper.resigned_extra_keys exit=0 versions+1 traceback=False fix=False :: > approve policy organization d7ce05fa | std policy approve: policy of organization is now version 2 (report d7ce05fa)
+RT R2.tamper.resigned_k_nan exit=1 versions+1 traceback=False fix=True :: error: `k` in the recommendation is nan, not an integer. Fix: run the benchmark again with `std bench run`
+RT R2.tamper.resigned_band_nan exit=1 versions+1 traceback=False fix=True :: CONTEXT:  JSON data, line 1: ...ll, "reranker_model": null, "tier3_band_low": NaN... | unnamed portal parameter $8 = '...'
+RT R2.tamper.resigned_k_huge exit=1 versions+1 traceback=False fix=True :: > approve policy organization 43569d3e | error: std policy approve failed. Fix: run `std db migrate` and check STD_WORK_URL in .env. Detail: integer out of range
+RT R2.tamper.resigned_k_zero exit=0 versions+2 traceback=False fix=False :: > approve policy organization 60552ae1 | std policy approve: policy of organization is now version 3 (report 60552ae1)
+RT R2.tamper.resigned_k_negative exit=0 versions+3 traceback=False fix=False :: > approve policy organization 5796eeeb | std policy approve: policy of organization is now version 4 (report 5796eeeb)
+RT R2.tamper.resigned_tiers_empty exit=0 versions+4 traceback=False fix=False :: > approve policy organization 03cd1a5d | std policy approve: policy of organization is now version 5 (report 03cd1a5d)
+RT R2.approve_e2e exit=0 versions+5 :: > approve policy organization f0581ee2 | std policy approve: policy of organization is now version 6 (report f0581ee2)
+RT R2.approve_e2e.policy_row (6, 5, [0, 1], None, None) recommendation_sha8=f0581ee2
+RT R1.events [('benchmark.approve', '{"metrics_sha256": "4b96b49b68e0c8d696848ba13d56ff87b288308c58b5c1a8843876d1e3b796af", "recommendation_sha256": "60552ae195565ac20a17a50db702d2ad09d744edaf68a6d'), ('benchmark.approve', '{"metrics_sha256": "4b96b49b68e0c8d696848ba13d56ff87b288308c58b5c1a8843876d1e3b796af", "recommendation_sha256": "03cd1a5df4837c80e84bfd1699b68d669f94c59ad389804'), ('benchmark.approve', '{"metrics_sha256": "4b96b49b68e0c8d696848ba13d56ff87b288308c58b5c1a8843876d1e3b796af", "recommendation_sha256": "f0581ee2600e2b8904f9e8e6afa04321ea8e2bba1d6da58'), ('benchmark.approve', '{"metrics_sha256": "4b96b49b68e0c8d696848ba13d56ff87b288308c58b5c1a8843876d1e3b796af", "recommendation_sha256": "d7ce05faa59dfe12c3e9c4cfc40b113acc095e8619c3149'), ('benchmark.approve', '{"metrics_sha256": "4b96b49b68e0c8d696848ba13d56ff87b288308c58b5c1a8843876d1e3b796af", "recommendation_sha256": "5796eeeb823b0c3df42844032202a6f25c249603b07109e'), ('benchmark.run', '{"split": "calibration", "report": "20261117-0825-p2s09-53857662-a", "config_sha256": "b46d1a930549e571f31a73f70626110cac124055bcd280d8c6ecf0b615fe28f6"}'), ('benchmark.run', '{"split": "calibration", "report": "20261117-0824-p2s09-53857662-a", "config_sha256": "b46d1a930549e571f31a73f70626110cac124055bcd280d8c6ecf0b615fe28f6"}')]
+.
+1 passed in 9.75s

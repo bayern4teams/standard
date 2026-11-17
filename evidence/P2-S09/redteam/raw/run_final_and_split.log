@@ -1,0 +1,14 @@
+RT F1.final_twice first exit=0; second exit=1 traceback=False fix=True :: error: --final was already used for this configuration (report 20261117-0824-fin-8221c323): the test split is used once. Fix: change the configuration, or run without --final
+RT F2.final_after_comment exit=0 (0 = the test split was used a second time for the same configuration) :: std bench run: report written to /tmp/pytest-of-template/pytest-364/test_rt_final_and_split0/ground-truth/benchmark/20261117-0825-fin-8221c323
+RT F2.final_after_reorder_k_values exit=0 (k_values order only)
+RT F3.split_test_without_final `split: test` runs without --final exit codes [0, 0, 0]; events final/run=(3, 6) (the once-only rule guards the flag, not the split)
+RT F4.failed_final_not_consumed first exit=1 second exit=1 :: error: cannot read the labels or the split of nosuchtype in /tmp/pytest-of-template/pytest-364/test_rt_final_and_split0/ground-truth (FileNotFoundError). Fix: labels/<type>.parquet and splits/<type>.json (ground-truth-guide §4.3, §5)
+RT F5.concurrent_finals 3 parallel --final of one config: exit codes [0, 1, 1], benchmark.final events for that hash=1
+RT F6.final_forces_test_split exit=0 ids=['2'] expected test ids=['2']
+RT S1.split_overlap calibration list contains a test id: exit=0 (not refused; no overlap check) :: std bench run: report written to /tmp/pytest-of-template/pytest-364/test_rt_final_and_split0/ground-truth/benchmark/20261117-0824-overlap-8221c323
+RT S2.empty_split exit=1 traceback=False fix=True :: error: no labelled item of organization in the calibration split. Fix: check the split
+RT S3.split_not_list exit=1 traceback=False :: error: no labelled item of organization in the calibration split. Fix: check the split
+RT S3.split_corrupt exit=1 traceback=False fix=True :: error: cannot read the labels or the split of organization in /tmp/pytest-of-template/pytest-364/test_rt_final_and_split0/ground-truth (JSONDecodeError). Fix: labels/<type>.parquet and splits/<type>.json (ground-truth-guide §4.3, §5)
+RT S4.split_id_case_ws exit=1 (ids differ in case/space: silently matches nothing?) :: error: no labelled item of organization in the calibration split. Fix: check the split
+.
+1 passed in 12.10s

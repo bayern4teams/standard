@@ -1,0 +1,42 @@
+RT L.missing_column exit=1 traceback=False fix=True :: error: cannot read the labels or the split of organization in /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth (ArrowInvalid). Fix: labels/<type>.parquet and splits/<type>.json (ground-truth-guide §4.3, §5)
+RT L.corrupt_parquet exit=1 traceback=False fix=True :: error: cannot read the labels or the split of organization in /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth (ArrowInvalid). Fix: labels/<type>.parquet and splits/<type>.json (ground-truth-guide §4.3, §5)
+RT L.not_parquet exit=1 traceback=False fix=True :: error: cannot read the labels or the split of organization in /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth (ArrowInvalid). Fix: labels/<type>.parquet and splits/<type>.json (ground-truth-guide §4.3, §5)
+RT L.empty_file exit=1 traceback=False fix=True :: error: cannot read the labels or the split of organization in /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth (ArrowInvalid). Fix: labels/<type>.parquet and splits/<type>.json (ground-truth-guide §4.3, §5)
+RT L.zero_rows exit=1 traceback=False fix=True :: error: no labelled item of organization in the calibration split. Fix: check the split
+RT L.part_index_string exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0825-l6-c61f495d
+RT L.status_int exit=1 traceback=True fix=False ::                     f'not {s.__class__.__name__}') | TypeError: the JSON object must be str, bytes or bytearray, not int
+RT L.part_index_null exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0825-l8-c61f495d
+RT L.part_index_negative exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0825-l9-c61f495d
+RT L.null_status exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0825-l10-c61f495d
+RT L.null_value exit=1 traceback=True fix=False ::     language = detector.detect_language_of(value) | TypeError: argument 'text': 'NoneType' object cannot be cast as 'str'
+RT L.null_value_id exit=1 traceback=False fix=True :: error: no labelled item of organization in the calibration split. Fix: check the split
+RT L.null_binding exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0825-l13-c61f495d
+RT L.null_context exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0825-l14-c61f495d
+RT L.null_authority_version_with_authority exit=1 traceback=False fix=True :: error: ground truth was labelled against None; active is 2.0 (authority p2s09c61f495d). Fix: load the release the labels were made against, or label again
+RT L.null_authority_with_id exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0825-l16-c61f495d
+RT L.null_match_type exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0825-l17-c61f495d
+RT L.all_null_row exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0825-l18-c61f495d
+RT L.context_bad_json exit=1 traceback=True fix=False ::                ~~~~~~~~~~~~~~^^^^^^^^ | json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+RT L.context_is_list exit=1 traceback=True fix=False ::             ^^^^^^^^^^^ | AttributeError: 'list' object has no attribute 'get'
+RT L.context_json_null_string exit=1 traceback=True fix=False ::             ^^^^^^^^^^^ | AttributeError: 'NoneType' object has no attribute 'get'
+RT L.ambiguous_candidates_bad_json exit=1 traceback=True fix=False ::                ~~~~~~~~~~~~~~^^^^^^^^ | json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+RT L.ambiguous_candidates_wrong_shape exit=1 traceback=True fix=False ::                                    ~^^^^^^ | KeyError: 'id'
+RT L.value_0 exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0826-l24-c61f495d
+RT L.value_1 exit=1 traceback=False fix=True :: error: std bench run failed. Fix: run `std db migrate` and check STD_REF_URL and STD_WORK_URL in .env. Detail: PostgreSQL text fields cannot contain NUL (0x00) bytes
+RT L.value_2 exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0826-l26-c61f495d
+RT L.value_3 exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0826-l27-c61f495d
+RT L.value_4 exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0826-l28-c61f495d
+RT L.value_5 exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0826-l29-c61f495d
+RT L.duplicate_rows exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0826-l30-c61f495d
+RT L.two_truths_one_value exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0826-l31-c61f495d
+RT L.two_truths.detail gold_entities=[-13064137000, -13064137001] gold_match_types=['exact', 'value_narrower'] tier0 answer=(-13064137000,exact) correct=True (own: planted item 0 -> entity of C0 exact or entity of C1 narrower; tier0 answers C0 exact -> right)
+RT L.unmappable_authority_id exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0826-l32-c61f495d
+RT L.unmappable.detail gold=[None] recall counted over fewer items; metrics: tier1={'1': 0.6666666666666666, '10': 1.0, '5': 1.0} items=5; run.json mentions unresolved labels=False; stderr silent
+RT L.authority_id_case_ws exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0826-l33-c61f495d
+RT L.authority_unknown exit=1 traceback=False fix=True :: error: ground truth was labelled against 2.0; active is none (authority nope). Fix: load the release the labels were made against, or label again
+RT L.all_invalid exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0826-l35-c61f495d
+RT L.skip_unreadable_all exit=1 traceback=False fix=True :: error: no labelled item of organization in the calibration split. Fix: check the split
+RT L.match_type_none_with_id exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0826-l37-c61f495d
+RT L.entity_type_column_other exit=0 traceback=False fix=False :: std bench run: report written to /tmp/pytest-of-template/pytest-368/test_rt_labels0/ground-truth/benchmark/20261117-0826-l38-c61f495d
+.
+1 passed in 26.57s

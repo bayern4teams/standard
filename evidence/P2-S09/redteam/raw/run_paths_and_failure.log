@@ -1,0 +1,7 @@
+RT P1.benchmark_symlink exit=0 folders created in the link target=['20261117-0826-sym-c3babea5'] (followed silently)
+RT P2.benchmark_is_file exit=1 traceback=True fix=False :: NotADirectoryError: [Errno 20] Not a directory: '/tmp/pytest-of-template/pytest-370/test_rt_paths_and_failure0/ground-truth/benchmark/20261117-0826-file-c3babea5'
+RT P3.benchmark_readonly exit=1 traceback=True fix=False events+0 ::     ~~~~~~~~^^^^^^^^^^^^ | PermissionError: [Errno 13] Permission denied: '/tmp/pytest-of-template/pytest-370/test_rt_paths_and_failure0/ground-truth/benchmark/20261117-0826-ro-c3babea5'
+RT P4.dangling_symlink_at_target exit=1 traceback=True fix=False ::     ~~~~~~~~^^^^^^^^^^^^ | FileExistsError: [Errno 17] File exists: '/tmp/pytest-of-template/pytest-370/test_rt_paths_and_failure0/ground-truth/benchmark/20261117-0826-dang-c3babea5'
+RT P5.labels_symlink_outside exit=0 (followed; the owner controls the folder: LIMIT) :: std bench run: report written to /tmp/pytest-of-template/pytest-370/test_rt_paths_and_failure0/ground-truth/benchmark/20261117-0826-lsym-c3babea5
+.
+1 passed in 6.34s

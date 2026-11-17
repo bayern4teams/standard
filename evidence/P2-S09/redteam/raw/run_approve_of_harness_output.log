@@ -1,0 +1,8 @@
+RT A.final_report_approvable recommendation k=1 tiers=[0, 1] -> approve exit=0; policy row now (2, 1, [0, 1]) :: std policy approve: policy of organization is now version 2 (report 8086650a)
+RT A.harness_k0 recommendation k=0 tiers=[0, 1] -> approve exit=0; policy row now (3, 0, [0, 1]) :: std policy approve: policy of organization is now version 3 (report 60552ae1)
+RT A.harness_kneg recommendation k=-5 tiers=[0, 1] -> approve exit=0; policy row now (4, -5, [0, 1]) :: std policy approve: policy of organization is now version 4 (report 338d6556)
+RT A.harness_pool0 recommendation k=1 tiers=[0, 1] -> approve exit=0; policy row now (5, 1, [0, 1]) :: std policy approve: policy of organization is now version 5 (report 8086650a)
+RT A.all_labels_unmappable recommendation k=None tiers=[0, 1] -> approve exit=0; policy row now (6, None, [0, 1]) :: std policy approve: policy of organization is now version 6 (report f5937c25)
+RT A.all_labels_unmappable.metrics tier1={'cap': None, 'recall_at_k': {}, 'smallest_k': None} tier0={'coverage': 0.6, 'precision': 0.0} (run exit 0, no warning)
+.
+1 passed in 7.96s
