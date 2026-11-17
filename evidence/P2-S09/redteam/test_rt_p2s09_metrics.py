@@ -96,7 +96,10 @@ def test_rt_metrics_recall() -> None:
     emit("M1.k0", f"k_values=[0] -> {res}")
     res = metrics.recall(tie, [-3, 1])
     emit("M1.kneg", f"k_values=[-3,1] -> {res}")
-    res = metrics.recall(tie, [])
+    try:
+        res = metrics.recall(tie, [])
+    except Exception as exc:  # noqa: BLE001
+        res = f"{type(exc).__name__}: {exc} (the harness refuses empty k_values before this)"
     emit("M1.k_empty", f"k_values=[] -> {res}")
     res = metrics.recall([row("a", "tier1:x", candidates=[1], gold_entities=[])], [1, 5])
     emit("M1.no_truth_type", f"type with no ground truth -> {res}")
@@ -192,8 +195,8 @@ def test_rt_metrics_pairs_and_flips() -> None:
     # sort order, and a model name with a colon
     rows = []
     for i in range(6):
-        rows.append(row(f"v{i}", "tier3:m:1", correct=i % 2 == 0))
-        rows.append(row(f"v{i}", "tier3:m:2", correct=i % 3 == 0))
+        rows.append(row(f"v{i}", "tier3:m:1", correct=i % 2 == 0, gold_match_types=["exact"]))
+        rows.append(row(f"v{i}", "tier3:m:2", correct=i % 3 == 0, gold_match_types=["exact"]))
         rows.append(row(f"v{i}", "tier3:m:1", run=1, correct=False, answer_entity=i % 2))
     res = metrics.compute(rows, [1])
     emit("M4.compute", f"systems={sorted(res['systems'])} pairs={res['pairs']}")
@@ -222,10 +225,10 @@ def test_rt_metrics_ece() -> None:
         ok = [rng.random() < 0.5 for _ in range(n)]
         rows = [row(f"v{i}", "tier3:x", confidence=conf[i], correct=ok[i]) for i in range(n)]
         got = metrics.ece(rows)
-        # exact binning: floor(Decimal(c)*10) on the exact binary value, top edge 1.0 in the last bin
+        # exact binning: floor(Decimal(repr(c))*10) on the decimal value the owner reads, top edge 1.0 in the last bin
         bins: dict[int, list[int]] = {}
         for i, c in enumerate(conf):
-            b = min(int(Decimal(c) * 10), 9)
+            b = min(int(Decimal(repr(c)) * 10), 9)
             bins.setdefault(b, []).append(i)
         want = sum(
             len(ix) / n * abs(sum(ok[i] for i in ix) / len(ix) - sum(conf[i] for i in ix) / len(ix))
@@ -236,7 +239,7 @@ def test_rt_metrics_ece() -> None:
     assert worst < 1e-12
     # float edge: a confidence just below a bin edge
     c = math.nextafter(0.3, 0)
-    exact_bin = min(int(Decimal(c) * 10), 9)
+    exact_bin = min(int(Decimal(repr(c)) * 10), 9)
     code_bin = min(int(c * 10), 9)
     emit("M6.edge", f"confidence={c!r} exact bin {exact_bin}, code bin {code_bin}"
          + ("  MISMATCH" if exact_bin != code_bin else ""))
@@ -256,8 +259,8 @@ def test_rt_metrics_scale() -> None:
     for i in range(n):
         rows.append(row(f"v{i}", "tier0", correct=i % 3 == 0, answer_match_type="exact" if i % 2 else None, lang="en" if i % 2 else "de", db=f"d{i % 7}"))
         rows.append(row(f"v{i}", "tier1:lexical", candidates=[i, i + 1, i + 2], gold_entities=[i + (i % 4)]))
-        rows.append(row(f"v{i}", "tier3:m", correct=i % 5 != 0, answer_entity=i, answer_match_type="exact"))
-        rows.append(row(f"v{i}", "tier3:m", run=1, answer_entity=i + (i % 9 == 0), answer_match_type="exact"))
+        rows.append(row(f"v{i}", "tier3:m", correct=i % 5 != 0, answer_entity=i, answer_match_type="exact", gold_match_types=["exact"]))
+        rows.append(row(f"v{i}", "tier3:m", run=1, answer_entity=i + (i % 9 == 0), answer_match_type="exact", gold_match_types=["exact"]))
     t = time.perf_counter()
     res = metrics.compute(rows, [1, 5, 10])
     dt = time.perf_counter() - t
