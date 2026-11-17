@@ -695,3 +695,41 @@ def test_rt1_scale_and_kill9(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -
     assert after in (0, nrows) and (killed_at is None or after == nrows), (
         f"kill -9 mid-write lost the previous diff ({after} of {nrows} rows) while counts say {cnt}"
     )
+
+
+# ------------------------------------------------------------------ delta merge cannot clear
+
+
+def test_rt1_gleif_cleared_attribute_and_ended_relation_full_vs_delta(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    """v2 (full) and the 24 h delta carry the same change: one LEI loses its legal-form code, one
+    LEI's parent relationship becomes INACTIVE. The two diffs must agree."""
+    rng = Random(41)
+    recs = gleif_records(rng, 16)
+    rels = gleif_relationships(rng, recs)
+    active_child = next(x["child"] for x in rels if x["type"] == "IS_DIRECTLY_CONSOLIDATED_BY"
+                        and x["status"] == "ACTIVE")
+    children = {x["child"] for x in rels}
+    free = next(r for r in recs if r["lei"] not in children)
+    recs2 = [dict(r, elf="") if r["lei"] == free["lei"] else r for r in recs]
+    rels2 = [dict(x, status="INACTIVE") if x["child"] == active_child else x for x in rels]
+    delta_recs = [r for r in recs2 if r["lei"] in (free["lei"], active_child)]
+    delta_rels = [x for x in rels2 if x["child"] == active_child]
+    V = ("2026-11-10-h1", "2026-11-11-h2", "2026-11-12-h3")
+    with world(
+        refdb, work_db, tmp_path, "gleif",
+        [
+            (V[0], lambda d, v: write_gleif_release(d, v, recs, rels)),
+            (V[1], lambda d, v: write_gleif_release(d, v, recs2, rels2)),
+        ],
+    ) as (env, ref_url, data, ids):
+        write_gleif_delta(data, V[2], delta_recs, delta_rels)
+        dfull = diff(env, "gleif", V[1])
+        ffull = diff_rows(ref_url, "gleif", V[1])
+        ddel = diff(env, "gleif", V[2], delta=True)
+        fdel = diff_rows(ref_url, "gleif", V[2])
+    say("GLCLR1", dfull.returncode, tail(dfull), ddel.returncode, tail(ddel))
+    say("GLCLR1 full ", json.dumps(ffull, ensure_ascii=False)[:900])
+    say("GLCLR1 delta", json.dumps(fdel, ensure_ascii=False)[:900])
+    assert ffull == fdel, "the delta diff misses what the full diff of the same change lists"
