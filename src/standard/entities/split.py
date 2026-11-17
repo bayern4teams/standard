@@ -12,7 +12,9 @@ event, so the unique index on current exact concept rows holds) and marks A `spl
 redirect: `resolve(A) = A`. After the stdref commit, `needs_review` (the work-side step, same
 stdwork transaction as the outbox mark) closes every current `work.value_mapping` of A and opens a
 `needs_review` row (method `propagation`, reason `entity_split`, with the split event, candidates
-exactly the new entities). No value is reassigned: the review of each value decides (D33, #18).
+exactly the new entities; an empty `ref_fingerprint`, so no old suggestion of A is shown and the
+`std run` leaves the row alone). No value is reassigned: the review of each value decides (D33,
+#18).
 
 The prompts are not in the plan (owner item of P3-S06): per new entity, one prompt for its names
 (chosen names of A, separated by ` | `), one for its concepts (external IDs of A's concepts,
@@ -81,12 +83,7 @@ REVIEW_MAPPING_SQL = (
     "INSERT INTO work.value_mapping (value_id, state, entity_id, match_type, method, tier, "
     "candidates, reason, ref_fingerprint, event_id) "
     "SELECT value_id, 'needs_review', NULL, 'none', 'propagation', tier, %s, 'entity_split', "
-    "ref_fingerprint, %s FROM work.value_mapping WHERE mapping_id = ANY(%s)"
-)
-PENDING_SQL = (
-    "SELECT o.event_id, e.action FROM work.outbox_state o "
-    "JOIN work.decision_event e USING (event_id) WHERE o.applied_at IS NULL "
-    "AND e.action IN ('entity.merge', 'entity.split') AND e.subject_id = %s ORDER BY o.event_id"
+    "'', %s FROM work.value_mapping WHERE mapping_id = ANY(%s)"
 )
 MOVED_SQL = "SELECT count(*) FROM work.value_mapping WHERE event_id = %s AND method = 'propagation'"
 
@@ -109,12 +106,12 @@ def check(ref: psycopg.Connection[Any], a: int) -> None:
 
 
 def check_pending(work: psycopg.Connection[Any], a: int) -> None:
-    """An unapplied `entity.merge` or `entity.split` of A would make A merged or split once it is
-    applied: refuse now, before an event is recorded."""
-    pending = work.execute(PENDING_SQL, [str(a)]).fetchall()
+    """An unapplied `entity.split` of A, or `entity.merge` from or into A, would leave A split or
+    merged, or a redirect to a split A, once applied: refuse now, before an event is recorded."""
+    pending = events.pending_entity_events(work, [a], [a])
     if pending:
         raise SplitError(
-            f"{pending[0][1]} event {pending[0][0]} of entity {a} is not applied yet. "
+            f"{pending[0][1]} event {pending[0][0]} of entity {pending[0][2]} is not applied yet. "
             "Fix: run `std events apply`, then split again (the rules are checked on the result)"
         )
 
@@ -139,6 +136,12 @@ def ask(ref: psycopg.Connection[Any], a: int, n: int) -> list[dict[str, Any]]:
                 "not split: the input ended. Fix: run it again and answer every prompt"
             ) from None
         picked_names = [s.strip() for s in said.split("|") if s.strip()]
+        if len(set(picked_names)) < len(picked_names) or len(set(picked_concepts)) < len(
+            picked_concepts
+        ):
+            raise SplitError(
+                f"new entity {i} names the same name or concept twice. Fix: type each one once"
+            )
         if not picked_names:
             raise SplitError(f"new entity {i} has no name. Fix: choose at least one name of {a}")
         for name in picked_names:

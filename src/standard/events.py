@@ -148,6 +148,27 @@ def crash_requested() -> bool:
     return os.environ.get(CRASH_VAR) == "1"
 
 
+PENDING_ENTITY_SQL = (
+    "SELECT o.event_id, e.action, e.subject_id FROM work.outbox_state o "
+    "JOIN work.decision_event e USING (event_id) WHERE o.applied_at IS NULL AND ("
+    "(e.action = 'entity.split' AND (e.payload->>'entity')::bigint = ANY(%(ids)s)) "
+    "OR (e.action = 'entity.merge' AND ((e.payload->>'from')::bigint = ANY(%(ids)s) "
+    "OR (e.payload->>'into')::bigint = ANY(%(into)s)))) ORDER BY o.event_id"
+)
+
+
+def pending_entity_events(
+    work_conn: psycopg.Connection[Any], ids: list[int], into: list[int]
+) -> list[tuple[int, str, str]]:
+    """(event_id, action, subject) of the unapplied `entity.split` events of `ids` and the unapplied
+    `entity.merge` events from `ids` or into `into`: once applied they change the status of those
+    entities, so merge and split refuse before they record an event (one check for both)."""
+    return [
+        (r[0], r[1], r[2])
+        for r in work_conn.execute(PENDING_ENTITY_SQL, {"ids": ids, "into": into}).fetchall()
+    ]
+
+
 def take_applier_lock(work_conn: psycopg.Connection[Any]) -> None:
     """Wait for, then hold, the one applier lock until `work_conn` closes. Call it before the
     `apply_pending` loop; it does not end the transaction, so the caller's next commit does."""

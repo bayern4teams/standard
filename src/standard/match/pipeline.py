@@ -3,9 +3,11 @@ D35, X1.1).
 
 A run streams the binding (P1-S02), then evaluates only the values that need it: values with no
 current mapping, and values in `needs_review`, `ambiguous` or `unresolved` whose mapping carries a
-different `ref_fingerprint`. `resolved` and `invalid` values are reused. A decision that differs
-from the current one closes the current `work.value_mapping` row and inserts the new one, with one
-event per value (`mapping.auto_approve` for `resolved`, `suggestion.record` for the rest).
+different `ref_fingerprint`. `resolved` and `invalid` values are reused, and so are the
+`needs_review` values of a split (reason `entity_split`): only a review reassigns them (P3-S06).
+A decision that differs from the current one closes the current `work.value_mapping` row and
+inserts the new one, with one event per value (`mapping.auto_approve` for `resolved`,
+`suggestion.record` for the rest).
 
 The fingerprint says "the reference side is the same as when this value was last decided": the
 active release IDs, the newest applied alias, entity or merge event, the policy version of the
@@ -62,7 +64,8 @@ SELECT_SQL = (
     "m.entity_id, m.method, m.candidates FROM work.observed_value o "
     "LEFT JOIN work.value_mapping m ON m.value_id = o.value_id AND m.valid_to IS NULL "
     "WHERE o.binding_id = %s AND o.value_id > %s AND (m.mapping_id IS NULL "
-    "OR (m.state = ANY(%s) AND m.ref_fingerprint <> %s)) ORDER BY o.value_id LIMIT %s"
+    "OR (m.state = ANY(%s) AND m.ref_fingerprint <> %s "
+    "AND m.reason IS DISTINCT FROM 'entity_split')) ORDER BY o.value_id LIMIT %s"
 )
 TEMP_SQL = (
     "CREATE TEMP TABLE run_decisions (value_id bigint, state text, entity_id bigint, "

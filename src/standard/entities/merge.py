@@ -55,11 +55,6 @@ REOPEN_MAPPING_SQL = (
 )
 
 
-PENDING_SQL = (
-    "SELECT o.event_id, e.payload->>'from' FROM work.outbox_state o "
-    "JOIN work.decision_event e USING (event_id) WHERE o.applied_at IS NULL "
-    "AND e.action = 'entity.merge' AND (e.payload->>'from')::bigint = ANY(%s) ORDER BY o.event_id"
-)
 MOVED_SQL = "SELECT count(*) FROM work.value_mapping WHERE event_id = %s AND method = 'propagation'"
 
 
@@ -96,11 +91,12 @@ def check(ref: psycopg.Connection[Any], a: int, b: int) -> None:
 
 def check_pending(work: psycopg.Connection[Any], a: int, b: int) -> None:
     """An unapplied `entity.merge` of A or B would make A or B merged once it is applied (a pending
-    A -> B makes B -> A a cycle): refuse now, before an event is recorded."""
-    pending = work.execute(PENDING_SQL, [[a, b]]).fetchall()
+    A -> B makes B -> A a cycle), and an unapplied `entity.split` of A or B would make it split:
+    refuse now, before an event is recorded."""
+    pending = events.pending_entity_events(work, [a, b], [])
     if pending:
         raise MergeError(
-            f"entity merge event {pending[0][0]} of entity {pending[0][1]} is not applied yet. "
+            f"{pending[0][1]} event {pending[0][0]} of entity {pending[0][2]} is not applied yet. "
             "Fix: run `std events apply`, then merge again (the rules are checked on the result)"
         )
 
