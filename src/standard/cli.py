@@ -143,6 +143,12 @@ def build_parser() -> argparse.ArgumentParser:
                     leaf.add_argument("--reason", help="why the entities are the same")
                     leaf.add_argument("--actor", help="the owner's name")
                     leaf.add_argument("--actor-type", help="must be human (owner-only command)")
+                if (group, command) == ("entity", "split"):  # owner-only
+                    leaf.add_argument("--entity", type=int, help="entity_id to split")
+                    leaf.add_argument("--into-new", type=int, help="how many new entities")
+                    leaf.add_argument("--reason", help="why the entity is split")
+                    leaf.add_argument("--actor", help="the owner's name")
+                    leaf.add_argument("--actor-type", help="must be human (owner-only command)")
                 if (group, command) in (("release", "impact"), ("release", "apply")):
                     leaf.add_argument("--source", help="source code, e.g. cip2020")
                     leaf.add_argument("--version", help="the diffed release version")
@@ -731,34 +737,50 @@ def review_command(settings: Settings, args: argparse.Namespace) -> int:
 
 
 def entity_command(settings: Settings, args: argparse.Namespace) -> int:
-    """`std entity merge --from A --into B --reason R` (owner-only, exit 3 without a terminal;
-    P3-S05)."""
+    """`std entity merge --from A --into B --reason R` (P3-S05) and `std entity split --entity A
+    --into-new N --reason R` (P3-S06): owner-only, exit 3 without a terminal."""
     from standard import vocab
-    from standard.entities import merge
+    from standard.entities import merge, split
     from standard.refdata import stage
 
-    names = {"from_": "--from", "into": "--into", "reason": "--reason", "actor": "--actor"}
+    if args.command == "split":
+        names = {
+            "entity": "--entity",
+            "into_new": "--into-new",
+            "reason": "--reason",
+            "actor": "--actor",
+        }
+        failure: type[Exception] = split.SplitError
+    else:
+        names = {"from_": "--from", "into": "--into", "reason": "--reason", "actor": "--actor"}
+        failure = merge.MergeError
     if missing := [flag for dest, flag in names.items() if not getattr(args, dest)]:
-        print(f"error: std entity merge needs {', '.join(missing)}", file=sys.stderr)
+        print(f"error: std entity {args.command} needs {', '.join(missing)}", file=sys.stderr)
         return 2
     try:
-        line = merge.merge(
-            settings, args.from_, args.into, args.reason, args.actor, args.actor_type
-        )
+        if args.command == "split":
+            line = split.split(
+                settings, args.entity, args.into_new, args.reason, args.actor, args.actor_type
+            )
+        else:
+            line = merge.merge(
+                settings, args.from_, args.into, args.reason, args.actor, args.actor_type
+            )
     except vocab.OwnerOnlyError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return vocab.EXIT_OWNER_ONLY
-    except (merge.MergeError, stage.LoadError) as exc:
+    except (failure, stage.LoadError) as exc:
         print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
         return 1
     except psycopg.Error as exc:
         print(
-            "error: std entity merge failed. Fix: start docker/refdb, run `std db migrate`, and "
-            f"check STD_REF_URL and STD_WORK_URL in .env. Detail: {redact(str(exc), settings)}",
+            f"error: std entity {args.command} failed. Fix: start docker/refdb, run "
+            f"`std db migrate`, and check STD_REF_URL and STD_WORK_URL in .env. "
+            f"Detail: {redact(str(exc), settings)}",
             file=sys.stderr,
         )
         return 1
-    print(f"std entity merge: {line}")
+    print(f"std entity {args.command}: {line}")
     return 0
 
 
@@ -1051,6 +1073,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("release", "impact"),
         ("release", "apply"),
         ("entity", "merge"),
+        ("entity", "split"),
     ):
         built = True
     if (args.group, command) == ("bench", "run"):

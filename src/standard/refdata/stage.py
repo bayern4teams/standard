@@ -559,9 +559,10 @@ def insert_legal_forms(ref: psycopg.Connection[Any], release_id: int) -> None:
 
 def register() -> None:
     """Register the handlers of `release.activate`, `entity.seed`, `vocab.approve`, the review
-    decisions and `entity.merge` (`std refdata load`, `std refdata seed`, `std events apply`)."""
+    decisions, `entity.merge` and `entity.split` (`std refdata load`, `std refdata seed`,
+    `std events apply`)."""
     from standard import vocab  # lazy: vocab imports this module
-    from standard.entities import merge  # lazy: merge imports this module
+    from standard.entities import merge, split  # lazy: they import this module
     from standard.review import handlers
 
     events.register_handler("release.activate", activate_release)
@@ -569,6 +570,7 @@ def register() -> None:
     vocab.register()
     handlers.register()
     merge.register()
+    split.register()
 
 
 def verify(folder: Path) -> None:
