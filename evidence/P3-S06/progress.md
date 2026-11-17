@@ -86,3 +86,10 @@
   suggestions with the copied fingerprint replace the new entities as candidates (medium), F6 odd option values (low). F4 (`std run` re-decides
   `needs_review` rows, auto-assigns to a new entity) needs an owner decision.
 - Next: the implementer fixes F1, F2, F3, F5, F6; round 2 re-runs the round-1 FAILs.
+
+### Implementer, red team round 1 fixes
+
+- Graphs: not used (small fix, read directly).
+- F1: `split.ask` refuses a name or concept typed twice in one prompt. F2/F3: one `events.pending_entity_events` (split of A, merge from A or, for a split, into A) used by `merge.check_pending` and `split.check_pending`. F5: the `needs_review` row of a split has an empty `ref_fingerprint`, so no old suggestion of A is shown (candidates are the new entities). F4: `std run` (`pipeline.SELECT_SQL`) leaves rows with reason `entity_split` alone: only a review reassigns them.
+- No migration. Server: redteam1 5 passed, p3_s06 11, p3_s05 13.
+- Not fixed: F6 (odd option values) was not in this task.
