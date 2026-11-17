@@ -1,0 +1,4 @@
+RT1 GNNOOP1 0 std release diff: geonames 2026-11-18-rt1-delta: 0 added, 0 removed, 3 changed picked ['3098087', '3186028', '7580489'] rows {"3098087": ["changed", {}], "3186028": ["changed", {}], "7580489": ["changed", {}]} versions ['3098087', '3186028', '7580489']
+RT1 GNDELTA1 0 std release diff: geonames 2026-11-18-rt1-delta: 1 added, 2 removed, 0 changed 0 std release diff: geonames 2026-11-18-rt1-delta: 1 added, 2 removed, 0 changed
+RT1 DBAD1 checksum: 1 error: checksum mismatch in /tmp/pytest-of-template/pytest-409/test_rt1_delta_bad_and_missing0/data/releases/geonames/2026-11-18-rt1-delta: deletes-2026-11-18.txt. Fix: fetch the release again as a new version; never edit a release
+RT1 MIG1 privileges {('std_app', 'SELECT'): True, ('std_app', 'INSERT'): True, ('std_app', 'UPDATE'): True}

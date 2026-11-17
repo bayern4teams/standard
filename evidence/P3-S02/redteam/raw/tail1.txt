@@ -1,0 +1,32 @@
+rt1all.exit': No such file or directory
+RT1 ARG1 unknown source exit 1 error: unknown source 'nope9'. Fix: use one of cip2020, cpe, esco, geonames, gleif, gleif_elf, isced2011, iscedf2013, isco08, isic4, isic5, iso639_3, linguist, nace2, nace21, naics2022, onet, psl, ror, soc_isco, wikidata
+RT1 ARG1 sql source exit 1 error: unknown source "cip2020'; DROP TABLE ref.release_diff;--". Fix: use one of cip2020, cpe, esco, geonames, gleif, gleif_elf, isced2011, iscedf2013, isco08, isic4, isic5, iso639_3, linguist, nace2, nace21, naics2022, onet, psl, ror, soc_isco, wikidata
+RT1 ARG1 sql version exit 1 error: cip2020 x'; DROP TABLE ref.release_diff;-- is not loaded, not validated. Fix: run `std refdata load --source cip2020 --version x'; DROP TABLE ref.release_diff;--` (a second release of a source stops at validated), then diff it
+RT1 ARG1 traversal delta exit 1 error: gleif has no active release to compare with. Fix: run `std refdata load --source gleif --version <first version>` first
+RT1 ARG1 abs delta exit 1 error: gleif has no active release to compare with. Fix: run `std refdata load --source gleif --version <first version>` first
+RT1 ARG1 empty version exit 1 error: cip2020  is not loaded, not validated. Fix: run `std refdata load --source cip2020 --version ` (a second release of a source stops at validated), then diff it
+RT1 ARG1 no active release exit 1 error: isco08 has no active release to compare with. Fix: run `std refdata load --source isco08 --version <first version>` first
+RT1 ARG1 delta no folder exit 1 error: geonames has no active release to compare with. Fix: run `std refdata load --source geonames --version <first version>` first
+RT1 ARG1 plain v2 ok exit 0 std release diff: cip2020 2020-rt1b: 0 added, 2 removed, 0 changed
+RT1 ARG1 authority_release rows before/after 2 2 table ref.release_diff
+.RT1 MIG1 privileges {('std_app', 'SELECT'): True, ('std_app', 'INSERT'): True, ('std_app', 'UPDATE'): True}
+RT1 MIG1 indexes [('release_diff_pkey', 'CREATE UNIQUE INDEX release_diff_pkey ON ref.release_diff USING btree (release_id, external_id)')]
+RT1 MIG1 constraints [('release_diff_change_check', "CHECK ((change = ANY (ARRAY['added'::text, 'removed'::text, 'changed'::text, 'same'::text])))"), ('release_diff_pkey', 'PRIMARY KEY (release_id, external_id)'), ('release_diff_release_id_fkey', 'FOREIGN KEY (release_id) REFERENCES ref.authority_re
+RT1 MIG1 re-migrate exit 0 0 std db migrate: stdref: 0 applied tables [(1,)]
+.RT1 load cip2020 2020-rt1b 0 validated std refdata load: cip2020 2020-rt1b validated: diff/apply arrives in Phase 3; only first loads are supported now
+RT1 ATOM1 run1 0 rows 2 versions 0
+RT1 ATOM1 run2 (insert revoked) 1 error: std release diff failed. Fix: start docker/refdb and run `std db migrate`. Detail: permission denied for table release_diff
+RT1 ATOM1 after: rows 0 versions 0 counts.diff {'added': 0, 'changed': 0, 'removed': 2} status validated
+FRT1 load cip2020 2020-rt1b 0 validated std refdata load: cip2020 2020-rt1b validated: diff/apply arrives in Phase 3; only first loads are supported now
+RT1 CONC1 exits [1, 1, 0] ['il: duplicate key value violates unique constraint "release_diff_pkey" | DETAIL:  Key (release_id, external_id)=(2, 03.0103) already exists.', 'il: duplicate key value violates unique constraint "release_diff_pkey" | DETAIL:  Key (release_id, external_id)=(2, 03.0103) alr
+RT1 CONC1 rows 2 versions 0 counts {'added': 0, 'changed': 0, 'removed': 2} after a clean rerun 0 2
+FRT1 load gleif 2026-11-11-big2 0 validated std refdata load: gleif 2026-11-11-big2 validated: diff/apply arrives in Phase 3; only first loads are supported now
+RT1 SCALE1 n=20000 changed all: exit 0, 5.6s, maxrss 300 MB, rows 20000
+RT1 KILL1 killed after 1.0827739238739014s: rows 0 (was 20000), versions 0, counts/status ({'added': 0, 'changed': 20000, 'removed': 0}, 'validated')
+RT1 KILL1 rerun 0 5.3s rows 20000
+FRT1 load gleif 2026-11-11-h2 0 validated std refdata load: gleif 2026-11-11-h2 validated: diff/apply arrives in Phase 3; only first loads are supported now
+RT1 GLCLR1 0 std release diff: gleif 2026-11-11-h2: 0 added, 0 removed, 2 changed 0 std release diff: gleif 2026-11-12-h3: 0 added, 0 removed, 1 changed
+RT1 GLCLR1 full  {"E2TBLSJQ36RXEZH00Y77": ["changed", {"attributes": {"added": {}, "removed": {"elf": "GTLW"}}}], "AY06QD7Q9I5CO0KAF350": ["changed", {"relations": {"added": [], "removed": [{"type": "parent", "target_authority": "gleif", "target_external_id": "PPPMZHEQKWWO9Z5HDS24"}]}, "attributes":
+RT1 GLCLR1 delta {"AY06QD7Q9I5CO0KAF350": ["changed", {"attributes": {"added": {"rr_IS_DIRECTLY_CONSOLIDATED_BY": ["PPPMZHEQKWWO9Z5HDS24"]}, "removed": {}}}]}
+F..............................
+un/rt1b.log': No such file or directory
