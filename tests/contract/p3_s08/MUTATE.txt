@@ -1,0 +1,6 @@
+# Mutation gate input for P3-S08 (03-test-strategy.md §6). LOCKED.
+# Modules: none. The plan names `ops/orphans.py` (02 §2 layout) but no test of its contract table is marked M
+# (T01 to T03 are all "—"), and 03 §6 fails a MUTATE.txt with modules and no M test, so none is listed
+# (as for P3-S04, P3-S05 and P3-S07). The step has no mutation coverage of `ops/orphans.py`; this is an
+# owner item (evidence/P3-S08/progress.md): marking a test M is a change of the plan.
+# Tests: none.
