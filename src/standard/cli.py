@@ -1065,6 +1065,27 @@ def bench_command(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def ops_command(settings: Settings) -> int:
+    """`std ops orphan-check` (P3-S08): prints each non-empty check; exit 1 if any orphan or any
+    repaired crash window was found (cron mails it), 0 for a clean state."""
+    from standard.ops import orphans
+
+    try:
+        report, event_id = orphans.check(settings)
+    except psycopg.Error as exc:
+        print(
+            "error: std ops orphan-check failed. Fix: start docker/refdb, run `std db migrate`, "
+            f"and check STD_REF_URL and STD_WORK_URL in .env. Detail: {redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    found = {name: item for name, item in report.items() if item["count"]}
+    for name, item in found.items():
+        print(f"{name}: {item['count']} (ids: {' '.join(map(str, item['ids']))})")
+    print(f"std ops orphan-check: {'orphans found' if found else 'clean'} (event {event_id})")
+    return 1 if found else 0
+
+
 def status_command(settings: Settings, report: bool = False) -> int:
     """`std refdata status [--report]`: the releases of every source with their status, and with
     --report the size report of P0-S17."""
@@ -1112,6 +1133,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("entity", "at"),
         ("entity", "merge"),
         ("entity", "split"),
+        ("ops", "orphan-check"),
     ):
         built = True
     if (args.group, command) == ("bench", "run"):
@@ -1152,6 +1174,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return release_command(settings, args)
     if args.group == "entity":
         return entity_command(settings, args)
+    if args.group == "ops":
+        return ops_command(settings)
     return events_command(settings) if args.group == "events" else db_command(settings, args)
 
 
