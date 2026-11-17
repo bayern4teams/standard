@@ -21,3 +21,17 @@ Not shown by this run: everything after the first split (the entities, `entity_s
 push and the reviewer's assignments, the views, the names and concepts, the event), because the stub stops each test first, and the
 dialogue driver (`split_dialogue`) has not met a real prompt: its answers to the prompts are a reading the owner must confirm (owner item 1
 in evidence/P3-S06/progress.md). The declined-confirmation part of X01 is not shown to fail yet (the test stops at the no-terminal check).
+
+## Red team round 1 (tests in `test_p3_s06_redteam1.py`)
+
+Run on the server clone at the WIP commit e220c4b (`srv-test.sh p3s06rt1 --runxfail -q -p no:randomly
+tests/contract/p3_s06/test_p3_s06_redteam1.py`): `5 failed in 55 s`. The world builds, the planted failure (a trigger the test creates in
+its own `stdref`) applies, and every precondition holds in each test; each test stops at the missing behaviour.
+
+| Test | Failure reason |
+|---|---|
+| `test_P3_S06_RT1_F1_a_concept_typed_twice_in_one_prompt_is_refused_at_input_time` | `AssertionError: an entity.split event was recorded for a concept typed twice` (payload `concepts: [4, 4]`, event 18) |
+| `test_P3_S06_RT1_F2_a_merge_of_or_into_a_is_refused_while_a_split_of_a_is_unapplied` | `AssertionError: an entity.merge event was recorded for 4 -> 8 over an unapplied split of 4` (event 19) |
+| `test_P3_S06_RT1_F3_a_split_of_a_is_refused_while_a_merge_into_a_is_unapplied` | `AssertionError: an entity.split event was recorded for 4 over an unapplied merge 8 -> 4` (event 19) |
+| `test_P3_S06_RT1_F4_std_run_after_a_split_does_not_assign_the_values_of_a_to_a_new_entity` | `AssertionError: [(1,)] mappings point to the new entities [14, 15] after std run` (the `needs_review` row closed, a `resolved` tier0.alias row on new entity 14) |
+| `test_P3_S06_RT1_F5_a_value_with_tier_one_suggestions_is_pushed_with_the_new_entities` | `AssertionError: a1 has a tier-1 suggestion of A: candidate lines ['c1: Craft Delta (id 4)'], expected the two new entities 14 and 15` |
