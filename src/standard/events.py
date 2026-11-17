@@ -15,6 +15,11 @@ Test seam (the only one allowed in `src/`, 10-phase-0.md P0-S05 T03): if the env
 `STD_TEST_CRASH_AFTER_REF_COMMIT` is exactly "1" (the value T03 sets; "0", "false", a space and the
 empty string are inert), `apply_pending` exits the process right after the stdref commit of an
 event and before the stdwork update. It is inert otherwise.
+
+Work-side step: `register_work_handler(action, handler)` with `handler(work_conn, event_id,
+payload)`. It runs after the stdref commit (also for an event already in `ref.applied_event`),
+in the same stdwork transaction that marks the event applied, so a failed apply leaves the work
+side unchanged and a crash in between is repaired by the next run. It must be idempotent.
 """
 
 from __future__ import annotations
@@ -29,6 +34,8 @@ from psycopg.types.json import Jsonb
 
 Handler = Callable[[psycopg.Connection[Any], int, dict[str, Any]], None]
 _HANDLERS: dict[str, Handler] = {}
+WorkHandler = Callable[[psycopg.Connection[Any], int, dict[str, Any]], None]
+_WORK_HANDLERS: dict[str, WorkHandler] = {}
 
 CRASH_VAR = "STD_TEST_CRASH_AFTER_REF_COMMIT"
 
@@ -79,6 +86,15 @@ class ApplyReport:
     skipped: int = 0
     failed_event: int | None = None
     error: str | None = None
+
+
+def register_work_handler(action: str, handler: WorkHandler) -> None:
+    """Register the work-side step of an action (once per action, like `register_handler`)."""
+    if _WORK_HANDLERS.setdefault(action, handler) is not handler:
+        raise ValueError(
+            f"a different work handler is already registered for action {action!r}. "
+            "Fix: register each action once, in the module of the step that introduces it."
+        )
 
 
 def register_handler(action: str, handler: Handler) -> None:
@@ -180,6 +196,8 @@ def apply_pending(
             applied += 1
         if crash_requested():
             os._exit(1)
+        if action in _WORK_HANDLERS:
+            _WORK_HANDLERS[action](work_conn, event_id, payload)
         work_conn.execute(DONE_SQL, [event_id])
         work_conn.commit()
     return ApplyReport(applied, skipped)

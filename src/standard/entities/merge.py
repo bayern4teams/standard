@@ -1,11 +1,13 @@
 """`std entity merge --from A --into B --reason R` (40-phase-3.md P3-S05; D33, #18): owner-only.
 
-One `entity.merge` event (actor = the owner). The command checks the rules, asks the owner to type
-the confirmation, then in one stdwork transaction records the event and moves every current
-`work.value_mapping` of A to B (the old row closed, the new one with method `propagation` and the
-merge's event). The event is applied through the outbox: `apply_merge` (stdref) writes the
+One `entity.merge` event (actor = the owner). The command checks the rules (also against
+unapplied `entity.merge` events), asks the owner to type the confirmation, then records the event.
+The event is applied through the outbox: `apply_merge` (stdref) writes the
 redirect, marks A `merged`, raises `B.version` and moves A's external-map rows to B. It checks the
-rules again, so an event that no longer holds stops the outbox instead of half-merging.
+rules again, so an event that no longer holds stops the outbox instead of half-merging. After the
+stdref commit, `move_mappings` (the work-side step, same stdwork transaction as the outbox mark)
+moves every current `work.value_mapping` of A to B (old row closed, new one with method
+`propagation` and the merge's event): a failed apply leaves the work side unchanged.
 
 The rules are in `check`. `resolve(B) != A` needs no query of its own: B has no redirect, so
 `resolve(B) = B`. Existing redirects X -> A stay; `public_api.resolve` follows the chain.
@@ -52,6 +54,14 @@ REOPEN_MAPPING_SQL = (
 )
 
 
+PENDING_SQL = (
+    "SELECT o.event_id, e.payload->>'from' FROM work.outbox_state o "
+    "JOIN work.decision_event e USING (event_id) WHERE o.applied_at IS NULL "
+    "AND e.action = 'entity.merge' AND (e.payload->>'from')::bigint = ANY(%s) ORDER BY o.event_id"
+)
+MOVED_SQL = "SELECT count(*) FROM work.value_mapping WHERE event_id = %s AND method = 'propagation'"
+
+
 class MergeError(Exception):
     """A merge that cannot go on. The message says how to fix it (J11)."""
 
@@ -83,6 +93,17 @@ def check(ref: psycopg.Connection[Any], a: int, b: int) -> None:
         )
 
 
+def check_pending(work: psycopg.Connection[Any], a: int, b: int) -> None:
+    """An unapplied `entity.merge` of A or B would make A or B merged once it is applied (a pending
+    A -> B makes B -> A a cycle): refuse now, before an event is recorded."""
+    pending = work.execute(PENDING_SQL, [[a, b]]).fetchall()
+    if pending:
+        raise MergeError(
+            f"entity merge event {pending[0][0]} of entity {pending[0][1]} is not applied yet. "
+            "Fix: run `std events apply`, then merge again (the rules are checked on the result)"
+        )
+
+
 def apply_merge(ref: psycopg.Connection[Any], event_id: int, payload: dict[str, Any]) -> None:
     """Handler of `entity.merge` (stdref side). Raises MergeError when the rules no longer hold,
     so the outbox stops there (events.py)."""
@@ -95,8 +116,16 @@ def apply_merge(ref: psycopg.Connection[Any], event_id: int, payload: dict[str, 
         ref.execute(REOPEN_MAP_SQL, [b, concept_id, match_type, event_id])
 
 
+def move_mappings(work: psycopg.Connection[Any], event_id: int, payload: dict[str, Any]) -> None:
+    """Work-side step of `entity.merge`: runs after the stdref commit, so the mappings move to B
+    exactly when A is merged. Idempotent: a second run finds no current mapping of A."""
+    moved = [r[0] for r in work.execute(CLOSE_MAPPING_SQL, [payload["from"]]).fetchall()]
+    work.execute(REOPEN_MAPPING_SQL, [payload["into"], event_id, moved])
+
+
 def register() -> None:
     events.register_handler("entity.merge", apply_merge)
+    events.register_work_handler("entity.merge", move_mappings)
 
 
 def merge(
@@ -112,6 +141,7 @@ def merge(
     ):
         events.take_applier_lock(work)  # one merge (or apply) at a time: the rules stay true
         check(ref, a, b)
+        check_pending(work, a, b)
         expected = f"merge entity {a} into {b}"
         print(f"To merge entity {a} into {b}, type exactly: {expected}", flush=True)
         try:
@@ -126,8 +156,8 @@ def merge(
             work, events.Actor(actor, "human"), "entity.merge", "entity", str(a),
             reason=reason, payload={"from": a, "into": b},
         )  # fmt: skip
-        moved = [r[0] for r in work.execute(CLOSE_MAPPING_SQL, [a]).fetchall()]
-        work.execute(REOPEN_MAPPING_SQL, [b, event, moved])
         work.commit()
         stage.apply_until_done(ref, work, f"merge {a} into {b}")
-    return f"entity {a} merged into {b} (event {event}, {len(moved)} mappings moved)"
+        row = work.execute(MOVED_SQL, [event]).fetchone()
+        moved = row[0] if row else 0
+    return f"entity {a} merged into {b} (event {event}, {moved} mappings moved)"
