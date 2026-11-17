@@ -276,7 +276,10 @@ def at_text(env: Path, binding_id: int, value: str, date: str) -> tuple[int, str
 
 def f4_world_answers(
     refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path, naive: bool
-) -> None:
+) -> tuple[str, int, str, str, Any, int, int]:
+    """Ask `std entity at` for a date two days ahead (the same day in every zone, after every
+    mapping), without an offset. Returns (the --date text, exit code, stdout, stderr, the answer for
+    an explicit offset, E1, E2)."""
     tag = new_tag()
     first = f"{tag} first"
     with pit_world(refdb, src_pg, work_db, tmp_path, [first]) as w:
@@ -288,37 +291,46 @@ def f4_world_answers(
             "SELECT value_id FROM work.observed_value WHERE binding_id = %s",
             (w.binding_id,),
         )
-        review_change(
-            w.work_url, int(found[0]), e2
-        )  # closes the run's mapping: a closed row exists
-        day = (
-            datetime.now(UTC) + timedelta(days=2)
-        ).date()  # the same day in every zone, after both
+        review_change(w.work_url, int(found[0]), e2)  # closes the run's mapping: a closed row
+        day = (datetime.now(UTC) + timedelta(days=2)).date()
         text = f"{day.isoformat()}T12:30:00" if naive else day.isoformat()
-        explicit = entity_at(
-            w.env, w.binding_id, first, datetime(day.year, day.month, day.day, 12, tzinfo=UTC)
-        )
-
+        noon = datetime(day.year, day.month, day.day, 12, tzinfo=UTC)
+        explicit = entity_at(w.env, w.binding_id, first, noon)
         code, out, err = at_text(w.env, w.binding_id, first, text)
-
-        assert code == 0 and "Traceback" not in err, (
-            f"`std entity at --date {text}` exited {code}:\n{(out + err)[-1500:]}"
-        )
-        doc = json.loads(out)
-        assert ints_in(doc) == ints_in(explicit), (
-            f"the answer for {text} differs from the answer for an explicit offset: "
-            f"{ints_in(doc)} vs {ints_in(explicit)}"
-        )
-        assert e2 in ints_in(doc) and e1 not in ints_in(doc), f"answer: {doc}"
+    return text, code, out, err, explicit, e1, e2
 
 
 def test_P3_S07_RT1_F4_entity_at_with_a_date_only_answers(
     refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path
 ) -> None:
-    f4_world_answers(refdb, src_pg, work_db, tmp_path, naive=False)
+    text, code, out, err, explicit, e1, e2 = f4_world_answers(
+        refdb, src_pg, work_db, tmp_path, naive=False
+    )
+
+    assert code == 0 and "Traceback" not in err, (
+        f"`std entity at --date {text}` exited {code}:\n{(out + err)[-1500:]}"
+    )
+    doc = json.loads(out)
+    assert ints_in(doc) == ints_in(explicit), (
+        f"the answer for {text} differs from the answer for an explicit offset: "
+        f"{ints_in(doc)} vs {ints_in(explicit)}"
+    )
+    assert e2 in ints_in(doc) and e1 not in ints_in(doc), f"answer: {doc}"
 
 
 def test_P3_S07_RT1_F4_entity_at_with_a_timestamp_without_an_offset_answers(
     refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path
 ) -> None:
-    f4_world_answers(refdb, src_pg, work_db, tmp_path, naive=True)
+    text, code, out, err, explicit, e1, e2 = f4_world_answers(
+        refdb, src_pg, work_db, tmp_path, naive=True
+    )
+
+    assert code == 0 and "Traceback" not in err, (
+        f"`std entity at --date {text}` exited {code}:\n{(out + err)[-1500:]}"
+    )
+    doc = json.loads(out)
+    assert ints_in(doc) == ints_in(explicit), (
+        f"the answer for {text} differs from the answer for an explicit offset: "
+        f"{ints_in(doc)} vs {ints_in(explicit)}"
+    )
+    assert e2 in ints_in(doc) and e1 not in ints_in(doc), f"answer: {doc}"
