@@ -17,12 +17,12 @@ affected value a `review.approve` event and, for a resolved value, a scoped `ali
 for the entity it maps to. Every mapping row written has the event of its value.
 
 ponytail: changed rows are applied one by one (a few statements each), fine to some ten thousand
-changed concepts per release. Attribute changes are applied only for an accepted item (the automatic part
-leaves them: owner item); `replaced_by`, `concept_type` and flags of a changed concept, and
+changed concepts per release. Attribute changes are applied only for an accepted item (the automatic
+part leaves them: owner item); `replaced_by`, `concept_type` and flags of a changed concept, and
 relations other than `parent`, are not applied (the plan lists names, parents and relations,
 status). A validated release older than a loaded validated or active one is refused (F1), and one
-whose affected values grew since `impact` ran is refused (F2). The staging table of the applied release stays until the next `load`
-sweeps it (`refdata/stage.py::start_release`).
+whose affected values grew since `impact` ran is refused (F2). The staging table of the applied
+release stays until the next `load` sweeps it (`refdata/stage.py::start_release`).
 """
 
 from __future__ import annotations
@@ -471,9 +471,9 @@ def apply_release(settings: Settings, source: str, version: str) -> str:
                 "`std release diff` and `std release impact`"
             )
         release_id, status = int(release[0]), release[1]
-        # ponytail: "newest" is the release loaded last; a release whose base is stale is not detected
+        # ponytail: "newest" is the release loaded last; a stale diff base is not detected
         newer = (
-            ref.execute(NEWER_SQL, [authority[0], release_id]).fetchone()
+            ref.execute(NEWER_SQL, [authority[0], release_id]).fetchone()  # type: ignore[index]
             if status == "validated"
             else None
         )
