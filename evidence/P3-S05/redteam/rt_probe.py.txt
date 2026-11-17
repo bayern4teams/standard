@@ -1,0 +1,161 @@
+"""RED TEAM probes P3-S05 (not part of the repo): print raw outputs."""
+from __future__ import annotations
+
+import threading
+from pathlib import Path
+
+import psycopg
+from contract.p0_s07.p0_s07_refdata import out
+from contract.p2_s10.p2_s10_world import owner_run
+from contract.p3_s04.p3_s04_world import events_apply, rows
+from p3_s05_world import (OWNER, entity_row, history, merge_args, merge_events, merge_ok, merge_world,
+                          redirect_of, resolve, snapshot)
+from support.cli import run_std
+from support.containers import PgServer, WorkDb
+
+
+def pr(tag, *a):
+    print(f"RT[{tag}]", *a, flush=True)
+
+
+def omaps(w, ids):
+    return rows(w.work_url, "SELECT mapping_id,value_id,state,entity_id,method,event_id,valid_to IS NULL FROM work.value_mapping WHERE entity_id = ANY(%s) ORDER BY mapping_id", (ids,))
+
+
+def sql(url, q, p=()):
+    with psycopg.connect(url, autocommit=True) as c:
+        c.execute(q, p)
+
+
+def run(w, a, b, reason="rt", extra=None, args=None):
+    code, printed = owner_run(w.env, args or merge_args(a, b, reason))
+    return code, printed[-300:].replace("\n", " | ")
+
+
+def test_p01_chain_and_idempotent(refdb: PgServer, work_db: WorkDb, tmp_path: Path):
+    with merge_world(refdb, work_db, tmp_path) as w:
+        a, b, c = w.e["A"], w.e["B"], w.e["C"]
+        merge_ok(w, a, b)
+        before = snapshot(w)
+        events_apply(w.env); events_apply(w.env)
+        pr("p01 idempotent apply unchanged", snapshot(w) == before)
+        merge_ok(w, b, c)
+        pr("p01 resolve A,B", resolve(w, a), resolve(w, b), "expect C", c)
+        pr("p01 statuses", [entity_row(w, e) for e in (a, b, c)])
+        for lab in ("a1", "bb", "cc"):
+            pr("p01 hist", lab, [(h["entity_id"], h["method"], h["event_id"], h["valid_to"] is None) for h in history(w, lab)])
+        pr("p01 ext current on C", rows(w.ref_url, "SELECT entity_id,concept_id,via,event_id FROM ref.entity_external_map WHERE valid_to IS NULL AND entity_id=ANY(%s) ORDER BY 1,2", ([a, b, c],)))
+        pr("p01 ext all", rows(w.ref_url, "SELECT entity_id,concept_id,via,valid_from,valid_to FROM ref.entity_external_map WHERE entity_id=ANY(%s) ORDER BY concept_id,valid_from", ([a, b, c],)))
+        pr("p01 events", [(e["event_id"], e["subject_id"], e["payload"]) for e in merge_events(w)])
+        # re-merge A->B again
+        pr("p01 rerun A->B", run(w, a, b))
+        pr("p01 rerun C->A (cycle via chain)", run(w, c, a))
+        pr("p01 redirects", rows(w.ref_url, "SELECT * FROM ref.entity_redirect ORDER BY 1"))
+
+
+def test_p02_refusals(refdb: PgServer, work_db: WorkDb, tmp_path: Path):
+    with merge_world(refdb, work_db, tmp_path) as w:
+        a, b, x, y = w.e["A"], w.e["B"], w.e["X"], w.e["Y"]
+        pr("p02 self", run(w, a, a))
+        pr("p02 missing", run(w, a, 999999999))
+        pr("p02 missing from", run(w, 999999999, a))
+        pr("p02 zero/neg", run(w, 0, -1))
+        pr("p02 huge", run(w, a, 10**25))
+        for st in ("deprecated", "proposed", "rejected", "split"):
+            sql(w.ref_url, "UPDATE ref.entity SET status=%s WHERE entity_id=%s", (st, y))
+            pr("p02 into", st, run(w, a, y))
+            pr("p02 from", st, run(w, y, a))
+        sql(w.ref_url, "UPDATE ref.entity SET status='active' WHERE entity_id=%s", (y,))
+        # A with its own redirect (planted), still active
+        sql(w.ref_url, "INSERT INTO ref.entity_redirect(old_entity_id,new_entity_id,event_id) VALUES (%s,%s,0)", (x, y))
+        pr("p02 from with redirect", run(w, x, b))
+        pr("p02 into with redirect", run(w, b, x))
+        pr("p02 events", len(merge_events(w)))
+        # odd reasons / actors
+        pr("p02 empty reason", run(w, a, b, reason=""))
+        pr("p02 ws reason", run(w, a, b, reason="   "))
+        pr("p02 events after", len(merge_events(w)))
+        pr("p02 actor-type agent", run(w, a, b, args=["entity","merge","--from",str(a),"--into",str(b),"--reason","r","--actor","x","--actor-type","agent"]))
+        pr("p02 no actor", run(w, a, b, args=["entity","merge","--from",str(a),"--into",str(b),"--reason","r","--actor-type","human"]))
+        pr("p02 hostile reason", run(w, a, b, reason="x'; DROP TABLE work.decision_event; -- \U0001F4A5\n‮"))
+        pr("p02 events final", [(e["reason"], e["actor"]) for e in merge_events(w)])
+        pr("p02 state", entity_row(w, a), entity_row(w, b))
+
+
+def test_p03_related_rows(refdb: PgServer, work_db: WorkDb, tmp_path: Path):
+    with merge_world(refdb, work_db, tmp_path) as w:
+        a, b, x = w.e["A"], w.e["B"], w.e["X"]
+        # relation A->B, X->A, attribute on both, candidate on a needs_review mapping naming A, rejection on A, review item
+        sql(w.ref_url, "INSERT INTO ref.entity_relation(subject_id,relation_type,object_id,event_id) VALUES (%s,'parent',%s,0),(%s,'parent',%s,0)", (a, b, x, a))
+        sql(w.ref_url, "INSERT INTO ref.entity_attribute(entity_id,key,value,event_id) VALUES (%s,'iso_alpha2','AA',0),(%s,'iso_alpha2','AA',0)" , (a, b)) if False else None
+        sql(w.work_url, "UPDATE work.value_mapping SET valid_to=now() WHERE value_id=%s AND valid_to IS NULL", (w.v["a4"],))
+        sql(w.work_url, "INSERT INTO work.value_mapping(value_id,state,entity_id,match_type,method,tier,candidates,reason,ref_fingerprint,event_id) SELECT value_id,'needs_review',NULL,match_type,method,tier,%s::jsonb,reason,ref_fingerprint,event_id FROM work.value_mapping WHERE value_id=%s ORDER BY mapping_id DESC LIMIT 1", ('[{"entity_id": %d, "name_id": null, "reason": "x"}]' % a, w.v["a4"]))
+        merge_ok(w, a, b)
+        pr("p03 public relations", rows(w.ref_url, "SELECT subject_id,relation_type,object_id FROM public_api.entity_relation ORDER BY 1,3"))
+        pr("p03 raw relations", rows(w.ref_url, "SELECT subject_id,object_id,valid_to FROM ref.entity_relation ORDER BY 1"))
+        pr("p03 a4 mapping", history(w, "a4"), rows(w.work_url, "SELECT candidates FROM work.value_mapping WHERE value_id=%s AND valid_to IS NULL", (w.v["a4"],)))
+        pr("p03 names", rows(w.ref_url, "SELECT entity_id,name,valid_to FROM ref.entity_name WHERE entity_id=ANY(%s) ORDER BY 1", ([a,b],)))
+        pr("p03 version", entity_row(w, a), entity_row(w, b))
+        pr("p03 outbox", rows(w.work_url, "SELECT * FROM work.outbox_state ORDER BY event_id DESC LIMIT 2"))
+        pr("p03 external unique idx ok; current map", rows(w.ref_url, "SELECT entity_id,concept_id,match_type,via FROM ref.entity_external_map WHERE valid_to IS NULL AND entity_id=ANY(%s)", ([a,b],)))
+
+
+def test_p04_partial_failure_and_pending_cycle(refdb: PgServer, work_db: WorkDb, tmp_path: Path):
+    with merge_world(refdb, work_db, tmp_path) as w:
+        a, b, y, c = w.e["A"], w.e["B"], w.e["Y"], w.e["C"]
+        sql(w.ref_url, "CREATE FUNCTION ref.rt_boom() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'rt boom'; END $$")
+        sql(w.ref_url, "CREATE TRIGGER rt_boom BEFORE INSERT ON ref.entity_redirect FOR EACH ROW EXECUTE FUNCTION ref.rt_boom()")
+        pr("p04 merge A->B with failing apply", run(w, a, b))
+        pr("p04 entity", entity_row(w, a), entity_row(w, b), "redirects", rows(w.ref_url, "SELECT count(*) FROM ref.entity_redirect"))
+        pr("p04 a1 hist", [(h["entity_id"], h["method"], h["valid_to"] is None) for h in history(w, "a1")])
+        pr("p04 outbox", rows(w.work_url, "SELECT event_id, applied_at, attempts, last_error FROM work.outbox_state ORDER BY event_id DESC LIMIT 2"))
+        # second merge, reverse direction, while event 1 pending (checks only see applied state)
+        pr("p04 merge B->A while pending", run(w, b, a))
+        pr("p04 events", [(e["event_id"], e["payload"]) for e in merge_events(w)])
+        sql(w.ref_url, "DROP TRIGGER rt_boom ON ref.entity_redirect")
+        r = run_std(["events", "apply"], w.env)
+        pr("p04 events apply after fixing cause exit", r.returncode, out(r)[-400:].replace("\n", " | "))
+        pr("p04 outbox", rows(w.work_url, "SELECT event_id, applied_at, attempts, left(last_error,160) FROM work.outbox_state ORDER BY event_id DESC LIMIT 2"))
+        pr("p04 entity", entity_row(w, a), entity_row(w, b), "redirects", rows(w.ref_url, "SELECT old_entity_id,new_entity_id FROM ref.entity_redirect"))
+        pr("p04 a1 hist", [(h["entity_id"], h["method"], h["valid_to"] is None) for h in history(w, "a1")])
+        pr("p04 bb hist", [(h["entity_id"], h["method"], h["valid_to"] is None) for h in history(w, "bb")])
+        pr("p04 current mappings on merged A", rows(w.work_url, "SELECT count(*) FROM work.value_mapping WHERE entity_id=%s AND valid_to IS NULL", (a,)))
+        # is later work blocked?
+        pr("p04 later merge Y->C", run(w, y, c))
+        pr("p04 y", entity_row(w, y), "outbox", rows(w.work_url, "SELECT event_id, applied_at IS NOT NULL, attempts FROM work.outbox_state ORDER BY event_id"))
+
+
+def test_p05_concurrent(refdb: PgServer, work_db: WorkDb, tmp_path: Path):
+    with merge_world(refdb, work_db, tmp_path) as w:
+        a, b, c = w.e["A"], w.e["B"], w.e["C"]
+        res = {}
+        def go(k, f, t):
+            res[k] = run(w, f, t, reason=k)
+        ts = [threading.Thread(target=go, args=(k, f, t)) for k, f, t in (("ab", a, b), ("ba", b, a), ("ac", a, c), ("bc", b, c))]
+        [t.start() for t in ts]; [t.join(timeout=400) for t in ts]
+        pr("p05 results", res)
+        pr("p05 statuses", [entity_row(w, e) for e in (a, b, c)])
+        pr("p05 redirects", rows(w.ref_url, "SELECT old_entity_id,new_entity_id FROM ref.entity_redirect"))
+        pr("p05 events", [(e["event_id"], e["reason"], e["payload"]) for e in merge_events(w)])
+        pr("p05 outbox", rows(w.work_url, "SELECT event_id, applied_at IS NOT NULL, attempts, left(last_error,120) FROM work.outbox_state ORDER BY event_id"))
+        pr("p05 curmappings per entity", rows(w.work_url, "SELECT entity_id,count(*) FROM work.value_mapping WHERE valid_to IS NULL GROUP BY 1 ORDER BY 1"))
+        pr("p05 resolve", [resolve(w, e) for e in (a, b, c)])
+
+
+def test_p06_crash_after_ref_commit(refdb, work_db, tmp_path, monkeypatch):
+    with merge_world(refdb, work_db, tmp_path) as w:
+        a, b = w.e["A"], w.e["B"]
+        monkeypatch.setenv("STD_TEST_CRASH_AFTER_REF_COMMIT", "1")
+        pr("p06 crash run", run(w, a, b))
+        monkeypatch.delenv("STD_TEST_CRASH_AFTER_REF_COMMIT")
+        pr("p06 after crash", entity_row(w, a), entity_row(w, b), rows(w.work_url, "SELECT event_id, applied_at IS NOT NULL FROM work.outbox_state ORDER BY 1 DESC LIMIT 1"), rows(w.ref_url, "SELECT count(*) FROM ref.applied_event WHERE event_id=%s", (merge_events(w)[0]["event_id"],)))
+        events_apply(w.env)
+        pr("p06 after apply", entity_row(w, a), entity_row(w, b), rows(w.work_url, "SELECT event_id, applied_at IS NOT NULL FROM work.outbox_state ORDER BY 1 DESC LIMIT 1"), "version b", entity_row(w, b), "ext", rows(w.ref_url, "SELECT count(*) FROM ref.entity_external_map WHERE entity_id=%s AND valid_to IS NULL", (b,)))
+
+
+def test_p07_hostile_reason_fresh(refdb, work_db, tmp_path):
+    with merge_world(refdb, work_db, tmp_path) as w:
+        a, b = w.e["A"], w.e["B"]
+        pr("p07 hostile", run(w, a, b, reason="x'; DROP TABLE work.decision_event; -- \U0001F4A5 \u202e %s %(x)s {}"))
+        pr("p07 event", [(e["reason"], e["actor"], e["actor_type"], e["subject_kind"], e["subject_id"]) for e in merge_events(w)])
+        pr("p07 table ok", rows(w.work_url, "SELECT count(*) FROM work.decision_event"))

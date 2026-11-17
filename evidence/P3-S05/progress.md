@@ -65,3 +65,10 @@
   refused (the redirect's primary key would fail at apply); mapping rows keep `match_type`, `tier`, `candidates`, `ref_fingerprint` of the
   closed row; `needs_review`/`ambiguous` mappings naming A as a candidate are not changed. No migration, so the refdb cache key is unchanged.
 - Docs: TECHNICAL_IMPLEMENTATION.md does not exist yet (named missing, J13); module docstring of `entities/merge.py` holds the design.
+
+## Red team
+
+- Round 1 done: `REDTEAM.md` (9 pass, 3 fail, 1 limit, 4 owner, 1 deferred). Graphs not used (small diff). Server contract run 11 passed at 38f1312;
+  own probes on the server clone (not committed as tests, source in `redteam/rt_probe.py.txt`).
+- Open for the implementer: F1 (high: pending `entity.merge` events are not seen by `check`; outbox wedge), F2 (medium: work side moves before the
+  ref side applies), F5 (low). Owner items F3, F4, F7, F8.

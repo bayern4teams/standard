@@ -1,0 +1,16 @@
+a342185e WIP TEST P3-S04: red team round 1 tests
+exit=0
+RT[p03 public relations] [(2, 'parent', 1), (3, 'parent', 2), (5, 'parent', 2), (5, 'parent', 8), (7, 'parent', 6), (8, 'parent', 2), (8, 'parent', 7), (8, 'parent', 8), (9, 'parent', 7), (10, 'parent', 7), (12, 'parent', 11), (13, 'parent', 12)]
+RT[p03 raw relations] [(2, 1, None), (3, 2, None), (4, 8, None), (4, 2, None), (5, 4, None), (5, 2, None), (7, 6, None), (8, 7, None), (9, 7, None), (10, 7, None), (12, 11, None), (13, 12, None)]
+RT[p03 a4 mapping] [{'mapping_id': 4, 'state': 'needs_review', 'entity_id': None, 'method': 'tier0.alias', 'event_id': 17, 'valid_from': datetime.datetime(2026, 11, 17, 16, 55, 5, 501207, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), 'valid_to': datetime.datetime(2026, 11, 17, 16, 55, 5, 602139, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))}, {'mapping_id': 8, 'state': 'needs_review', 'entity_id': None, 'method': 'tier0.alias', 'event_id': 17, 'valid_from': datetime.datetime(2026, 11, 17, 16, 55, 5, 611600, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), 'valid_to': None}] [([{'reason': 'x', 'name_id': None, 'entity_id': 4}],)]
+RT[p03 names] [(4, 'Craft Delta', None), (4, '01.0102', None), (8, 'Craft Theta', None), (8, '02.0101', None)]
+RT[p03 version] ('merged', 1) ('active', 2)
+RT[p03 outbox] [(18, datetime.datetime(2026, 11, 17, 16, 55, 5, 861892, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), 0, None), (16, datetime.datetime(2026, 11, 17, 16, 55, 5, 363888, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), 0, None)]
+RT[p03 external unique idx ok; current map] [(8, 8, 'exact', 'seed'), (8, 4, 'exact', 'merge')]
+.RT[p06 crash run] (0, 'To merge entity 4 into 8, type exactly: merge entity 4 into 8\r | > merge entity 4 into 8\r | std entity merge: entity 4 merged into 8 (event 18, 3 mappings moved)\r | ')
+RT[p06 after crash] ('merged', 1) ('active', 2) [(18, True)] [(1,)]
+RT[p06 after apply] ('merged', 1) ('active', 2) [(18, True)] version b ('active', 2) ext [(2,)]
+.RT[p07 hostile] (0, 'To merge entity 4 into 8, type exactly: merge entity 4 into 8\r | > merge entity 4 into 8\r | std entity merge: entity 4 merged into 8 (event 18, 3 mappings moved)\r | ')
+RT[p07 event] [("x'; DROP TABLE work.decision_event; -- 💥 \u202e %s %(x)s {}", 'p3s05-owner', 'human', 'entity', '4')]
+RT[p07 table ok] [(18,)]
+3 passed in 10.13s

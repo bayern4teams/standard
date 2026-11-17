@@ -1,0 +1,61 @@
+f929b10c LEAD: P3-S04 and P3-S05 built, red teams running [skip ci]
+exit=1
+RT[p01 idempotent apply unchanged] True
+RT[p01 resolve A,B] 13 13 expect C 13
+RT[p01 statuses] [('merged', 1), ('merged', 2), ('active', 2)]
+RT[p01 hist] a1 [(4, 'tier0.alias', 17, False), (8, 'propagation', 18, False), (13, 'propagation', 19, True)]
+RT[p01 hist] bb [(8, 'tier0.alias', 17, False), (13, 'propagation', 19, True)]
+RT[p01 hist] cc [(13, 'tier0.alias', 17, True)]
+RT[p01 ext current on C] [(13, 4, 'merge', 19), (13, 8, 'merge', 19), (13, 13, 'seed', 16)]
+RT[p01 ext all] [(4, 4, 'seed', datetime.datetime(2026, 11, 17, 16, 53, 13, 956128, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), datetime.datetime(2026, 11, 17, 16, 53, 14, 425064, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))), (8, 4, 'merge', datetime.datetime(2026, 11, 17, 16, 53, 14, 425064, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), datetime.datetime(2026, 11, 17, 16, 53, 15, 643217, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))), (13, 4, 'merge', datetime.datetime(2026, 11, 17, 16, 53, 15, 643217, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), None), (8, 8, 'seed', datetime.datetime(2026, 11, 17, 16, 53, 13, 956128, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), datetime.datetime(2026, 11, 17, 16, 53, 15, 643217, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))), (13, 8, 'merge', datetime.datetime(2026, 11, 17, 16, 53, 15, 643217, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), None), (13, 13, 'seed', datetime.datetime(2026, 11, 17, 16, 53, 13, 956128, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), None)]
+RT[p01 events] [(18, '4', {'from': 4, 'into': 8}), (19, '8', {'from': 8, 'into': 13})]
+RT[p01 rerun A->B] (1, 'error: entity 4 is merged, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor\r | ')
+RT[p01 rerun C->A (cycle via chain)] (1, 'error: entity 4 is merged, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor\r | ')
+RT[p01 redirects] [(4, 8, 18, datetime.datetime(2026, 11, 17, 16, 53, 14, 425064, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))), (8, 13, 19, datetime.datetime(2026, 11, 17, 16, 53, 15, 643217, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')))]
+.RT[p02 self] (1, 'error: cannot merge an entity into itself. Fix: pass two different entity IDs\r | ')
+RT[p02 missing] (1, 'error: entity 999999999 does not exist. Fix: check the ID in ref.entity\r | ')
+RT[p02 missing from] (1, 'error: entity 999999999 does not exist. Fix: check the ID in ref.entity\r | ')
+RT[p02 zero/neg] (2, 'error: std entity merge needs --from\r | ')
+RT[p02 huge] (1, 'error: entity 10000000000000000000000000 does not exist. Fix: check the ID in ref.entity\r | ')
+RT[p02 into] deprecated (1, 'error: entity 9 is deprecated, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor\r | ')
+RT[p02 from] deprecated (1, 'error: entity 9 is deprecated, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor\r | ')
+RT[p02 into] proposed (1, 'error: entity 9 is proposed, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor\r | ')
+RT[p02 from] proposed (1, 'error: entity 9 is proposed, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor\r | ')
+RT[p02 into] rejected (1, 'error: entity 9 is rejected, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor\r | ')
+RT[p02 from] rejected (1, 'error: entity 9 is rejected, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor\r | ')
+RT[p02 into] split (1, 'error: entity 9 is split, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor\r | ')
+RT[p02 from] split (1, 'error: entity 9 is split, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor\r | ')
+RT[p02 from with redirect] (1, 'error: entity 5 already redirects to another entity. Fix: merge into the entity it redirects to (`public_api.resolve`)\r | ')
+RT[p02 into with redirect] (1, 'error: entity 5 already redirects to another entity. Fix: merge into the entity it redirects to (`public_api.resolve`)\r | ')
+RT[p02 events] 0
+RT[p02 empty reason] (2, 'error: std entity merge needs --reason\r | ')
+RT[p02 ws reason] (0, 'To merge entity 4 into 8, type exactly: merge entity 4 into 8\r | > merge entity 4 into 8\r | std entity merge: entity 4 merged into 8 (event 18, 3 mappings moved)\r | ')
+RT[p02 events after] 1
+RT[p02 actor-type agent] (3, 'error: owner-only command: run it yourself in a terminal with --actor-type human\r | ')
+RT[p02 no actor] (2, 'error: std entity merge needs --actor\r | ')
+RT[p02 hostile reason] (1, 'error: entity 4 is merged, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor\r | ')
+RT[p02 events final] [('   ', 'p3s05-owner')]
+RT[p02 state] ('merged', 1) ('active', 2)
+.FRT[p04 merge A->B with failing apply] (1, 'To merge entity 4 into 8, type exactly: merge entity 4 into 8\r | > merge entity 4 into 8\r | error: merge 4 into 8: event 18 failed: RaiseException: rt boom\r | CONTEXT:  PL/pgSQL function ref.rt_boom() line 1 at RAISE. Fix the cause, then run `std events apply` again\r | ')
+RT[p04 entity] ('active', 1) ('active', 1) redirects [(0,)]
+RT[p04 a1 hist] [(4, 'tier0.alias', False), (8, 'propagation', True)]
+RT[p04 outbox] [(18, None, 1, 'RaiseException: rt boom\nCONTEXT:  PL/pgSQL function ref.rt_boom() line 1 at RAISE'), (16, datetime.datetime(2026, 11, 17, 16, 53, 27, 991035, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), 0, None)]
+RT[p04 merge B->A while pending] (1, 'To merge entity 8 into 4, type exactly: merge entity 8 into 4\r | > merge entity 8 into 4\r | error: merge 8 into 4: event 18 failed: RaiseException: rt boom\r | CONTEXT:  PL/pgSQL function ref.rt_boom() line 1 at RAISE. Fix the cause, then run `std events apply` again\r | ')
+RT[p04 events] [(18, {'from': 4, 'into': 8}), (19, {'from': 8, 'into': 4})]
+RT[p04 events apply after fixing cause exit] 1 error: event 19 failed: MergeError: entity 4 is merged, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor. Fix the cause, then run `std events apply` again; later events wait for it. | 
+RT[p04 outbox] [(19, None, 1, 'MergeError: entity 4 is merged, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor'), (18, datetime.datetime(2026, 11, 17, 16, 53, 29, 59668, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), 2, 'RaiseException: rt boom\nCONTEXT:  PL/pgSQL function ref.rt_boom() line 1 at RAISE')]
+RT[p04 entity] ('merged', 1) ('active', 2) redirects [(4, 8)]
+RT[p04 a1 hist] [(4, 'tier0.alias', False), (8, 'propagation', False), (4, 'propagation', True)]
+RT[p04 bb hist] [(8, 'tier0.alias', False), (4, 'propagation', True)]
+RT[p04 current mappings on merged A] [(4,)]
+RT[p04 later merge Y->C] (1, 'ity 9 into 13, type exactly: merge entity 9 into 13\r | > merge entity 9 into 13\r | error: merge 9 into 13: event 19 failed: MergeError: entity 4 is merged, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor. Fix the cause, then run `std events apply` again\r | ')
+RT[p04 y] ('active', 1) outbox [(15, True, 0), (16, True, 0), (18, True, 2), (19, False, 2), (20, False, 0)]
+.RT[p05 results] {'ac': (1, 'error: entity 4 is merged, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor\r | '), 'ab': (0, 'To merge entity 4 into 8, type exactly: merge entity 4 into 8\r | > merge entity 4 into 8\r | std entity merge: entity 4 merged into 8 (event 18, 3 mappings moved)\r | '), 'bc': (0, 'To merge entity 8 into 13, type exactly: merge entity 8 into 13\r | > merge entity 8 into 13\r | std entity merge: entity 8 merged into 13 (event 19, 4 mappings moved)\r | '), 'ba': (1, 'error: entity 8 is merged, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor\r | ')}
+RT[p05 statuses] [('merged', 1), ('merged', 2), ('active', 2)]
+RT[p05 redirects] [(4, 8), (8, 13)]
+RT[p05 events] [(18, 'ab', {'from': 4, 'into': 8}), (19, 'bc', {'from': 8, 'into': 13})]
+RT[p05 outbox] [(15, True, 0, None), (16, True, 0, None), (18, True, 0, None), (19, True, 0, None)]
+RT[p05 curmappings per entity] [(5, 1), (13, 5), (None, 1)]
+RT[p05 resolve] [13, 13, 13]
+                    raise TypeError(
+1 failed, 4 passed in 21.89s
