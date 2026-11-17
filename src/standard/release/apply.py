@@ -40,6 +40,7 @@ from standard.refdata import fetch, seed, stage
 from standard.refdata.seed import SEED, trust_of
 from standard.release import impact
 from standard.review import queue
+from standard.writeback.propagate import propagate
 
 ACTOR = events.Actor("std release apply", "system")
 ACCEPT, KEEP = "accept_change", "keep"
@@ -414,9 +415,11 @@ def decide(
     value_ids: list[int],
     decision: str,
     reviewer: str,
-) -> None:
+) -> dict[int, int]:
     """One decided item in one transaction: its events, mappings and status (the caller has the
-    applier lock; the stdref changes are outbox events)."""
+    applier lock; the stdref changes are outbox events). Returns the bindings whose mappings it
+    changed, each with its latest event (for `propagate`)."""
+    changed: dict[int, int] = {}
     actor = events.Actor(reviewer, "human")
     evidence = {"release_id": release_id, "external_id": external_id, "decision": decision}
     if decision == ACCEPT:
@@ -429,6 +432,7 @@ def decide(
             )
             work.execute(queue.CLOSE_MAPPING_SQL, [value_id])
             work.execute(RESET_MAPPING_SQL, [value_id, fingerprint or "", event])
+            changed[binding_id] = max(event, changed.get(binding_id, 0))
             continue
         events.record(work, actor, "review.approve", "value", str(value_id), evidence=evidence)
         if entity_id is not None:  # the old mapping stays: its text becomes a scoped alias
@@ -442,6 +446,7 @@ def decide(
         SET_STATUS_SQL, ["accepted" if decision == ACCEPT else "rejected", release_id, external_id]
     )
     work.commit()
+    return changed
 
 
 def apply_release(settings: Settings, source: str, version: str) -> str:
@@ -510,11 +515,12 @@ def apply_release(settings: Settings, source: str, version: str) -> str:
             stage.apply_until_done(ref, work, label)
         open_items = {e: list(v) for e, s, v in items if s == "open"}
         decided = 0
+        changed: dict[int, int] = {}
         if open_items:
             answers = push_items(settings, ref, work, release_id, open_items)
             for decisions in answers.values():
                 for external_id, decision, reviewer in decisions:
-                    decide(
+                    changed |= decide(
                         ref,
                         work,
                         release_id,
@@ -525,7 +531,9 @@ def apply_release(settings: Settings, source: str, version: str) -> str:
                     )
                     decided += 1
             stage.apply_until_done(ref, work, label)
-    return (
+    line = (
         f"{label}: {'safe changes applied, ' if status == 'validated' else ''}"
         f"{len(open_items)} touching items open before this run, {decided} decided"
     )
+    written, _ = propagate(settings, changed)  # a failed write keeps the decisions
+    return f"{line}\n{written}" if written else line

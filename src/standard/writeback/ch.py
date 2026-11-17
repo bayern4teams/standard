@@ -184,7 +184,7 @@ def rebuild_map(
     client.command(drop_new_statement(b))
 
 
-def refresh(settings: Settings, case: ddl.Case) -> str:
+def refresh(settings: Settings, case: ddl.Case, trigger: int | None = None) -> str:
     """`std writeback apply` for a ClickHouse binding whose ALIAS columns exist (steps 1 to 7).
     Raises `pg.WritebackError` with the ClickHouse error when a dictionary does not load; the
     previous map is back and the batch is `failed`.
@@ -211,7 +211,7 @@ def refresh(settings: Settings, case: ddl.Case) -> str:
                 for k, (raw, ctx, _) in mapping.items()
                 if map_key(raw, ctx, keys) in before
             }
-            batch_id = pg.record_batch(work, b, BLOCK_ROWS, {}, mapping, old)
+            batch_id = pg.record_batch(work, b, BLOCK_ROWS, {}, mapping, old, trigger=trigger)
             try:
                 rebuild_map(client, case, keys, cells, entities)
             except Exception:

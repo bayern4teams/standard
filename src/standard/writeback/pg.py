@@ -415,11 +415,12 @@ def record_batch(
     mapping: Mapping[Any, tuple[str, dict[str, Any], dict[str, Any]]],
     old: Mapping[Any, dict[str, Any]],
     kind: str = "id_status",
+    trigger: int | None = None,
 ) -> int:
     """The event, the batch and the history keys of a new batch, in one transaction and before any
     write to the source. `old` holds the previous value of a key (by `key_of`); `plan` goes into
-    the event and its `total` is the batch's chunk count; `kind` is `in_place` for a correction.
-    Shared with ClickHouse (`ch.py`)."""
+    the event and its `total` is the batch's chunk count; `kind` is `in_place` for a correction;
+    `trigger` is the event that caused the write (P3-S07). Shared with ClickHouse (`ch.py`)."""
     counts: dict[str, int] = {}
     for _, _, entity in mapping.values():
         for s in entity.get("statuses") or [entity.get("status")]:
@@ -432,7 +433,8 @@ def record_batch(
             "binding",
             str(binding_id),
             payload={"binding": binding_id, "chunk_rows": n, "keys": len(mapping), "counts": counts}
-            | plan,
+            | plan
+            | ({} if trigger is None else {"trigger": trigger}),
         )
         [(batch_id,)] = work.execute(
             INSERT_BATCH_SQL, [binding_id, kind, event_id, n, plan.get("total")]
@@ -458,6 +460,7 @@ def start_batch(
     case: Case,
     n: int,
     size: tuple[int, int, float],
+    trigger: int | None = None,
 ) -> tuple[int, int, int, dict[str, Any]]:
     """A new batch: build the target mapping, record the event and the batch, and store the keys
     (with their previous value) before any UPDATE. Returns (batch, chunk rows, chunks done,
@@ -472,7 +475,7 @@ def start_batch(
     if case.in_place:
         mapping, plan[SKIPPED] = with_names(settings, work, case, mapping)
     kind = "in_place" if case.in_place else "id_status"
-    return record_batch(work, binding_id, n, plan, mapping, old, kind), n, 0, plan
+    return record_batch(work, binding_id, n, plan, mapping, old, kind, trigger), n, 0, plan
 
 
 def load_map(work: psycopg.Connection[Any], src: psycopg.Connection[Any], batch_id: int) -> None:
@@ -494,13 +497,14 @@ def load_map(work: psycopg.Connection[Any], src: psycopg.Connection[Any], batch_
     src.execute("ANALYZE std_map")
 
 
-def write_back(settings: Settings, case: Case, chunk_rows: int) -> str:
+def write_back(settings: Settings, case: Case, chunk_rows: int, trigger: int | None = None) -> str:
     """`std writeback apply` for a PostgreSQL binding whose columns exist (steps 3 to 8 of
     P1-S09). An open batch of the binding is resumed from `chunks_done`; otherwise a new one
     starts. Raises `WaitingVacuum` (exit 4) when mode D times out.
     ponytail: a failure other than that leaves the batch `running`; the next apply resumes it, so
     `failed` is never written. `rows_updated` can undercount after a crash between the source
-    commit and the stdwork commit of one chunk (the re-run chunk updates nothing)."""
+    commit and the stdwork commit of one chunk (the re-run chunk updates nothing). A resumed batch
+    keeps its first event, so its payload names the first trigger only."""
     binding_id = case.row["binding_id"]
     table = table_name(case)
     with (
@@ -522,7 +526,7 @@ def write_back(settings: Settings, case: Case, chunk_rows: int) -> str:
             in_place = kind == "in_place"
         else:
             [size] = src.execute(SIZE_SQL, [name]).fetchall()
-            batch_id, n, done, plan = start_batch(settings, work, case, chunk_rows, size)
+            batch_id, n, done, plan = start_batch(settings, work, case, chunk_rows, size, trigger)
             blocks, per_chunk, total = plan["blocks"], plan["per_chunk"], plan["total"]
             in_place = case.in_place
         work.execute(SET_STATUS_SQL, ["running", batch_id])

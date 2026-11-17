@@ -14,7 +14,7 @@ The rules are in `check`. `resolve(B) != A` needs no query of its own: B has no 
 ponytail: needs_review and ambiguous mappings whose candidates name A are not changed (the plan
 names only mappings with `entity_id = A`); the merge reads the mappings in one statement, so a
 very large number of values is one long transaction. The trigger by an accepted merge suggestion
-or a GLEIF `MERGED` record and the write-back (P3-S07) are not part of this step.
+or a GLEIF `MERGED` record is not part of this step. The command ends with `propagate` (P3-S07).
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ import psycopg
 from standard import events, vocab
 from standard.config import Settings
 from standard.refdata import stage
+from standard.writeback import propagate
 
 ENTITIES_SQL = "SELECT entity_id, entity_type, status FROM ref.entity WHERE entity_id = ANY(%s)"
 REDIRECTS_SQL = "SELECT old_entity_id FROM ref.entity_redirect WHERE old_entity_id = ANY(%s)"
@@ -160,4 +161,7 @@ def merge(
         stage.apply_until_done(ref, work, f"merge {a} into {b}")
         row = work.execute(MOVED_SQL, [event]).fetchone()
         moved = row[0] if row else 0
-    return f"entity {a} merged into {b} (event {event}, {moved} mappings moved)"
+        changed = propagate.of_event(work, event)
+    written, _ = propagate.propagate(settings, changed)  # the merge stays when a write fails
+    line = f"entity {a} merged into {b} (event {event}, {moved} mappings moved)"
+    return f"{line}\n{written}" if written else line

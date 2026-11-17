@@ -62,3 +62,13 @@
 ### Next
 
 - Nothing; the implementer starts from here.
+
+## Implementer
+
+- Graphs: not used (the code that the tests exercise was read directly: `writeback/`, `entities/merge.py`, `review/queue.py`,
+  `release/apply.py`, `cli.py`).
+- Done: `writeback/propagate.py`, `entities/pit.py`, migration `stdwork/0016_writeback_pending.sql` (the plan's 0011 is taken; 0016 is
+  the next free number; it changes the refdb cache key), `std writeback apply --pending`, `std entity at`, `trigger` threaded through
+  `ddl.apply` -> `pg.write_back` / `ch.refresh` -> `pg.record_batch`; `propagate` called at the end of `review pull`, `entity merge`,
+  `release apply`. `tests/unit/test_cli.py`: the unbuilt-command case `entity at` became `ops orphan-check`.
+- Next: server runs (one test, p3_s07, test_cli, p3_s05, p3_s06), guards, then the report.

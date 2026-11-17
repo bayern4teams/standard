@@ -351,10 +351,13 @@ def run_own_ddl(case: Case) -> None:
         client.close()
 
 
-def apply(settings: Settings, binding_id: int, chunk_rows: int = CHUNK_ROWS) -> str:
+def apply(
+    settings: Settings, binding_id: int, chunk_rows: int = CHUNK_ROWS, trigger: int | None = None
+) -> str:
     """`std writeback apply`: the checks of step 1 (mode D, the DBA script has run; mode W, the app
     adds the columns itself), then the PostgreSQL write-back of `pg.py` (P1-S09) or the ClickHouse
-    map refresh of `ch.py` (P1-S12)."""
+    map refresh of `ch.py` (P1-S12). `trigger` is the event whose mapping change this writes
+    (P3-S07): it goes into the payload of the `writeback.apply` event."""
     case = load(settings, binding_id)
     reason = in_place_reason(case.row) if case.in_place else None
     if reason:  # before any DDL: a table without a row key has no history and no undo (#128)
@@ -374,7 +377,7 @@ def apply(settings: Settings, binding_id: int, chunk_rows: int = CHUNK_ROWS) -> 
     if missing:
         run_own_ddl(case)
     if case.row["db_kind"] == "postgres":
-        return pg.write_back(settings, case, chunk_rows)
+        return pg.write_back(settings, case, chunk_rows, trigger)
     from standard.writeback import ch  # lazy: ch.py imports this module
 
-    return ch.refresh(settings, case)
+    return ch.refresh(settings, case, trigger)

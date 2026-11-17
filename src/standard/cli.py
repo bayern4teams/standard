@@ -8,6 +8,7 @@ implement them.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from collections.abc import Sequence
@@ -143,6 +144,16 @@ def build_parser() -> argparse.ArgumentParser:
                     leaf.add_argument("--reason", help="why the entities are the same")
                     leaf.add_argument("--actor", help="the owner's name")
                     leaf.add_argument("--actor-type", help="must be human (owner-only command)")
+                if (group, command) == ("entity", "at"):
+                    # ponytail: the needed options are checked in entity_command, as for `merge`.
+                    leaf.add_argument("--binding", type=int, help="binding_id")
+                    leaf.add_argument("--value", help="the value as the source spells it")
+                    leaf.add_argument(
+                        "--context", type=json.loads, default={}, help="the value's context, JSON"
+                    )
+                    leaf.add_argument(
+                        "--date", type=datetime.fromisoformat, help="ISO 8601 date or timestamp"
+                    )
                 if (group, command) == ("entity", "split"):  # owner-only
                     leaf.add_argument("--entity", type=int, help="entity_id to split")
                     leaf.add_argument("--into-new", type=int, help="how many new entities")
@@ -239,6 +250,9 @@ def add_actions_arguments(leaf: argparse.ArgumentParser, group: str, command: st
         leaf.add_argument("--binding", type=int, help="binding_id")
         if command == "apply":
             leaf.add_argument("--chunk-rows", type=int, help="rows per chunk (default 10000)")
+            leaf.add_argument(
+                "--pending", action="store_true", help="retry the bindings in writeback_pending"
+            )
         if command == "undo":  # owner-only
             leaf.add_argument("--batch", type=int, help="batch_id of the batch to undo")
             leaf.add_argument("--actor", help="the owner's name")
@@ -605,7 +619,7 @@ def actions_command(settings: Settings, args: argparse.Namespace) -> int:
     from standard import vocab  # lazy: it loads httpx through the registry
     from standard.bindings import actions, confirm
     from standard.db.ident import IdentifierError
-    from standard.writeback import ddl, pg, undo
+    from standard.writeback import ddl, pg, propagate, undo
 
     name = f"{args.group} {args.command}"
     needs = {
@@ -614,7 +628,7 @@ def actions_command(settings: Settings, args: argparse.Namespace) -> int:
         "actions suggest": ("binding",),
         "actions confirm": ("binding",),
         "writeback plan": ("binding",),
-        "writeback apply": ("binding",),
+        "writeback apply": () if getattr(args, "pending", False) else ("binding",),
         "writeback undo": ("binding", "batch"),
     }[name]
     missing = [f"--{n}" for n in needs if getattr(args, n) is None]
@@ -643,6 +657,10 @@ def actions_command(settings: Settings, args: argparse.Namespace) -> int:
         elif name == "writeback plan":
             print(ddl.plan(settings, args.binding))
             return 0
+        elif name == "writeback apply" and args.pending:
+            line, failed = propagate.run_pending(settings)  # the exit code is 1 while one fails
+            print(f"std {name}: {line}")
+            return 1 if failed else 0
         elif name == "writeback undo":
             line = undo.undo(settings, args.binding, args.batch, args.actor, args.actor_type)
         else:  # writeback apply: the guard of D19 is the first check in `ddl.load`
@@ -738,11 +756,30 @@ def review_command(settings: Settings, args: argparse.Namespace) -> int:
 
 def entity_command(settings: Settings, args: argparse.Namespace) -> int:
     """`std entity merge --from A --into B --reason R` (P3-S05) and `std entity split --entity A
-    --into-new N --reason R` (P3-S06): owner-only, exit 3 without a terminal."""
+    --into-new N --reason R` (P3-S06): owner-only, exit 3 without a terminal. `std entity at
+    --binding B --value V [--context JSON] --date D` (P3-S07) prints JSON."""
     from standard import vocab
-    from standard.entities import merge, split
+    from standard.entities import merge, pit, split
     from standard.refdata import stage
 
+    if args.command == "at":
+        if missing := [f"--{n}" for n in ("binding", "value", "date") if getattr(args, n) is None]:
+            print(f"error: std entity at needs {' '.join(missing)}", file=sys.stderr)
+            return 2
+        try:
+            answer = pit.at(settings, args.binding, args.value, args.context, args.date)
+        except pit.PitError as exc:
+            print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+            return 1
+        except psycopg.Error as exc:
+            print(
+                "error: std entity at failed. Fix: start docker/refdb, run `std db migrate`, and "
+                f"check STD_REF_URL and STD_WORK_URL in .env. Detail: {redact(str(exc), settings)}",
+                file=sys.stderr,
+            )
+            return 1
+        print(pit.to_json(answer))
+        return 0
     if args.command == "split":
         names = {
             "entity": "--entity",
@@ -1072,6 +1109,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("release", "diff"),
         ("release", "impact"),
         ("release", "apply"),
+        ("entity", "at"),
         ("entity", "merge"),
         ("entity", "split"),
     ):

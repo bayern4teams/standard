@@ -28,6 +28,7 @@ from standard import events
 from standard.audit.sample import _argilla  # one way to reach Argilla (F5)
 from standard.config import Settings
 from standard.match import pipeline, tier1, tier3
+from standard.writeback.propagate import propagate
 
 MAX_CANDIDATES = 20  # the choices c1 ... c20 of the dataset
 GLOBAL_BLOCKED = "global blocked: name not unique"  # #120
@@ -388,6 +389,7 @@ def pull(settings: Settings, kind: str) -> str:
                 raise QueueError(f"no match policy for type {kind!r}. Fix: check --type")
             fingerprint = pipeline.fingerprint(ref, work, version[0])
         done, notes, failed = 0, [], []
+        changed: dict[int, int] = {}  # binding -> its latest review event, for `propagate`
         # ponytail: the first submitted response of a record counts; a later change or a second
         # reviewer is ignored. Upgrade: a `review.edit` per later response.
         # F11: a new entity holds its name globally, so its answers go first and a global alias
@@ -405,14 +407,19 @@ def pull(settings: Settings, kind: str) -> str:
             try:
                 if suggestion:
                     _apply_suggestion(work, ref, kind, item, a)
-                elif note := _apply(work, ref, kind, dataset, item, a, fingerprint):
-                    notes.append(f"{what}: {note}")
+                else:
+                    note, event = _apply(work, ref, kind, dataset, item, a, fingerprint)
+                    changed[item["binding_id"]] = max(event, changed.get(item["binding_id"], 0))
+                    if note:
+                        notes.append(f"{what}: {note}")
                 work.commit()
                 done += 1
             except (QueueError, psycopg.Error) as exc:
                 work.rollback()
                 failed.append(f"{what}: {exc}")
     line = f"{kind}: {done} responses applied" + "".join(f"; {n}" for n in notes)
+    if written := propagate(settings, changed)[0]:  # a failed write does not undo the answers
+        line += f"\n{written}"
     if failed:  # the others are committed; the exit code is non-zero
         raise QueueError(line + "; not applied (the items stay open): " + "; ".join(failed))
     return line
@@ -476,9 +483,9 @@ def _apply(
     item: dict[str, Any],
     answer: dict[str, Any],
     fingerprint: str,
-) -> str | None:
+) -> tuple[str | None, int]:
     """One response of a value: its events, its mapping and its item. Returns a note for the
-    pull output (the blocked global alias) or None."""
+    pull output (the blocked global alias) or None, and the `review.approve` event."""
     v, label, value_id = answer["values"], item["candidates"], item["value_id"]
     actor = events.Actor(answer["username"], "human")
     answered = v.get("match_type")
@@ -554,7 +561,7 @@ def _apply(
          fingerprint, event],
     )  # fmt: skip
     work.execute(DONE_ITEM_SQL, [event, dataset, item["record_id"]])
-    return note
+    return note, event
 
 
 def _one_line(display: str) -> str:
