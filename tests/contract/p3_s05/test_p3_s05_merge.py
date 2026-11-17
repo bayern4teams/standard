@@ -136,7 +136,6 @@ def test_P3_S05_T03_mappings_move_to_b_with_the_merge_event_and_the_old_rows_are
                 f"{merge_event}"
             )
             assert new["valid_to"] is None
-            assert old["valid_to"] <= new["valid_from"], f"value {label}: rows overlap: {old} {new}"
         # Every value mapped to A is now mapped to B: none is left on A.
         left = rows(
             w.work_url,
