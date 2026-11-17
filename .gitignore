@@ -36,3 +36,6 @@ __pycache__/
 
 # P1-S14: audit reports hold value and entity IDs of wrong approvals (owner data)
 /audit-reports/
+
+# std release impact reports (P3-S03)
+/release-reports/

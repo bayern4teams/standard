@@ -40,3 +40,15 @@
 ### Next
 
 - One server run of the whole directory; `TESTS_FAIL.md`; the TEST commit.
+
+## Implementer
+
+- Graphs: not used (the step touches `release/diff.py`, `cli.py`, `refdata/seed.py::trust_of` and the stdwork migrations, read directly).
+- Done: `release/impact.py`, `std release impact` wiring in `cli.py`, migration `stdwork/0015_release_impact.sql` (the plan names 0010; 0014
+  is the latest, so 0015), `/release-reports/` in `.gitignore`.
+- Plan-silent choices: `change` stores the diff's change (added, removed, changed); `entity_id` is the concept's current exact
+  `entity_external_map` entity (NULL for an added concept); a re-run updates `open` items only; "deprecated" is `detail.status.to` in
+  (deprecated, removed); any `attributes` change counts for rule 6; in-place correction values are those of the corrected binding with
+  the same `norm_value`; the report is one markdown file with counts per change, then one line per touching item (values, bindings,
+  source rows); event `release.impact` has subject `release/<release_id>`.
+- Next: server runs (one test, the directory, p3_s02), guards, commit.
