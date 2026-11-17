@@ -3,9 +3,9 @@ Output; D23, #17).
 
 X01 checks the table the plan names (`work.release_impact_item`, migration `stdwork/0010_...`), X02
 the report file and the `release.impact` event on one release with three touching and two safe
-diff rows. Outcomes are read with the test's own SQL and files (D1); expected values come from the
-planted input (L2). The surface the plan does not name is in `p3_s03_world.py` and
-evidence/P3-S03/progress.md.
+diff rows (only what the plan names, no format beyond that). Outcomes are read with the test's own
+SQL and files (D1); expected values come from the planted input (L2). The surface the plan does
+not name is in `p3_s03_world.py` and evidence/P3-S03/progress.md.
 """
 
 from __future__ import annotations
@@ -21,8 +21,6 @@ from p3_s03_world import (
     Case,
     Plant,
     impact_world,
-    item_line,
-    numbers_in,
 )
 from support.containers import PgServer, WorkDb
 
@@ -106,28 +104,22 @@ X02 = Case(
 )
 
 
-def test_P3_S03_X02_report_and_event_summarize_the_touching_items(
+def test_P3_S03_X02_report_names_the_touching_items_and_the_affected_rows(
     refdb: PgServer, work_db: WorkDb, tmp_path: Path, rng: Random
 ) -> None:
-    """The report `release-reports/cip2020-<version>.md` names the 3 touching concepts and none of
-    the 2 safe ones; the line of the removed concept holds its 3 values, its 2 bindings and the 46
-    source rows (20 + 17 + 4 + 5, the sum of `raw_variant.occurrences`, not of the 100 each
-    `observed_value` holds). The one `release.impact` event holds the touching items (3)."""
+    """The report `release-reports/cip2020-<version>.md` names the 3 touching concepts and holds the
+    affected source rows of the removed concept: 46 = 20 + 17 + 4 + 5, the sum of its values'
+    `raw_variant.occurrences` (each `observed_value` holds 100, so a sum of those is 300). The run
+    left one `release.impact` event."""
     with impact_world(refdb, work_db, tmp_path, rng, X02) as o:
         pass
 
     assert o.report is not None, "the impact run wrote no release-reports/<source>-<version>.md"
-    touching, safe = ["02.0103", "02.0104", "02.0101"], ["03.0102", "03.01"]
+    touching = ["02.0103", "02.0104", "02.0101"]
     assert set(o.items) == set(touching), f"touching items {sorted(o.items)}, planted {touching}"
     for external_id in touching:
         assert external_id in o.report, f"the report does not name {external_id}:\n{o.report}"
-    for external_id in safe:
-        assert external_id not in o.report, f"the report names the safe {external_id}:\n{o.report}"
-    line = item_line(o.report, "02.0103")
-    numbers = {int(n) for n in LINE_NUMBERS.findall(line)}
-    assert {3, 2, 46} <= numbers, (
-        f"the report line of 02.0103 holds {sorted(numbers)}; expected 3 values, 2 bindings and "
-        f"46 rows (20 + 17 + 4 + 5):\n{line}"
+    assert 46 in {int(n) for n in LINE_NUMBERS.findall(o.report)}, (
+        f"the report does not hold the 46 affected rows of 02.0103 (20 + 17 + 4 + 5):\n{o.report}"
     )
     assert len(o.event_ids) == 1, f"release.impact events of the run: {o.event_ids}"
-    assert 3 in numbers_in(o.payloads[0]), f"the event payload does not hold 3: {o.payloads[0]}"

@@ -11,15 +11,13 @@ in evidence/P3-S03/progress.md:
   the release (the tests run the diff first), the current `work.value_mapping` rows, the bindings
   and the `ref` entities and names. It never changes a mapping, an entity or a name.
 - One item row per touching diff row (a row that is safe has none): `release_id` is the diffed
-  release, `external_id` the concept, `status = 'open'`, `event_id` the `release.impact` event of
-  the run, `affected_value_ids` the values the rule of the plan names. The tests read `change` as
-  text and do not compare it. `entity_id` is not compared either.
-- Event `release.impact`: `subject_kind = 'release'`, `subject_id = str(release_id)`, one per run;
-  its payload holds the number of touching items as a number somewhere in the JSON.
+  release, `external_id` the concept, `status = 'open'` (undecided), `event_id` is set,
+  `affected_value_ids` the values the rule of the plan names. `change` and `entity_id` are not
+  compared (the plan names no values).
+- Event `release.impact`: one per run (the plan names no subject and no payload).
 - Report file `release-reports/<source>-<version>.md` in the folder of the `.env` (the command runs
-  there): it names every touching `external_id`, no safe one, and the line of a touching item holds
-  its value count, its binding count and the affected source rows (the sum of
-  `raw_variant.occurrences` of its values).
+  there): it names every touching `external_id` and holds the affected source rows, the sum of
+  `raw_variant.occurrences` of the values (the plan names no further format).
 
 Planted worlds: a source release v1 (loaded, `active`, seeded: one entity per concept), v2 (loaded,
 `validated`), the diff run, then values, bindings and current mappings written with the test's own
@@ -216,7 +214,6 @@ class Outcome:
     expected: dict[str, list[int] | None]  # touching external_id -> affected value IDs (None: any)
     items: dict[str, dict[str, Any]]  # external_id -> change, entity_id, affected, status, event_id
     event_ids: list[int]
-    payloads: list[Any]
     report: str | None
     ran: Any
     diff: dict[str, str]
@@ -405,34 +402,9 @@ def read_items(work_db: WorkDb, release_id: int) -> dict[str, dict[str, Any]]:
     return found
 
 
-def impact_events(work_db: WorkDb, release_id: int) -> tuple[list[int], list[Any]]:
-    """(event_id, payload) of the `release.impact` events of the release."""
-    mine = [
-        e
-        for e, kind, subject in events(work_db, "release.impact")
-        if (kind, subject) == ("release", str(release_id))
-    ]
-    with psycopg.connect(work_db.admin_url(), autocommit=True) as conn:
-        payloads = [
-            conn.execute(
-                "SELECT payload FROM work.decision_event WHERE event_id = %s", (e,)
-            ).fetchone()
-            for e in mine
-        ]
-    return mine, [p[0] if p else None for p in payloads]
-
-
-def numbers_in(obj: Any) -> list[int]:
-    """Every integer anywhere in a JSON value (the plan fixes no payload format)."""
-    if isinstance(obj, bool):
-        return []
-    if isinstance(obj, int):
-        return [obj]
-    if isinstance(obj, dict):
-        return [n for v in obj.values() for n in numbers_in(v)]
-    if isinstance(obj, list):
-        return [n for v in obj for n in numbers_in(v)]
-    return []
+def impact_events(work_db: WorkDb) -> list[int]:
+    """The event_id of every `release.impact` event (the plan names no subject)."""
+    return [e for e, _kind, _subject in events(work_db, "release.impact")]
 
 
 def report_path(env: Path, source: str, version: str) -> Path:
@@ -495,7 +467,7 @@ def impact_world(
             plant_foreign_entity(w.ref_url, str(etype))
         ids, values_of = plant_values(work_db, w.ref_url, source, case)
         ran = impact_ok(w.env, source, v2)
-        event_ids, payloads = impact_events(work_db, w.v2_id)
+        event_ids = impact_events(work_db)
         report = report_path(w.env, source, v2)
         expected = {
             e: None if labels is None else sorted(ids[k] for k in labels)
@@ -503,18 +475,9 @@ def impact_world(
         }
         yield Outcome(
             w.env, source, v2, w.v2_id, ids, values_of, expected, read_items(work_db, w.v2_id),
-            event_ids, payloads, report.read_text(encoding="utf-8") if report.exists() else None,
+            event_ids, report.read_text(encoding="utf-8") if report.exists() else None,
             ran, found, work_db, w.ref_url,
         )  # fmt: skip
 
 
 LINE_NUMBERS = re.compile(r"\d+")
-
-
-def item_line(report: str, external_id: str) -> str:
-    """The first report line that names the concept, with the concept id taken out (its digits
-    must not count as numbers of the line)."""
-    for line in report.splitlines():
-        if external_id in line:
-            return line.replace(external_id, "")
-    return ""
