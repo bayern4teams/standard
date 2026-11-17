@@ -47,8 +47,10 @@
 
 ### Done
 
-- 12 tests collected (T01 to T04, X01 to X07; X05 has 2 cases). ruff and the test guards pass locally.
+- 12 tests (T01 to T04, X01 to X07; X05 has 2 cases); ruff and the test guards pass locally.
+- Server run of the directory at e3f2c7d: 12 failed, all for the missing `std entity merge` (X07: no `entity.merge` event after the pull).
+  `TESTS_FAIL.md` written; TEST commit made.
 
 ### Next
 
-- Server run, `TESTS_FAIL.md`, TEST commit.
+- Nothing; the implementer starts from here.
