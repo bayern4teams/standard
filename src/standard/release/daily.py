@@ -81,7 +81,8 @@ def check_source(
         remote, changed = probe.latest_remote, bool(probe.changed)
         # A release that was fetched but never loaded (the load failed) is not "unchanged": the
         # manifest equals the remote, so the probe alone would never retry it.
-        changed = changed or bool(local and not release_loaded(settings, source, current))
+        pending = bool(local and not release_loaded(settings, source, current))
+        changed = changed or pending
     event_id, alert = None, None
     if changed and source.manual:
         event_id = events.record(
@@ -95,8 +96,12 @@ def check_source(
         alert = MANUAL_LINE.format(source.code, remote)
     elif changed:
         # ponytail: P3-S02 to P3-S04 add diff, impact, apply and `std review push` after the load.
-        version, _ = fetch.resolve(source, http)
-        fetch.fetch(source.code, data_dir, version, http)
+        # The remote did not change but the release on disk is not loaded yet: load it, never
+        # download it again (resolve would name a new date version each day).
+        if pending and not probe.changed:
+            version = current
+        else:
+            version, _ = fetch.fetch_release(source.code, data_dir, None, http)
         stage.load(settings, data_dir, source.code, version)
     work.execute(
         "INSERT INTO work.release_check (source, remote_version, changed, event_id) "

@@ -363,6 +363,14 @@ def fetch(
     source_code: str, data_dir: Path, version: str | None = None, client: httpx.Client | None = None
 ) -> str:
     """`std refdata fetch --source S [--version V]`; returns the summary line."""
+    return fetch_release(source_code, data_dir, version, client)[1]
+
+
+def fetch_release(
+    source_code: str, data_dir: Path, version: str | None = None, client: httpx.Client | None = None
+) -> tuple[str, str]:
+    """`fetch`, and the version `resolve` chose with it, so a caller that loads the release next
+    (the daily job) never passes a version back in: GLEIF refuses one."""
     source = get_source(source_code)
     if source.code == "wikidata":
         check_qlever_gate()
@@ -372,7 +380,7 @@ def fetch(
             folder = release_dir(data_dir, source, version)
             label = f"{source.code} {version}"
             if present := check_existing(folder, label):
-                return present
+                return version, present
             sizes = [head_size(http, url) for url in urls]
             if None in sizes:  # ponytail: a file of unknown size adds nothing to the disk check
                 log.warning(json.dumps({"event": "size_unknown", "source": source.code}))
@@ -385,7 +393,10 @@ def fetch(
                 "in refdata/sources.py, then run the same command again"
             ) from exc
     write_release(folder, source, version, entries)
-    return f"{label}: fetched {len(entries)} file(s), {sum(e['bytes'] for e in entries)} bytes"
+    return (
+        version,
+        f"{label}: fetched {len(entries)} file(s), {sum(e['bytes'] for e in entries)} bytes",
+    )
 
 
 def register_manual(
