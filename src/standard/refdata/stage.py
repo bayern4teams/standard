@@ -121,13 +121,17 @@ class Delta:
     the fields the delta files can know: a field they cannot know (parents of a GeoNames feature,
     relations of a GLEIF record the rr delta does not list) stays empty and keeps its old value
     (`release/delta.py::merged`). `replace_kinds` are the name kinds a record replaces; None means
-    the record holds all of its names. GeoNames alternate-name rows add or delete single names."""
+    the record holds all of its names. GeoNames alternate-name rows add or delete single names.
+    `rr` is for GLEIF: child LEI -> (relations, `rr_*` attributes) of the rr delta rows. A record
+    then holds all its fields but those two, and only an LEI the rr delta lists gets new ones. None
+    for a source that has no relationship file."""
 
     records: list[ConceptRecord]
     replace_kinds: frozenset[str] | None = None
     deleted: list[str] = field(default_factory=list)
     names_added: dict[str, list[Name]] = field(default_factory=dict)
     names_deleted: dict[str, list[str]] = field(default_factory=dict)  # external_id -> name texts
+    rr: dict[str, tuple[list[Rel], dict[str, str | list[str]]]] | None = None
 
 
 # The loader modules of refdata/loaders/ by source code; each has `PARSERS[source](folder)`.

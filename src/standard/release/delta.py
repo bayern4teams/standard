@@ -6,10 +6,13 @@ from __future__ import annotations
 
 import importlib
 from pathlib import Path
+from typing import Any
 
 from standard.refdata import stage
 from standard.refdata.loaders import LoaderError
 from standard.refdata.stage import ConceptRecord, Delta
+
+RR_PREFIX = "rr_"  # the attribute keys of the relationship rows (loaders/gleif.py::relationships)
 
 
 def read_delta(source: str, folder: Path) -> Delta:
@@ -31,7 +34,9 @@ def read_delta(source: str, folder: Path) -> Delta:
 
 def merged(old: ConceptRecord | None, new: ConceptRecord | None, delta: Delta) -> ConceptRecord:
     """The record after the delta: `old` (None for a new concept) updated by the delta record `new`
-    (None when only alternate names changed) and by the alternate-name rows of the delta."""
+    (None when only alternate names or only rr rows changed) and by the alternate-name rows of the
+    delta. The names follow the order of a full release (the record's own names, then the kept
+    alternates), so a record that did not change keeps its hash."""
     base = old or new
     if base is None:
         raise ValueError("a delta record needs the old record or the delta record")
@@ -39,19 +44,30 @@ def merged(old: ConceptRecord | None, new: ConceptRecord | None, delta: Delta) -
     names = (
         list(base.names)
         if old is None or new is None
-        else [n for n in old.names if replaced is not None and n.kind not in replaced] + new.names
+        else new.names + [n for n in old.names if replaced is not None and n.kind not in replaced]
     )
     gone = set(delta.names_deleted.get(base.external_id, ()))
     names = [n for n in names if n.text not in gone or n.kind in (replaced or ())]
     names += [n for n in delta.names_added.get(base.external_id, ()) if n not in names]
-    if new is None or old is None:
-        return base.model_copy(update={"names": names})
-    return old.model_copy(
-        update={
-            "names": names,
+    update: dict[str, Any] = {"names": names}
+    if old is not None and delta.rr is not None:
+        # GLEIF: the record holds every field but the rr ones, so a cleared attribute is cleared
+        own = new or old
+        relations, kept = delta.rr.get(
+            old.external_id,
+            (old.relations, {k: v for k, v in old.attributes.items() if k.startswith(RR_PREFIX)}),
+        )
+        update["relations"] = relations
+        update["attributes"] = {
+            **{k: v for k, v in own.attributes.items() if not k.startswith(RR_PREFIX)},
+            **kept,
+        }
+        update["status"] = own.status
+    elif old is not None and new is not None:
+        update |= {
             "status": new.status,
             "parents": new.parents or old.parents,
             "relations": new.relations or old.relations,
             "attributes": {**old.attributes, **new.attributes},
         }
-    )
+    return base.model_copy(update=update)

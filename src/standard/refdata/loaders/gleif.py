@@ -81,6 +81,13 @@ def name(text: str, lang: str, kind: str) -> Name:
     return Name.model_construct(text=text, lang=lang or None, kind=kind)
 
 
+def parent_rels(parents: list[str]) -> list[Rel]:
+    return [
+        Rel.model_construct(type="parent", target_authority=AUTHORITY, target_external_id=p)
+        for p in parents
+    ]
+
+
 def records(folder: Path, parsed: Parsed) -> Generator[ConceptRecord]:
     rr = relationships(folder)
     rows = csv_rows(folder, "lei2")
@@ -145,10 +152,7 @@ def records(folder: Path, parsed: Parsed) -> Generator[ConceptRecord]:
             concept_type="gleif_lei",
             status="deprecated" if row[registration] in DEPRECATED else "active",
             names=names,
-            relations=[
-                Rel.model_construct(type="parent", target_authority=AUTHORITY, target_external_id=p)
-                for p in parents
-            ],
+            relations=parent_rels(parents),
             attributes={**attributes, **kept},
         )
     parsed.rows = parsed.expected = count
@@ -162,8 +166,15 @@ def parse(folder: Path) -> Parsed:
 
 def parse_delta(folder: Path) -> Delta:
     """The 24 h delta (`*-lei2-last-day.csv.zip`, `*-rr-last-day.csv.zip`) has the columns of the
-    full files and only the changed records; a record holds all of its names."""
-    return Delta(records=list(parse(folder).stream or ()))
+    full files and only the changed records; a record holds all of its names. The rr rows are kept
+    by child LEI, so an LEI that only the rr file lists still changes (`release/delta.py::merged`).
+    ponytail: the rr rows of an LEI replace all its old relationships (a full file holds them all);
+    upgrade: apply an INACTIVE row as the end of that one relationship."""
+    rr: dict[str, tuple[list[Rel], dict[str, str | list[str]]]] = {
+        child: (parent_rels(parents), dict(kept))
+        for child, (parents, kept) in relationships(folder).items()
+    }
+    return Delta(records=list(parse(folder).stream or ()), rr=rr)
 
 
 PARSERS = {"gleif": parse}

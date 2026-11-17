@@ -21,22 +21,26 @@ from standard import events
 from standard.config import Settings
 from standard.db import migrate as migrations
 from standard.refdata import fetch, stage
-from standard.refdata.stage import ConceptRecord
+from standard.refdata.stage import ConceptRecord, Delta
 from standard.release.delta import merged, read_delta
 
 ACTOR = events.Actor("std release diff", "system")
 LIST_FIELDS = ("names", "parents", "relations", "flags")
 SCALAR_FIELDS = ("status", "replaced_by", "concept_type")
 
-# The latest version of every live concept of the authority with release_id <= the active release
-# ("what did concept X look like in release R", 40-phase-3.md P3-S02 Storage). `ids` limits it.
+# The latest version of every concept the active release lists ("what did concept X look like in
+# release R", 40-phase-3.md P3-S02 Storage), found from the version rows and the `removed` diff rows
+# of releases that were applied: never from `external_concept.status`, which a diff of another
+# release writes before that release is active (MULTI1). `ids` limits it.
 OLD_CTE = (
     "WITH old AS (SELECT DISTINCT ON (c.concept_id) c.external_id, v.content, v.content_hash "
     "FROM ref.external_concept c JOIN ref.external_concept_version v "
     "ON v.concept_id = c.concept_id AND v.release_id <= %(active)s AND v.release_id <> %(release)s "
-    "WHERE c.authority_id = %(authority)s AND (c.status <> 'removed' OR EXISTS "
-    "(SELECT 1 FROM ref.release_diff d WHERE d.release_id = %(release)s "
-    "AND d.external_id = c.external_id AND d.change = 'removed')) "
+    "WHERE c.authority_id = %(authority)s AND NOT EXISTS "
+    "(SELECT 1 FROM ref.release_diff d JOIN ref.authority_release r ON r.release_id = d.release_id "
+    "WHERE d.external_id = c.external_id AND r.authority_id = c.authority_id "
+    "AND d.change = 'removed' AND d.release_id > v.release_id AND d.release_id <= %(active)s "
+    "AND r.status IN ('active', 'superseded')) "
     "AND (%(ids)s::text[] IS NULL OR c.external_id = ANY(%(ids)s)) "
     "ORDER BY c.concept_id, v.release_id DESC) "
 )
@@ -51,12 +55,18 @@ OLD_SQL = "{old} SELECT external_id, content FROM old"
 ACTIVE_SQL = (
     "SELECT release_id FROM ref.authority_release WHERE authority_id = %s AND status = 'active'"
 )
-CLEAR_SQL = (
-    "DELETE FROM ref.release_diff WHERE release_id = %(release)s",
-    "DELETE FROM ref.external_concept_version WHERE release_id = %(release)s",
-)
 INSERT_DIFF_SQL = (
-    "INSERT INTO ref.release_diff (release_id, external_id, change, detail) VALUES (%s, %s, %s, %s)"
+    "INSERT INTO ref.release_diff (release_id, external_id, change, detail) "
+    "VALUES (%s, %s, %s, %s) "
+    "ON CONFLICT (release_id, external_id) DO UPDATE SET change = excluded.change, "
+    "detail = excluded.detail"
+)
+PRUNE_SQL = (
+    "DELETE FROM ref.release_diff WHERE release_id = %(release)s "
+    "AND external_id <> ALL(%(diffed)s::text[])",
+    "DELETE FROM ref.external_concept_version v USING ref.external_concept c "
+    "WHERE v.release_id = %(release)s AND c.concept_id = v.concept_id "
+    "AND c.external_id <> ALL(%(versioned)s::text[])",
 )
 INSERT_CONCEPT_SQL = (
     "INSERT INTO ref.external_concept (authority_id, external_id, concept_type, status) "
@@ -66,7 +76,8 @@ INSERT_CONCEPT_SQL = (
 INSERT_VERSION_SQL = (
     "INSERT INTO ref.external_concept_version (concept_id, release_id, content, content_hash) "
     "SELECT concept_id, %s, %s, %s FROM ref.external_concept WHERE authority_id = %s "
-    "AND external_id = %s"
+    "AND external_id = %s ON CONFLICT (concept_id, release_id) DO UPDATE SET "
+    "content = excluded.content, content_hash = excluded.content_hash"
 )
 REMOVE_SQL = (
     "UPDATE ref.external_concept SET status = 'removed' "
@@ -148,15 +159,14 @@ def delta_changes(
     ref: psycopg.Connection[Any],
     release_id: int,
     authority_id: int,
-    source: str,
-    folder: Path,
+    delta: Delta,
     active: int,
 ) -> list[Row]:
-    """The delta folder against the active versions of the ids it names."""
-    delta = read_delta(source, folder)
+    """The delta against the active versions of the ids it names."""
     by_id = {r.external_id: r for r in delta.records}
     deleted = set(delta.deleted)
-    ids = sorted(set(by_id) | set(delta.names_added) | set(delta.names_deleted) | deleted)
+    named = set(by_id) | set(delta.names_added) | set(delta.names_deleted) | set(delta.rr or ())
+    ids = sorted(named | deleted)
     params = {"active": active, "release": release_id, "authority": authority_id, "ids": ids}
     old = {
         e: ConceptRecord.model_validate(c)
@@ -184,18 +194,16 @@ def delta_changes(
 
 def write(
     ref: psycopg.Connection[Any],
-    admin: psycopg.Connection[Any],
     release_id: int,
     authority_id: int,
     rows: list[Row],
     counts: dict[str, int],
 ) -> None:
-    """Replace the release's diff rows and version rows (a diff can be run again). Removed concepts
-    keep every row they have and get the status `removed`.
+    """Write the release's diff rows and version rows, replacing those of an earlier run of the
+    same diff, in the caller's one transaction (`prune` then drops the rows of the earlier run that
+    this run no longer has). Removed concepts keep every row they have and get the status `removed`.
     ponytail: a run again does not undo the `removed` status of a concept the new run keeps; reload
     the release (restage) and ask the owner if that case appears."""
-    for statement in CLEAR_SQL:
-        admin.execute(statement, {"release": release_id})
     for external_id, change, detail, new, new_hash in rows:
         ref.execute(INSERT_DIFF_SQL, [release_id, external_id, change, Jsonb(detail)])
         if change == "removed":
@@ -210,6 +218,20 @@ def write(
                 INSERT_VERSION_SQL, [release_id, Jsonb(new), new_hash, authority_id, external_id]
             )
     ref.execute(COUNTS_SQL, [Jsonb({"diff": counts}), release_id])
+
+
+def prune(admin: psycopg.Connection[Any], release_id: int, rows: list[Row]) -> None:
+    """Delete the rows of an earlier run of this diff that `rows` does not have again (std_app may
+    not delete). Runs after `write` committed, so a failed or killed run never empties the diff:
+    the old rows stay until the new ones are in. A kill between the two leaves some extra old rows;
+    the next run removes them."""
+    params = {
+        "release": release_id,
+        "diffed": [r[0] for r in rows],
+        "versioned": [r[0] for r in rows if r[3] is not None],
+    }
+    for statement in PRUNE_SQL:
+        admin.execute(statement, params)
 
 
 def diff_release(
@@ -246,9 +268,10 @@ def diff_release(
                 )
             folder = fetch.release_dir(data_dir, src, version)
             stage.verify(folder)
+            parsed = read_delta(source, folder)  # a refused delta must not touch the release row
             staged = stage.start_release(ref, work, admin, src.authority_code, version, folder)
             release_id = staged.release_id
-            rows = delta_changes(ref, release_id, authority_id, source, folder, active[0])
+            rows = delta_changes(ref, release_id, authority_id, parsed, active[0])
         else:
             row = ref.execute(stage.RELEASE_ROW_SQL, [authority_id, version]).fetchone()
             if row is None or row[1] != "validated":
@@ -260,17 +283,18 @@ def diff_release(
             release_id = row[0]
             rows = full_changes(ref, release_id, authority_id, src.authority_code, active[0])
         counts = {c: sum(r[1] == c for r in rows) for c in ("added", "removed", "changed")}
-        events.record(
-            work, ACTOR, "release.validate", "release", str(release_id),
-            evidence={"diff": counts}, payload={"diff": True, "delta": delta},
-        )  # fmt: skip
-        work.commit()
-        write(ref, admin, release_id, authority_id, rows, counts)
+        write(ref, release_id, authority_id, rows, counts)
         if delta:
             ref.execute(
                 stage.SET_STATUS_SQL,
                 ["validated", Jsonb({"diff": counts, "delta": True}), release_id],
             )
         ref.commit()
+        prune(admin, release_id, rows)
+        events.record(
+            work, ACTOR, "release.validate", "release", str(release_id),
+            evidence={"diff": counts}, payload={"diff": True, "delta": delta},
+        )  # fmt: skip
+        work.commit()
     listed = ", ".join(f"{n} {change}" for change, n in counts.items())
     return f"{label}: {listed}"
