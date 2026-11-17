@@ -52,7 +52,7 @@ def test_every_planned_command_parses() -> None:
     [
         ["bench", "report"],
         ["run", "--db", "x"],
-        ["entity", "merge", "--from", "1", "--into", "2"],
+        ["entity", "split", "--entity", "1"],  # P3-S05 built `entity merge`; split is P3-S06
     ],
 )
 def test_unbuilt_commands_exit_2(argv: list[str], capsys: pytest.CaptureFixture[str]) -> None:

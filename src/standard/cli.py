@@ -136,6 +136,13 @@ def build_parser() -> argparse.ArgumentParser:
                     leaf.add_argument(
                         "--delta", action="store_true", help="releases/S/V holds only the changes"
                     )
+                if (group, command) == ("entity", "merge"):  # owner-only
+                    # ponytail: the needed options are checked in entity_command, as for `model`.
+                    leaf.add_argument("--from", dest="from_", type=int, help="entity_id to merge")
+                    leaf.add_argument("--into", type=int, help="entity_id of the survivor")
+                    leaf.add_argument("--reason", help="why the entities are the same")
+                    leaf.add_argument("--actor", help="the owner's name")
+                    leaf.add_argument("--actor-type", help="must be human (owner-only command)")
                 if (group, command) in (("release", "impact"), ("release", "apply")):
                     leaf.add_argument("--source", help="source code, e.g. cip2020")
                     leaf.add_argument("--version", help="the diffed release version")
@@ -723,6 +730,38 @@ def review_command(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def entity_command(settings: Settings, args: argparse.Namespace) -> int:
+    """`std entity merge --from A --into B --reason R` (owner-only, exit 3 without a terminal;
+    P3-S05)."""
+    from standard import vocab
+    from standard.entities import merge
+    from standard.refdata import stage
+
+    names = {"from_": "--from", "into": "--into", "reason": "--reason", "actor": "--actor"}
+    if missing := [flag for dest, flag in names.items() if not getattr(args, dest)]:
+        print(f"error: std entity merge needs {', '.join(missing)}", file=sys.stderr)
+        return 2
+    try:
+        line = merge.merge(
+            settings, args.from_, args.into, args.reason, args.actor, args.actor_type
+        )
+    except vocab.OwnerOnlyError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return vocab.EXIT_OWNER_ONLY
+    except (merge.MergeError, stage.LoadError) as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return 1
+    except psycopg.Error as exc:
+        print(
+            "error: std entity merge failed. Fix: start docker/refdb, run `std db migrate`, and "
+            f"check STD_REF_URL and STD_WORK_URL in .env. Detail: {redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"std entity merge: {line}")
+    return 0
+
+
 def release_command(settings: Settings, args: argparse.Namespace) -> int:
     """`std release daily [--dry-run] [--now ISO]` (P3-S01): the owner's cron job.
     `std release diff --source S --version V [--delta]` (P3-S02).
@@ -1011,6 +1050,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("release", "diff"),
         ("release", "impact"),
         ("release", "apply"),
+        ("entity", "merge"),
     ):
         built = True
     if (args.group, command) == ("bench", "run"):
@@ -1049,6 +1089,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return review_command(settings, args)
     if args.group == "release":
         return release_command(settings, args)
+    if args.group == "entity":
+        return entity_command(settings, args)
     return events_command(settings) if args.group == "events" else db_command(settings, args)
 
 

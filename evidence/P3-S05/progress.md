@@ -51,3 +51,11 @@
 ### Next
 
 - Nothing; the implementer starts from here.
+
+## Implementer
+
+- Graphs: not used for lookup beyond one codebase-memory call; surface read from `cli.py`, `events.py`, `vocab.py`, `refdata/prune.py`,
+  `review/handlers.py`, `refdata/stage.py` and the migrations directly.
+- Built: `src/standard/entities/merge.py` (`check`, handler `apply_merge`, command `merge`), registered in `stage.register()`; `std entity merge`
+  in `cli.py`. No migration (`entity.merge` exists in `work.action_type`, `applies_to_ref = true`).
+- Next: run the tests on the server, then verify.sh, guards, report.
