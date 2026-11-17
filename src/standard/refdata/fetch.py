@@ -488,10 +488,36 @@ def latest_tag(client: httpx.Client, file_url: str) -> str:
     return str(response.json()["tag_name"])
 
 
+# check_no_mocks accepts a seam only as a complete literal name, so each source has its own.
+SOURCE_URL_SEAMS = {
+    "esco": "STD_TEST_SOURCE_URL_ESCO",
+    "isco08": "STD_TEST_SOURCE_URL_ISCO08",
+    "soc_isco": "STD_TEST_SOURCE_URL_SOC_ISCO",
+    "onet": "STD_TEST_SOURCE_URL_ONET",
+    "isic5": "STD_TEST_SOURCE_URL_ISIC5",
+    "isic4": "STD_TEST_SOURCE_URL_ISIC4",
+    "naics2022": "STD_TEST_SOURCE_URL_NAICS2022",
+    "nace2": "STD_TEST_SOURCE_URL_NACE2",
+    "nace21": "STD_TEST_SOURCE_URL_NACE21",
+    "cip2020": "STD_TEST_SOURCE_URL_CIP2020",
+    "iscedf2013": "STD_TEST_SOURCE_URL_ISCEDF2013",
+    "isced2011": "STD_TEST_SOURCE_URL_ISCED2011",
+    "gleif": "STD_TEST_SOURCE_URL_GLEIF",
+    "gleif_elf": "STD_TEST_SOURCE_URL_GLEIF_ELF",
+    "ror": "STD_TEST_SOURCE_URL_ROR",
+    "geonames": "STD_TEST_SOURCE_URL_GEONAMES",
+    "cpe": "STD_TEST_SOURCE_URL_CPE",
+    "linguist": "STD_TEST_SOURCE_URL_LINGUIST",
+    "iso639_3": "STD_TEST_SOURCE_URL_ISO639_3",
+    "psl": "STD_TEST_SOURCE_URL_PSL",
+    "wikidata": "STD_TEST_SOURCE_URL_WIKIDATA",
+}
+
+
 def url_override(source: Source) -> str | None:
     """The test seam `STD_TEST_SOURCE_URL_<CODE>` (P3-S01 T02): the URL the probe asks instead of
     the download page of a manual source, or the first file of the others."""
-    return os.environ.get(f"STD_TEST_SOURCE_URL_{source.code.upper()}")
+    return os.environ.get(SOURCE_URL_SEAMS[source.code])
 
 
 def page_version(client: httpx.Client, source: Source) -> str:
