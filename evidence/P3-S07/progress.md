@@ -71,4 +71,4 @@
   the next free number; it changes the refdb cache key), `std writeback apply --pending`, `std entity at`, `trigger` threaded through
   `ddl.apply` -> `pg.write_back` / `ch.refresh` -> `pg.record_batch`; `propagate` called at the end of `review pull`, `entity merge`,
   `release apply`. `tests/unit/test_cli.py`: the unbuilt-command case `entity at` became `ops orphan-check`.
-- Next: server runs (one test, p3_s07, test_cli, p3_s05, p3_s06), guards, then the report.
+- Done: server runs (p3_s07 7 passed with --runxfail; test_cli, p3_s04, p3_s05, p3_s06 72 passed), guards 8 pass. Report in .handoff/P3-S07.impl.md.
