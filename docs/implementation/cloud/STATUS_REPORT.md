@@ -17,7 +17,7 @@ Done means the tests pass and the red team passed. "Not checked" means the sourc
 | 3 | 10 | 0 | 0 | 0 | 10 | 0 | 0 | 0 |
 | Total | 53 | 4 | 10 | 0 | 12 | 3 | 3 | 21 |
 
-Phase 0 and 1 "built" states come from the lead's latest verify note. That verify was not re-run for this report.
+Full verify 2026-11-17 on head 1a3bc44: `4 failed, 1075 passed`; the 4 failures are owner gates (G-SRC, G-NACE and Wikidata terms, G-VOCAB). Phase 1 is finalized in the owner's sense (green except gates); Phase 2 is not.
 Nothing from this branch is merged to `main`.
 
 ## Phase 0: reference data
