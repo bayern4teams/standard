@@ -11,6 +11,7 @@ import argparse
 import re
 import sys
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import unquote
@@ -121,6 +122,9 @@ def build_parser() -> argparse.ArgumentParser:
                     )
                 if group == "refdata" and command in REFDATA_BUILT:
                     add_refdata_arguments(leaf, command)
+                if (group, command) == ("release", "daily"):
+                    leaf.add_argument("--dry-run", action="store_true", help="list the due sources")
+                    leaf.add_argument("--now", type=datetime.fromisoformat, default=None)
                 if group == "vocab":
                     leaf.add_argument("--file", type=Path, help="the vocabulary YAML file")
                 if (group, command) == ("vocab", "approve"):
@@ -676,6 +680,26 @@ def review_command(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def release_command(settings: Settings, args: argparse.Namespace) -> int:
+    """`std release daily [--dry-run] [--now ISO]` (P3-S01): the owner's cron job."""
+    from standard.refdata import fetch
+    from standard.release import daily
+
+    try:
+        lines, code = daily.run(
+            settings, settings.std_data_dir, args.now or datetime.now(UTC), args.dry_run
+        )
+    except (fetch.RefdataError, psycopg.Error) as exc:
+        print(
+            "error: std release daily failed. Fix: start docker/refdb, run `std db migrate`, and "
+            f"check STD_WORK_URL and STD_DATA_DIR in .env. Detail: {redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    print(redact("\n".join(lines), settings))
+    return code
+
+
 def run_command(settings: Settings, args: argparse.Namespace) -> int:
     """`std run --binding ID | --db NAME [--phase P]` (P1-S06, P2-S06, P2-S08): tier 0 on a
     confirmed binding (D8: nothing runs on an unconfirmed one), or one phase of the pipeline. `--db`
@@ -897,6 +921,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         built = args.binding is not None or (args.db is not None and args.phase is not None)
     if args.group in ("writemode", "actions", "writeback", "audit", "review"):
         built = True
+    if (args.group, command) == ("release", "daily"):
+        built = True
     if (args.group, command) == ("bench", "run"):
         built = True
     if not built:
@@ -931,6 +957,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return audit_command(settings, args)
     if args.group == "review":
         return review_command(settings, args)
+    if args.group == "release":
+        return release_command(settings, args)
     return events_command(settings) if args.group == "events" else db_command(settings, args)
 
 

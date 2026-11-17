@@ -10,10 +10,11 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import re
 import shutil
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -487,8 +488,29 @@ def latest_tag(client: httpx.Client, file_url: str) -> str:
     return str(response.json()["tag_name"])
 
 
+def url_override(source: Source) -> str | None:
+    """The test seam `STD_TEST_SOURCE_URL_<CODE>` (P3-S01 T02): the URL the probe asks instead of
+    the download page of a manual source, or the first file of the others."""
+    return os.environ.get(f"STD_TEST_SOURCE_URL_{source.code.upper()}")
+
+
+def page_version(client: httpx.Client, source: Source) -> str:
+    """The version a manual source's download page names: the first `v<digits and dots>`."""
+    response = client.get(url_override(source) or str(source.manual))
+    response.raise_for_status()
+    match = re.search(r"\bv(\d+(?:\.\d+)*)", response.text)
+    if match is None:
+        raise RefdataError(
+            f"{source.code}: no version like v1.2 on {source.manual}. Fix: read the page, then "
+            "run `std refdata register-manual` (reference-data-setup.md §9 handoff 02)"
+        )
+    return match[1]
+
+
 def probe_source(client: httpx.Client, source: Source, data_dir: Path) -> Probe:
     """One version probe, with no download (P0-S06 Check)."""
+    if (override := url_override(source)) and source.files:
+        source = replace(source, files=(override, *source.files[1:]))
     local = latest_local(data_dir, source)
     current = local[0] if local else "-"
     if source.manual or not source.files:

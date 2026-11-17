@@ -12,7 +12,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-CADENCES = ("daily", "weekly", "monthly", "quarterly")
+# D23: every interval is a config value. A month is 30 days and a quarter 91 (reference-data-setup
+# §6 names no length).
+CADENCE_DAYS = {"daily": 1, "weekly": 7, "monthly": 30, "quarterly": 91}
+CADENCES = tuple(CADENCE_DAYS)
 VERSION_PROBES = (
     "last_modified",
     "etag",
