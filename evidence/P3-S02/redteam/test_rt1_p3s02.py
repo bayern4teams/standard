@@ -426,7 +426,8 @@ def test_rt1_gleif_full_vs_delta_same_diff(
     rels = gleif_relationships(rng, recs)
     children = {x["child"] for x in rels}
     parents = {x["parent"] for x in rels}
-    free = [r for r in recs if r["lei"] not in children | parents]
+    free = [r for r in recs if r["lei"] not in children]
+    assert len(free) >= 2
     renamed = [dict(r, legal=r["legal"] + " (renamed)") for r in free[:2]]
     added = gleif_records(Random(22), 8)[0]
     recs_v2 = [next((n for n in renamed if n["lei"] == r["lei"]), r) for r in recs] + [added]
@@ -733,3 +734,52 @@ def test_rt1_gleif_cleared_attribute_and_ended_relation_full_vs_delta(
     say("GLCLR1 full ", json.dumps(ffull, ensure_ascii=False)[:900])
     say("GLCLR1 delta", json.dumps(fdel, ensure_ascii=False)[:900])
     assert ffull == fdel, "the delta diff misses what the full diff of the same change lists"
+
+
+# ------------------------------------------------------------------ loader refactor, scale 2
+
+
+def test_rt1_geonames_loader_same_records_before_and_after(tmp_path: Path) -> None:
+    """The parent commit's loader and the head's loader on three generated releases: the same
+    records (JSON), counts and exclusions."""
+    import importlib.util
+
+    src = subprocess.run(
+        ["git", "show", "e12b7f2^:src/standard/refdata/loaders/geonames.py"], cwd=ROOT,
+        capture_output=True, text=True, check=True,
+    ).stdout
+    old_path = tmp_path / "geonames_old.py"
+    old_path.write_text(src, encoding="utf-8")
+    spec = importlib.util.spec_from_file_location("geonames_old", old_path)
+    old = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+    spec.loader.exec_module(old)  # type: ignore[union-attr]
+    from standard.refdata.loaders import geonames as new
+
+    for seed in (1, 2, 3):
+        data = tmp_path / f"d{seed}"
+        write_geonames_release(data, "v", Random(seed))
+        folder = data / "releases" / "geonames" / "v"
+        a, b = old.parse(folder), new.parse(folder)
+        ra = [r.model_dump_json() for r in a.stream]
+        rb = [r.model_dump_json() for r in b.stream]
+        say("LOADER1", seed, len(ra), len(rb), ra == rb,
+            (a.rows, a.expected, a.excluded, a.counts) == (b.rows, b.expected, b.excluded, b.counts))
+        assert len(ra) > 5 and ra == rb
+        assert (a.rows, a.expected, a.excluded, a.counts) == (b.rows, b.expected, b.excluded, b.counts)
+
+
+def test_rt1_scale_big(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    n = 80000
+    rng = Random(6)
+    recs = gleif_records(rng, n)
+    rels = gleif_relationships(rng, recs)
+    recs2 = [dict(r, legal=r["legal"] + " (renamed)") for r in recs]
+    plants = [
+        ("2026-11-10-big1", lambda d, v: write_gleif_release(d, v, recs, rels)),
+        ("2026-11-11-big2", lambda d, v: write_gleif_release(d, v, recs2, rels)),
+    ]
+    with world(refdb, work_db, tmp_path, "gleif", plants) as (env, ref_url, _d, ids):
+        rc, secs, rss = measured(["release", "diff", "--source", "gleif", "--version", "2026-11-11-big2"], env)
+        nrows = rows_of(ref_url, "SELECT count(*) FROM ref.release_diff")[0][0]
+    say("SCALE2", f"n={n} changed all: exit {rc}, {secs:.1f}s, maxrss {rss} MB, rows {nrows}")
+    assert rc == 0 and nrows == n
