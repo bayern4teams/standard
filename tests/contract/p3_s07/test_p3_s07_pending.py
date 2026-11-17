@@ -51,22 +51,23 @@ def test_P3_S07_T03_a_stopped_source_keeps_the_mapping_change_and_pending_writes
         assert p.state() == written, f"rows written before the stop: {p.state()}"
 
         stop_source(srv)
-        merge(p.env, a, b)  # the plan names no exit code for a failed write-back
-        events_apply(p.env)  # the outbox needs stdref only; the source stays down
+        try:  # the source is started again whatever happens, so that the world can be removed
+            merge(p.env, a, b)  # the plan names no exit code for a failed write-back
+            events_apply(p.env)  # the outbox needs stdref only; the source stays down
 
-        # The mapping change stays: A is merged into B, and the values of A are mapped to B.
-        assert redirects(p.ref_url) == [(a, b)], (
-            f"redirects after the merge: {redirects(p.ref_url)}"
-        )
-        assert current_entities(p.work_url, p.binding_id) == {
-            f"{tag} alpha": b,
-            f"{tag} beta": b,
-        }, "the mapping change was rolled back or never made"
-        found = pending_rows(p.work_url)
-        assert [r[0] for r in found] == [p.binding_id], f"work.writeback_pending rows: {found}"
-        assert found[0][1] is not None and str(found[0][2]).strip(), f"since/reason: {found[0]}"
-
-        restart_source(srv, p)
+            # The mapping change stays: A is merged into B, and the values of A are mapped to B.
+            assert redirects(p.ref_url) == [(a, b)], (
+                f"redirects after the merge: {redirects(p.ref_url)}"
+            )
+            assert current_entities(p.work_url, p.binding_id) == {
+                f"{tag} alpha": b,
+                f"{tag} beta": b,
+            }, "the mapping change was rolled back or never made"
+            found = pending_rows(p.work_url)
+            assert [r[0] for r in found] == [p.binding_id], f"work.writeback_pending rows: {found}"
+            assert found[0][1] is not None and str(found[0][2]).strip(), f"since/reason: {found[0]}"
+        finally:
+            restart_source(srv, p)
         assert p.state() == written, "the source changed while it was down"
 
         std_ok(p.env, "writeback", "apply", "--pending")
