@@ -72,3 +72,11 @@
   `ddl.apply` -> `pg.write_back` / `ch.refresh` -> `pg.record_batch`; `propagate` called at the end of `review pull`, `entity merge`,
   `release apply`. `tests/unit/test_cli.py`: the unbuilt-command case `entity at` became `ops orphan-check`.
 - Done: server runs (p3_s07 7 passed with --runxfail; test_cli, p3_s04, p3_s05, p3_s06 72 passed), guards 8 pass. Report in .handoff/P3-S07.impl.md.
+
+## Red team round 1
+
+- Graphs: not used (diff of 6bfa97d read directly; `pg.py::write_back`, `ddl.py::apply`, `queue.py::pull`, `merge.py::merge` read for the flow).
+- Done: contract run (7 passed), 11 own probes on the server (`evidence/P3-S07/redteam/rt_probe_s07.py.txt`, outputs `probe-out.log`): hooks, idempotency, modes D/W/R, in-place,
+  source down, never-recovering binding, concurrency, crash mid-chunk, interrupted batch, scale (300k values), `entity at` boundaries and formats, migration 0016.
+  REDTEAM.md: 18 pass, 4 fail (F1, F2 high; F3, F4 medium), 2 limit, 1 owner, 1 not run.
+- Next: round 2 re-checks F1 to F4 only. Not run: a ClickHouse source failing inside `ch.refresh`, and a command changing two bindings with one failing.

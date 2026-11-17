@@ -1,0 +1,21 @@
+All checks passed!
+ruff=0
+95 files already formatted
+fmt=0
+src/standard/review/argilla_adapter.py:13: error: Cannot find implementation or library stub for module named "argilla"  [import-not-found]
+src/standard/review/argilla_adapter.py:13: note: See https://mypy.readthedocs.io/en/stable/running_mypy.html#missing-imports
+src/standard/writeback/pg.py:267: error: Argument 1 to "get" of "dict" has incompatible type "str | None"; expected "str"  [arg-type]
+Found 2 errors in 2 files (checked 90 source files)
+mypy=1
+check_skips: OK
+== guard check_sql_building
+check_sql_building: OK
+== guard summary
+  check_no_mocks: pass
+  check_contract_untouched: pass
+  check_evidence: pass
+  check_no_secrets: pass
+  check_new_todos: pass
+  check_test_quality: pass
+  check_skips: pass
+  check_sql_building: pass

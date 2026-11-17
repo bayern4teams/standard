@@ -1,0 +1,115 @@
+head: 00de45f20 IMPL P3-S06: red team round 1 fixes
+RT A00 state after first apply {1: (5000001, 'resolved'), 2: (5000001, 'resolved'), 3: (5000002, 'resolved'), 4: (5000003, 'resolved'), 5: (None, 'needs_review')}
+RT A01 merge A->B exit 0 | To merge entity 5000001 into 5000002, type exactly: merge entity 5000001 into 5000002 // > merge entity 5000001 into 5000002 // std entity merge: entity 5000001 merged into 5000002 (event 7000006, 1 mappings moved) // binding 1: batch 2 done, 1 chunks, 2 rows updated in this run
+RT A01 state {1: (5000002, 'resolved'), 2: (5000002, 'resolved'), 3: (5000002, 'resolved'), 4: (5000003, 'resolved'), 5: (None, 'needs_review')} n_tup_upd delta 2
+RT A01 writeback.apply events [(7000007, {'keys': 4, 'total': 1, 'blocks': 1, 'counts': {'resolved': 3, 'needs_review': 1}, 'binding': 1, 'trigger': 7000006, 'per_chunk': 2000, 'chunk_rows': 10000})]
+RT A01 batches [(1, 'done', 1, 1, 7000005), (2, 'done', 1, 1, 7000007)]
+RT A02 plain apply again exit 0 std writeback apply: binding 1: batch 3 done, 1 chunks, 0 rows updated in this run delta 0
+RT A03 --pending with none: exit 0 std writeback apply: no binding is waiting for write-back
+RT A03 --pending --binding 99 exit (binding ignored?) 0
+RT A04 merge B->C exit 0 | To merge entity 5000002 into 5000003, type exactly: merge entity 5000002 into 5000003 // > merge entity 5000002 into 5000003 // std entity merge: entity 5000002 merged into 5000003 (event 7000009, 2 mappings moved) // binding 1: batch 4 done, 1 chunks, 3 rows updated in this run
+RT A04 state {1: (5000003, 'resolved'), 2: (5000003, 'resolved'), 3: (5000003, 'resolved'), 4: (5000003, 'resolved'), 5: (None, 'needs_review')} events [(7000010, 7000009)]
+RT A10 history [(1, 'resolved', 5000001, 'tier0.alias', 7000001, datetime.datetime(2026, 11, 17, 21, 43, 40, 394169, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), datetime.datetime(2026, 11, 17, 21, 43, 41, 188467, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))), (5, 'resolved', 5000002, 'propagation', 7000006, datetime.datetime(2026, 11, 17, 21, 43, 41, 188467, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), datetime.datetime(2026, 11, 17, 21, 43, 42, 674436, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC'))), (7, 'resolved', 5000003, 'propagation', 7000009, datetime.datetime(2026, 11, 17, 21, 43, 42, 674436, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), None)]
+RT A11 date date-only '2026-11-17' exit 0 |  //   "value": "zz2b91b2e5 alpha", //   "date": "2026-11-17T00:00:00", //   "mapping": null, //   "entity": { //     "as_written": null, //     "survivor": null, //     "redirects": [] //   }, //   "names": [], //   "events": [] // }
+RT A11 date naive-ts '2026-11-17T21:43:42.842102' exit 1 | tory if m["valid_to"] is None or when < m["valid_to"]] //                                                             ^^^^^^^^^^^^^^^^^^^^ // TypeError: can't compare offset-naive and offset-aware datetimes
+RT A11 date Z '2026-11-17T21:43:42.842102Z' exit 0 | 006+00:00" //     }, //     { //       "event_id": 7000009, //       "action": "entity.merge", //       "actor": "p3s05-owner", //       "actor_type": "human", //       "at": "2026-11-17 21:43:42.661813+00:00" //     } //   ] // }
+RT A11 date +02:00 '2026-11-17T23:43:42.842102+02:00' exit 0 | 006+00:00" //     }, //     { //       "event_id": 7000009, //       "action": "entity.merge", //       "actor": "p3s05-owner", //       "actor_type": "human", //       "at": "2026-11-17 21:43:42.661813+00:00" //     } //   ] // }
+RT A11 date future '2099-01-01T00:00:00+00:00' exit 0 | 006+00:00" //     }, //     { //       "event_id": 7000009, //       "action": "entity.merge", //       "actor": "p3s05-owner", //       "actor_type": "human", //       "at": "2026-11-17 21:43:42.661813+00:00" //     } //   ] // }
+RT A11 date before-first '2000-01-01T00:00:00+00:00' exit 0 | lue": "zz2b91b2e5 alpha", //   "date": "2000-01-01T00:00:00+00:00", //   "mapping": null, //   "entity": { //     "as_written": null, //     "survivor": null, //     "redirects": [] //   }, //   "names": [], //   "events": [] // }
+RT A11 date garbage 'yesterday' exit 2 | usage: std entity at [-h] [--binding BINDING] [--value VALUE] //                      [--context CONTEXT] [--date DATE] // std entity at: error: argument --date: invalid fromisoformat value: 'yesterday'
+RT A11 date empty '' exit 2 | usage: std entity at [-h] [--binding BINDING] [--value VALUE] //                      [--context CONTEXT] [--date DATE] // std entity at: error: argument --date: invalid fromisoformat value: ''
+RT A11 date year-only '2026' exit 2 | usage: std entity at [-h] [--binding BINDING] [--value VALUE] //                      [--context CONTEXT] [--date DATE] // std entity at: error: argument --date: invalid fromisoformat value: '2026'
+RT A12 boundary mapping 1 valid_to 2026-11-17T21:43:41.188467+00:00 exit 0 mapping_id 5 as_written/surv/redir (5000001, 5000002, [5000002]) 
+RT A12 boundary mapping 1 valid_to-1us 2026-11-17T21:43:41.188466+00:00 exit 0 mapping_id 1 as_written/surv/redir (5000001, 5000002, [5000002]) 
+RT A12 boundary mapping 1 valid_from 2026-11-17T21:43:40.394169+00:00 exit 0 mapping_id 1 as_written/surv/redir (5000001, 5000001, []) 
+RT A12 boundary mapping 5 valid_to 2026-11-17T21:43:42.674436+00:00 exit 0 mapping_id 7 as_written/surv/redir (5000001, 5000003, [5000002, 5000003]) 
+RT A12 boundary mapping 5 valid_to-1us 2026-11-17T21:43:42.674435+00:00 exit 0 mapping_id 5 as_written/surv/redir (5000001, 5000003, [5000002, 5000003]) 
+RT A12 boundary mapping 5 valid_from 2026-11-17T21:43:41.188467+00:00 exit 0 mapping_id 5 as_written/surv/redir (5000001, 5000002, [5000002]) 
+RT A13 full doc now 0 { //   "binding_id": 1, //   "value": "zz2b91b2e5 alpha", //   "date": "2026-11-17T21:43:42.842102+00:00", //   "mapping": { //     "mapping_id": 7, //     "state": "resolved", //     "entity_id": 5000003, //     "match_type": "exact", //     "method": "propagation", //     "event_id": 7000009, //     "valid_from": "2026-11-17 21:43:42.674436+00:00", //     "valid_to": null //   }, //   "entity": { //     "as_written": 5000001, //     "survivor": 5000003, //     "redirects": [ //       { //         "old_entity_id": 5000001, //         "new_entity_id": 5000002, //         "event_id": 7000006, //         "at": "2026-11-17 21:43:41.171391+00:00" //       }, //       { //         "old_entity_id": 5000002, //         "new_entity_id": 5000003, //         "event_id": 7000009, //         "at": "2026-11-17 21:43:42.658017+00:00" //       } //     ] //   }, //   "names": [ //     { //       "name_id": 1, //       "entity_id": 5000001, //       "name": "zz2b91b2e5 alpha", //       "name_type": "common", //       "valid_from": "2026-11-17 21:43:40.083567+00:00", //       "valid_to": null //     }, //     { //       "name_id": 3, //       "entity_id": 5000003, //       "name": "zz2b91b2e5 gamma", //       "name_type": "common", //       "valid_from": "2026-11-17 21:43:40.106880+00:00", //       "valid_to": null //     } //   ], //   "events": [ //     { //       "event_id": 7000001, //       "action": "mapping.auto_approve", //       "actor": "std", //       "actor_type": "system", //       "at": "2026-11-17 21:43:40.397115+00:00" //     }, //     { //       "event_id": 7000006, //       "action": "entity.merge", //       "actor": "p3s05-owner", //       "actor_type": "human", //       "at": "2026-11-17 21:43:41.176006+00:00" //     }, //     { //       "event_id": 7000009, //       "action": "entity.merge", //       "actor": "p3s05-owner", //       "actor_type": "human", //       "at": "2026-11-17 21:43:42.661813+00:00" //     } //   ] // } 
+RT A14 upper+spaces exit 0 | 006+00:00" //     }, //     { //       "event_id": 7000009, //       "action": "entity.merge", //       "actor": "p3s05-owner", //       "actor_type": "human", //       "at": "2026-11-17 21:43:42.661813+00:00" //     } //   ] // }
+RT A14 empty value exit 1 | error: binding 1 has no value '' with this context. Fix: check the binding and the spelling, pass --context as the binding's context JSON, and run `std run --binding 1` if the value is new
+RT A14 unknown value exit 1 | error: binding 1 has no value 'no such' with this context. Fix: check the binding and the spelling, pass --context as the binding's context JSON, and run `std run --binding 1` if the value is new
+RT A14 sqli value exit 1 | alue "x'; drop table work.value_mapping; --" with this context. Fix: check the binding and the spelling, pass --context as the binding's context JSON, and run `std run --binding 1` if the value is new
+RT A14 unknown binding exit 1 |  999999 has no value 'zz2b91b2e5 alpha' with this context. Fix: check the binding and the spelling, pass --context as the binding's context JSON, and run `std run --binding 999999` if the value is new
+RT A14 negative binding exit 1 |  binding -1 has no value 'zz2b91b2e5 alpha' with this context. Fix: check the binding and the spelling, pass --context as the binding's context JSON, and run `std run --binding -1` if the value is new
+RT A14 ctx list exit 1 | r: binding 1 has no value 'zz2b91b2e5 alpha' with this context. Fix: check the binding and the spelling, pass --context as the binding's context JSON, and run `std run --binding 1` if the value is new
+RT A14 ctx null exit 1 | r: binding 1 has no value 'zz2b91b2e5 alpha' with this context. Fix: check the binding and the spelling, pass --context as the binding's context JSON, and run `std run --binding 1` if the value is new
+RT A14 ctx string exit 1 | r: binding 1 has no value 'zz2b91b2e5 alpha' with this context. Fix: check the binding and the spelling, pass --context as the binding's context JSON, and run `std run --binding 1` if the value is new
+RT A14 ctx bad json exit 2 | usage: std entity at [-h] [--binding BINDING] [--value VALUE] //                      [--context CONTEXT] [--date DATE] // std entity at: error: argument --context: invalid loads value: '{bad'
+RT A14 ctx other exit 1 | r: binding 1 has no value 'zz2b91b2e5 alpha' with this context. Fix: check the binding and the spelling, pass --context as the binding's context JSON, and run `std run --binding 1` if the value is new
+RT A14 nul value RAISED ValueError embedded null byte
+RT A15 missing arg no binding exit 2 error: std entity at needs --binding
+RT A15 missing arg no value exit 2 error: std entity at needs --value
+RT A15 missing arg no date exit 2 error: std entity at needs --date
+RT A16 stray (needs_review) exit 0 { //   "binding_id": 1, //   "value": "zz2b91b2e5 stray", //   "date": "2026-11-17T21:43:42.842102+00:00", //   "mapping": { //     "mapping_id": 4, //     "state": "unresolved", //     "entity_id": null, //     "match_type": "none", //     "method": "tier0.none", //     "event_id": 7000004, //     "valid_from": "2026-11-17 21:43:40.394169+00:00", //     "valid_to": null //   }, //   "entity": { //     "as_written": null, //     "survivor": null, //     "redirects": [] //   }, //   "names": [], //   "events": [ //     { //       "event_id": 7000004, //       "action": "suggestion.record", //       "actor": "std", //       "actor_type": "system", //       "at": "2026-11-17 21:43:40.400127+00:00" //     } //   ] // }
+RT D1 current mappings [('zz2b91b2e5 alpha', 'resolved', 5000003, 'propagation', 7000009), ('zz2b91b2e5 beta', 'resolved', 5000003, 'propagation', 7000009), ('zz2b91b2e5 gamma', 'resolved', 5000003, 'tier0.alias', 7000003), ('zz2b91b2e5 stray', 'unresolved', None, 'tier0.none', 7000004)]
+RT D1 redirects [(5000001, 5000002, 7000006), (5000002, 5000003, 7000009)]
+.RT B01 merge with source down: exit 0 | To merge entity 5000001 into 5000002, type exactly: merge entity 5000001 into 5000002 // > merge entity 5000001 into 5000002 // std entity merge: entity 5000001 merged into 5000002 (event 7000004, 1 mappings moved) // binding 1: write-back failed and is kept in work.writeback_pending. Fix: start the source database, then run `std writeback apply --pending`. Detail: OperationalError: connection failed: connection to server at "<ip>", port 34308 failed: Connection refused // 	Is the server running on that host and accepting TCP/IP connections?
+RT B01 pending [(1, datetime.datetime(2026, 11, 17, 21, 43, 57, 608307, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), 'OperationalError: connection failed: connection to server at "<ip>", port 34308 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?')]
+RT B02 --pending while still down: exit 1 std writeback apply: binding 1: write-back failed and is kept in work.writeback_pending. Fix: start the source database, then run `std writeback apply --pending`. Detail: OperationalError: connection failed: connection to server at "<ip>", port 34308 failed: Connection refused // 	Is the server running on that host and accepting TCP/IP connections? 
+RT B02 pending after (since kept?) True [(1, datetime.datetime(2026, 11, 17, 21, 43, 57, 608307, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), 'OperationalError: connection failed: connection to server at "<ip>", port 34308 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?')]
+RT B03 secrets in reason/output? []
+RT B04 mapping change kept [('zz988ff060 alpha', 5000002), ('zz988ff060 beta', 5000002)]
+RT B04 events of failed attempt []
+RT B05 plain apply after restart exit 0 std writeback apply: binding 1: batch 2 done, 1 chunks, 2 rows updated in this run pending now [(1, datetime.datetime(2026, 11, 17, 21, 43, 57, 608307, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), 'OperationalError: connection failed: connection to server at "<ip>", port 34308 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?')]
+RT B06 --pending exit 0 std writeback apply: binding 1: batch 3 done, 1 chunks, 0 rows updated in this run pending now []
+RT B06 state {1: (5000002, 'resolved'), 2: (5000002, 'resolved'), 3: (5000002, 'resolved')}
+RT B06 writeback.apply events (trigger link on retry?) [(7000005, {'keys': 2, 'total': 1, 'blocks': 1, 'counts': {'resolved': 2}, 'binding': 1, 'per_chunk': 3333, 'chunk_rows': 10000}), (7000006, {'keys': 2, 'total': 1, 'blocks': 1, 'counts': {'resolved': 2}, 'binding': 1, 'per_chunk': 3333, 'chunk_rows': 10000})]
+RT B07 FK on unknown binding ForeignKeyViolation
+RT B07 duplicate UniqueViolation
+RT C01 merge with crash after chunk 1: exit 70 | To merge entity 5000001 into 5000002, type exactly: merge entity 5000001 into 5000002 // > merge entity 5000001 into 5000002
+RT C01 rows still showing A 2226 rows showing B 7770
+RT C01 batches [(1, 'done', 2, 2), (2, 'running', 1, 2)]
+RT C01 pending rows []
+RT C02 --pending exit 0 std writeback apply: no binding is waiting for write-back
+RT C02 rows still showing A after --pending 2226
+RT C02b second merge B->C exit 0 | To merge entity 5000002 into 5000003, type exactly: merge entity 5000002 into 5000003 // > merge entity 5000002 into 5000003 // std entity merge: entity 5000002 merged into 5000003 (event 7000007, 2 mappings moved) // binding 1: batch 2 done, 2 chunks, 2226 rows updated in this run
+RT C02b current mappings by entity (a,b,c = 5000001 5000002 5000003 ) [(5000003, 3)]
+RT C02b source rows by id {5000001: 0, 5000002: 9996, 5000003: 4998}
+RT C02b batches [(1, 'done', 2, 2), (2, 'done', 2, 2)]
+RT C02b pending []
+RT C03 manual apply resumes: exit 0 std writeback apply: binding 1: batch 3 done, 2 chunks, 9996 rows updated in this run rows showing A 0
+RT D01 M1 blocked in UPDATE: False
+RT D02 M2 (C->D) exit 0 | To merge entity 5000003 into 5000004, type exactly: merge entity 5000003 into 5000004 // > merge entity 5000003 into 5000004 // std entity merge: entity 5000003 merged into 5000004 (event 7000008, 1 mappings moved) // binding 1: write-back failed and is kept in work.writeback_pending. Fix: start the source database, then run `std writeback apply --pending`. Detail: WritebackError: another `std writeback apply` is running for binding 1. Fix: wait for it, then run apply again
+RT D02 pending after M2 [(1, datetime.datetime(2026, 11, 17, 21, 47, 27, 130442, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), 'WritebackError: another `std writeback apply` is running for binding 1. Fix: wait for it, then run apply again')]
+RT D03 M1 exit 0 | To merge entity 5000001 into 5000002, type exactly: merge entity 5000001 into 5000002 // > merge entity 5000001 into 5000002 // std entity merge: entity 5000001 merged into 5000002 (event 7000006, 1 mappings moved) // binding 1: batch 2 done, 1 chunks, 2 rows updated in this run
+RT D03 pending after M1 finished []
+RT D03 current mappings [('zze8b3aefe a1', 5000002), ('zze8b3aefe b1', 5000002), ('zze8b3aefe c1', 5000004), ('zze8b3aefe d1', 5000004)] a,b,c,d = 5000001 5000002 5000003 5000004
+RT D03 source state (C rows should show D) {1: (5000002, 'resolved'), 2: (5000002, 'resolved'), 3: (5000002, 'resolved'), 4: (5000003, 'resolved'), 5: (5000003, 'resolved'), 6: (5000004, 'resolved')}
+RT D04 --pending afterwards: std writeback apply: no binding is waiting for write-back state {1: (5000002, 'resolved'), 2: (5000002, 'resolved'), 3: (5000002, 'resolved'), 4: (5000003, 'resolved'), 5: (5000003, 'resolved'), 6: (5000004, 'resolved')}
+RT F01 source unchanged True batches 0
+RT F01 events ['writemode.confirm', 'mapping.auto_approve', 'mapping.auto_approve', 'suggestion.record', 'entity.merge']
+RT F01 stale pending row deleted by propagate (mode R)? []
+RT F02 --pending in mode R exit 0 std writeback apply: binding 1: nothing written (write mode R, column action not confirmed): results in stdwork only pending [] unchanged True
+RT G01 grants [('std_admin', 'DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE'), ('std_app', 'DELETE,INSERT,SELECT,UPDATE')]
+RT G01 peer grants (work.suggestion) [('std_admin', 'DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE'), ('std_app', 'INSERT,SELECT')]
+RT G01 constraints [('writeback_pending_pkey', 'p', 'PRIMARY KEY (binding_id)'), ('writeback_pending_binding_id_fkey', 'f', 'FOREIGN KEY (binding_id) REFERENCES work.source_binding(binding_id)')]
+RT G01 migrations no table
+RT G02 migrate again exit 0 std db migrate: stdref: 0 applied, stdwork: 0 applied 
+RT G02 migrate third exit 0 std db migrate: stdref: 0 applied, stdwork: 0 applied
+RT H01 apply outputs after the decisions ['std release apply: cip2020 2020-s03b: 2 touching items open before this run, 2 decided // binding 1: nothing written (write mode not confirmed, column action not confirmed): results in stdwork only // binding 2: nothing written (write mode not confirmed, column action not confirmed): results in stdwork only']
+RT H01 pending []
+RT H01 writeback.apply events []
+RT H01 source_db modes [('p3s03', None)]
+1 failed, 6 passed in 275.27s (0:04:35)
+--- run rtz
+RT I00 mappings (300002,)
+RT I01 merge exit 0 s 9.3 | To merge entity 5000001 into 5000002, type exactly: merge entity 5000001 into 5000002 // > merge entity 5000001 into 5000002 // std entity merge: entity 5000001 merged into 5000002 (event 7000005, 300001 mappings moved) // binding 1: batch 2 done, 1 chunks, 1 rows updated in this run
+RT I01 child max RSS KB before/after 112080 298436
+RT I02 EXPLAIN of_event [('Unique  (cost=20893.71..20945.00 rows=200 width=8)',), ('  ->  Gather Merge  (cost=20893.71..20944.00 rows=400 width=8)',), ('        Workers Planned: 2',), ('        ->  Unique  (cost=19893.69..19897.81 rows=200 width=8)',), ('              ->  Sort  (cost=19893.69..19895.75 rows=824 width=8)',), ('                    Sort Key: o.binding_id',)]
+RT I02 batches [(1, 'done', 1, 1), (2, 'done', 1, 1)]
+RT I02 history keys of the last batch [(300004,)]
+RT J01 date-only tomorrow 2026-11-18 exit 1 | m["valid_to"]] //                                                             ^^^^^^^^^^^^^^^^^^^^ // TypeError: can't compare offset-naive and offset-aware datetimes
+RT J01 date-only today 2026-11-17 exit 0 | : "2026-11-17T00:00:00", //   "mapping": null, //   "entity": { //     "as_written": null, //     "survivor": null, //     "redirects": [] //   }, //   "names": [], //   "events": [] // }
+2 passed, 6 deselected in 30.64s
+--- run rtk2
+RT K00 run exit 0
+RT K01 first apply exit 0 std writeback apply: binding 1: batch 1 done, 1 chunks, 3 rows updated in this run, inplace_skipped_no_unique_english 0 
+RT K01 source rows [(1, 'zz76f0cd2c alpha', 5000001, 'resolved'), (2, 'zz76f0cd2c alpha', 5000001, 'resolved'), (3, 'zz76f0cd2c beta', 5000002, 'resolved')]
+RT K01 history rows []
+RT K02 merge exit 0 To merge entity 5000001 into 5000002, type exactly: merge entity 5000001 into 5000002 // > merge entity 5000001 into 5000002 // std entity merge: entity 5000001 merged into 5000002 (event 7000004, 1 mappings moved) // binding 1: batch 2 done, 1 chunks, 2 rows updated in this run, inplace_skipped_no_unique_english 0
+RT K02 source rows after merge [(1, 'zz76f0cd2c beta', 5000002, 'resolved'), (2, 'zz76f0cd2c beta', 5000002, 'resolved'), (3, 'zz76f0cd2c beta', 5000002, 'resolved')]
+RT K02 history rows [(2, {'id': 1}, 'zz76f0cd2c alpha', 'zz76f0cd2c beta'), (2, {'id': 2}, 'zz76f0cd2c alpha', 'zz76f0cd2c beta')]
+RT K02 batches [(1, 'in_place', 'done'), (2, 'in_place', 'done')]
+RT K02 events [('writeback.apply', None), ('writeback.apply', 7000004)]
+1 passed, 8 deselected in 9.02s
