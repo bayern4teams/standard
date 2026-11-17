@@ -59,3 +59,9 @@
 - Built: `src/standard/entities/merge.py` (`check`, handler `apply_merge`, command `merge`), registered in `stage.register()`; `std entity merge`
   in `cli.py`. No migration (`entity.merge` exists in `work.action_type`, `applies_to_ref = true`).
 - Next: run the tests on the server, then verify.sh, guards, report.
+- Done: `tests/contract/p3_s05` 11 passed with `--runxfail` on the server (WIP 5d6e88a); the 8 guards pass. `tests/unit/test_cli.py`: the stub case
+  `entity merge` is replaced by `entity split` (split is P3-S06). Plan-silent choices: the command needs `--actor` (the event's actor); it
+  applies the outbox itself (`stage.apply_until_done`); the confirmation text is `merge entity A into B`; A with a redirect of its own is
+  refused (the redirect's primary key would fail at apply); mapping rows keep `match_type`, `tier`, `candidates`, `ref_fingerprint` of the
+  closed row; `needs_review`/`ambiguous` mappings naming A as a candidate are not changed. No migration, so the refdb cache key is unchanged.
+- Docs: TECHNICAL_IMPLEMENTATION.md does not exist yet (named missing, J13); module docstring of `entities/merge.py` holds the design.
