@@ -176,6 +176,9 @@ def test_P3_S02_T04_geonames_deletes_remove_the_features_and_leave_their_entitie
             f"`std refdata seed` exited {seeded.returncode}:\n{out(seeded)[-2000:]}"
         )
         entities_before = rows_of(ref_url, ENTITY_OF_SQL, (deleted,))
+        assert len(entities_before) == 2, (
+            f"the seed made no entity for {deleted}: {entities_before}"
+        )
         snapshot_before = entity_snapshot(ref_url)
         diff_ok(env, "geonames", GN_DELTA, delta=True)
         row = release_row(ref_url, "geonames", GN_DELTA)
@@ -188,7 +191,6 @@ def test_P3_S02_T04_geonames_deletes_remove_the_features_and_leave_their_entitie
             ref_url, "SELECT count(*) FROM ref.release_diff WHERE change = 'removed'"
         )[0][0]
 
-    assert len(entities_before) == 2, f"the seed made no entity for the features: {entities_before}"
     assert row is not None, "no release row for the delta"
     assert {g for g, s in status.items() if s == "removed"} == set(deleted), (
         f"features with status removed: {[g for g, s in status.items() if s == 'removed']}, "
