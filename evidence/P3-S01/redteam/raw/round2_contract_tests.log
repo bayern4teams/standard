@@ -1,0 +1,4 @@
+e00411e0f WIP TEST P3-S02: assert the diff exit code before reading its rows
+exit=0
+............                                                             [100%]
+12 passed in 24.28s
