@@ -1,0 +1,9 @@
+# Mutation gate input for P3-S01 (03-test-strategy.md §6). LOCKED.
+# Modules: the cadence config of `refdata/sources.py` (D23: every interval is a config value) and the
+# due logic of the daily job, `release/daily.py` (the plan names no file; `release/diff.py` is P3-S02's,
+# so the daily job's module is `release/daily.py`). The `std release daily` wiring in cli.py is not listed,
+# as earlier steps did not list cli.py.
+# Tests: the M tests of the step's contract table (T02 and T03 are not M).
+module src/standard/refdata/sources.py
+module src/standard/release/daily.py
+test P3-S01-T01

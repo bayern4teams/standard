@@ -1,0 +1,28 @@
+# P3-S01 progress
+
+## Test writer
+
+- Graphs: not used (the surface is read from `src/standard/refdata/{sources,fetch}.py`, `cli.py`, `events.py` and the `tests/contract/p0_s06`, `p2_s09` helpers directly).
+- Scope (owner, 2026-11-15): embedder, reranker and decision model are not available. No test of this step needs a model, so none is marked blocked-owner.
+- Tests in `tests/contract/p3_s01/`: `test_p3_s01_due.py` (T01 M, X01 schema and action types, X02 never checked is due), `test_p3_s01_run.py` (T02, T03, X03 unchanged source records only a row). Helpers and every surface choice: `p3_s01_world.py`.
+- Network: only a local `http.server` thread through the seam `STD_TEST_SOURCE_URL_<CODE>` (guard `check_no_mocks.py` already allows the prefix) and a closed loopback port; no real download.
+
+### Surface choices for the owner (the plan names none of them)
+
+1. `std release daily --dry-run [--now ISO]`: prints `DUE: <source>` per due source, checks nothing, writes nothing, exit 0. `--now` is the "now" of the due rule (T01 needs exact boundaries). The plan has no option for either.
+2. Cadence lengths: the plan gives no days for monthly and quarterly. T01 uses exact boundaries for daily (24 h) and weekly (7 d), and for monthly (not due at <= 27 d, due at >= 32 d) and quarterly (not due <= 88 d, due >= 93 d) only ages outside the ambiguous band, so 30 d, 31 d, 4 weeks, 90 d, 91 d, 13 weeks or calendar months all pass.
+3. `last_check` is the newest `checked_at` of the source, whatever `changed` says and however many older rows exist. Sources that are not in the plan's table (`soc_isco`, `iscedf2013`, `isced2011`) get a row checked just now in T01 so that their cadence is not tested.
+4. A source with no `release_check` row is due (X02). The plan says "now() - last_check >= cadence" and does not cover this.
+5. `STD_TEST_SOURCE_URL_<CODE>` (code upper-case) replaces the URL the probe asks: the download page of a manual source, else the first file of the source.
+6. ESCO page version: the page text holds `v<digits and dots>` (the test serves `ESCO v1.2.2`); the local version is the newest registered release (`1.2.1`, registered by `std refdata register-manual`). The plan says "a page with a different version string" and nothing about the format. Handoff-02 item (setup §9) per the existing code.
+7. `release.manual_needed` event: `payload` holds the source `esco` and the version `1.2.2` (any keys; the test searches the JSON text). Its `event_id` is stored in the `release_check` row (`remote_version` `1.2.2`, `changed` true). `subject_kind`/`subject_id` are not tested.
+8. Stdout line exactly: `MANUAL DOWNLOAD NEEDED: esco 1.2.2 — see 90-owner-actions.md §2` (em dash). Exit code 0 for a manual-needed source (only a failed source gives non-zero).
+9. Not changed: one `release_check` row (`remote_version` = the remote version, `changed` false, `event_id` NULL), no event, no stdout alert (X03, T03).
+10. A failing source is named on a line with `FAIL` (any case) on stdout or stderr; the exit code is non-zero (T03: `isco08` with an override URL on a closed port, `esco` completes).
+11. `release_check` column types (X01): `source`, `remote_version` text; `checked_at` timestamptz; `changed` boolean; `event_id` bigint, nullable. The five action types of the plan exist in `work.action_type` (`applies_to_ref` not tested).
+12. `MUTATE.txt` lists `src/standard/refdata/sources.py` and `src/standard/release/daily.py` (module name chosen by the test writer; `release/diff.py` is P3-S02's). If the implementer names the daily module differently, the lead must change the locked line.
+
+### Weak spots (told, not fixed)
+
+- T03 has one completing source (`esco`, first in registry order). An implementation that stops at the first failure and iterates in registry order would still pass T03, because `isco08` comes after `esco`. A completer that works without the network does not exist for an automatic source (the manifest comparison details are implementation specific), so none was added.
+- The plan's migration name `stdwork/0009_release_check.sql` is taken: `0009_write_history.sql` exists and `0013_review.sql` is the newest. The tests do not depend on the file name; the implementer needs the next free number.
