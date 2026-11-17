@@ -189,7 +189,7 @@ def apply_rows(
             },
         )
     for _, change, detail, concept_id, authority, entity_id in ref.execute(
-        ROWS_SQL, params
+        q(ROWS_SQL), params
     ).fetchall():
         if entity_id is None:  # a concept the seed has no entity for
             continue
