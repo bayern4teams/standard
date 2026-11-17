@@ -42,7 +42,8 @@ def due_sources(work: psycopg.Connection[Any], now: datetime) -> list[Source]:
 
 
 def release_loaded(settings: Settings, source: Source, version: str) -> bool:
-    """Whether `ref.authority_release` holds `version` of the source as active or superseded.
+    """Whether `ref.authority_release` holds `version` of the source as validated, active or
+    superseded. A validated release waits for apply (P3-S04): it is staged once, never again.
     ponytail: a source with no loader counts as loaded, there is nothing to retry; a rejected
     release is retried (and reported) at every run until the owner fixes it."""
     if source.code not in stage.LOADER_MODULES:
@@ -52,7 +53,7 @@ def release_loaded(settings: Settings, source: Source, version: str) -> bool:
             ref.execute(
                 "SELECT 1 FROM ref.authority_release r JOIN ref.authority a "
                 "ON a.authority_id = r.authority_id WHERE a.code = %s AND r.version = %s "
-                "AND r.status IN ('active', 'superseded')",
+                "AND r.status IN ('validated', 'active', 'superseded')",
                 (source.authority_code, version),
             ).fetchone()
             is not None
