@@ -48,3 +48,15 @@
    The tests do not depend on the file name.
 9. `tests/contract/p3_s02/MUTATE.txt` lists `src/standard/release/diff.py` and T02 (the M test).
 10. `tests/pending.txt` was empty; it now holds `P3-S02`.
+
+## Implementer
+
+- Graphs: not used (surface read from `refdata/stage.py`, the GLEIF and GeoNames loaders, `cli.py`, `events.py`, `0001_core.sql`).
+- Done: `release/diff.py` (full diff by SQL FULL JOIN of the staging table against the latest versions <= the active release; delta diff),
+  `release/delta.py` (delta parser dispatch, `merged`), `Delta` in `refdata/stage.py`, `DELTAS` in the GLEIF and GeoNames loaders,
+  `std release diff`, migration `stdref/0010_release_diff.sql` (changes the reference-volume cache key).
+- Choices for the owner: no `same` rows (absence of a row); the event is `release.validate` with payload `{"diff": true}` (no new action type,
+  so no stdwork migration); a delta's GLEIF relations and GeoNames parents the files cannot carry keep their old value.
+- Not built (no contract test, plan text only): crosswalk rows added/removed per `source_code` (a later release's `stage_<id>_xw` is empty:
+  `stage.run` stages crosswalks only on a first load), and trust-changed names as a separate list.
+- Not run: the mutation gate and `scripts/verify.sh` (lead's run).
