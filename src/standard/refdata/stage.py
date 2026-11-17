@@ -510,8 +510,13 @@ def stage_names(release_id: int) -> tuple[sql.Composable, sql.Composable]:
 
 def activate_release(ref: psycopg.Connection[Any], event_id: int, payload: dict[str, Any]) -> None:
     """Handler of `release.activate`: insert the staged rows and make the release active. Runs in
-    the transaction of the outbox applier, which commits."""
+    the transaction of the outbox applier, which commits. The event of a later release (P3-S04)
+    carries the diff counts: `release/apply.py` handles it."""
     release_id = int(payload["release_id"])
+    if "diff" in payload:
+        from standard.release import apply  # lazy: it imports this module
+
+        return apply.apply_rows(ref, event_id, release_id, payload)
     row = ref.execute(STATUS_OF_SQL, [release_id]).fetchone()
     if row is None or row[0] not in ("validated", "active"):
         raise LookupError(

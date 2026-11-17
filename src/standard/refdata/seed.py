@@ -237,6 +237,7 @@ TODO_SQL = (
     "FROM ref.external_concept c "
     "JOIN ref.external_concept_version v ON v.concept_id = c.concept_id AND v.release_id = %s "
     "WHERE c.concept_type = ANY(%s) AND c.concept_id <> ALL(%s::bigint[]) "
+    "AND (%s::bigint[] IS NULL OR c.concept_id = ANY(%s::bigint[])) "
     "AND NOT EXISTS (SELECT 1 FROM ref.entity_external_map m "
     "WHERE m.concept_id = c.concept_id AND m.valid_to IS NULL AND m.match_type = 'exact')"
 )
@@ -437,9 +438,13 @@ def seed_release(ref: psycopg.Connection[Any], event_id: int, payload: dict[str,
     release that no entity covers, and write their entities, names, attributes and links. It uses
     the IDs of the payload and the state the event was planned on (events are applied in order)."""
     release_id, types = int(payload["release_id"]), list(payload["concept_types"])
+    only = payload.get("concept_ids")  # P3-S04: seed only these concepts (None: every candidate)
     attach = attachments(ref, release_id, types)
+    if only is not None:
+        wanted = set(only)
+        attach = {c: a for c, a in attach.items() if c in wanted}
     ranges = payload["id_ranges"]
-    ref.execute(TODO_SQL, [release_id, types, list(attach)])
+    ref.execute(TODO_SQL, [release_id, types, list(attach), only, only])
     ref.execute(IDS_SQL, [[r[0] for r in ranges], [r[1] for r in ranges]])
     # Temp tables have no statistics (autovacuum never sees them): without ANALYZE the planner
     # joins them with the wrong plan, and one 250,000-row slice of the parent links took 8 minutes.

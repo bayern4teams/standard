@@ -68,6 +68,13 @@ SUGGEST_SETTINGS: dict[str, Any] = {
 }
 
 
+IMPACT_CHOICES = ["accept_change", "keep"]  # P3-S04
+IMPACT_SETTINGS: dict[str, Any] = {
+    "fields": ("change", "values", "mapping"),
+    "questions": lambda: [_label("decision", IMPACT_CHOICES)],
+}
+
+
 def _job_title_settings(vocabulary: dict[str, list[str]]) -> dict[str, Any]:
     """The review layout of job titles (#114): the occupation candidates `o1 ... o20` in the field
     `occupations`, and the questions `occupation`, `seniority` and `job_function`, the last two over
@@ -142,6 +149,11 @@ class ArgillaAdapter:
         names of `seniority` and `job_function`) also need `occupations` (a list, o1 ... o20)."""
         layout = REVIEW_SETTINGS if vocabulary is None else _job_title_settings(vocabulary)
         return self._push(f"std_review_{entity_type}", layout, records, agent)
+
+    def push_impact(self, entity_type: str, records: list[dict[str, Any]]) -> str:
+        """`std_release_impact_<type>` (P3-S04). Records: value_id (here the item's external ID),
+        batch (the release ID), change, values, mapping. One question, `decision`."""
+        return self._push(f"std_release_impact_{entity_type}", IMPACT_SETTINGS, records, None)
 
     def push_suggestions(self, kind: str, records: list[dict[str, Any]]) -> str:
         """`kind` is `relation_suggest` or `merge_suggest`. Records: value_id (here the suggestion

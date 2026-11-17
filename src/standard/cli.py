@@ -31,7 +31,7 @@ EXIT_ENDPOINT_DOWN = 5  # `std run --phase P`: the phase's model endpoint is dow
 PLANNED: dict[str, tuple[str, ...]] = {
     "db": ("migrate", "status"),
     "events": ("apply",),
-    "refdata": ("check", "fetch", "register-manual", "load", "seed", "suggest", "status"),
+    "refdata": ("check", "fetch", "register-manual", "load", "seed", "suggest", "status", "prune"),
     "profile": ("run",),
     "bindings": ("suggest", "list", "confirm", "reject", "set-context"),
     "writemode": ("detect", "confirm"),
@@ -60,6 +60,7 @@ REFDATA_BUILT = {
     "seed": (),
     "suggest": (),
     "status": (),
+    "prune": ("source",),
 }
 
 
@@ -81,6 +82,10 @@ def add_refdata_arguments(leaf: argparse.ArgumentParser, command: str) -> None:
         )
         return
     if command == "suggest":
+        return
+    if command == "prune":
+        leaf.add_argument("--source", help="source code, e.g. cip2020")
+        leaf.add_argument("--actor-type", help="must be human (owner-only command)")
         return
     # ponytail: the needed options are checked in refdata_command, not required here, so that
     # `std refdata fetch` alone still parses (tests/unit/test_cli.py) and then says how to fix.
@@ -131,7 +136,7 @@ def build_parser() -> argparse.ArgumentParser:
                     leaf.add_argument(
                         "--delta", action="store_true", help="releases/S/V holds only the changes"
                     )
-                if (group, command) == ("release", "impact"):
+                if (group, command) in (("release", "impact"), ("release", "apply")):
                     leaf.add_argument("--source", help="source code, e.g. cip2020")
                     leaf.add_argument("--version", help="the diffed release version")
                 if group == "vocab":
@@ -371,6 +376,8 @@ def refdata_command(settings: Settings, args: argparse.Namespace) -> int:
         return status_command(settings, args.report)
     if args.command == "seed":
         return seed_command(settings, args.type, args.backfill_translit)
+    if args.command == "prune":
+        return prune_command(settings, args)
     if args.command == "suggest":
         return suggest_command(settings)
     missing = [f"--{n}" for n in REFDATA_BUILT[args.command] if getattr(args, n) is None]
@@ -413,6 +420,33 @@ def refdata_command(settings: Settings, args: argparse.Namespace) -> int:
             f"error: std refdata {args.command} failed. Fix: start docker/refdb, run `std db "
             "migrate`, and check STD_REF_URL, STD_WORK_URL and STD_ADMIN_URL in .env. Detail: "
             f"{redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
+def prune_command(settings: Settings, args: argparse.Namespace) -> int:
+    """`std refdata prune --source S --actor-type human` (P3-S04): owner-only, exit 3 without a
+    terminal."""
+    from standard import vocab
+    from standard.refdata import prune, stage
+
+    if args.source is None:
+        print("error: std refdata prune needs --source", file=sys.stderr)
+        return 2
+    try:
+        print(f"std refdata prune: {prune.prune(settings, args.source, args.actor_type)}")
+    except vocab.OwnerOnlyError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return vocab.EXIT_OWNER_ONLY
+    except (stage.LoadError, vocab.VocabError) as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return 1
+    except psycopg.Error as exc:
+        print(
+            "error: std refdata prune failed. Fix: start docker/refdb and check STD_REF_URL in "
+            f".env. Detail: {redact(str(exc), settings)}",
             file=sys.stderr,
         )
         return 1
@@ -692,12 +726,13 @@ def review_command(settings: Settings, args: argparse.Namespace) -> int:
 def release_command(settings: Settings, args: argparse.Namespace) -> int:
     """`std release daily [--dry-run] [--now ISO]` (P3-S01): the owner's cron job.
     `std release diff --source S --version V [--delta]` (P3-S02).
-    `std release impact --source S --version V` (P3-S03)."""
+    `std release impact --source S --version V` (P3-S03).
+    `std release apply --source S --version V` (P3-S04)."""
     from standard.refdata import fetch, stage
     from standard.refdata.loaders import LoaderError
-    from standard.release import daily, diff, impact
+    from standard.release import apply, daily, diff, impact
 
-    if args.command in ("diff", "impact"):
+    if args.command in ("diff", "impact", "apply"):
         missing = [f"--{n}" for n in ("source", "version") if getattr(args, n) is None]
         if missing:
             print(f"error: std release {args.command} needs {' '.join(missing)}", file=sys.stderr)
@@ -707,6 +742,8 @@ def release_command(settings: Settings, args: argparse.Namespace) -> int:
                 line = diff.diff_release(
                     settings, settings.std_data_dir, args.source, args.version, args.delta
                 )
+            elif args.command == "apply":
+                line = apply.apply_release(settings, args.source, args.version)
             else:
                 line = impact.impact_release(settings, args.source, args.version)
         except (stage.LoadError, LoaderError, fetch.RefdataError) as exc:
@@ -716,6 +753,18 @@ def release_command(settings: Settings, args: argparse.Namespace) -> int:
             print(
                 f"error: std release {args.command} failed. Fix: start docker/refdb and run "
                 f"`std db migrate`. Detail: {redact(str(exc), settings)}",
+                file=sys.stderr,
+            )
+            return 1
+        except (
+            Exception
+        ) as exc:  # ponytail: an Argilla failure of apply must stay one redacted line
+            if args.command != "apply":
+                raise
+            print(
+                "error: std release apply failed. Fix: start Argilla and check STD_ARGILLA_* in "
+                f".env, then run the same command again. Detail: {type(exc).__name__}: "
+                f"{redact(str(exc), settings)}",
                 file=sys.stderr,
             )
             return 1
@@ -961,6 +1010,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("release", "daily"),
         ("release", "diff"),
         ("release", "impact"),
+        ("release", "apply"),
     ):
         built = True
     if (args.group, command) == ("bench", "run"):
