@@ -454,6 +454,26 @@ def record_batch(
     return int(batch_id)
 
 
+def current_target(
+    settings: Settings, work: psycopg.Connection[Any], case: Case
+) -> tuple[dict[Any, tuple[str, dict[str, Any], dict[str, Any]]], int]:
+    """The mapping a new batch would write now (with the in-place names), and the in-place skips."""
+    mapping = target_mapping(settings, work, case.row["binding_id"], case.multi)
+    return with_names(settings, work, case, mapping) if case.in_place else (mapping, 0)
+
+
+def batch_is_current(
+    settings: Settings, work: psycopg.Connection[Any], case: Case, batch_id: int, kind: str
+) -> bool:
+    """True if the open batch still holds exactly what a new batch would write: a mapping change
+    made since it started makes it stale, and writing it would report success for the old state
+    (P3-S07 F2). ponytail: the whole mapping is compared in memory, as a new batch builds it."""
+    if kind != ("in_place" if case.in_place else "id_status"):
+        return False
+    stored = {key_of(r, c): e for r, c, e in work.execute(BATCH_KEYS_SQL, [batch_id]).fetchall()}
+    return stored == {k: m[2] for k, m in current_target(settings, work, case)[0].items()}
+
+
 def start_batch(
     settings: Settings,
     work: psycopg.Connection[Any],
@@ -467,13 +487,13 @@ def start_batch(
     chunk plan)."""
     binding_id = case.row["binding_id"]
     blocks, relpages, reltuples = size
-    mapping = target_mapping(settings, work, binding_id, case.multi)
+    mapping, skipped = current_target(settings, work, case)
     per_chunk, total = plan_chunks(blocks, relpages, reltuples, n)
     total = total if mapping else 0
     old = {key_of(r, c): e for r, c, e in work.execute(OLD_KEYS_SQL, [binding_id]).fetchall()}
     plan: dict[str, Any] = {"blocks": blocks, "per_chunk": per_chunk, "total": total}
     if case.in_place:
-        mapping, plan[SKIPPED] = with_names(settings, work, case, mapping)
+        plan[SKIPPED] = skipped
     kind = "in_place" if case.in_place else "id_status"
     return record_batch(work, binding_id, n, plan, mapping, old, kind, trigger), n, 0, plan
 
@@ -504,7 +524,8 @@ def write_back(settings: Settings, case: Case, chunk_rows: int, trigger: int | N
     ponytail: a failure other than that leaves the batch `running`; the next apply resumes it, so
     `failed` is never written. `rows_updated` can undercount after a crash between the source
     commit and the stdwork commit of one chunk (the re-run chunk updates nothing). A resumed batch
-    keeps its first event, so its payload names the first trigger only."""
+    keeps its first event, so its payload names the first trigger only. An open batch whose mapping
+    differs from the current one is set `failed` (superseded) and a new batch starts (P3-S07 F2)."""
     binding_id = case.row["binding_id"]
     table = table_name(case)
     with (
@@ -520,6 +541,9 @@ def write_back(settings: Settings, case: Case, chunk_rows: int, trigger: int | N
         if case.mode == "W":  # the app owns the table; mode D leaves ANALYZE to the DBA
             src.execute(sql.SQL("ANALYZE {t}").format(t=table))
         open_batch = work.execute(OPEN_BATCH_SQL, [binding_id]).fetchone()
+        if open_batch and not batch_is_current(settings, work, case, open_batch[0], open_batch[5]):
+            work.execute(SET_STATUS_SQL, ["failed", open_batch[0]])  # superseded by a new batch
+            open_batch = None
         if open_batch:
             batch_id, n, total, done, plan, kind = open_batch
             blocks, per_chunk = plan["blocks"], plan["per_chunk"]

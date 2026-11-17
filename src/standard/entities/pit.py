@@ -17,7 +17,7 @@ names are not capped (a skill has some tens).
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 import psycopg
@@ -60,6 +60,8 @@ def at(
     settings: Settings, binding_id: int, value: str, context: dict[str, Any], when: datetime
 ) -> dict[str, Any]:
     """The answer as a JSON-ready dict (the command prints it, the tests call the command)."""
+    if when.tzinfo is None:  # ponytail: no offset reads as UTC (plan-silent, owner item)
+        when = when.replace(tzinfo=UTC)
     with (
         psycopg.connect(settings.std_work_url.get_secret_value(), row_factory=dict_row) as work,
         psycopg.connect(settings.std_ref_url.get_secret_value(), row_factory=dict_row) as ref,

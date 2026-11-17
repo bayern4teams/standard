@@ -28,9 +28,18 @@ ELIGIBLE_SQL = (
 )
 PENDING_SQL = (
     "INSERT INTO work.writeback_pending (binding_id, reason) VALUES (%s, %s) "
-    "ON CONFLICT (binding_id) DO UPDATE SET reason = EXCLUDED.reason"
+    "ON CONFLICT (binding_id) DO UPDATE SET reason = EXCLUDED.reason, since = now()"
 )
+STARTED = (
+    "write-back started and not finished: the command is still running or was interrupted. "
+    "Fix: run `std writeback apply --pending`"
+)
+LOCK_CLASS = 0x575042  # advisory lock of propagate per binding; `pg.LOCK_CLASS` is the apply's own
+LOCK_SQL = "SELECT pg_advisory_lock(%s, %s::int)"
+NOW_SQL = "SELECT clock_timestamp()"
 CLEAR_SQL = "DELETE FROM work.writeback_pending WHERE binding_id = %s"
+# The row is cleared only if nobody re-marked it after this run read the mapping (since <= start).
+CLEAR_DONE_SQL = "DELETE FROM work.writeback_pending WHERE binding_id = %s AND since <= %s"
 LIST_SQL = "SELECT binding_id FROM work.writeback_pending ORDER BY binding_id"
 OF_EVENT_SQL = (
     "SELECT DISTINCT o.binding_id FROM work.value_mapping m "
@@ -60,7 +69,14 @@ def propagate(settings: Settings, changed: Mapping[int, int | None]) -> tuple[st
                     f"{STDWORK_ONLY}"
                 )
                 continue
+            # Marked before the write, so a killed command leaves the row (F3); the lock makes
+            # concurrent runs write one after the other, each the mapping it reads (F1).
+            # ponytail: the lock waits as long as the other run writes; an owner command can hang
+            # behind a long write-back, upgrade: a lock timeout that leaves the row.
+            work.execute(PENDING_SQL, [binding_id, STARTED])
+            work.execute(LOCK_SQL, [LOCK_CLASS, binding_id])
             try:
+                started = work.execute(NOW_SQL).fetchone()[0]  # type: ignore[index]
                 lines.append(ddl.apply(settings, binding_id, trigger=trigger))
             except Exception as exc:  # ponytail: any failure keeps the mapping change; retried
                 reason = f"{type(exc).__name__}: {redact(str(exc), settings)}"
@@ -73,7 +89,9 @@ def propagate(settings: Settings, changed: Mapping[int, int | None]) -> tuple[st
                     f"Detail: {reason}"
                 )
             else:
-                work.execute(CLEAR_SQL, [binding_id])
+                work.execute(CLEAR_DONE_SQL, [binding_id, started])
+            finally:
+                work.execute("SELECT pg_advisory_unlock(%s, %s::int)", [LOCK_CLASS, binding_id])
     return "\n".join(lines), failed
 
 
