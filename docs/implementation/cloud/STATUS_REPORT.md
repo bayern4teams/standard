@@ -3,7 +3,7 @@
 The platform maps input databases to one set of reference entities, then writes the result back.
 Phase 0 builds the reference data. Phase 1 builds matching and write-back for one tier. Phases 2 and 3 build the other matching tiers and the release-change handling.
 
-Updated 2026-11-17 16:35Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
+Updated 2026-11-17 16:50Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
 
 Reminder: "finalized" means "Green except my gates" (G-VOCAB, G-SRC, G-NACE, Wikidata terms #214, and the missing embedder, reranker and decision model).
 
@@ -16,8 +16,8 @@ Done means the tests pass and the red team passed. "Not checked" means the sourc
 | 0 | 17 | 1 | 0 | 0 | 0 | 0 | 2 | 14 |
 | 1 | 15 | 0 | 7 | 0 | 0 | 0 | 1 | 7 |
 | 2 | 11 | 8 | 0 | 0 | 0 | 3 | 0 | 0 |
-| 3 | 10 | 2 | 1 | 2 | 5 | 0 | 0 | 0 |
-| Total | 53 | 11 | 8 | 2 | 5 | 3 | 3 | 21 |
+| 3 | 10 | 2 | 3 | 0 | 5 | 0 | 0 | 0 |
+| Total | 53 | 11 | 10 | 0 | 5 | 3 | 3 | 21 |
 
 Full verify 2026-11-17 on head 1a3bc44: `4 failed, 1075 passed`; the 4 failures are owner gates (G-SRC, G-NACE and Wikidata terms, G-VOCAB). Phase 1 is finalized in the owner's sense (green except gates). Phase 2 is finalized in that sense too: full verify #2 (head eccfe25) gave `5 failed, 1 error, 1092 passed`; the 4 gate failures are owner gates (G-SRC, G-NACE and Wikidata terms, G-VOCAB, Wikidata release file) and the other two (P0-S06 T02 DNS on the server, P0-S17 T02 fixture timeout) pass when rerun alone. Not run: mutation gates, `--step` and acceptance runs are not run; the Phase 2 CI push waits for a GitLab runner (pipeline #179 stuck). Phase 3: P3-S01 and P3-S02 are built with red teams open.
 Nothing from this branch is merged to `main`.
@@ -87,8 +87,8 @@ Nothing from this branch is merged to `main`.
 | P3-S01 | Daily check job and per-source cadence | Done: red team round 4 no medium or high finding (6cfbeae); fixes IMPL 039b7f2, c694ad1, 6a1ba4e, c1b8fd8; owner items open (F12 truncated MANIFEST.json, no version header never fetched, fixed-version source fails every run, fetch and load only, lows for P3-S04) | Detects new reference releases |
 | P3-S02 | Release diff for full files and deltas | Built, red team round 2 PASS with no new medium or high (e1c1fb0; fixes IMPL 6720861, 48a6f36); regression p0_s07/09/10/13 on the final head not yet run; owner items open (RO1, SEED1, crosswalk diff, RELOAD1, ORDER1, CIP/ISIC re-parent split differs from plan T02) | Shows what changed in a release |
 | P3-S03 | Impact analysis | Done: red team round 2 no medium or high (28d9e3f); round 1 FAIL fixed (TEST fd6aaae, IMPL b723ba2); 28 tests pass; owner items open (crosswalk row not built, report and event formats chosen by the implementer, lows) | Finds mappings a release change affects |
-| P3-S04 | Apply: safe changes automatic, the rest to review | In work: TEST 46d6d45 (10 tests), implementer running | Applies releases with review |
-| P3-S05 | Merges of canonical entities | In work: test writer running | Entity merges |
+| P3-S04 | Apply: safe changes automatic, the rest to review | Built, red team open: TEST 46d6d45, IMPL 1159901, e36f714 (10 tests pass); red team round 1 running; owner items open (decisions read back by re-running apply, Argilla layout, attributes and replaced_by not applied) | Applies releases with review | Applies releases with review |
+| P3-S05 | Merges of canonical entities | Built, red team open: TEST 43b19a4, 9c9a12c (X07 dropped), IMPL 5d6e88a, bd483ba, 38f1312 (11 tests pass); red team round 1 running; owner items open (who executes the merge for an accepted suggestion, GLEIF MERGED trigger, which entity survives) | Entity merges | Entity merges |
 | P3-S06 | Splits of canonical entities | Not started | Entity splits |
 | P3-S07 | Propagation to source databases and point-in-time queries | Not started | Pushes changes back and answers "as of" queries |
 | P3-S08 | Nightly orphan check | Not started | Finds broken links |
