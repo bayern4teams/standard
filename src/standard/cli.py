@@ -144,6 +144,11 @@ def build_parser() -> argparse.ArgumentParser:
                     leaf.add_argument("--error-target", type=_rate, help="new error target (D5)")
                     leaf.add_argument("--actor", help="the owner's name")
                     leaf.add_argument("--actor-type", help="must be human (owner-only command)")
+                if (group, command) == ("bench", "run"):
+                    leaf.add_argument("--config", type=Path, help="the benchmark config (YAML)")
+                    leaf.add_argument(
+                        "--final", action="store_true", help="the test split, once per config"
+                    )
                 if (group, command) == ("model", "send"):
                     # ponytail: the options are checked in model_command, as for `register`.
                     leaf.add_argument("--role", choices=("embed", "llm"))
@@ -826,6 +831,33 @@ def policy_command(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def bench_command(settings: Settings, args: argparse.Namespace) -> int:
+    """`std bench run --config FILE [--final]` (P2-S09): the benchmark on the ground truth."""
+    from standard.bench import harness
+    from standard.match import phases
+    from standard.models import ModelError
+
+    if args.config is None:
+        print("error: std bench run needs --config FILE", file=sys.stderr)
+        return 2
+    try:
+        print(f"std bench run: {harness.run(settings, args.config, args.final)}")
+    except phases.EndpointDown as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return EXIT_ENDPOINT_DOWN
+    except (harness.BenchError, ModelError) as exc:
+        print(f"error: {redact(str(exc), settings)}", file=sys.stderr)
+        return 1
+    except psycopg.Error as exc:
+        print(
+            "error: std bench run failed. Fix: run `std db migrate` and check STD_REF_URL and "
+            f"STD_WORK_URL in .env. Detail: {redact(str(exc), settings)}",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
 def status_command(settings: Settings, report: bool = False) -> int:
     """`std refdata status [--report]`: the releases of every source with their status, and with
     --report the size report of P0-S17."""
@@ -865,6 +897,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         built = args.binding is not None or (args.db is not None and args.phase is not None)
     if args.group in ("writemode", "actions", "writeback", "audit", "review"):
         built = True
+    if (args.group, command) == ("bench", "run"):
+        built = True
     if not built:
         print(f"std {args.group} {command or ''}".rstrip() + ": not implemented in this version")
         return EXIT_NOT_IMPLEMENTED
@@ -889,6 +923,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return policy_command(settings, args)
     if args.group == "run":
         return run_command(settings, args)
+    if args.group == "bench":
+        return bench_command(settings, args)
     if args.group in ("writemode", "actions", "writeback"):
         return actions_command(settings, args)
     if args.group == "audit":
