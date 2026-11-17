@@ -93,6 +93,7 @@ def test_P2_S09_X06_a_pool_below_one_or_not_an_integer_is_refused_at_config_load
         _assert_refused(w, work_db, "pneg", "pool", "[1, 5]", "-1")
         _assert_refused(w, work_db, "pfloat", "pool", "[1, 5]", "2.5")
         _assert_refused(w, work_db, "pnull", "pool", "[1, 5]", "null")
+        assert event_count(work_db, "benchmark.run") == 0, "a refused run recorded benchmark.run"
 
         # Control: a pool of 1 is the smallest valid one.
         ok = w.bench(_write(w, f"{w.name}-ok", "[1]", "1"))
