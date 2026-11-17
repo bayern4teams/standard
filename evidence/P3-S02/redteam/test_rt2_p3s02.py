@@ -51,8 +51,9 @@ def gl_world(n: int = 14, seed: int = 51):  # type: ignore[no-untyped-def]
 def test_rt2_rerun_with_fewer_changes_prunes_stale_rows(
     refdb: PgServer, work_db: WorkDb, tmp_path: Path
 ) -> None:
-    recs, rels, children = gl_world()
+    recs, rels, children = gl_world(n=30)
     free = [r for r in recs if r["lei"] not in children][:3]
+    assert len(free) == 3
     ren = [dict(r, legal=r["legal"] + " (renamed)") for r in free]
     D = "2026-11-11-d"
     plants = [
