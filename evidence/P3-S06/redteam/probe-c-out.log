@@ -1,0 +1,32 @@
+4db47ba08 TEST P3-S07: propagation and point in time
+exit=0
+RT 04 A seed names [('Craft Delta',), ('01.0102',)]
+RT 04 fp before == fp after the split? False
+RT 04 a1 after split: needs_review propagation entity_split entity None
+RT 04 values `std run` would re-evaluate (binding 1 ): [1, 3, 4] a1 is 1
+RT 04 a1 after one run batch: resolved tier0.alias entity 14 new entities [14, 15]
+RT 04 events of a1: [('mapping.auto_approve', 'std', 'system')]
+RT 06 split1 exit 1 error: entity 4 is split, not active. Fix: split only active entities; follow the redirect of a merged one to its survivor
+RT 06 split2 exit 0 > std entity split: entity 4 split into [14, 15] (event 18, 3 mappings need review)
+RT 06 events [(18, '4')] merge events []
+RT 06 ents [(1, 'active', 1), (2, 'active', 1), (3, 'active', 1), (4, 'split', 1), (5, 'active', 1), (6, 'active', 1), (7, 'active', 1), (8, 'active', 1), (9, 'active', 1), (10, 'active', 1), (11, 'active', 1), (12, 'active', 1), (13, 'active', 1), (14, 'active', 1), (15, 'active', 1)] split rows [(4, 14), (4, 15)] redirects []
+RT 06 mappings [('a1', [('needs_review', None, 'propagation', 18)]), ('a2', [('needs_review', None, 'propagation', 18)]), ('a3', [('needs_review', None, 'propagation', 18)])] outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.split', True, 0, None)]
+RT 09 record of a1: candidate lines ['c1: Craft Delta (id 4)'] new entities [14, 15] A 4
+RT 09 record of a2: candidate lines ['c1: delta craft studio (id 14)', 'c2: delta craft atelier (id 15)'] new entities [14, 15] A 4
+RT 09 review_item labels [(1, 'open'), (2, 'open')]
+RT 09 push 2: exit 0 nothing to push for field_of_study records 4
+RT 04 a1 after one run batch: resolved tier0.alias entity 14 new entities [14, 15]
+RT 04 events of a1: [('mapping.auto_approve', 'std', 'system')]
+.RT 06 merge exit 1 error: entity 4 is split, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor
+RT 06 split1 exit 1 error: entity 4 is split, not active. Fix: split only active entities; follow the redirect of a merged one to its survivor
+RT 06 split2 exit 0 > std entity split: entity 4 split into [14, 15] (event 18, 3 mappings need review)
+RT 06 events [(18, '4')] merge events []
+RT 06 ents [(1, 'active', 1), (2, 'active', 1), (3, 'active', 1), (4, 'split', 1), (5, 'active', 1), (6, 'active', 1), (7, 'active', 1), (8, 'active', 1), (9, 'active', 1), (10, 'active', 1), (11, 'active', 1), (12, 'active', 1), (13, 'active', 1), (14, 'active', 1), (15, 'active', 1)] split rows [(4, 14), (4, 15)] redirects []
+RT 06 mappings [('a1', [('needs_review', None, 'propagation', 18)]), ('a2', [('needs_review', None, 'propagation', 18)]), ('a3', [('needs_review', None, 'propagation', 18)])] outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.split', True, 0, None)]
+.RT 09 push 1: exit 0 pushed 4 values of field_of_study to std_review_field_of_study
+RT 09 record of a1: candidate lines ['c1: Craft Delta (id 4)'] new entities [14, 15] A 4
+RT 09 record of a2: candidate lines ['c1: delta craft studio (id 14)', 'c2: delta craft atelier (id 15)'] new entities [14, 15] A 4
+RT 09 review_item labels [(1, 'open'), (2, 'open')]
+RT 09 push 2: exit 0 nothing to push for field_of_study records 4
+.
+3 passed, 6 deselected in 43.03s

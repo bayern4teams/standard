@@ -77,3 +77,12 @@
 - The mapping row is `needs_review`, `entity_id` NULL, `match_type` `none`; the split does not push (the owner runs `std review push`).
 - Gap: `merge.check_pending` ignores a pending unapplied `entity.split` of A or B; the outbox then stops at the merge (the rules are checked again on apply), nothing is half-applied.
 - No migration; no test is marked M, so the mutation gate does not cover `split.py`.
+
+## Red team
+
+- Graphs: not used (the diff is small, read directly).
+- Round 1 done: `REDTEAM.md` (10 pass, 5 fail, 1 owner, 2 limit, 1 deferred). Failures: F1 duplicate concept in one prompt poisons the outbox (high),
+  F2 `merge.check_pending` ignores a pending `entity.split` (high), F3 `split.check_pending` ignores a pending merge INTO A (medium), F5 tier-1
+  suggestions with the copied fingerprint replace the new entities as candidates (medium), F6 odd option values (low). F4 (`std run` re-decides
+  `needs_review` rows, auto-assigns to a new entity) needs an owner decision.
+- Next: the implementer fixes F1, F2, F3, F5, F6; round 2 re-runs the round-1 FAILs.

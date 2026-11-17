@@ -1,0 +1,63 @@
+4db47ba08 TEST P3-S07: propagation and point in time
+exit=1
+RT 04 A seed names [('Craft Delta',), ('01.0102',)]
+RT 04 fp before == fp after the split? False
+RT 04 a1 after split: needs_review propagation entity_split entity None
+RT 04 values `std run` would re-evaluate (binding 1 ): [1, 3, 4] a1 is 1
+RT 05 outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.split', False, 0, None)] ents [(1, 'active', 1), (2, 'active', 1), (3, 'active', 1), (4, 'split', 1), (5, 'active', 1), (6, 'active', 1), (7, 'active', 1), (8, 'active', 1), (9, 'active', 1), (10, 'active', 1), (11, 'active', 1), (12, 'active', 1), (13, 'active', 1), (14, 'active', 1), (15, 'active', 1)]
+RT 05 mappings (ref side done, work side not) [('a1', [('resolved', 4, 'tier0.alias', 17)]), ('a2', [('resolved', 4, 'tier0.alias', 17)]), ('a3', [('resolved', 4, 'review', 17)])]
+RT 05 retry events apply: exit 0
+RT 05 outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.split', True, 0, None)] mappings [('a1', [('needs_review', None, 'propagation', 18)]), ('a2', [('needs_review', None, 'propagation', 18)]), ('a3', [('needs_review', None, 'propagation', 18)])]
+RT 05 value_mapping rows after 1 and 3 applies: [(10,)] [(10,)] events [18]
+RT 05 history a1 [(1, 'resolved', 4, 'tier0.alias', None, [{'reason': 'exact_name', 'name_id': 7, 'entity_id': 4}], False), (8, 'needs_review', None, 'propagation', 'entity_split', [{'reason': 'entity_split', 'name_id': None, 'entity_id': 14}, {'reason': 'entity_split', 'name_id': None, 'entity_id': 15}], True)]
+RT 06 split1 exit 0 > std entity split: entity 4 split into [14, 15] (event 18, 3 mappings need review)
+RT 06 split2 exit 1 error: entity 4 is split, not active. Fix: split only active entities; follow the redirect of a merged one to its survivor
+RT 06 events [(18, '4')] merge events []
+RT 06 ents [(1, 'active', 1), (2, 'active', 1), (3, 'active', 1), (4, 'split', 1), (5, 'active', 1), (6, 'active', 1), (7, 'active', 1), (8, 'active', 1), (9, 'active', 1), (10, 'active', 1), (11, 'active', 1), (12, 'active', 1), (13, 'active', 1), (14, 'active', 1), (15, 'active', 1)] split rows [(4, 14), (4, 15)] redirects []
+RT 06 mappings [('a1', [('needs_review', None, 'propagation', 18)]), ('a2', [('needs_review', None, 'propagation', 18)]), ('a3', [('needs_review', None, 'propagation', 18)])] outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.split', True, 0, None)]
+RT 07 only separators ' | | ': exit 1, state unchanged=True, events 17->17 | > error: new entity 1 has no name. Fix: choose at least one name of 4
+RT 07 name of B: exit 1, state unchanged=True, events 17->17 | > error: 'Craft Theta' is not a free name of entity 4. Fix: choose each name of 4 for one new entity at most
+RT 07 same name for both: exit 1, state unchanged=True, events 17->17 | > error: 'delta craft studio' is not a free name of entity 4. Fix: choose each name of 4 for one new entity at most
+RT 07 upper-cased name: exit 1, state unchanged=True, events 17->17 | > error: 'DELTA CRAFT STUDIO' is not a free name of entity 4. Fix: choose each name of 4 for one new entity at most
+RT 07 concept of B: exit 1, state unchanged=True, events 17->17 | > error: '02.0101' is not a free concept of entity 4. Fix: choose each concept of 4 for one new entity at most
+RT 07 same concept for both: exit 1, state unchanged=True, events 17->17 | > error: '01.0199' is not a free concept of entity 4. Fix: choose each concept of 4 for one new entity at most
+RT 07 unknown concept: exit 1, state unchanged=True, events 17->17 | > error: '99.9999' is not a free concept of entity 4. Fix: choose each concept of 4 for one new entity at most
+RT 07 SQL text as name: exit 1, state unchanged=True, events 17->17 | > error: "x'; DROP TABLE ref.entity; --" is not a free name of entity 4. Fix: choose each name of 4 for one new entity at most
+RT 07 into-new 1: exit 1, state unchanged=True, events 17->17 | error: --into-new must be at least 2. Fix: to rename an entity, add an alias
+RT 07 into-new 0: exit 2, state unchanged=True, events 17->17 | error: std entity split needs --into-new
+RT 07 into-new -3: exit 1, state unchanged=True, events 17->17 | error: --into-new must be at least 2. Fix: to rename an entity, add an alias
+RT 07 into-new 10^25 (5 names then empty): exit 1, state unchanged=True, events 17->17 | > error: new entity 5 has no name. Fix: choose at least one name of 4
+RT 07 entity 0: exit 2, state unchanged=True, events 17->17 | error: std entity split needs --entity
+RT 07 entity 10^25: exit 1, state unchanged=True, events 17->17 | error: entity 10000000000000000000000000 does not exist. Fix: check the ID in ref.entity
+RT 07 entity -1: exit 1, state unchanged=True, events 17->17 | error: entity -1 does not exist. Fix: check the ID in ref.entity
+RT 07 empty reason: exit 2, state unchanged=True, events 17->17 | error: std entity split needs --reason
+RT 07 reason '   ' with 'n1 | n1 | ' on one line: exit 0 events [(18, "'   '")] ents [(1, 'active', 1), (2, 'active', 1), (3, 'active', 1), (4, 'split', 1), (5, 'active', 1), (6, 'active', 1), (7, 'active', 1), (8, 'active', 1), (9, 'active', 1), (10, 'active', 1), (11, 'active', 1), (12, 'active', 1), (13, 'active', 1), (14, 'active', 1), (15, 'active', 1)]
+RT 07 names of new entities {14: ['delta craft studio'], 15: ['delta craft atelier', 'delta craft workshop']} A names left ['01.0102', 'Craft Delta', 'delta craft forge'] A concepts left ['01.0198', '01.0199']
+RT 07 A again (status split): exit 1, state unchanged=True, events 18->18 | error: entity 4 is split, not active. Fix: split only active entities; follow the redirect of a merged one to its survivor
+RT 07 merged X: exit 1, state unchanged=True, events 19->19 | error: entity 5 is merged, not active. Fix: split only active entities; follow the redirect of a merged one to its survivor
+RT 07 deprecated C: exit 1, state unchanged=True, events 19->19 | error: entity 13 is deprecated, not active. Fix: split only active entities; follow the redirect of a merged one to its survivor
+RT 07 actor-type agent: exit 3 error: owner-only command: run it yourself in a terminal with --actor-type human
+RT 07 no --actor: exit 2 error: std entity split needs --actor
+RT 08 mapping rows before/after [(7,)] [(7,)] events [(18, 'p3s06-owner', 'human', 'entity', '4', 'p3s06 concept split', {'new': [{'names': [27], 'concepts': [4], 'entity_id': 14}, {'names': [28, 29], 'concepts': [15], 'entity_id': 15}], 'entity': 4})]
+RT 08 ents [(1, 'active', 1), (2, 'active', 1), (3, 'active', 1), (4, 'split', 1), (5, 'active', 1), (6, 'active', 1), (7, 'active', 1), (8, 'active', 1), (9, 'active', 1), (10, 'active', 1), (11, 'active', 1), (12, 'active', 1), (13, 'active', 1), (14, 'active', 1), (15, 'active', 1)] entity_split [(4, 14, 18), (4, 15, 18)]
+RT 08 new entity rows [(14, 'field_of_study', 'cip', 'active', 1, None, 18), (15, 'field_of_study', 'cip', 'active', 1, None, 18)]
+RT 08 names moved [(27, 4, 'delta craft studio', False, 0), (28, 4, 'delta craft atelier', False, 0), (29, 4, 'delta craft workshop', False, 0), (30, 4, 'delta craft forge', True, 0), (31, 14, 'delta craft studio', True, 18), (32, 15, 'delta craft atelier', True, 18), (33, 15, 'delta craft workshop', True, 18)]
+RT 08 ext map [(4, 4, 'exact', 'seed', False), (14, 4, 'exact', 'split', True), (4, 14, 'related', 'review', True), (4, 15, 'related', 'review', False), (15, 15, 'related', 'split', True)]
+RT 08 public views 
+RT 09 record of a1: candidate lines ['c1: Craft Delta (id 4)'] new entities [14, 15] A 4
+RT 09 record of a2: candidate lines ['c1: delta craft studio (id 14)', 'c2: delta craft atelier (id 15)'] new entities [14, 15] A 4
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.UndefinedColumn: column "labels" does not exist
+E           LINE 1: SELECT value_id, status, labels FROM work.review_item WHERE ...
+E                                            ^
+
+.venv/lib/python3.13/site-packages/psycopg/connection.py:304: UndefinedColumn
+=========================== short test summary info ============================
+FAILED tests/contract/p3_s06/rt_probe_s06.py::test_rt04_fingerprint_rerun_reassigns_a_needs_review_value
+FAILED tests/contract/p3_s06/rt_probe_s06.py::test_rt09_push_with_tier1_suggestions_and_idempotency
+2 failed, 4 passed, 3 deselected in 87.29s (0:01:27)

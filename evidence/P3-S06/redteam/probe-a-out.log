@@ -1,0 +1,46 @@
+4db47ba08 TEST P3-S07: propagation and point in time
+exit=0
+RT 01 split with duplicated concept: exit 1 | > error: split 4: event 18 failed: SplitError: a name or concept chosen for entity 14 is no longer current on entity 4. Fix: run the split again. Fix the cause, then run `std events apply` again
+RT 01 events [(18, '4')]
+RT 01 outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.split', False, 1, 'SplitError: a name or concept chosen for entity 14 is no longer current on entity 4. Fix: run the split again')]
+RT 01 ents [(1, 'active', 1), (2, 'active', 1), (3, 'active', 1), (4, 'active', 1), (5, 'active', 1), (6, 'active', 1), (7, 'active', 1), (8, 'active', 1), (9, 'active', 1), (10, 'active', 1), (11, 'active', 1), (12, 'active', 1), (13, 'active', 1)] split rows []
+RT 01 mappings [('a1', [('resolved', 4, 'tier0.alias', 17)]), ('a2', [('resolved', 4, 'tier0.alias', 17)]), ('a3', [('resolved', 4, 'review', 17)])]
+RT 01 events apply again: exit 1 error: event 18 failed: SplitError: a name or concept chosen for entity 14 is no longer current on entity 4. Fix: run the split again. Fix the cause, then run `std events apply` again; later events wait for it.
+RT 01 unrelated merge X->Y: exit 1 error: merge 5 into 9: event 18 failed: SplitError: a name or concept chosen for entity 14 is no longer current on entity 4. Fix: run the split again. Fix the cause, then run `std events apply` again
+RT 01 outbox after [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.split', False, 3, 'SplitError: a name or concept chosen for entity 14 is no longer current on entity 4. Fix: run the split again'), (19, 'entity.merge', False, 0, None)]
+RT 01 ents after [(1, 'active', 1), (2, 'active', 1), (3, 'active', 1), (4, 'active', 1), (5, 'active', 1), (6, 'active', 1), (7, 'active', 1), (8, 'active', 1), (9, 'active', 1), (10, 'active', 1), (11, 'active', 1), (12, 'active', 1), (13, 'active', 1)]
+RT 01 mappings of X after merge attempt [('x1', [('resolved', 5, 'review', 17)])]
+RT 01 new split of A: exit 1 error: entity.split event 18 of entity 4 is not applied yet. Fix: run `std events apply`, then split again (the rules are checked on the result)
+RT 02 outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.split', False, 1, 'RaiseException: rt trigger\nCONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE')] mappings [('a1', [('resolved', 4, 'tier0.alias', 17)]), ('a2', [('resolved', 4, 'tier0.alias', 17)]), ('a3', [('resolved', 4, 'review', 17)])]
+RT 02 second split of A while pending: exit 1 error: entity.split event 18 of entity 4 is not applied yet. Fix: run `std events apply`, then split again (the rules are checked on the result)
+RT 02 merge A->B while split of A pending: exit 1 CONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE. Fix the cause, then run `std events apply` again
+RT 02 merge C->A while split of A pending: exit 1 error: entity merge event 19 of entity 4 is not applied yet. Fix: run `std events apply`, then merge again (the rules are checked on the result)
+RT 02 outbox before lifting [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.split', False, 2, 'RaiseException: rt trigger\nCONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE'), (19, 'entity.merge', False, 0, None)]
+RT 02 events apply after the cause is lifted: exit 1 error: event 19 failed: MergeError: entity 4 is split, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor. Fix the cause, then run `std events apply` again; later events wait for it.
+RT 02 outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.split', True, 2, 'RaiseException: rt trigger\nCONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE'), (19, 'entity.merge', False, 1, 'MergeError: entity 4 is split, not active. Fix: merge only active entities; follow the redirect of a merged on')]
+RT 02 ents [(1, 'active', 1), (2, 'active', 1), (3, 'active', 1), (4, 'split', 1), (5, 'active', 1), (6, 'active', 1), (7, 'active', 1), (8, 'active', 1), (9, 'active', 1), (10, 'active', 1), (11, 'active', 1), (12, 'active', 1), (13, 'active', 1), (14, 'active', 1), (15, 'active', 1)] redirects []
+RT 02 mappings of A [('a1', [('needs_review', None, 'propagation', 18)]), ('a2', [('needs_review', None, 'propagation', 18)]), ('a3', [('needs_review', None, 'propagation', 18)])]
+RT 02 events apply again: exit 1 eError: entity 4 is split, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor. Fix the cause, then run `std events apply` again; later events wait for it.
+RT 02 events still blocked: unapplied [(19,)]
+RT 03 outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.merge', False, 1, 'RaiseException: rt trigger\nCONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE')]
+RT 03 split A while merge B->A pending: exit 1 CONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE. Fix the cause, then run `std events apply` again
+RT 03 outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.merge', False, 2, 'RaiseException: rt trigger\nCONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE'), (19, 'entity.split', False, 0, None)]
+RT 03 events apply: exit 0 std events apply: 2 applied, 0 already applied
+RT 03 ents [(1, 'active', 1), (2, 'active', 1), (3, 'active', 1), (4, 'split', 2), (5, 'active', 1), (6, 'active', 1), (7, 'active', 1), (8, 'merged', 1), (9, 'active', 1), (10, 'active', 1), (11, 'active', 1), (12, 'active', 1), (13, 'active', 1), (14, 'active', 1), (15, 'active', 1)] redirects [(8, 4)]
+RT 03 resolve(B) = 4 status of that entity [('split',)]
+RT 03 mappings [('a1', [('needs_review', None, 'propagation', 19)]), ('a2', [('needs_review', None, 'propagation', 19)]), ('a3', [('needs_review', None, 'propagation', 19)]), ('bb', [('needs_review', None, 'propagation', 19)])]
+RT 02 outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.split', True, 2, 'RaiseException: rt trigger\nCONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE'), (19, 'entity.merge', False, 1, 'MergeError: entity 4 is split, not active. Fix: merge only active entities; follow the redirect of a merged on')]
+RT 02 ents [(1, 'active', 1), (2, 'active', 1), (3, 'active', 1), (4, 'split', 1), (5, 'active', 1), (6, 'active', 1), (7, 'active', 1), (8, 'active', 1), (9, 'active', 1), (10, 'active', 1), (11, 'active', 1), (12, 'active', 1), (13, 'active', 1), (14, 'active', 1), (15, 'active', 1)] redirects []
+RT 02 mappings of A [('a1', [('needs_review', None, 'propagation', 18)]), ('a2', [('needs_review', None, 'propagation', 18)]), ('a3', [('needs_review', None, 'propagation', 18)])]
+RT 02 events apply again: exit 1 eError: entity 4 is split, not active. Fix: merge only active entities; follow the redirect of a merged one to its survivor. Fix the cause, then run `std events apply` again; later events wait for it.
+RT 02 events still blocked: unapplied [(19,)]
+.RT 03 merge B->A (apply fails on trigger): exit 1 CONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE. Fix the cause, then run `std events apply` again
+RT 03 outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.merge', False, 1, 'RaiseException: rt trigger\nCONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE')]
+RT 03 split A while merge B->A pending: exit 1 CONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE. Fix the cause, then run `std events apply` again
+RT 03 outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.merge', False, 2, 'RaiseException: rt trigger\nCONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE'), (19, 'entity.split', False, 0, None)]
+RT 03 events apply: exit 0 std events apply: 2 applied, 0 already applied
+RT 03 ents [(1, 'active', 1), (2, 'active', 1), (3, 'active', 1), (4, 'split', 2), (5, 'active', 1), (6, 'active', 1), (7, 'active', 1), (8, 'merged', 1), (9, 'active', 1), (10, 'active', 1), (11, 'active', 1), (12, 'active', 1), (13, 'active', 1), (14, 'active', 1), (15, 'active', 1)] redirects [(8, 4)]
+RT 03 resolve(B) = 4 status of that entity [('split',)]
+RT 03 mappings [('a1', [('needs_review', None, 'propagation', 19)]), ('a2', [('needs_review', None, 'propagation', 19)]), ('a3', [('needs_review', None, 'propagation', 19)]), ('bb', [('needs_review', None, 'propagation', 19)])]
+.
+3 passed, 5 deselected in 19.80s
