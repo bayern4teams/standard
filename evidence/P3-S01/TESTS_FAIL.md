@@ -34,3 +34,17 @@ X06 reach the real network.
 | `..._X05_...[500]` | same, HEAD answered 500, exit 0 |
 | `..._X05_...[503]` | same, HEAD answered 503, exit 0 |
 | `test_P3_S01_X06_failed_load_is_retried_on_the_next_run` (F3) | `AssertionError: run 1 left no fetched release in .../releases/isco08/08-2021: the fetch did not happen` (run 1 dies at F1 before the fetch; the F3 assertions after it need the F1 fix to be reached) |
+
+## Fix round 2 (F7, F8 of REDTEAM.md)
+
+Run on the server clone at the WIP commit `e072e768d` (`srv-test.sh ... tests/contract/p3_s01/test_p3_s01_fix2.py`): `3 failed`.
+X07 serves a generated GLEIF golden copy (lei2 and rr zips, P0-S09 format) behind the API seam `STD_TEST_SOURCE_URL_GLEIF`. X08 and X09
+use psl behind `STD_TEST_SOURCE_URL_PSL`, set up with `std refdata fetch/load` at the old versions 2026-11-10 and 2026-11-12, then two
+due `std release daily` runs. Not run with `--now`: the version of a download is the real date, and `--now` ahead would make the other
+sources due (real network); the check rows of psl are reset to 400 days ago before each run instead.
+
+| Test | Failure reason |
+|---|---|
+| `test_P3_S01_X07_changed_gleif_is_fetched_and_loaded_by_the_job` (F7) | `AssertionError: std release daily exited 1: ... FAILED: gleif: RefdataError: gleif takes its version from the API. Fix: omit --version` |
+| `test_P3_S01_X08_validated_release_is_not_downloaded_again_on_every_run` (F8) | `AssertionError: GET requests after the setup and after run 1 and 2: 2, [3, 3]: a release that is fetched and validated is downloaded again by the daily job` |
+| `test_P3_S01_X09_fetched_never_loaded_release_is_loaded_not_downloaded_again` (F8) | `AssertionError: GET requests after run 1 and 2: [2, 2], expected the one of the setup only: the job downloads a fetched release again instead of loading it` |
