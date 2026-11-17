@@ -24,6 +24,7 @@ The plan (40-phase-3.md P3-S01) says: step 4 a changed automatic source is fetch
 from __future__ import annotations
 
 import hashlib
+import json
 from collections.abc import Iterator
 from datetime import timedelta
 from pathlib import Path
@@ -113,11 +114,14 @@ def test_P3_S01_X07_changed_gleif_is_fetched_and_loaded_by_the_job(
     since = utc_now()
     with Remote({}) as remote:
         routes = {f"/{name}": (200, {}, body) for name, body in zips.items()}
-        api = (
-            '{"data":{"publish_date":"%s","lei2":{"full_file":{"csv":{"url":"%s"}}},'
-            '"rr":{"full_file":{"csv":{"url":"%s"}}}}}'
-        ) % (GLEIF_PUBLISH, remote.url(f"/{lei2}"), remote.url(f"/{rr}"))
-        routes["/api"] = (200, {"Content-Type": "application/json"}, api.encode())
+        api = {
+            "data": {
+                "publish_date": GLEIF_PUBLISH,
+                "lei2": {"full_file": {"csv": {"url": remote.url(f"/{lei2}")}}},
+                "rr": {"full_file": {"csv": {"url": remote.url(f"/{rr}")}}},
+            }
+        }
+        routes["/api"] = (200, {"Content-Type": "application/json"}, json.dumps(api).encode())
         remote.routes.update(routes)
         r = run_std(["release", "daily"], env, extra_env={GLEIF_SEAM: remote.url("/api")})
         file_gets = [p for m, p in remote.hits if m == "GET" and p != "/api"]
