@@ -76,6 +76,7 @@ CORRECTION_SQL = (  # the value is NULL when the corrected binding has no such v
     "LEFT JOIN work.observed_value o ON o.binding_id = w.binding_id AND o.norm_value = ANY(%s) "
     "WHERE h.new_value = ANY(%s)"
 )
+DIFFED_SQL = "SELECT counts ? 'diff' FROM ref.authority_release WHERE release_id = %s"
 ROWS_SQL = (
     "SELECT o.value_id, o.binding_id, COALESCE(sum(r.occurrences), 0) FROM work.observed_value o "
     "LEFT JOIN work.raw_variant r ON r.value_id = o.value_id WHERE o.value_id = ANY(%s) "
@@ -154,14 +155,14 @@ def classify(
 
     entities = sorted({r.entity_id for r in rows if r.entity_id is not None and r.gone})
     texts = sorted({t for r in rows for t in r.gone})
-    name_ids: dict[tuple[int, str], int] = {}
+    name_ids: dict[tuple[int, str], set[int]] = defaultdict(set)  # one text can be several rows
     if texts:
-        name_ids = {
-            (e, n): i for e, n, i in ref.execute(NAME_IDS_SQL, [entities, texts]).fetchall()
-        }
+        for e, n, i in ref.execute(NAME_IDS_SQL, [entities, texts]).fetchall():
+            name_ids[e, n].add(i)
     by_name: dict[int, set[int]] = defaultdict(set)
     if name_ids:
-        for value_id, name_id in work.execute(MATCHED_SQL, [sorted(name_ids.values())]).fetchall():
+        every = sorted({i for ids in name_ids.values() for i in ids})
+        for value_id, name_id in work.execute(MATCHED_SQL, [every]).fetchall():
             by_name[name_id].add(value_id)
     corrected: dict[str, set[int]] = defaultdict(set)
     if texts:
@@ -173,7 +174,7 @@ def classify(
                 corrected[text].add(value_id)
     for r in rows:
         for text in r.gone:
-            matched = by_name.get(name_ids.get((r.entity_id or 0, text), 0), set())
+            matched = {v for i in name_ids.get((r.entity_id or 0, text), ()) for v in by_name[i]}
             if matched or text in corrected:
                 touch(r, matched | corrected.get(text, set()))
 
@@ -239,6 +240,12 @@ def impact_release(settings: Settings, source: str, version: str) -> str:
                 f"{version}`, then `std release diff --source {source} --version {version}`"
             )
         release_id = int(release[0])
+        if not ref.execute(DIFFED_SQL, [release_id]).fetchone()[0]:  # type: ignore[index]
+            # no diff row is also what a diff with no change leaves, so `diff` writes a marker
+            raise stage.LoadError(
+                f"{label} has no diff, so no impact can be told. Fix: run `std release diff "
+                f"--source {source} --version {version}` first"
+            )
         rows = read_rows(ref, release_id)
         touching = classify(ref, work, rows)
         everything = sorted({v for values in touching.values() for v in values})
