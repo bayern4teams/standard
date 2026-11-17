@@ -85,7 +85,8 @@ def wait_blocked_update(p: Prop) -> None:
         with connect(p.source, autocommit=True) as conn:
             (n,) = conn.execute(
                 "SELECT count(*) FROM pg_stat_activity "
-                "WHERE wait_event_type = 'Lock' AND query ILIKE 'UPDATE%'"
+                "WHERE wait_event_type = 'Lock' AND query ILIKE '%UPDATE%' "
+                "AND pid <> pg_backend_pid()"
             ).fetchone()  # type: ignore[misc]
         if n:
             return
