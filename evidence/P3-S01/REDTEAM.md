@@ -93,7 +93,7 @@ Counts (round 2, 18 rows): 11 pass, 2 fail (R2-10, R2-11), 3 limit (R2-3, R2-15,
 
 # Round 3
 
-Head attacked: `070f022` (code of IMPL `6a1ba4e`, TEST `16d40b2`; the daily job calls `fetch.fetch_release(source.code, data_dir, None, http)`). Probes: `evidence/P3-S01/redteam/test_rt3_p3s01.py` (real CLI, real work DB, a fresh migrated stdref per test on the test server, loopback fake servers only, no real download, never `refdb_loaded`). Raw: `redteam/raw/round3_probes.log` (`9 passed`; the probe lines print as `RT2 RT3nn`), `redteam/raw/round3_rt2_and_contract.log`. Graphs not used (two small files read directly). `scripts/verify.sh` not re-run: a verify runs in clone A and the lead limited tests to the server; the round-2 probes and the step's contract tests were queued on the server (tag `p3s01r3b`) behind other agents' long runs and did not finish before the lead's stop (R3-15).
+Head attacked: `070f022` (code of IMPL `6a1ba4e`, TEST `16d40b2`; the daily job calls `fetch.fetch_release(source.code, data_dir, None, http)`). Probes: `evidence/P3-S01/redteam/test_rt3_p3s01.py` (real CLI, real work DB, a fresh migrated stdref per test on the test server, loopback fake servers only, no real download, never `refdb_loaded`). Raw: `redteam/raw/round3_probes.log` (`9 passed`; the probe lines print as `RT2 RT3nn`), `redteam/raw/round3_rt2_and_contract.log`. Graphs not used (two small files read directly). `scripts/verify.sh` not re-run: a verify runs in clone A and the lead limited tests to the server; the round-2 probes and the step's contract tests were re-run on the server (R3-15, `redteam/raw/round3_rt2_and_contract.log`).
 
 Verdict: **FAIL**. F7 and F8 (download part) are fixed. The reload of a `validated` release is a new finding (F11, medium), and a crash mid-write of `MANIFEST.json` leaves a source failing for good (F12, low).
 
@@ -113,7 +113,7 @@ Verdict: **FAIL**. F7 and F8 (download part) are fixed. The reload of a `validat
 | R3-12 | Concurrency: three jobs on a validated release (the reload of F11 widens the race) | LIMIT (F4 accepted) | `RT37 attempt 1: rcs=[0, 1, 1] stage=5 validate=3 stage tables=[stage_2, stage_2_xw]`; attempt 2 `rcs=[0, 0, 1] rows=[two, changed True]`; failures `DuplicateTable: relation "stage_2" already exists`. No corruption (release stays `validated`, one staging table pair), but two rows and up to 3 stage events per overlapping run, and raw error text |
 | R3-13 | Tests: X07 to X09 against a wrong implementation | FAIL (F11) | X08 asserts only "no GET, same folders, same release rows, exit 0 or reported", so an implementation that restages every run (as the code does) and one that does nothing for a `validated` release both pass; it checks no `release.stage` event and no `changed` flag. X09 (loaded, `active`, one folder) kills "download again". No test has a corrupt release (R3-5, R3-6). No skip, no xfail in `test_p3_s01_fix2.py`; `MUTATE.txt` names T01 only |
 | R3-14 | D1: claims checked with own SQL on the containers | PASS | stage table oid from `pg_class` before and after each run (`RT34`), `ref.authority_release` statuses, `work.release_check` and `work.decision_event` counts (`RT33`, `RT35`, `RT37`) |
-| R3-15 | Round-2 probes (`test_rt2_p3s01.py`) and the step's contract tests re-run on the new head | NOT RUN | queued on the server, not finished when the lead said to stop. Re-run: `srv-test.sh <tag> -q -p no:randomly -n 0 evidence/P3-S01/redteam/test_rt2_p3s01.py tests/contract/p3_s01 -s`. Covered instead by reading: F7 is fixed (R3-1: gleif resolves with `None`), F8's download is fixed (R3-4: no GET) |
+| R3-15 | Round-2 probes (`test_rt2_p3s01.py`) and the step's contract tests re-run on the new head | PASS | `redteam/raw/round3_rt2_and_contract.log`: `40 passed in 221.59s` (round-2 probes plus `tests/contract/p3_s01`, X07-X09 included). Probe lines: `RT24` daily gleif now `already present` (F7 closed), `RT25 (a) new GETs=0 ... row changed True` (F8 download closed, restage remains: F11), `RT26` rejected release `GETs +0` each run, `RT31` fixed-version change still `already active` (F10, owner), `RT27` two jobs `UndefinedTable: relation "ref.stage_1_xw" does not exist` (F4 LIMIT, raw error) |
 
 ## Round 3 findings
 
@@ -124,4 +124,4 @@ Verdict: **FAIL**. F7 and F8 (download part) are fixed. The reload of a `validat
 
 DEFERRED (local): none new. The earlier local checks of round 2 remain (`curl -sI` of the first file of every source for a `Last-Modified` or `ETag` header).
 
-Counts (round 3, 15 rows): 8 pass, 3 fail (R3-4 F11, R3-6 F12, R3-13), 3 limit (R3-9, R3-11, R3-12), 0 owner, 0 deferred, 1 not run (R3-15).
+Counts (round 3, 15 rows): 9 pass, 3 fail (R3-4 F11, R3-6 F12, R3-13), 3 limit (R3-9, R3-11, R3-12), 0 owner, 0 deferred.
