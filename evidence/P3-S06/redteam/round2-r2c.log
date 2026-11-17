@@ -1,0 +1,38 @@
+00de45f20 IMPL P3-S06: red team round 1 fixes
+exit=1
+RT 05 run1 exit 0 values 3
+RT 05 after run1 craft delta [(8, 'resolved', 4, 'tier0.alias', None, 'b0deeb', True)]
+RT 05 after run1 craft theta [(9, 'resolved', 8, 'tier0.alias', None, 'b0deeb', True)]
+RT 05 after run1 zzz qqq unmatched  [(10, 'unresolved', None, 'tier0.none', None, 'b0deeb', True)]
+RT 05 after split craft delta [(8, 'resolved', 4, 'tier0.alias', None, 'b0deeb', False), (14, 'needs_review', None, 'propagation', 'entity_split', '', True)]
+RT 05 after split craft theta [(9, 'resolved', 8, 'tier0.alias', None, 'b0deeb', True)]
+RT 05 after split zzz qqq unmatched  [(10, 'unresolved', None, 'tier0.none', None, 'b0deeb', True)]
+RT 05 run2 exit 0
+RT 05 after run2 craft delta [(8, 'resolved', 4, 'tier0.alias', None, 'b0deeb', False), (14, 'needs_review', None, 'propagation', 'entity_split', '', True)]
+RT 05 after run2 craft theta [(9, 'resolved', 8, 'tier0.alias', None, 'b0deeb', True)]
+RT 05 after run2 zzz qqq unmatched  [(10, 'unresolved', None, 'tier0.none', None, 'b0deeb', True)]
+RT 05 run3 exit 0
+RT 05 after run3 (nothing changed) craft delta [(8, 'resolved', 4, 'tier0.alias', None, 'b0deeb', False), (14, 'needs_review', None, 'propagation', 'entity_split', '', True)]
+RT 05 after run3 (nothing changed) craft theta [(9, 'resolved', 8, 'tier0.alias', None, 'b0deeb', True)]
+RT 05 after run3 (nothing changed) zzz qqq unmatched  [(10, 'unresolved', None, 'tier0.none', None, 'b0deeb', True)]
+RT 05 value in entity_split state: 8
+RT 05 run4 (after review approve) exit 0
+RT 05 after run4 craft delta [(8, 'resolved', 4, 'tier0.alias', None, 'b0deeb', False), (14, 'needs_review', None, 'propagation', 'entity_split', '', False), (15, 'resolved', 14, 'review', None, 'cc6fb4', True)]
+RT 05 after run4 craft theta [(9, 'resolved', 8, 'tier0.alias', None, 'b0deeb', True)]
+RT 05 after run4 zzz qqq unmatched  [(10, 'unresolved', None, 'tier0.none', None, 'b0deeb', True)]
+RT 05 SELECT_SQL with stale fp: selected [8, 9] shapes (NULL, no_entity, entity_split) [8, 9, 10]
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.RaiseException: value_mapping: only closing the current row (valid_to) is allowed
+E           CONTEXT:  PL/pgSQL function work.value_mapping_only_close() line 5 at RAISE
+
+.venv/lib/python3.13/site-packages/psycopg/connection.py:304: RaiseException
+=========================== short test summary info ============================
+FAILED tests/contract/p3_s06/rt_probe_s06.py::test_r2_05_run_flow - psycopg.e...
+1 failed, 4 deselected in 11.35s

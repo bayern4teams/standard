@@ -1,0 +1,251 @@
+"""Red team round 2 probes of P3-S06 (scratch; copied to the server for the run only)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import p3_s06_world as pw
+import psycopg
+from contract.p2_s10.p2_s10_world import owner_run
+from contract.p3_s04.p3_s04_world import events_apply, rows, source_with_values
+from contract.p3_s05.p3_s05_world import CODES, T, merge_args, resolve
+from p3_s06_world import (
+    NAMES,
+    SEEDED_CONCEPT,
+    TWO,
+    current,
+    new_entities,
+    script_of,
+    snapshot,
+    split_args,
+    split_dialogue,
+    split_events,
+    split_world,
+)
+from support.cli import run_std
+from support.containers import PgServer, WorkDb
+
+
+def rt(*a: object) -> None:
+    print("RT", *a, flush=True)
+
+
+def outbox(w) -> list:
+    return rows(
+        w.work_url,
+        "SELECT o.event_id, e.action, o.applied_at IS NOT NULL, o.attempts, left(o.last_error, 90) "
+        "FROM work.outbox_state o JOIN work.decision_event e USING (event_id) ORDER BY 1",
+    )
+
+
+def ents(w) -> list:
+    return rows(w.ref_url, "SELECT entity_id, status, version FROM ref.entity WHERE entity_id > 0 ORDER BY 1")
+
+
+def last(p: str) -> str:
+    return p.strip().splitlines()[-1][:260] if p.strip() else ""
+
+
+def trigger(w, table: str) -> None:
+    with psycopg.connect(w.ref_url, autocommit=True) as c:
+        c.execute(
+            "CREATE OR REPLACE FUNCTION public.rt_fail() RETURNS trigger LANGUAGE plpgsql AS "
+            "$$ BEGIN RAISE EXCEPTION 'rt trigger'; END $$"
+        )
+        c.execute(f"CREATE TRIGGER rt_t BEFORE INSERT ON {table} FOR EACH ROW EXECUTE FUNCTION public.rt_fail()")
+
+
+def untrigger(w, table: str) -> None:
+    with psycopg.connect(w.ref_url, autocommit=True) as c:
+        c.execute(f"DROP TRIGGER rt_t ON {table}")
+
+
+def pend(w, ids, into):
+    from standard import events
+
+    with psycopg.connect(w.work_url) as work:
+        return events.pending_entity_events(work, ids, into)
+
+
+def test_r2_01_f1_duplicates(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    with split_world(refdb, work_db, tmp_path) as w:
+        a = w.e["A"]
+        n1, n2, n3 = NAMES["n1"], NAMES["n2"], NAMES["n3"]
+        cases = {
+            "name twice": [f"{n1} | {n1}", SEEDED_CONCEPT, n2, "01.0199"],
+            "name twice odd spaces": [f"{n1} |   {n1}  | ", SEEDED_CONCEPT, n2, "01.0199"],
+            "concept twice": [n1, f"{SEEDED_CONCEPT} {SEEDED_CONCEPT}", n2, "01.0199"],
+            "concept twice 2nd entity": [n1, SEEDED_CONCEPT, n2, "01.0199 01.0199"],
+            "name twice in 2nd entity": [n1, SEEDED_CONCEPT, f"{n2}|{n2}", "01.0199"],
+            "name of 1st again in 2nd": [n1, SEEDED_CONCEPT, f"{n1}", "01.0199"],
+            "concept of 1st again in 2nd": [n1, SEEDED_CONCEPT, n2, SEEDED_CONCEPT],
+            "case-different name twice": [f"{n1} | {n1.upper()}", SEEDED_CONCEPT, n2, "01.0199"],
+        }
+        before = snapshot(w)
+        for label, script in cases.items():
+            code, p = split_dialogue(w.env, split_args(a, 2), script)
+            rt("01", label, "exit", code, "|", last(p), "| events", len(split_events(w)), "| unchanged", snapshot(w) == before)
+        code, p = split_dialogue(w.env, split_args(a, 2), script_of(TWO))
+        rt("01 valid split after all that: exit", code, "events", len(split_events(w)))
+        events_apply(w.env)
+        rt("01 ents", ents(w))
+
+
+def test_r2_02_pending_split_vs_merge(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    with split_world(refdb, work_db, tmp_path) as w:
+        a, b, c, x, y = w.e["A"], w.e["B"], w.e["C"], w.e["X"], w.e["Y"]
+        trigger(w, "ref.entity_split")
+        code, p = split_dialogue(w.env, split_args(a, 2), script_of(TWO))
+        rt("02 split A with blocked apply: exit", code, last(p))
+        rt("02 outbox", outbox(w))
+        for frm, into, lab in ((a, b, "A->B"), (c, a, "C->A"), (b, a, "B->A"), (b, c, "B->C unrelated")):
+            if lab.endswith("unrelated"):
+                rt("02 pending_entity_events for unrelated merge ids", pend(w, [frm, into], []))
+                continue
+            c1, p1 = owner_run(w.env, merge_args(frm, into))
+            rt("02 merge", lab, "exit", c1, last(p1))
+        rt("02 pending fn [a],[a]", pend(w, [a], [a]))
+        rt("02 pending fn [b,c],[] (unrelated)", pend(w, [b, c], []))
+        rt("02 pending fn [x],[y] (unrelated)", pend(w, [x], [y]))
+        rt("02 outbox unchanged (only event of split)", outbox(w))
+        c2, p2 = split_dialogue(w.env, split_args(a, 2), script_of(TWO))
+        rt("02 second split A", c2, last(p2))
+        untrigger(w, "ref.entity_split")
+        r = run_std(["events", "apply"], w.env)
+        rt("02 apply after lifting: exit", r.returncode, ((r.stdout or "") + (r.stderr or "")).strip()[-120:])
+        rt("02 outbox", outbox(w), "ents", ents(w))
+        rt("02 pending fn after apply [a],[a]", pend(w, [a], [a]))
+        c3, p3 = owner_run(w.env, merge_args(b, c))
+        rt("02 merge B->C after apply", c3, last(p3))
+
+
+def test_r2_03_pending_merge_into_a_chain(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    with split_world(refdb, work_db, tmp_path) as w:
+        a, b, c, x, y = w.e["A"], w.e["B"], w.e["C"], w.e["X"], w.e["Y"]
+        trigger(w, "ref.entity_redirect")
+        c1, p1 = owner_run(w.env, merge_args(b, a))
+        rt("03 merge B->A blocked apply: exit", c1, last(p1))
+        rt("03 outbox", outbox(w))
+        code, p = split_dialogue(w.env, split_args(a, 2), script_of(TWO))
+        rt("03 split A (into A pending)", code, last(p))
+        code, p = split_dialogue(w.env, split_args(b, 2), script_of(TWO))
+        rt("03 split B (from B pending)", code, last(p))
+        rt("03 pending fn split C ([c],[c])", pend(w, [c], [c]))
+        rt("03 pending fn merge A->C ids [a,c]", pend(w, [a, c], []))
+        rt("03 pending fn merge C->B ids [c,b]", pend(w, [c, b], []))
+        rt("03 pending fn merge X->A ids [x,a]", pend(w, [x, a], []))
+        rt("03 outbox", outbox(w))
+        untrigger(w, "ref.entity_redirect")
+        r = run_std(["events", "apply"], w.env)
+        rt("03 apply: exit", r.returncode)
+        c2, p2 = owner_run(w.env, merge_args(a, c))
+        rt("03 merge A->C after B->A applied (chain)", c2, last(p2))
+        rt("03 ents", ents(w), "resolve(B)", resolve(w, b), "resolve(A)", resolve(w, a), "resolve(C)", resolve(w, c))
+        rt("03 redirects", rows(w.ref_url, "SELECT old_entity_id,new_entity_id FROM ref.entity_redirect ORDER BY 1"))
+        rt("03 outbox", outbox(w))
+
+
+def test_r2_04_pending_from_b_vs_merge_chain(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    """pending A->B (blocked); merge X->A, merge B->C, merge A->C, split B, split A."""
+    with split_world(refdb, work_db, tmp_path) as w:
+        a, b, c, x = w.e["A"], w.e["B"], w.e["C"], w.e["X"]
+        trigger(w, "ref.entity_redirect")
+        c1, p1 = owner_run(w.env, merge_args(a, b))
+        rt("04 merge A->B blocked apply: exit", c1, last(p1))
+        for frm, into, lab in ((x, a, "X->A"), (b, c, "B->C"), (a, c, "A->C"), (c, b, "C->B")):
+            cc, pp = owner_run(w.env, merge_args(frm, into))
+            rt("04 merge", lab, "exit", cc, last(pp))
+        for ent, lab in ((a, "A"), (b, "B")):
+            cc, pp = split_dialogue(w.env, split_args(ent, 2), script_of(TWO))
+            rt("04 split", lab, "exit", cc, last(pp))
+        rt("04 outbox", outbox(w))
+        untrigger(w, "ref.entity_redirect")
+
+
+def test_r2_05_run_flow(refdb: PgServer, work_db: WorkDb, src_pg: PgServer, tmp_path: Path) -> None:
+    from psycopg.rows import dict_row
+    from standard.match import pipeline
+
+    with split_world(refdb, work_db, tmp_path) as w:
+        a, b = w.e["A"], w.e["B"]
+        title = T[CODES["A"]]
+        other = T[CODES["B"]]
+        with source_with_values(w, refdb, src_pg, tmp_path, [title, other, "zzz qqq unmatched text"]) as bid:
+            r1 = run_std(["run", "--binding", str(bid)], w.env)
+            vals = {n: v for v, n in rows(w.work_url, "SELECT value_id, norm_value FROM work.observed_value WHERE binding_id=%s", (bid,))}
+            rt("05 run1 exit", r1.returncode, "values", len(vals))
+
+            def hist(vid):
+                return rows(w.work_url, "SELECT mapping_id,state,entity_id,method,reason,ref_fingerprint,valid_to IS NULL FROM work.value_mapping WHERE value_id=%s ORDER BY 1", (vid,))
+
+            def show(tag):
+                for n, v in vals.items():
+                    h = hist(v)
+                    rt("05", tag, n[:18], [(m, s, e, me, rs, (fp or "")[:6], cur) for m, s, e, me, rs, fp, cur in h])
+
+            show("after run1")
+            title_n = [n for n in vals if n.startswith(title.lower()[:6]) or True]
+            # tiers where split row sits: split A, moving the title to the first new entity
+            picks = [([title], [SEEDED_CONCEPT]), TWO[1]]
+            pw.split_ok(w, a, picks)
+            show("after split")
+            r2 = run_std(["run", "--binding", str(bid)], w.env)
+            rt("05 run2 exit", r2.returncode)
+            show("after run2")
+            r3 = run_std(["run", "--binding", str(bid)], w.env)
+            rt("05 run3 exit", r3.returncode)
+            show("after run3 (nothing changed)")
+            # review answer simulated by the test's own SQL: close, insert resolved method review into new entity
+            new = new_entities(w, a)
+            tv = [v for n, v in vals.items() if current(w, "a1") is not None][0]
+            tvid = None
+            for n, v in vals.items():
+                cur = rows(w.work_url, "SELECT reason FROM work.value_mapping WHERE value_id=%s AND valid_to IS NULL", (v,))
+                if cur and cur[0][0] == "entity_split":
+                    tvid = v
+            rt("05 value in entity_split state:", tvid)
+            if tvid is not None:
+                with psycopg.connect(w.work_url) as work, psycopg.connect(w.ref_url) as ref:
+                    pv = work.execute("SELECT version FROM work.match_policy WHERE entity_type='field_of_study'").fetchone()[0]
+                    fp = pipeline.fingerprint(ref, work, pv)
+                    ev = work.execute("SELECT max(event_id) FROM work.decision_event").fetchone()[0]
+                    work.execute("UPDATE work.value_mapping SET valid_to=now() WHERE value_id=%s AND valid_to IS NULL", (tvid,))
+                    work.execute(
+                        "INSERT INTO work.value_mapping (value_id,state,entity_id,match_type,method,reason,ref_fingerprint,event_id) "
+                        "VALUES (%s,'resolved',%s,'exact','review',NULL,%s,%s)", (tvid, new[0], fp, ev))
+                    work.commit()
+                r4 = run_std(["run", "--binding", str(bid)], w.env)
+                rt("05 run4 (after review approve) exit", r4.returncode)
+                show("after run4")
+            # SELECT_SQL regression shapes
+            with psycopg.connect(w.work_url) as work, psycopg.connect(w.ref_url) as ref:
+                pv = work.execute("SELECT version FROM work.match_policy WHERE entity_type='field_of_study'").fetchone()[0]
+                fp = pipeline.fingerprint(ref, work, pv)
+                ev = work.execute("SELECT max(event_id) FROM work.decision_event").fetchone()[0]
+                vs = list(vals.values())
+                shapes = [(vs[0], "needs_review", None), (vs[1], "needs_review", "no_entity"), (vs[2], "needs_review", "entity_split")]
+                for vid, st, rs in shapes:
+                    work.execute("UPDATE work.value_mapping SET valid_to=now() WHERE value_id=%s AND valid_to IS NULL", (vid,))
+                    work.execute(
+                        "INSERT INTO work.value_mapping (value_id,state,entity_id,match_type,method,reason,ref_fingerprint,event_id) "
+                        "VALUES (%s,%s,NULL,'none','propagation',%s,'stale',%s)", (vid, st, rs, ev))
+                work.commit()
+                cur = work.cursor(row_factory=dict_row)
+                sel = cur.execute(pipeline.SELECT_SQL, [bid, 0, list(pipeline.NON_FINAL), fp, 100]).fetchall()
+                rt("05 SELECT_SQL with stale fp: selected", sorted(r["value_id"] for r in sel), "shapes (NULL, no_entity, entity_split)", [s[0] for s in shapes])
+                for vid, st, rs in shapes:
+                    work.execute("UPDATE work.value_mapping SET valid_to=now() WHERE value_id=%s AND valid_to IS NULL", (vid,))
+                    work.execute(
+                        "INSERT INTO work.value_mapping (value_id,state,entity_id,match_type,method,reason,ref_fingerprint,event_id) "
+                        "VALUES (%s,%s,NULL,'none','propagation',%s,%s,%s)", (vid, st, rs, fp, ev))
+                work.commit()
+                sel = cur.execute(pipeline.SELECT_SQL, [bid, 0, list(pipeline.NON_FINAL), fp, 100]).fetchall()
+                rt("05 SELECT_SQL with current fp: selected (none expected)", sorted(r["value_id"] for r in sel))
+                for vid, st, rs in shapes:
+                    work.execute("UPDATE work.value_mapping SET valid_to=now() WHERE value_id=%s AND valid_to IS NULL", (vid,))
+                    work.execute(
+                        "INSERT INTO work.value_mapping (value_id,state,entity_id,match_type,method,reason,ref_fingerprint,event_id) "
+                        "VALUES (%s,%s,NULL,'none','propagation',%s,'',%s)", (vid, st, rs, ev))
+                work.commit()
+                sel = cur.execute(pipeline.SELECT_SQL, [bid, 0, list(pipeline.NON_FINAL), fp, 100]).fetchall()
+                rt("05 SELECT_SQL with '' fp: selected", sorted(r["value_id"] for r in sel))

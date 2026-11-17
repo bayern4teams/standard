@@ -1,0 +1,25 @@
+00de45f20 IMPL P3-S06: red team round 1 fixes
+exit=0
+RT 03 merge B->A blocked apply: exit 1 CONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE. Fix the cause, then run `std events apply` again
+RT 03 outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.merge', False, 1, 'RaiseException: rt trigger\nCONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE')]
+RT 03 split A (into A pending) 1 error: entity.merge event 18 of entity 8 is not applied yet. Fix: run `std events apply`, then split again (the rules are checked on the result)
+RT 03 split B (from B pending) 1 error: entity.merge event 18 of entity 8 is not applied yet. Fix: run `std events apply`, then split again (the rules are checked on the result)
+RT 03 pending fn split C ([c],[c]) []
+RT 03 pending fn merge A->C ids [a,c] []
+RT 03 pending fn merge C->B ids [c,b] [(18, 'entity.merge', '8')]
+RT 03 pending fn merge X->A ids [x,a] []
+RT 03 apply: exit 0
+RT 03 merge A->C after B->A applied (chain) 0 binding 2: nothing written (write mode not confirmed, column action not confirmed): results in stdwork only
+RT 03 ents [(1, 'active', 1), (2, 'active', 1), (3, 'active', 1), (4, 'merged', 2), (5, 'active', 1), (6, 'active', 1), (7, 'active', 1), (8, 'merged', 1), (9, 'active', 1), (10, 'active', 1), (11, 'active', 1), (12, 'active', 1), (13, 'active', 2)] resolve(B) 13 resolve(A) 13 resolve(C) 13
+RT 03 redirects [(4, 13), (8, 4)]
+RT 03 outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.merge', True, 1, 'RaiseException: rt trigger\nCONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE'), (19, 'entity.merge', True, 0, None)]
+RT 04 merge X->A exit 1 error: entity.merge event 18 of entity 4 is not applied yet. Fix: run `std events apply`, then merge again (the rules are checked on the result)
+RT 04 merge B->C exit 1 CONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE. Fix the cause, then run `std events apply` again
+RT 04 merge A->C exit 1 error: entity.merge event 18 of entity 4 is not applied yet. Fix: run `std events apply`, then merge again (the rules are checked on the result)
+RT 04 merge C->B exit 1 error: entity.merge event 19 of entity 8 is not applied yet. Fix: run `std events apply`, then merge again (the rules are checked on the result)
+RT 04 split A exit 1 error: entity.merge event 18 of entity 4 is not applied yet. Fix: run `std events apply`, then split again (the rules are checked on the result)
+RT 04 split B exit 1 error: entity.merge event 18 of entity 4 is not applied yet. Fix: run `std events apply`, then split again (the rules are checked on the result)
+RT 04 outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.merge', False, 2, 'RaiseException: rt trigger\nCONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE'), (19, 'entity.merge', False, 0, None)]
+.RT 04 merge A->B blocked apply: exit 1 CONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE. Fix the cause, then run `std events apply` again
+.
+2 passed, 3 deselected in 10.29s

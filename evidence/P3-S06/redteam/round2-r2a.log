@@ -1,0 +1,28 @@
+00de45f20 IMPL P3-S06: red team round 1 fixes
+exit=0
+RT 01 name twice exit 1 | > error: new entity 1 names the same name or concept twice. Fix: type each one once | events 0 | unchanged True
+RT 01 name twice odd spaces exit 1 | > error: new entity 1 names the same name or concept twice. Fix: type each one once | events 0 | unchanged True
+RT 01 concept twice exit 1 | > error: new entity 1 names the same name or concept twice. Fix: type each one once | events 0 | unchanged True
+RT 01 concept twice 2nd entity exit 1 | > error: new entity 2 names the same name or concept twice. Fix: type each one once | events 0 | unchanged True
+RT 01 name twice in 2nd entity exit 1 | > error: new entity 2 names the same name or concept twice. Fix: type each one once | events 0 | unchanged True
+RT 01 name of 1st again in 2nd exit 1 | > error: 'delta craft studio' is not a free name of entity 4. Fix: choose each name of 4 for one new entity at most | events 0 | unchanged True
+RT 01 concept of 1st again in 2nd exit 1 | > error: '01.0102' is not a free concept of entity 4. Fix: choose each concept of 4 for one new entity at most | events 0 | unchanged True
+RT 01 case-different name twice exit 1 | > error: 'DELTA CRAFT STUDIO' is not a free name of entity 4. Fix: choose each name of 4 for one new entity at most | events 0 | unchanged True
+RT 01 valid split after all that: exit 0 events 1
+RT 01 ents [(1, 'active', 1), (2, 'active', 1), (3, 'active', 1), (4, 'split', 1), (5, 'active', 1), (6, 'active', 1), (7, 'active', 1), (8, 'active', 1), (9, 'active', 1), (10, 'active', 1), (11, 'active', 1), (12, 'active', 1), (13, 'active', 1), (14, 'active', 1), (15, 'active', 1)]
+RT 02 outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.split', False, 1, 'RaiseException: rt trigger\nCONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE')]
+RT 02 merge A->B exit 1 error: entity.split event 18 of entity 4 is not applied yet. Fix: run `std events apply`, then merge again (the rules are checked on the result)
+RT 02 merge C->A exit 1 error: entity.split event 18 of entity 4 is not applied yet. Fix: run `std events apply`, then merge again (the rules are checked on the result)
+RT 02 merge B->A exit 1 error: entity.split event 18 of entity 4 is not applied yet. Fix: run `std events apply`, then merge again (the rules are checked on the result)
+RT 02 pending_entity_events for unrelated merge ids []
+RT 02 pending fn [a],[a] [(18, 'entity.split', '4')]
+RT 02 pending fn [b,c],[] (unrelated) []
+RT 02 pending fn [x],[y] (unrelated) []
+RT 02 outbox unchanged (only event of split) [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.split', False, 1, 'RaiseException: rt trigger\nCONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE')]
+RT 02 second split A 1 error: entity.split event 18 of entity 4 is not applied yet. Fix: run `std events apply`, then split again (the rules are checked on the result)
+RT 02 apply after lifting: exit 0 std events apply: 1 applied, 0 already applied
+RT 02 outbox [(15, 'release.activate', True, 0, None), (16, 'entity.seed', True, 0, None), (18, 'entity.split', True, 1, 'RaiseException: rt trigger\nCONTEXT:  PL/pgSQL function rt_fail() line 1 at RAISE')] ents [(1, 'active', 1), (2, 'active', 1), (3, 'active', 1), (4, 'split', 1), (5, 'active', 1), (6, 'active', 1), (7, 'active', 1), (8, 'active', 1), (9, 'active', 1), (10, 'active', 1), (11, 'active', 1), (12, 'active', 1), (13, 'active', 1), (14, 'active', 1), (15, 'active', 1)]
+RT 02 pending fn after apply [a],[a] []
+RT 02 merge B->C after apply 0 binding 1: nothing written (write mode not confirmed, column action not confirmed): results in stdwork only
+.
+2 passed, 3 deselected in 29.41s

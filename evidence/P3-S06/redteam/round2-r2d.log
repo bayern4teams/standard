@@ -1,0 +1,27 @@
+00de45f20 IMPL P3-S06: red team round 1 fixes
+exit=0
+RT 05 run1 exit 0 values 3
+RT 05 after run1 craft delta [(8, 'resolved', 4, 'tier0.alias', None, 'b0deeb', True)]
+RT 05 after run1 craft theta [(9, 'resolved', 8, 'tier0.alias', None, 'b0deeb', True)]
+RT 05 after run1 zzz qqq unmatched  [(10, 'unresolved', None, 'tier0.none', None, 'b0deeb', True)]
+RT 05 after split craft delta [(8, 'resolved', 4, 'tier0.alias', None, 'b0deeb', False), (14, 'needs_review', None, 'propagation', 'entity_split', '', True)]
+RT 05 after split craft theta [(9, 'resolved', 8, 'tier0.alias', None, 'b0deeb', True)]
+RT 05 after split zzz qqq unmatched  [(10, 'unresolved', None, 'tier0.none', None, 'b0deeb', True)]
+RT 05 run2 exit 0
+RT 05 after run2 craft delta [(8, 'resolved', 4, 'tier0.alias', None, 'b0deeb', False), (14, 'needs_review', None, 'propagation', 'entity_split', '', True)]
+RT 05 after run2 craft theta [(9, 'resolved', 8, 'tier0.alias', None, 'b0deeb', True)]
+RT 05 after run2 zzz qqq unmatched  [(10, 'unresolved', None, 'tier0.none', None, 'b0deeb', True)]
+RT 05 run3 exit 0
+RT 05 after run3 (nothing changed) craft delta [(8, 'resolved', 4, 'tier0.alias', None, 'b0deeb', False), (14, 'needs_review', None, 'propagation', 'entity_split', '', True)]
+RT 05 after run3 (nothing changed) craft theta [(9, 'resolved', 8, 'tier0.alias', None, 'b0deeb', True)]
+RT 05 after run3 (nothing changed) zzz qqq unmatched  [(10, 'unresolved', None, 'tier0.none', None, 'b0deeb', True)]
+RT 05 value in entity_split state: 8
+RT 05 run4 (after review approve) exit 0
+RT 05 after run4 craft delta [(8, 'resolved', 4, 'tier0.alias', None, 'b0deeb', False), (14, 'needs_review', None, 'propagation', 'entity_split', '', False), (15, 'resolved', 14, 'review', None, 'cc6fb4', True)]
+RT 05 after run4 craft theta [(9, 'resolved', 8, 'tier0.alias', None, 'b0deeb', True)]
+RT 05 after run4 zzz qqq unmatched  [(10, 'unresolved', None, 'tier0.none', None, 'b0deeb', True)]
+RT 05 SELECT_SQL with stale fp: selected [8, 9] shapes (NULL, no_entity, entity_split) [8, 9, 10]
+RT 05 SELECT_SQL with current fp: selected (none expected) []
+RT 05 SELECT_SQL with '' fp: selected [8, 9]
+.
+1 passed, 4 deselected in 11.42s
