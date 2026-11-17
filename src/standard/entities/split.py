@@ -64,14 +64,14 @@ CLOSE_NAME_SQL = (
     "UPDATE ref.entity_name SET valid_to = now() "
     "WHERE entity_id = %s AND valid_to IS NULL AND name_id = ANY(%s)"
 )
-COPY_MAP_SQL = (
-    "INSERT INTO ref.entity_external_map (entity_id, concept_id, match_type, via, event_id) "
-    "SELECT %s, concept_id, match_type, 'split', %s FROM ref.entity_external_map "
-    "WHERE entity_id = %s AND valid_to IS NULL AND concept_id = ANY(%s)"
-)
 CLOSE_MAP_SQL = (
     "UPDATE ref.entity_external_map SET valid_to = now() "
-    "WHERE entity_id = %s AND valid_to IS NULL AND concept_id = ANY(%s)"
+    "WHERE entity_id = %s AND valid_to IS NULL AND concept_id = ANY(%s) "
+    "RETURNING concept_id, match_type"
+)
+REOPEN_MAP_SQL = (
+    "INSERT INTO ref.entity_external_map (entity_id, concept_id, match_type, via, event_id) "
+    "VALUES (%s, %s, %s, 'split', %s)"
 )
 CLOSE_MAPPING_SQL = (
     "UPDATE work.value_mapping SET valid_to = now() WHERE entity_id = %s AND valid_to IS NULL "
@@ -174,14 +174,15 @@ def apply_split(ref: psycopg.Connection[Any], event_id: int, payload: dict[str, 
         ref.execute(NEW_ENTITY_SQL, [e, event_id, a])
         ref.execute(LINK_SQL, [a, e, event_id])
         copied = ref.execute(COPY_NAME_SQL, [e, event_id, a, new["names"]]).rowcount
-        copied_maps = ref.execute(COPY_MAP_SQL, [e, event_id, a, new["concepts"]]).rowcount
-        if copied != len(new["names"]) or copied_maps != len(new["concepts"]):
+        closed = ref.execute(CLOSE_MAP_SQL, [a, new["concepts"]]).fetchall()
+        if copied != len(new["names"]) or len(closed) != len(new["concepts"]):
             raise SplitError(
                 f"a name or concept chosen for entity {e} is no longer current on entity {a}. "
                 "Fix: run the split again"
             )
         ref.execute(CLOSE_NAME_SQL, [a, new["names"]])
-        ref.execute(CLOSE_MAP_SQL, [a, new["concepts"]])
+        for concept_id, match_type in closed:  # after the close: one current exact row per concept
+            ref.execute(REOPEN_MAP_SQL, [e, concept_id, match_type, event_id])
     ref.execute(SPLIT_SQL, [a])
 
 
