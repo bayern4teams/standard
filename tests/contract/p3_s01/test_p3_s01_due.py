@@ -81,6 +81,7 @@ def test_P3_S01_T01_due_sources_are_those_whose_cadence_has_passed(
                     expected.add(code)
             seed(conn, rows)
             before = conn.execute("SELECT count(*) FROM work.release_check").fetchone()[0]
+            events_before = conn.execute("SELECT count(*) FROM work.decision_event").fetchone()[0]
             got = _dry_run(env, NOW)
             assert got == expected, (
                 f"round {rnd}: due {sorted(got)}, expected {sorted(expected)}; "
@@ -88,8 +89,10 @@ def test_P3_S01_T01_due_sources_are_those_whose_cadence_has_passed(
             )
             after = conn.execute("SELECT count(*) FROM work.release_check").fetchone()[0]
             assert after == before, "--dry-run wrote release_check rows"
-            events = conn.execute("SELECT count(*) FROM work.decision_event").fetchone()[0]
-            assert events == 0, f"--dry-run recorded {events} decision event(s)"
+            events_after = conn.execute("SELECT count(*) FROM work.decision_event").fetchone()[0]
+            assert events_after == events_before, (
+                f"--dry-run recorded {events_after - events_before} decision event(s)"
+            )
 
 
 def test_P3_S01_X02_a_source_never_checked_is_due(
