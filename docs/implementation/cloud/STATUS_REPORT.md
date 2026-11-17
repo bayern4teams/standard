@@ -3,7 +3,9 @@
 The platform maps input databases to one set of reference entities, then writes the result back.
 Phase 0 builds the reference data. Phase 1 builds matching and write-back for one tier. Phases 2 and 3 build the other matching tiers and the release-change handling.
 
-Updated 2026-11-16. Replaces the 2026-11-12 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-16 10:27Z) and the git log subjects.
+Updated 2026-11-17 11:15Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
+
+Reminder: "finalized" means "Green except my gates" (G-VOCAB, G-SRC, G-NACE, Wikidata terms #214, and the missing embedder, reranker and decision model).
 
 ## Summary by phase
 
@@ -14,10 +16,10 @@ Done means the tests pass and the red team passed. "Not checked" means the sourc
 | 0 | 17 | 1 | 0 | 0 | 0 | 0 | 2 | 14 |
 | 1 | 15 | 0 | 7 | 0 | 0 | 0 | 1 | 7 |
 | 2 | 11 | 8 | 0 | 0 | 0 | 3 | 0 | 0 |
-| 3 | 10 | 0 | 0 | 0 | 10 | 0 | 0 | 0 |
-| Total | 53 | 4 | 10 | 0 | 12 | 3 | 3 | 21 |
+| 3 | 10 | 0 | 2 | 0 | 8 | 0 | 0 | 0 |
+| Total | 53 | 9 | 9 | 0 | 8 | 3 | 3 | 21 |
 
-Full verify 2026-11-17 on head 1a3bc44: `4 failed, 1075 passed`; the 4 failures are owner gates (G-SRC, G-NACE and Wikidata terms, G-VOCAB). Phase 1 is finalized in the owner's sense (green except gates); Phase 2 is not.
+Full verify 2026-11-17 on head 1a3bc44: `4 failed, 1075 passed`; the 4 failures are owner gates (G-SRC, G-NACE and Wikidata terms, G-VOCAB). Phase 1 is finalized in the owner's sense (green except gates). Phase 2 is not yet: all its steps are built, but full verify #2 (head eccfe25, new migrations 0009, 0012 to 0014) is still running in clone A and not read; mutation gates, `--step` and acceptance runs are not run; the Phase 2 CI push waits for a GitLab runner (pipeline #179 stuck). Phase 3: P3-S01 and P3-S02 are built with red teams open.
 Nothing from this branch is merged to `main`.
 
 ## Phase 0: reference data
@@ -82,8 +84,8 @@ Nothing from this branch is merged to `main`.
 
 | Step | What it delivers | State | What it covers in the whole product |
 |---|---|---|---|
-| P3-S01 | Daily check job and per-source cadence | Not started | Detects new reference releases |
-| P3-S02 | Release diff for full files and deltas | Not started | Shows what changed in a release |
+| P3-S01 | Daily check job and per-source cadence | Built, red team open: round 1 and 2 fixes done (IMPL 039b7f2, c694ad1, 6a1ba4e; 578 passed); round 3 running (WIP 070f022); owner items open (no version header never fetched, fixed-version source fails every run, fetch and load only) | Detects new reference releases |
+| P3-S02 | Release diff for full files and deltas | Built, red team open: IMPL e12b7f2 (`std release diff`, stdref 0010); round 1 running (WIP 2481c08); owner items open (CIP/ISIC re-parent split differs from plan T02, crosswalk-row diff not built) | Shows what changed in a release |
 | P3-S03 | Impact analysis | Not started | Finds mappings a release change affects |
 | P3-S04 | Apply: safe changes automatic, the rest to review | Not started | Applies releases with review |
 | P3-S05 | Merges of canonical entities | Not started | Entity merges |
@@ -107,9 +109,7 @@ Nothing from this branch is merged to `main`.
 - Phase-1 write-back, undo, in-place correction and the Argilla audit (P1-S09 to P1-S14) are built. Their red teams are open, and they are not checked on real input databases.
 - Tier 1 embedding and reranking (P2-S04, P2-S05): skipped for models.
 - Tier 2 decision model (part of P2-S06): skipped for models.
-- Phase commands and run orchestration (P2-S08): not started. `std run --phase tier3` exists from P2-S06.
-- Benchmark harness (P2-S09): not started.
-- Phase 3: nothing built.
+- Phase 3 steps P3-S03 to P3-S10: not started (impact analysis, apply, merges, splits, propagation, orphan check, backups, exit).
 
 ## Open items that need the owner
 
