@@ -19,7 +19,7 @@ Done means the tests pass and the red team passed. "Not checked" means the sourc
 | 3 | 10 | 0 | 2 | 0 | 8 | 0 | 0 | 0 |
 | Total | 53 | 9 | 9 | 0 | 8 | 3 | 3 | 21 |
 
-Full verify 2026-11-17 on head 1a3bc44: `4 failed, 1075 passed`; the 4 failures are owner gates (G-SRC, G-NACE and Wikidata terms, G-VOCAB). Phase 1 is finalized in the owner's sense (green except gates). Phase 2 is not yet: all its steps are built, but full verify #2 (head eccfe25, new migrations 0009, 0012 to 0014) is still running in clone A and not read; mutation gates, `--step` and acceptance runs are not run; the Phase 2 CI push waits for a GitLab runner (pipeline #179 stuck). Phase 3: P3-S01 and P3-S02 are built with red teams open.
+Full verify 2026-11-17 on head 1a3bc44: `4 failed, 1075 passed`; the 4 failures are owner gates (G-SRC, G-NACE and Wikidata terms, G-VOCAB). Phase 1 is finalized in the owner's sense (green except gates). Phase 2 is finalized in that sense too: full verify #2 (head eccfe25) gave `5 failed, 1 error, 1092 passed`; the 4 gate failures are owner gates (G-SRC, G-NACE and Wikidata terms, G-VOCAB, Wikidata release file) and the other two (P0-S06 T02 DNS on the server, P0-S17 T02 fixture timeout) pass when rerun alone. Not run: mutation gates, `--step` and acceptance runs are not run; the Phase 2 CI push waits for a GitLab runner (pipeline #179 stuck). Phase 3: P3-S01 and P3-S02 are built with red teams open.
 Nothing from this branch is merged to `main`.
 
 ## Phase 0: reference data
