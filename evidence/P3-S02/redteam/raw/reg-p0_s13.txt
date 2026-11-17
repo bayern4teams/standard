@@ -1,0 +1,12 @@
+e279545d7 WIP REDTEAM P3-S02: round 2 probe fix
+exit=1
+..EE........                                                             [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_P0_S13_T02_onet_occupations_attach_exactly_on_one_to_one_esco_pairs _
+refdb_loaded: volume std-test-refdb-d6d985eb exists but its load never finished; ask the owner to remove it (`docker volume rm std-test-refdb-d6d985eb`, B2) and rerun
+_ ERROR at setup of test_P0_S13_T03_onet_15_1252_00_is_not_attached_and_links_to_software_developer _
+refdb_loaded: volume std-test-refdb-d6d985eb exists but its load never finished; ask the owner to remove it (`docker volume rm std-test-refdb-d6d985eb`, B2) and rerun
+=========================== short test summary info ============================
+ERROR tests/contract/p0_s13/test_p0_s13_full.py::test_P0_S13_T02_onet_occupations_attach_exactly_on_one_to_one_esco_pairs
+ERROR tests/contract/p0_s13/test_p0_s13_full.py::test_P0_S13_T03_onet_15_1252_00_is_not_attached_and_links_to_software_developer
+10 passed, 2 errors in 30.44s

@@ -1,0 +1,5 @@
+RT1 load gleif 2026-11-11-d 0 validated std refdata load: gleif 2026-11-11-d validated: diff/apply arrives in Phase 3; only first loads are supported now
+RT1 GLSAME2 0 std release diff: gleif 2026-11-11-d: 0 added, 0 removed, 0 changed {}
+RT1 MISUSE2 1 error: cip2020 has no delta diff: only gleif and geonames publish deltas (D23). Fix: drop --delta and load the full release with `std refdata load` validated validated diff rows 2 plain 0
+RT1 load gleif 2026-11-11-d 0 validated std refdata load: gleif 2026-11-11-d validated: diff/apply arrives in Phase 3; only first loads are supported now
+RT1 PRUNE1 run1 0 2 2 run2 0 1 1 counts [({'added': 0, 'changed': 1, 'removed': 0},)] run3(bad checksum) 1 mplate/pytest-424/test_rt2_rerun_with_fewer_chan0/data/releases/gleif/2026-11-11-d: nothing. Fix: fetch the release again as a new version; never edit a release 1
