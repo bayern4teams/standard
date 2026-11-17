@@ -253,3 +253,50 @@ def test_P3_S01_X09_fetched_never_loaded_release_is_loaded_not_downloaded_again(
     )
     for n, r in enumerate(results, 1):
         assert r.returncode == 0, f"run {n} exited {r.returncode}:\n{_out(r)[-2000:]}"
+
+
+def test_P3_S01_X10_validated_release_is_not_restaged_or_re_evented(
+    psl_world: tuple[Path, Path, WorkDb, str],
+) -> None:
+    """F11 (REDTEAM round 3): a release that waits for apply (P3-S04) is loaded, not pending. The
+    plan (step 4) stages and validates it once; a later due run with an unchanged remote does
+    nothing to it: no new decision event, `changed = false`."""
+    env, _data_dir, work_db, ref_admin_url = psl_world
+    with Remote({PSL_PATH: (200, {"ETag": '"p1"'}, PSL_BODY)}) as remote:
+        seam = remote.url(PSL_PATH)
+        for version in (V1, V2):
+            _owner(env, ["fetch", "--source", "psl", "--version", version], seam)
+            _owner(env, ["load", "--source", "psl", "--version", version], seam)
+        assert _releases(ref_admin_url, "psl") == [(V1, "active"), (V2, "validated")], (
+            f"setup: psl releases {_releases(ref_admin_url, 'psl')}"
+        )
+        with work_conn(work_db) as conn:
+            row = conn.execute(
+                "SELECT count(*) FROM work.decision_event WHERE action LIKE 'release.%'"
+            ).fetchone()
+        assert row is not None
+        events_after_setup = row[0]
+        since = utc_now()
+        results, _gets = _two_due_runs(env, work_db, seam, remote)
+
+    with work_conn(work_db) as conn:
+        row = conn.execute(
+            "SELECT count(*) FROM work.decision_event WHERE action LIKE 'release.%'"
+        ).fetchone()
+        checks = conn.execute(
+            "SELECT changed FROM work.release_check WHERE source = 'psl' AND checked_at > %s",
+            (since,),
+        ).fetchall()
+    assert row is not None
+    assert row[0] == events_after_setup, (
+        f"release.* events: {events_after_setup} after the setup, {row[0]} after two due runs: "
+        "the job staged and validated the waiting release again"
+    )
+    # the due rows of the runs: `_due_again` deletes the earlier row, so only run 2's row remains
+    assert checks == [(False,)], (
+        f"release_check rows of psl after run 2: {checks}, expected one row with changed false: "
+        "the remote did not change and the release on disk is already loaded"
+    )
+    assert _releases(ref_admin_url, "psl") == [(V1, "active"), (V2, "validated")]
+    for n, r in enumerate(results, 1):
+        assert r.returncode == 0, f"run {n} exited {r.returncode}:\n{_out(r)[-2000:]}"
