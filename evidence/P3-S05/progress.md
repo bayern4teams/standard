@@ -72,3 +72,6 @@
   own probes on the server clone (not committed as tests, source in `redteam/rt_probe.py.txt`).
 - Open for the implementer: F1 (high: pending `entity.merge` events are not seen by `check`; outbox wedge), F2 (medium: work side moves before the
   ref side applies), F5 (low). Owner items F3, F4, F7, F8.
+
+## IMPL round 1 fixes
+F1: merge.check_pending refuses while an unapplied entity.merge names A or B. F2: mapping move is now events work handler (move_mappings), runs after ref commit with the outbox mark. Graphs not used (small, known files).
