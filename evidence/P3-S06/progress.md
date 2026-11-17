@@ -66,3 +66,14 @@
 - Done: `src/standard/entities/split.py` (command, `entity.split` handler on stdref, work-side `needs_review` step), `std entity split` in `cli.py` (shared `entity_command`), `split.register()` in `stage.register()`, `tests/unit/test_cli.py` stub assertion moved from `entity split` to `entity at` (P3-S07).
 - Server: `tests/contract/p3_s06 --runxfail` 6 passed (T02 with Argilla), `tests/unit/test_cli.py` 40 passed; guards 8 pass. No migration.
 - Next: the lead removes P3-S06 from `tests/pending.txt` after the red team (the owner items above stand).
+
+### Implementer owner items (the plan is silent; copied from the report, `.handoff/` is git-ignored)
+
+- Prompts exactly as the tests lock them (names, then concepts, per new entity; the typed confirmation last).
+- New entities are `active`, with A's type and subtype.
+- Chosen names and concept rows are MOVED (old row closed, new row with the split event; the unique index on current exact concept rows forces this for concepts); names and concepts nobody chose stay on A.
+- A name or concept goes to at most one new entity; each new entity needs at least one name (concepts may be none).
+- `--into-new` below 2 and a non-active A are refused; a pending unapplied `entity.merge` or `entity.split` of A is refused.
+- The mapping row is `needs_review`, `entity_id` NULL, `match_type` `none`; the split does not push (the owner runs `std review push`).
+- Gap: `merge.check_pending` ignores a pending unapplied `entity.split` of A or B; the outbox then stops at the merge (the rules are checked again on apply), nothing is half-applied.
+- No migration; no test is marked M, so the mutation gate does not cover `split.py`.
