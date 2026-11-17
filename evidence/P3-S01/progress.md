@@ -26,3 +26,11 @@
 
 - T03 (strengthened): `esco` (first in registry order) and `isco08` fail (connection refused), `nace21` (later in registry and alphabetical order, manual source with a registered release 2.1 and a page `NACE v2.2`) must still be checked: stdout line `MANUAL DOWNLOAD NEEDED: nace21 2.2 ...`, one `release.manual_needed` event and a `release_check` row. The NACE page uses the same `<label> v<version>` format as ESCO (choice 6); the local NACE version is the registered `nace21` release `2.1`.
 - The plan's migration name `stdwork/0009_release_check.sql` is taken: `0009_write_history.sql` exists and `0013_review.sql` is the newest. The tests do not depend on the file name; the implementer needs the next free number.
+
+## Implementer
+
+- Graphs: not used (the files were small and named by the plan and tests; read directly).
+- Done: `stdwork/0014_release_check.sql` (0009 taken, 0013 newest; adds the five action types and `work.release_check`), `release/daily.py` (due rule, check, manual alert, automatic fetch + load, per-source failure), `CADENCE_DAYS` in `refdata/sources.py`, the `STD_TEST_SOURCE_URL_<CODE>` seam and `page_version` in `refdata/fetch.py`, `std release daily [--dry-run] [--now]` in `cli.py`.
+- Server run (`--runxfail`): X01, X02, X03, T02, T03 pass; T01 fails at its `--dry-run recorded N decision event(s)` assertion: a fresh work DB holds 12 `policy.change` events from `stdwork/0004` (one per entity type), so `events == 0` can never hold. Rounds 1 to 4 of T01 are unverified until that assertion is fixed by the test writer.
+- Guard `check_no_mocks` rejects the f-string `f"STD_TEST_SOURCE_URL_{code}"` (it reads the literal prefix as a seam name that does not match `^STD_TEST_(CRASH|SOURCE_URL)_[A-Z0-9_]+$`). Not worked around (B7); the guard regex needs `([A-Z0-9_]+)?` at the end, or the lead picks another form.
+- Owner items: automatic changed source runs fetch + load only (diff, impact, apply, review push are P3-S02 to P3-S04); a probe with no remote version counts as not changed; monthly = 30 d, quarterly = 91 d; a failing source writes no row (due again next run); the page version regex is `v<digits.dots>` for every manual source (ESCO, NACE, BLS page formats are handoff-02 items).
