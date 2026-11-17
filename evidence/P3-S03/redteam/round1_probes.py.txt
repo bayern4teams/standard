@@ -1,0 +1,166 @@
+"""Red-team probes of P3-S03 (not part of the repo)."""
+from __future__ import annotations
+
+import subprocess
+import sys
+import types
+from pathlib import Path
+from random import Random
+
+import psycopg
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "p3_s03"))
+import p3_s03_world as W  # noqa: E402
+from p3_s03_world import Case, Plant, impact_world, impact, nv  # noqa: E402
+from support.containers import PgServer, WorkDb  # noqa: E402
+
+XI = W.NEW_TITLE["xi"]
+T = W.CIP_TITLE
+
+
+@pytest.fixture
+def noimpact(monkeypatch):
+    monkeypatch.setattr(W, "impact_ok", lambda *a: types.SimpleNamespace(returncode=0))
+
+
+def q(url, sql, args=()):
+    with psycopg.connect(url, autocommit=True) as c:
+        cur = c.execute(sql, args)
+        return cur.fetchall() if cur.description else None
+
+
+def show(tag, r):
+    print(f"RT[{tag}] exit={r.returncode}\n{(r.stdout or '')[-600:]}\n{(r.stderr or '')[-600:]}", flush=True)
+
+
+def items(work_db, rid):
+    return q(work_db.admin_url(), "SELECT external_id, change, affected_value_ids, status, event_id FROM work.release_impact_item WHERE release_id=%s ORDER BY 1", (rid,))
+
+
+def test_a_not_diffed(refdb, work_db, tmp_path, rng):
+    case = Case("a", "cip", {}, {}, ())
+    from contract.p3_s02.p3_s02_world import two_release_world, diff_ok
+    from p3_s03_world import cip_rows, CIP, CIP_V1, CIP_V2
+    from contract.p0_s07.p0_s07_refdata import write_cip_release
+
+    def write(d, v):
+        write_cip_release(d, v, cip_rows({}, {}, []) if v == CIP_V1 else cip_rows({"02.0104": XI}, {}, ["02.0103"]))
+
+    with two_release_world(refdb, work_db, tmp_path, CIP, (CIP_V1, CIP_V2), write) as w:
+        r = impact(w.env, CIP, CIP_V2)
+        show("A not diffed", r)
+        print("RT[A] items", items(work_db, w.v2_id), "events", q(work_db.admin_url(), "select count(*) from work.decision_event where action='release.impact'"))
+        print("RT[A] report", (w.env.parent / "release-reports" / f"{CIP}-{CIP_V2}.md").read_text())
+
+
+def test_b_duplicate_name(noimpact, refdb, work_db, tmp_path, rng):
+    case = Case("b", "cip", {"01.0102": "changed"}, {}, (Plant("v", T["01.0102"], "01.0102", matched=T["01.0102"]),), rename={"01.0102": W.NEW_TITLE["omicron"]})
+    with impact_world(refdb, work_db, tmp_path, rng, case) as o:
+        ent = W.entity_of(o.ref_url, "cip2020", "01.0102")
+        # duplicate current name row of the same entity (higher name_id), e.g. same title from a second concept/lang
+        q(o.ref_url, "INSERT INTO ref.entity_name (entity_id, entity_type, name, norm_name, lang, name_type, source_kind, trusted, source_concept_id, source_release_id) SELECT entity_id, entity_type, name, norm_name, 'de', name_type, source_kind, trusted, source_concept_id, source_release_id FROM ref.entity_name WHERE entity_id=%s AND name=%s", (ent, T["01.0102"]))
+        print("RT[B] name rows", q(o.ref_url, "select name_id, lang, valid_to from ref.entity_name where entity_id=%s and name=%s order by 1", (ent, T["01.0102"])))
+        print("RT[B] mapping cands", q(work_db.admin_url(), "select candidates from work.value_mapping where value_id=%s", (o.ids["v"],)))
+        r = impact(o.env, o.source, o.version)
+        show("B dup name", r)
+        print("RT[B] items", items(work_db, o.release_id))
+
+
+def test_c_rerun_stale_decided(noimpact, refdb, work_db, tmp_path, rng):
+    case = Case("c", "cip", {"02.0101": "changed"}, {}, (Plant("v", XI, "01.0101"),), rename={"02.0101": XI})
+    with impact_world(refdb, work_db, tmp_path, rng, case) as o:
+        r1 = impact(o.env, o.source, o.version); show("C run1", r1)
+        print("RT[C] items1", items(work_db, o.release_id))
+        r2 = impact(o.env, o.source, o.version); show("C run2", r2)
+        print("RT[C] items2", items(work_db, o.release_id), "events", q(work_db.admin_url(), "select count(*) from work.decision_event where action='release.impact'"))
+        # decided item: accept, then add a second value for the same name; rerun
+        q(work_db.admin_url(), "UPDATE work.release_impact_item SET status='accepted'")
+        W_case = Case("c2", "cip", {}, {}, (Plant("v2", XI, "01.0101"),))
+        # plant a second resolved value with the same norm_value (new binding label)
+        with psycopg.connect(work_db.admin_url(), autocommit=True) as c:
+            b = c.execute("select binding_id from work.source_binding limit 1").fetchone()[0]
+            ev = c.execute("select event_id from work.decision_event limit 1").fetchone()[0]
+            vid = c.execute("INSERT INTO work.observed_value (binding_id, norm_value, context_hash, display_value, occurrences) VALUES (%s,%s,'h2','x',5) RETURNING value_id", (b, nv(XI))).fetchone()[0]
+            c.execute("INSERT INTO work.value_mapping (value_id,state,entity_id,match_type,method,tier,candidates,ref_fingerprint,event_id) VALUES (%s,'resolved',%s,'exact','tier0.alias',0,'[]'::jsonb,%s,%s)", (vid, W.entity_of(o.ref_url, "cip2020", "01.0101"), "0"*64, ev))
+        r3 = impact(o.env, o.source, o.version); show("C run3 after accept+new value", r3)
+        print("RT[C] items3 (new value", vid, ")", items(work_db, o.release_id))
+        # close the original mapping so nothing touches; rerun a decided item stays; open stale
+        q(work_db.admin_url(), "UPDATE work.release_impact_item SET status='open'")
+        q(work_db.admin_url(), "UPDATE work.value_mapping SET valid_to=now() WHERE valid_to IS NULL")
+        r4 = impact(o.env, o.source, o.version); show("C run4 nothing touches", r4)
+        print("RT[C] items4", items(work_db, o.release_id))
+        print("RT[C] report4", (o.env.parent / "release-reports" / f"{o.source}-{o.version}.md").read_text())
+        # grants as std_app
+        for sql in ("DELETE FROM work.release_impact_item", "TRUNCATE work.release_impact_item", "UPDATE work.release_impact_item SET event_id=event_id", "UPDATE work.release_impact_item SET status='bogus'", "UPDATE work.release_impact_item SET change='x', release_id=release_id+1"):
+            try:
+                with psycopg.connect(work_db.app_url(), autocommit=True) as c:
+                    c.execute(sql)
+                print("RT[grants]", sql, "-> allowed")
+            except Exception as e:
+                print("RT[grants]", sql, "-> refused", type(e).__name__)
+        try:
+            with psycopg.connect(work_db.admin_url(), autocommit=True) as c:
+                c.execute("DELETE FROM work.release_impact_item")
+            print("RT[grants] admin DELETE allowed")
+        except Exception as e:
+            print("RT[grants] admin DELETE refused", type(e).__name__)
+
+
+def test_d_concurrent(noimpact, refdb, work_db, tmp_path, rng):
+    case = Case("d", "cip", {"02.0101": "changed"}, {}, (Plant("v", XI, "01.0101"),), rename={"02.0101": XI})
+    with impact_world(refdb, work_db, tmp_path, rng, case) as o:
+        cmd = ["uv", "run", "std", "release", "impact", "--source", o.source, "--version", o.version]
+        from support.cli import run_std
+        import concurrent.futures as cf
+        with cf.ThreadPoolExecutor(4) as ex:
+            rs = list(ex.map(lambda _: impact(o.env, o.source, o.version), range(4)))
+        for i, r in enumerate(rs):
+            show(f"D conc{i}", r)
+        print("RT[D] items", items(work_db, o.release_id), "events", q(work_db.admin_url(), "select count(*) from work.decision_event where action='release.impact'"))
+        print("RT[D] migrate again:", end=" ")
+        m = run_std(["db", "migrate"], o.env); show("D migrate", m)
+
+
+def test_e_hostile_report(noimpact, refdb, work_db, tmp_path, rng):
+    case = Case("e", "cip", {"02.0101": "changed"}, {}, (Plant("v", XI, "01.0101"),), rename={"02.0101": XI})
+    with impact_world(refdb, work_db, tmp_path, rng, case) as o:
+        bad = "02.0101`\n# Injected heading\n- [x](http://evil) `y"
+        q(o.ref_url, "UPDATE ref.external_concept SET external_id=%s WHERE external_id='02.0101'", (bad,))
+        q(o.ref_url, "UPDATE ref.release_diff SET external_id=%s WHERE external_id='02.0101'", (bad,))
+        r = impact(o.env, o.source, o.version); show("E hostile id", r)
+        print("RT[E] report:\n" + (o.env.parent / "release-reports" / f"{o.source}-{o.version}.md").read_text())
+
+
+def test_f_odd_candidates(noimpact, refdb, work_db, tmp_path, rng):
+    case = Case("f", "cip", {"01.0102": "changed"}, {}, (Plant("v", T["01.0102"], "01.0102", matched=T["01.0102"]),), rename={"01.0102": W.NEW_TITLE["omicron"]})
+    with impact_world(refdb, work_db, tmp_path, rng, case) as o:
+        for cand in ("'null'::jsonb", "'{}'::jsonb", "'[{\"name_id\": \"abc\"}]'::jsonb", "NULL"):
+            try:
+                q(work_db.admin_url(), "UPDATE work.value_mapping SET candidates=" + cand + " WHERE value_id=%s AND valid_to IS NULL", (o.ids["v"],))
+            except Exception as e:
+                print("RT[F] cannot plant", cand, type(e).__name__); continue
+            r = impact(o.env, o.source, o.version); show(f"F candidates={cand}", r)
+        # odd candidates on a NON-tier0 mapping (a review mapping): does it crash the run?
+        with psycopg.connect(work_db.admin_url(), autocommit=True) as c:
+            b = c.execute("select binding_id from work.source_binding limit 1").fetchone()[0]
+            ev = c.execute("select event_id from work.decision_event limit 1").fetchone()[0]
+            vid = c.execute("INSERT INTO work.observed_value (binding_id, norm_value, context_hash, display_value, occurrences) VALUES (%s,'zzz','h3','x',5) RETURNING value_id", (b,)).fetchone()[0]
+            c.execute("INSERT INTO work.value_mapping (value_id,state,entity_id,match_type,method,tier,candidates,ref_fingerprint,event_id) VALUES (%s,'needs_review',NULL,'none','tier0.none',0,'{\"a\":1}'::jsonb,%s,%s)", (vid, "0"*64, ev))
+        r = impact(o.env, o.source, o.version); show("F odd candidates on needs_review", r)
+
+
+@pytest.mark.parametrize("cand", ["'null'::jsonb", "'{\"a\":1}'::jsonb", "'[{\"name_id\": \"abc\"}]'::jsonb", "'[{\"name_id\": null}]'::jsonb", "'[1]'::jsonb"])
+def test_g_odd_resolved(noimpact, refdb, work_db, tmp_path, rng, cand):
+    case = Case("g", "cip", {"01.0102": "changed"}, {}, (), rename={"01.0102": W.NEW_TITLE["omicron"]})
+    with impact_world(refdb, work_db, tmp_path, rng, case) as o:
+        with psycopg.connect(work_db.admin_url(), autocommit=True) as c:
+            ev = c.execute("select event_id from work.decision_event limit 1").fetchone()[0]
+            db = c.execute("INSERT INTO work.source_db (name, kind, env_prefix) VALUES ('g','postgres','G') RETURNING db_id").fetchone()[0]
+            b = c.execute("INSERT INTO work.source_binding (db_id, schema_name, table_name, column_name, data_type, entity_type, status, event_id) VALUES (%s,'public','t','c','text','field_of_study','confirmed',%s) RETURNING binding_id", (db, ev)).fetchone()[0]
+            vid = c.execute("INSERT INTO work.observed_value (binding_id, norm_value, context_hash, display_value, occurrences) VALUES (%s,'zzz','h3','x',5) RETURNING value_id", (b,)).fetchone()[0]
+            try:
+                c.execute("INSERT INTO work.value_mapping (value_id,state,entity_id,match_type,method,tier,candidates,ref_fingerprint,event_id) VALUES (%s,'resolved',%s,'exact','tier0.alias',0," + cand + ",%s,%s)", (vid, W.entity_of(o.ref_url, "cip2020", "01.0101"), "0"*64, ev))
+            except Exception as e:
+                print("RT[G] cannot plant", cand, type(e).__name__); return
+        r = impact(o.env, o.source, o.version); show("G resolved candidates=" + cand, r)

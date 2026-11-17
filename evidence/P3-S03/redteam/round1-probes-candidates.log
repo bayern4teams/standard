@@ -1,0 +1,12 @@
+RT[G resolved candidates='null'::jsonb] exit=1
+error: std release impact failed. Fix: start docker/refdb and run `std db migrate`. Detail: cannot extract elements from a scalar
+.RT[G resolved candidates='{"a":1}'::jsonb] exit=1
+error: std release impact failed. Fix: start docker/refdb and run `std db migrate`. Detail: cannot extract elements from an object
+.RT[G resolved candidates='[{"name_id": "abc"}]'::jsonb] exit=1
+error: std release impact failed. Fix: start docker/refdb and run `std db migrate`. Detail: invalid input syntax for type bigint: "abc"
+.RT[G resolved candidates='[{"name_id": null}]'::jsonb] exit=0
+std release impact: cip2020 2020-s03b: 0 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md
+.RT[G resolved candidates='[1]'::jsonb] exit=0
+std release impact: cip2020 2020-s03b: 0 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md
+.
+5 passed, 6 deselected in 17.09s

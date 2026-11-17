@@ -1,0 +1,62 @@
+RT[A not diffed] exit=0
+std release impact: cip2020 2020-s03b: 0 of 0 diff rows touching, report release-reports/cip2020-2020-s03b.md
+RT[A] items [] events [(1,)]
+RT[A] report # Impact of 2020-s03b
+Diff rows: 0, touching: 0
+## Touching items
+.RT[B] name rows [(7, 'en', None), (27, 'de', None)]
+RT[B] mapping cands [([{'reason': 'exact_name', 'name_id': 7, 'entity_id': 4}],)]
+RT[B dup name] exit=0
+std release impact: cip2020 2020-s03b: 0 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md
+RT[B] items []
+.RT[C run1] exit=0
+std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md
+RT[C] items1 [('02.0101', 'changed', [1], 'open', 21)]
+RT[C run2] exit=0
+std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md
+RT[C] items2 [('02.0101', 'changed', [1], 'open', 22)] events [(2,)]
+RT[C run3 after accept+new value] exit=0
+std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md
+RT[C] items3 (new value 2 ) [('02.0101', 'changed', [1], 'accepted', 22)]
+RT[C run4 nothing touches] exit=0
+std release impact: cip2020 2020-s03b: 0 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md
+RT[C] items4 [('02.0101', 'changed', [1], 'open', 22)]
+RT[C] report4 # Impact of 2020-s03b
+Diff rows: 1, touching: 0
+- changed: 1
+## Touching items
+RT[grants] DELETE FROM work.release_impact_item -> refused InsufficientPrivilege
+RT[grants] TRUNCATE work.release_impact_item -> refused InsufficientPrivilege
+RT[grants] UPDATE work.release_impact_item SET event_id=event_id -> allowed
+RT[grants] UPDATE work.release_impact_item SET status='bogus' -> refused CheckViolation
+RT[grants] UPDATE work.release_impact_item SET change='x', release_id=release_id+1 -> allowed
+RT[grants] admin DELETE allowed
+.RT[D conc0] exit=0
+std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md
+RT[D conc1] exit=0
+std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md
+RT[D conc2] exit=0
+std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md
+RT[D conc3] exit=0
+std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md
+RT[D] items [('02.0101', 'changed', [1], 'open', 21)] events [(4,)]
+RT[D] migrate again: RT[D migrate] exit=0
+std db migrate: stdref: 0 applied, stdwork: 0 applied
+.RT[E hostile id] exit=0
+std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md
+RT[E] report:
+# Impact of 2020-s03b
+Diff rows: 1, touching: 1
+- changed: 1
+## Touching items
+- `02.0101`
+# Injected heading
+- [x](http://evil) `y` (changed): 1 values, 1 bindings, 37 source rows
+.RT[F] cannot plant 'null'::jsonb RaiseException
+RT[F] cannot plant '{}'::jsonb RaiseException
+RT[F] cannot plant '[{"name_id": "abc"}]'::jsonb RaiseException
+RT[F] cannot plant NULL RaiseException
+RT[F odd candidates on needs_review] exit=0
+std release impact: cip2020 2020-s03b: 1 of 1 diff rows touching, report release-reports/cip2020-2020-s03b.md
+.
+6 passed in 20.53s
