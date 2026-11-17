@@ -17,3 +17,20 @@ is needed); nothing is skipped.
 
 Not shown by this run: the behaviour of `std release daily` itself (`--dry-run`, the stdout line, the exit code), because
 the missing table stops each test first. Today the command prints "not implemented" and exits 2.
+
+## Fix round 1 (F1, F2, F3 of REDTEAM.md)
+
+Run on the server clone at the WIP commit (`srv-test.sh ... --runxfail tests/contract/p3_s01/test_p3_s01_fix1.py`): `6 failed`
+(X05 has four parameters). Each test runs the real `std release daily` against a local `http.server` through the existing seam
+`STD_TEST_SOURCE_URL_ISCO08`; X04 and X06 load into their own migrated stdref database. Question for the lead: the seam today
+reaches the probe only. After the F1 fix the download must also use the seam URL (the registry URL is the publisher's), or X04 and
+X06 reach the real network.
+
+| Test | Failure reason |
+|---|---|
+| `test_P3_S01_X04_changed_automatic_source_is_fetched_and_loaded` (F1) | `AssertionError: std release daily exited 1: checked 0 of 1 due source(s); 1 failed ... FAILED: isco08: RuntimeError: Cannot open a client instance more than once.` |
+| `test_P3_S01_X05_probe_http_error_is_a_failure_not_an_unchanged_check[404]` (F2) | `AssertionError: first run: HEAD answered 404 and std release daily exited 0: checked 1 of 1 due source(s)` |
+| `..._X05_...[429]` | same, HEAD answered 429 (Retry-After 3600), exit 0 |
+| `..._X05_...[500]` | same, HEAD answered 500, exit 0 |
+| `..._X05_...[503]` | same, HEAD answered 503, exit 0 |
+| `test_P3_S01_X06_failed_load_is_retried_on_the_next_run` (F3) | `AssertionError: run 1 left no fetched release in .../releases/isco08/08-2021: the fetch did not happen` (run 1 dies at F1 before the fetch; the F3 assertions after it need the F1 fix to be reached) |
