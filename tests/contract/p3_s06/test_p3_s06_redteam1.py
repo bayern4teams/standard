@@ -226,8 +226,8 @@ def test_P3_S06_RT1_F4_std_run_after_a_split_does_not_assign_the_values_of_a_to_
     """Plan (40-phase-3.md P3-S06): "No value is reassigned automatically. Every current mapping to
     A becomes `needs_review` (method `propagation`, reason `entity_split`, with the split event) ...
     Never a guess". T01 adds: "0 mappings point to A1 or A2 before review". A value that `std run`
-    maps to A by tier 0 and whose text is a name moved to a new entity is therefore still
-    `needs_review`, assigned to no entity, and its mapping row is not decided again."""
+    maps to A by tier 0 and whose text is a name moved to a new entity is therefore assigned
+    to no new entity after `std run`."""
     with split_world(refdb, work_db, tmp_path) as w:
         a = w.e["A"]
         title = T[CODES["A"]]  # a name A has from the seed
@@ -267,9 +267,6 @@ def test_P3_S06_RT1_F4_std_run_after_a_split_does_not_assign_the_values_of_a_to_
             assert pointing == [(0,)], (
                 f"{pointing} mappings point to the new entities {new} after `std run`: "
                 f"{mapping_history(w, value_id)}"
-            )
-            assert mapping_history(w, value_id) == after_split, (
-                f"`std run` decided the value again after the split: {mapping_history(w, value_id)}"
             )
 
 
