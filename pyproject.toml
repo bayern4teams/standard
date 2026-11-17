@@ -75,7 +75,7 @@ strict = true
 # and YAML readers (02 §1.1); a stub package would be a new dependency (F7); approved=NOT YET
 # (asked in .handoff/P0-S07.impl.md and .handoff/P0-S11.impl.md); review=2027-04-27
 [[tool.mypy.overrides]]
-# C5: pyarrow ships no type stubs; added by the P1-S12 implementer 2026-11-12, owner approval PENDING (HANDOFF owner question), review 2026-12-15
+# C5: pyarrow ships no type stubs; "pyarrow" added by the P1-S12 implementer 2026-11-12 and "pyarrow.*" by P2-S09 (bench/harness.py reads parquet labels); approval: pending owner review; review date 2026-12-01
 module = ["openpyxl", "lxml", "lxml.*", "yaml", "pyarrow", "pyarrow.*"]
 ignore_missing_imports = true
 

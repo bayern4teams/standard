@@ -89,6 +89,11 @@ class Config:
     k_values: list[int]
 
 
+def _is_count(value: object) -> bool:
+    """An integer of 1 or more; `bool` is an int in Python and is not a count."""
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
+
+
 def load_config(raw: str, final: bool) -> Config:
     """The YAML config (the plan, step 7 of P2-S09); `final` forces the test split."""
     try:
@@ -98,10 +103,10 @@ def load_config(raw: str, final: bool) -> Config:
             name=str(data["name"]),
             entity_types=[str(t) for t in data["entity_types"]],
             split="test" if final else str(data["split"]),
-            pool=int(tier1_cfg["pool"]),
+            pool=tier1_cfg["pool"],
             tier3_models=[str(m) for m in tier3_cfg["models"]],
             max_tool_calls=int(tier3_cfg["max_tool_calls"]),
-            k_values=[int(k) for k in data["k_values"]],
+            k_values=data["k_values"],
         )
         listed = [*tier1_cfg["embedders"], *tier1_cfg["rerankers"], *tier2_cfg["models"]]
     except (yaml.YAMLError, KeyError, TypeError, ValueError) as exc:
@@ -115,6 +120,16 @@ def load_config(raw: str, final: bool) -> Config:
             f"the config lists {', '.join(map(str, listed))}: embedders, rerankers and tier 2 are "
             "not built in this version. Fix: leave tier1 embedders and rerankers and tier2 models "
             "empty"
+        )
+    if not _is_count(config.pool):
+        raise BenchError(
+            f"tier1 pool is {config.pool!r}, not a whole number of 1 or more. "
+            "Fix: set pool to an integer of 1 or more"
+        )
+    if not isinstance(config.k_values, list) or not all(map(_is_count, config.k_values)):
+        raise BenchError(
+            f"k_values is {config.k_values!r}, not a list of whole numbers of 1 or more. "
+            "Fix: set k_values to integers of 1 or more, for example [1, 5, 10]"
         )
     if config.split not in SPLITS or not config.entity_types or not config.k_values:
         raise BenchError(
@@ -286,7 +301,9 @@ def _tier3(
         client.models("llm")
     except ModelError as exc:
         raise phases.EndpointDown(model) from exc
-    rng = random.Random(SEED)  # noqa: S311  (a reproducible shuffle, not security; as audit/sample.py)
+    # C5: reason=a reproducible shuffle of the candidate order, not security (as audit/sample.py);
+    # approval: pending owner review; review date 2026-12-01
+    rng = random.Random(SEED)  # noqa: S311
     rows = []
     for n, item in enumerate(items):
         top = lists[item["value_id"]]
