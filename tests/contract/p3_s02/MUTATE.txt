@@ -1,0 +1,7 @@
+# Mutation gate input for P3-S02 (03-test-strategy.md §6). LOCKED.
+# Module: `release/diff.py` (named by the plan). The `std release diff` wiring in cli.py is not listed,
+# as earlier steps did not list cli.py.
+# Tests: the M test of the step's contract table (T02). T02b is the same check for the re-parented
+# code on an ISIC release (a CIP code's parent follows from the code), so it is not listed.
+module src/standard/release/diff.py
+test P3-S02-T02
