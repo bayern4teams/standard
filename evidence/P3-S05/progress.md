@@ -5,20 +5,19 @@
 - Graphs: not used (surface read from `cli.py`, `review/queue.py` and the P0-S14, P0-S15, P1-S05, P2-S07, P2-S10, P3-S03 and
   P3-S04 test helpers directly).
 - Scope (owner, 2026-11-15): embedder, reranker and decision model are not available. No test of this step needs a model (a merge, the
-  views, tier 0 and the merge-suggestion review are lexical or plain), so none is blocked-owner and nothing is skipped.
+  views and tier 0 are lexical or plain), so none is blocked-owner and nothing is skipped.
 - Rule (lead, 2026-11-17): decide only from the plan text of P3-S05; where it is silent, no test and an owner item below.
 - Tests in `tests/contract/p3_s05/`: `test_p3_s05_merge.py` (T01 to T04), `test_p3_s05_rules.py` (X01 to X06: rules of the plan that
-  its table does not list), `test_p3_s05_review.py` (marker `review`: X07). Helpers: `p3_s05_world.py` (a loaded and seeded CIP release,
+  its table does not list). Helpers: `p3_s05_world.py` (a loaded and seeded CIP release,
   planted values and mappings; reuses the P3-S03/P3-S04 helpers and the P2-S10 owner terminal). No real data, no network.
 
 ### Owner items (the plan is silent; the test makes the smallest choice, or none)
 
-1. **Conflict with P2-S07 X03** (`tests/contract/p2_s07/test_p2_s07_queue.py`): it asserts that after an accepted merge suggestion there is
-   no `entity.merge` event and both entities stay `active` ("the merge is executed by P3-S05"). X07 of this step asserts the opposite
-   (the plan of P3-S05 names the accepted `std_merge_suggest` item as a trigger). When P3-S05 lands, X03 of P2-S07 fails by design. It is
-   locked; the lead must decide (L1).
-2. **Direction of a suggestion merge.** `work.merge_suggestion` has `entity_a < entity_b`; the plan does not say which survives.
-   X07 checks only that exactly one of the pair is merged into the other.
+1. **OWNER ITEM: who or what executes the merge for an accepted `std_merge_suggest` review item is unspecified.** The P3-S05 plan says
+   only that merges are "triggered by an accepted `std_merge_suggest` review item (P2-S07)"; P2-S07 says the merge "is executed when P3-S05
+   lands", and its locked X03 asserts that the review pull does not merge. No command or moment is named, so there is no test (an earlier X07
+   was dropped for this reason, lead decision 2026-11-17). The merge is available only through `std entity merge`; the direction of a
+   suggestion merge (`entity_a < entity_b`, which survives) is open too.
 3. **Point in time.** T03 names the PIT query of P3-S07 (`std entity at`). It does not exist in this step, so T03 computes the plan's own
    rule in SQL (`valid_from <= D < valid_to`; redirects with `at <= D`) for a date before and after the merge. P3-S07's tests should call
    the command.
@@ -47,9 +46,7 @@
 
 ### Done
 
-- 12 tests (T01 to T04, X01 to X07; X05 has 2 cases); ruff and the test guards pass locally.
-- Server run of the directory at e3f2c7d: 12 failed, all for the missing `std entity merge` (X07: no `entity.merge` event after the pull).
-  `TESTS_FAIL.md` written; TEST commit made.
+- 11 tests (T01 to T04, X01 to X06; X05 has 2 cases); ruff and the test guards pass locally.
 
 ### Next
 
