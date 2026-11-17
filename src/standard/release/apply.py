@@ -17,9 +17,11 @@ affected value a `review.approve` event and, for a resolved value, a scoped `ali
 for the entity it maps to. Every mapping row written has the event of its value.
 
 ponytail: changed rows are applied one by one (a few statements each), fine to some ten thousand
-changed concepts per release. Attribute changes, `replaced_by`, `concept_type` and flags of a
-changed concept, and relations other than `parent`, are not applied (the plan lists names, parents
-and relations, status). The staging table of the applied release stays until the next `load`
+changed concepts per release. Attribute changes are applied only for an accepted item (the automatic part
+leaves them: owner item); `replaced_by`, `concept_type` and flags of a changed concept, and
+relations other than `parent`, are not applied (the plan lists names, parents and relations,
+status). A validated release older than a loaded validated or active one is refused (F1), and one
+whose affected values grew since `impact` ran is refused (F2). The staging table of the applied release stays until the next `load`
 sweeps it (`refdata/stage.py::start_release`).
 """
 
@@ -137,6 +139,20 @@ SET_STATUS_SQL = (
     "UPDATE work.release_impact_item SET status = %s WHERE release_id = %s AND external_id = %s "
     "AND status = 'open'"
 )
+NEWER_SQL = (  # a release of the authority loaded later that is validated or active
+    "SELECT version FROM ref.authority_release WHERE authority_id = %s AND release_id > %s "
+    "AND status IN ('validated', 'active') ORDER BY release_id DESC LIMIT 1"
+)
+CLOSE_ATTRIBUTE_SQL = (
+    "UPDATE ref.entity_attribute SET valid_to = now() WHERE entity_id = %s AND key = %s "
+    "AND value = %s AND valid_to IS NULL AND valid_from < now()"
+)
+ATTRIBUTE_SQL = (
+    "INSERT INTO ref.entity_attribute (entity_id, key, value, source_concept_id) "
+    "SELECT %(e)s, %(key)s, %(value)s, %(concept)s WHERE NOT EXISTS (SELECT 1 FROM "
+    "ref.entity_attribute a WHERE a.entity_id = %(e)s AND a.key = %(key)s "
+    "AND a.value = %(value)s AND a.valid_to IS NULL)"
+)
 RESET_MAPPING_SQL = (
     "INSERT INTO work.value_mapping (value_id, state, entity_id, match_type, method, reason, "
     "ref_fingerprint, event_id) VALUES (%s, 'needs_review', NULL, 'none', 'release.impact', "
@@ -197,7 +213,10 @@ def apply_rows(
             ref.execute(STATUS_SQL, ["deprecated", entity_id])
             continue
         if change == "changed":
-            change_entity(ref, event_id, release_id, concept_id, authority, entity_id, detail)
+            change_entity(
+                ref, event_id, release_id, concept_id, authority, entity_id, detail,
+                "items" in payload,
+            )  # fmt: skip
     if status == "validated":
         ref.execute(SUPERSEDE_SQL, [authority_id, release_id])
         ref.execute(stage.ACTIVATE_SQL, [release_id])
@@ -211,8 +230,10 @@ def change_entity(
     authority: str,
     entity_id: int,
     detail: dict[str, Any],
+    attributes: bool = False,
 ) -> None:
-    """One changed concept: names removed then added, parent links, status."""
+    """One changed concept: names removed then added, parent links, status. Attributes only when
+    `attributes` (a decided `accept_change`, not the automatic part: an owner decision)."""
     names = detail.get("names", {})
     for n in names.get("removed", []):
         ref.execute(
@@ -249,6 +270,18 @@ def change_entity(
                     PARENT_SQL,
                     {"s": entity_id, "o": found[0], "release": release_id, "event": event_id},
                 )
+    for side in ("removed", "added") if attributes else ():
+        for key, value in detail.get("attributes", {}).get(side, {}).items():
+            for text in value if isinstance(value, list) else [value]:
+                if key not in seed.ATTRIBUTE_KEYS or str(text) == "":
+                    continue
+                if side == "removed":
+                    ref.execute(CLOSE_ATTRIBUTE_SQL, [entity_id, key, str(text)])
+                else:
+                    ref.execute(
+                        ATTRIBUTE_SQL,
+                        {"e": entity_id, "key": key, "value": str(text), "concept": concept_id},
+                    )
     if "status" in detail:
         ref.execute(
             STATUS_SQL,
@@ -438,6 +471,18 @@ def apply_release(settings: Settings, source: str, version: str) -> str:
                 "`std release diff` and `std release impact`"
             )
         release_id, status = int(release[0]), release[1]
+        # ponytail: "newest" is the release loaded last; a release whose base is stale is not detected
+        newer = (
+            ref.execute(NEWER_SQL, [authority[0], release_id]).fetchone()
+            if status == "validated"
+            else None
+        )
+        if newer is not None:
+            raise stage.LoadError(
+                f"{label} is older than {source} {newer[0]}, which is validated or active, so "
+                f"applying it would replace the newer release. Fix: run `std release apply "
+                f"--source {source} --version {newer[0]}` instead"
+            )
         if not ref.execute(impact.DIFFED_SQL, [release_id]).fetchone()[0]:  # type: ignore[index]
             raise stage.LoadError(
                 f"{label} has no diff. Fix: run `std release diff --source {source} "
@@ -452,6 +497,14 @@ def apply_release(settings: Settings, source: str, version: str) -> str:
         stage.apply_until_done(ref, work, label)  # events a crash left behind
         items = work.execute(ITEMS_SQL, [release_id]).fetchall()
         if status == "validated":
+            stored = {e: set(v) for e, _, v in items}
+            for e, values in impact.classify(ref, work, impact.read_rows(ref, release_id)).items():
+                if e not in stored or values - stored[e]:  # mapped or changed since `impact` ran
+                    raise stage.LoadError(
+                        f"{label}: values were mapped after `std release impact` ran (first: {e}). "
+                        f"Fix: run `std release impact --source {source} --version {version}` "
+                        "again, then apply"
+                    )
             record_event(ref, work, ACTOR, release_id, [i[0] for i in items], None)
             work.commit()
             stage.apply_until_done(ref, work, label)
