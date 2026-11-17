@@ -66,3 +66,9 @@
 - Graphs: not used (apply.py and prune.py read directly).
 - Round 1 done: `evidence/P3-S04/REDTEAM.md` (F1 high: an older validated release overwrites the newer; F2 medium: impact not re-checked; F3 medium: attributes never applied; F4 low; F5, F6 owner). Probe files in `evidence/P3-S04/redteam/`.
 - Next: round 2 re-checks F1 to F4 after the fix.
+
+## Test writer, red team round 1
+
+- Graphs: not used (apply.py, the P3-S03 world and the existing P3-S04 tests read directly).
+- Done: `tests/contract/p3_s04/test_p3_s04_redteam1.py`: F1 (older validated release must not replace the newest: asserts only v3 stays active and v2 is not active; refusal or no-op both pass; the plan is silent on which), F2 (a value mapped after impact: asserts only "entity still active, or an impact item exists", same for the old name; an apply that refuses also passes), F3 only for `accept_change` ("apply the change", P3-S04 step 2: current `country` attribute is `FR` after the decision). 3 failed on the server at a342185, each for the finding (TESTS_FAIL.md).
+- OWNER items (no test, plan silent or not decidable): F3 automatic case: step 1 lists no attribute among the safe changes and S03 makes attribute changes touching only for `tier0.org_rule`/`loc_rule` mappings, so whether an attribute change with no such mapping is applied automatically is not in the plan. F4, F5, F6 and the lows: no tests (lead's rule).

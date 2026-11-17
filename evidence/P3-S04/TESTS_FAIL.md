@@ -23,3 +23,13 @@ nothing is skipped.
 Not shown by this run: everything after the apply command (the safe changes, the dataset, the decisions and their events, the prune
 steps), because the stub stops each test first. T04 stops inside its world (the first of two applies), so the prune checks themselves
 are not shown to fail yet. Owner items (no test, the plan is silent): evidence/P3-S04/progress.md.
+
+## Red team round 1 tests (`test_p3_s04_redteam1.py`)
+
+Server run at a342185 (`srv-test.sh p3s04rt1 --runxfail -q -p no:randomly`): `3 failed in 40 s`. Each world builds first; each test fails at the finding's assertion.
+
+| Test | Failure reason |
+|---|---|
+| `test_P3_S04_RT1_F1_applying_an_older_validated_release_never_replaces_the_newest` | `AssertionError: after applying v3 and then the older v2 the newest release 2020-v3z is not active: {'2020-s03a': 'superseded', '2020-s03b': 'active', '2020-v3z': 'superseded'}` |
+| `test_P3_S04_RT1_F2_a_value_mapped_after_impact_ran_never_loses_its_entity_or_name_silently` | `AssertionError: entity 10 of the removed concept 02.0103 is deprecated, a current resolved mapping points to it and no impact item exists for it (items: {})` |
+| `test_P3_S04_RT1_F3_accept_change_applies_the_changed_attribute` | `AssertionError: the accepted change of 7LASRI774ZO5NYR33923 (country DE to FR) left the current country attribute as [('DE',)]` |
