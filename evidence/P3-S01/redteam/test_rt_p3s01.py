@@ -516,11 +516,11 @@ def test_rt04b_fetched_but_not_loaded_is_masked(request: Any, tmp_path: Path) ->
     )
     with psycopg.connect(w.admin_url().replace(w.name, "stdref"), autocommit=True) as c:
         n = c.execute(
-            "SELECT count(*) FROM ref.authority_release r JOIN ref.authority a ON a.id=r.authority_id WHERE a.code='isco08'"
+            "SELECT count(*) FROM ref.authority_release"
         ).fetchone()[0]
     emit(
         "RT04b",
-        f"fetched-not-loaded isco08: rc={d.returncode} row={rows(w, 'isco08', since)} ref releases of isco08={n} out={short(out(d), 200)}",
+        f"fetched-not-loaded isco08: rc={d.returncode} row={rows(w, 'isco08', since)} ref.authority_release rows={n} out={short(out(d), 200)}",
     )
     srv.close()
 
