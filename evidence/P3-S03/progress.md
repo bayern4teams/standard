@@ -51,4 +51,4 @@
   (deprecated, removed); any `attributes` change counts for rule 6; in-place correction values are those of the corrected binding with
   the same `norm_value`; the report is one markdown file with counts per change, then one line per touching item (values, bindings,
   source rows); event `release.impact` has subject `release/<release_id>`.
-- Next: server runs (one test, the directory, p3_s02), guards, commit.
+- Server: T01-X02 26 passed; p3_s02 15 passed; guards 8 pass.
