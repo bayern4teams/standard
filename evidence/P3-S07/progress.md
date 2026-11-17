@@ -1,0 +1,64 @@
+# P3-S07 progress
+
+## Test writer
+
+- Graphs: not used (surface read from `cli.py` and the P1-S04, P1-S08, P1-S09, P1-S12, P2-S07, P3-S04 and P3-S05 test helpers
+  directly).
+- Scope (owner, 2026-11-15): embedder, reranker and decision model are not available. No test of this step needs one (values are mapped
+  by tier 0, which is lexical, or by a reviewer), so none is blocked-owner and nothing is skipped. G-SRC (no input source databases):
+  every source is a test container (`src_pg`, `src_ch`, or a PostgreSQL container the test starts and stops itself in T03); the plan
+  needs no real source database, so nothing is skipped for it.
+- Rule (lead, 2026-11-17): decide only from the plan text of P3-S07; where it is silent, no test and an owner item below.
+- Tests in `tests/contract/p3_s07/`: `test_p3_s07_propagate.py` (T01 and T02, one test per database: PostgreSQL and ClickHouse),
+  `test_p3_s07_pending.py` (T03, T05), `test_p3_s07_pit.py` (T04). Helpers: `p3_s07_world.py` (fresh stdref with planted `skill`
+  entities, a PostgreSQL or ClickHouse source with a confirmed binding, review plumbing, the `std entity at` reader); `conftest.py`
+  puts the P1-S04, P1-S08, P1-S09, P1-S12 helper folders on `sys.path`. T01 has the marker `review` (Argilla).
+
+### Owner items (the plan is silent; the test makes the smallest choice, or none)
+
+1. **When the source is read.** The plan says the command "ends by calling `propagate`" and T01 says "no extra command". The tests read
+   the source right after `std review pull` or `std entity merge` ends: no `std events apply` and no `std writeback apply` in between.
+   For a merge this means the command applies the outbox before it propagates (the survivor is in the redirect).
+2. **Command surface.** `std review pull --type skill` (P2-S07), `std entity merge --from A --into B --reason R --actor NAME
+   --actor-type human` under a terminal (P3-S05 surface), `std writeback apply --pending` (no `--binding`; T03), `std entity at
+   --binding B --value V --date D` (`--date` is an ISO 8601 timestamp with offset; `--context` is not tested).
+3. **`std entity at` output.** The plan names no JSON key. The tests only require valid JSON on stdout and read it key-agnostic: the
+   entity IDs, event IDs and name texts anywhere in the document. Entity IDs start at 5,000,001 and event IDs at 7,000,001 (the test moves
+   both sequences) so a number cannot match by chance. Not tested: which key holds the entity as written and which the survivor; the
+   output for a date before the first mapping; `--context`; the Python function ("the same function is used by the tests": no name).
+4. **T04 against P3-S05.** P3-S05 closes the mappings of the merged entity and opens them on the survivor (method `propagation`). T04
+   says "t2+ε → E2 written, survivor E3". The test requires that E2 and E3 both appear in the answer at t2+ε (the redirect chain) and that
+   the merge event is among the events; it does not say which of the two is "as written". The owner should say whether the entity as
+   written at t2+ε is E2 (the pre-merge mapping) or E3 (the mapping row the merge opened).
+5. **How a review changes a tier-0 mapping (T04).** The plan says "t1 review changes it to E2" but a review item exists only for values in
+   `needs_review`, `ambiguous` or `unresolved`. The test writes the rows a review pull would write (event `review.approve` by a human,
+   the old mapping closed and the new one opened at one instant) with its own SQL, so T04 needs no Argilla. The exact instant t1 is
+   asked too (half-open rule `valid_from <= D < valid_to`).
+6. **The `writeback.apply` event.** One event per binding made by the command (not one per value); its payload holds the binding ID and
+   the ID of an event the command made (the trigger), as an integer or its decimal text. The plan names no payload key.
+7. **`work.writeback_pending` (T03).** The test stops the source before the command; it requires one row, the binding, with a non-null
+   `since` and a non-empty `reason`, and no row after `--pending` has written the binding. The plan names no exit code for a command
+   whose write-back failed (the test does not check it) and says nothing about removing the row (the table has no other column).
+   The plan names the migration `stdwork/0011_writeback_pending.sql`, but 0011 is `0011_ai.sql` and 0015 is the last: the
+   number is stale; the test checks the table by name only (migrations in tests are not allowed).
+8. **T05, mode R.** Proof for PostgreSQL only (03 §10: `pg_stat_user_tables` counters, `information_schema.columns`, the rows), plus
+   0 rows in `work.write_batch` for the binding, plus "stdwork only" (case-insensitive) in the output of the merge. A ClickHouse proof
+   is not written (the plan row names no database). Whether a `writeback.apply` event exists in mode R is not asserted.
+9. **T01 candidates.** The values have no tier-1 suggestions (the reviewer picks `other_entity` with an ID, as in P2-S07). Whether a
+   push of a value with no candidate is allowed is not said in the plan; it is how the plan reads (the candidate list is the top k, which
+   may be empty).
+10. **Not tested** (the plan names it, its table has no row, or it depends on another step): propagation after `release apply` impact
+    decisions and after `entity split` reviews (P3-S06 has its own tests); in-place corrected values following propagation (D17, "a new
+    name or entity writes the new chosen name, with history"); the daily cron; propagation of several bindings in one command; mode W
+    ClickHouse; retry of a failed propagation after the second `--pending`.
+11. **Mutation gate.** The plan names `writeback/propagate.py` and `entities/pit.py` (core) but marks no test M; `MUTATE.txt` lists no
+    module (03 §6), so the gate gives no coverage of the two modules (as for P3-S04 and P3-S05). Marking a test M changes the plan.
+
+### Done
+
+- 7 tests (T01 pg and ch, T02 pg and ch, T03, T04, T05); ruff and the test guards pass locally; failures proved on the server (see
+  `TESTS_FAIL.md`).
+
+### Next
+
+- Nothing; the implementer starts from here.

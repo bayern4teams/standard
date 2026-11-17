@@ -1,0 +1,6 @@
+# Mutation gate input for P3-S07 (03-test-strategy.md §6). LOCKED.
+# Modules: none. The plan names `writeback/propagate.py` and `entities/pit.py` (core), but no test of its
+# contract table is marked M (T01 to T05 are all "—"), and 03 §6 fails a MUTATE.txt with modules and no M
+# test, so none is listed (as for P3-S04 and P3-S05). The step has no mutation coverage of the two
+# modules; this is an owner item (evidence/P3-S07/progress.md): marking a test M is a change of the plan.
+# Tests: none.
