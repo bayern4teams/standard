@@ -43,11 +43,8 @@ TWO_ROWS = Case(
     "rt_s03_01",
     "cip",
     {"01.0102": "changed"},
-    {"01.0102": ["via_en", "via_de"]},
-    (
-        Plant("via_en", OLD, "01.0102", matched=OLD),
-        Plant("via_de", "second spelling", "01.0102", matched=OLD),
-    ),
+    {"01.0102": ["via_en"]},
+    (Plant("via_en", OLD, "01.0102", matched=OLD),),
     rename={"01.0102": NEW},
 )
 
@@ -90,16 +87,30 @@ def test_P3_S03_RT01_a_mapping_matched_via_any_row_of_a_duplicate_name_touches(
         )
         assert total == [(2,)], f"name rows of the entity with the old title: {total}"
         with psycopg.connect(work_db.admin_url(), autocommit=True) as conn:
+            # value B: same binding and event as value A, its mapping matched the `de` row
+            # (a mapping row is append-only, so B is inserted new)
+            b = conn.execute(
+                "INSERT INTO work.observed_value (binding_id, norm_value, context_hash, "
+                "display_value, occurrences) SELECT binding_id, 'second spelling', 'h', "
+                "'second spelling', 100 FROM work.observed_value WHERE value_id = %s "
+                "RETURNING value_id",
+                (ids["via_en"],),
+            ).fetchone()
+            assert b is not None
             conn.execute(
-                "UPDATE work.value_mapping SET candidates = %s::jsonb WHERE value_id = %s "
-                "AND valid_to IS NULL",
+                "INSERT INTO work.value_mapping (value_id, state, entity_id, match_type, method, "
+                "tier, candidates, ref_fingerprint, event_id) SELECT %s, state, entity_id, "
+                "match_type, method, tier, %s::jsonb, ref_fingerprint, event_id "
+                "FROM work.value_mapping WHERE value_id = %s AND valid_to IS NULL",
                 (
+                    b[0],
                     json.dumps(
                         [{"entity_id": entity, "name_id": de[0][0], "reason": "exact_name"}]
                     ),
-                    ids["via_de"],
+                    ids["via_en"],
                 ),
             )
+            ids["via_de"] = int(b[0])
         ran = impact(w.env, CIP, CIP_V2)
         items = read_items(work_db, w.v2_id)
 
