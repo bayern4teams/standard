@@ -62,6 +62,8 @@ def test_rt2_rerun_with_fewer_changes_prunes_stale_rows(
     with world(refdb, work_db, tmp_path, "gleif", plants) as (env, ref_url, data, ids):
         r1 = diff(env, "gleif", D, delta=True)
         rows1 = diff_rows(ref_url, "gleif", D)
+        say("PRUNE1 free", [(r["lei"], r["registration_status"], r["entity_status"], r["legal_lang"], len(r["other"]), len(r["translit"])) for r in free],
+            "listed", sorted(rows1))
         v1 = version_ids(ref_url, ids[D])
         shutil.rmtree(data / "releases" / "gleif" / D)
         write_gleif_delta(data, D, ren[:1], [])
