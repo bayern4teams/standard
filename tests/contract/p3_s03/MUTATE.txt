@@ -1,0 +1,6 @@
+# Mutation gate input for P3-S03 (03-test-strategy.md §6). LOCKED.
+# Module: `release/impact.py` (named by the plan). The `std release impact` wiring in cli.py is not listed,
+# as earlier steps did not list cli.py.
+# Tests: the M test of the step's contract table (T01, the parameterized classification test: one case per row of the plan's table and its negative cases).
+module src/standard/release/impact.py
+test P3-S03-T01
