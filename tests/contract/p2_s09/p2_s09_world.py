@@ -14,9 +14,8 @@ the tests use is the smallest one; every choice is listed in evidence/P2-S09/pro
 - Metrics: `standard.bench.metrics.compute(rows, k_values) -> dict`. `rows` is a list of dicts, one
   per item x system x run, with the columns of `predictions.parquet`: `value_id`, `entity_type`,
   `db`, `lang`, `split`, `system`, `run` (0, or 1 for the shuffled second pass), `candidates`
-  (entity
-  IDs, best first), `gold_entities` and `gold_match_types` (parallel lists, one per label row),
-  `gold_status` (`labeled`), `answer_entity`, `answer_match_type`, `answer_candidates`,
+  (entity IDs, best first), `gold_entities` and `gold_match_types` (parallel lists, one per label
+  row), `gold_status` (`labeled`), `answer_entity`, `answer_match_type`, `answer_candidates`,
   `confidence` (p(correct) before calibration), `correct` (bool) and `latency_s`. The result is
   `{"systems": {<system>: {"recall_at_k": {"<k>": float}, "smallest_k": int | None,
   "cap": {"k": int, "recall": float} | None, "ece": float | None, "flip_rate": float | None}},
