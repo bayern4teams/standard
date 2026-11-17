@@ -1,6 +1,6 @@
 # P3-S01 tests: failure before the implementation
 
-Run on the server clone at commit fbdb8fd (`srv-test.sh ... --runxfail tests/contract/p3_s01`, the step is in
+Run on the server clone at the WIP commit of this step (T03 strengthened to plant early failures and a later changed source) (`srv-test.sh ... --runxfail tests/contract/p3_s01`, the step is in
 `tests/pending.txt`): `6 failed`. The tests need only the empty `refdb` and `work_db`; the fixtures and the ESCO
 registration build without error. The migration `work.release_check` does not exist and `std release daily` is a
 planned command, so every test stops at its first use of the missing behaviour. No test is blocked-owner (no model
