@@ -30,7 +30,7 @@ def row(vid: str, system: str, **kw: Any) -> dict[str, Any]:
     base: dict[str, Any] = {
         "value_id": vid, "entity_type": "t", "db": "d", "lang": "en", "split": "calibration",
         "system": system, "run": 0, "candidates": [], "scores": [], "gold_entities": [],
-        "gold_match_types": [], "gold_status": "labeled", "answer_entity": None,
+        "gold_match_types": ["exact"], "gold_status": "labeled", "answer_entity": None,
         "answer_match_type": None, "answer_candidates": [], "confidence": None, "correct": False,
         "latency_s": 0.0,
     }  # fmt: skip
