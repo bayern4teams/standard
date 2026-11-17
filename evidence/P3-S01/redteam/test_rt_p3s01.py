@@ -497,7 +497,7 @@ def test_rt04b_fetched_but_not_loaded_is_masked(request: Any, tmp_path: Path) ->
     from dataclasses import replace
 
     from standard.refdata import fetch
-    from standard.refdata.sources import get_source
+    get_source = fetch.get_source
 
     env, data, w = world(request, tmp_path, {"isco08"}, nace=False)
     body = b"code,name\n1,a\n"
@@ -633,3 +633,18 @@ def test_rt07_migration(request: Any, tmp_path: Path) -> None:
     emit("RT07", f"after a 'infinity' row: rc={d.returncode} out={short(out(d), 300)}")
     d1 = run_std(["db", "migrate", "--target", "stdwork"], env)
     emit("RT07", f"re-run migrate: rc={d1.returncode} {short(out(d1), 160)}")
+
+
+def test_rt08_changed_automatic_source(request: Any, tmp_path: Path) -> None:
+    """A changed automatic source (a newer Last-Modified than the one in the manifest): the plan's step 4
+    says fetch, then load. Nothing is downloaded: the fetch fails before its first request."""
+    env, data, w = world(request, tmp_path, {"isco08"}, nace=False)
+    srv = Srv({"/isco.csv": reply(200, b"x", {"Last-Modified": "Wed, 11 Nov 2026 10:00:00 GMT"})})
+    since = utc_now()
+    d = run_std(["release", "daily"], env, extra_env={"STD_TEST_SOURCE_URL_ISCO08": srv.url("/isco.csv")})
+    emit(
+        "RT08",
+        f"changed automatic isco08 (no local release): rc={d.returncode} row={rows(w, 'isco08', since)} "
+        f"hits_on_fake={srv.hits} out={short(out(d), 400)}",
+    )
+    srv.close()
