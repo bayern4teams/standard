@@ -68,7 +68,7 @@ def test_rt2_rerun_with_fewer_changes_prunes_stale_rows(
         r2 = diff(env, "gleif", D, delta=True)
         rows2 = diff_rows(ref_url, "gleif", D)
         v2 = version_ids(ref_url, ids[D])
-        counts = rows_of(ref_url, "SELECT evidence->'diff' FROM ref.authority_release WHERE release_id=%s", (ids[D],))
+        counts = rows_of(ref_url, "SELECT counts->'diff' FROM ref.authority_release WHERE release_id=%s", (ids[D],))
         # a refused re-run (bad delta folder) must keep the diff of the last good run
         (data / "releases" / "gleif" / D / "SHA256SUMS").write_text("0" * 64 + "  nothing\n")
         r3 = diff(env, "gleif", D, delta=True)
