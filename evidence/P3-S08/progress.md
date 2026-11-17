@@ -60,3 +60,11 @@
 ### Next
 
 - Nothing; the implementer starts from here.
+
+## Implementer
+
+- Graphs: not used (read `cli.py`, `events.py`, the migrations directly).
+- Done: `src/standard/ops/orphans.py` and `std ops orphan-check` in `cli.py`; `tests/unit/test_cli.py` swaps the unbuilt-command case to `["ops", "backup"]`.
+- Server: `tests/contract/p3_s08 --runxfail` 16 passed; without `--runxfail` 16 XPASS(strict) while the step is in `tests/pending.txt` (expected); `tests/unit/test_cli.py` passes.
+- Choices (owner items): payload `{check: {count, ids}}`; exit 1 for any orphan or repaired window; all `value_mapping` rows checked; the check takes the applier lock. See `.handoff/P3-S08.impl.md`.
+- Next: remove the P3-S08 line from `tests/pending.txt` (separate commit); the red team attacks.
