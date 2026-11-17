@@ -66,6 +66,7 @@ def test_P2_S09_X04_a_k_of_zero_or_less_is_refused_at_config_load(
         # Controls, refused today already and to stay so: an empty and a missing list.
         _assert_refused(w, work_db, "kempty", "k_values", "[]")
         _assert_refused(w, work_db, "knone", "k_values", "null")
+        assert event_count(work_db, "benchmark.run") == 0, "a refused run recorded benchmark.run"
 
         # Control: a valid list still runs.
         ok = w.bench(_write(w, f"{w.name}-ok", "[1, 5]", "5"))
@@ -81,6 +82,7 @@ def test_P2_S09_X05_a_k_that_is_not_an_integer_is_refused_at_config_load(
         _assert_refused(w, work_db, "knull", "k_values", "[null]")
         _assert_refused(w, work_db, "kbool", "k_values", "[true]")
         _assert_refused(w, work_db, "kstr", "k_values", "[a]")
+        assert event_count(work_db, "benchmark.run") == 0, "a refused run recorded benchmark.run"
 
 
 def test_P2_S09_X06_a_pool_below_one_or_not_an_integer_is_refused_at_config_load(
