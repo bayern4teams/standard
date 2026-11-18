@@ -1,10 +1,11 @@
 """P0-S16 extra tests T90-T99: kill the mutants of `profile/discover.py` and `profile/profile.py`
 that the one M test of the step (T06) does not (owner decision 2026-11-18: "Add tests to fix
-them"; new tests only, no existing test changed). The mutation gate reads test IDs of two digits
-(two digits after the T), so the group IDs are T90 (is_json_array), T91 (percentile), T92 (languages),
-T93 (ColumnStats aggregates), T94 (suspect share), T95 (language sample), T96 (discovery), T97
-(PostgreSQL run) and T98 (ClickHouse run). They follow the step's documented behaviour
-(10-phase-0.md P0-S16 steps 1-4):
+them"; new tests only, no existing test changed). The gate reads test IDs of two digits
+(two digits after the T), so the group IDs are T90 (is_json_array), T91 (percentile), T92
+(languages), T93 (ColumnStats aggregates), T94 (suspect share), T95 (language sample), T96
+(discovery), T97 (PostgreSQL run) and T98 (ClickHouse run). They follow the documented
+behaviour of the step (10-phase-0.md P0-S16 steps 1-4):
+
 - the pure parts (`is_json_array`, `percentile`, `ColumnStats`, `detect_languages`, `is_ch_text`)
   are called directly with small inputs whose expected values the test calculates from the
   definitions of step 3 (nearest-rank percentile, shares over the distinct non-NULL values, the

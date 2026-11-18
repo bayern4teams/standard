@@ -7,3 +7,14 @@ module src/standard/profile/discover.py
 module src/standard/profile/profile.py
 module src/standard/bindings/heuristics.py
 test P0-S16-T06
+# T90-T99: extra tests that kill the surviving mutants of discover.py and profile.py (owner decision
+# 2026-11-18: "Add tests to fix them"). The gate reads two-digit IDs, so one ID covers a group.
+test P0-S16-T90
+test P0-S16-T91
+test P0-S16-T92
+test P0-S16-T93
+test P0-S16-T94
+test P0-S16-T95
+test P0-S16-T96
+test P0-S16-T97
+test P0-S16-T98
