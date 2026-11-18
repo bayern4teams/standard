@@ -70,16 +70,23 @@ def test_folders_lists_only_backup_folders_oldest_first(tmp_path: Path) -> None:
 
 
 def test_prune_deletes_old_dailies_and_reports_size_and_sha(tmp_path: Path) -> None:
+    # C5: reason=since P3-S09 round 2 prune deletes only tool-made folders, identified by their
+    # MANIFEST.json, so the folders here hold one (make_folder lists it in SHA256SUMS);
+    # approved=owner 2026-11-18: "I approve the fixture edit to
+    # tests/unit/test_ops_backup.py::test_prune_deletes_old_dailies_and_reports_size_and_sha: give
+    # its backup folders the MANIFEST the prune now needs, and update its expected file list to
+    # match."; review=2026-12-18
     keep = ["20260301-030000", "20261117-030000"]
-    old = make_folder(tmp_path, "20260302-030000", {"x.dump": b"12345"})
+    old = make_folder(tmp_path, "20260302-030000", {"x.dump": b"12345", "MANIFEST.json": b"{}"})
     for name in keep:
-        make_folder(tmp_path, name, {"x.dump": b"1"})
+        make_folder(tmp_path, name, {"x.dump": b"1", "MANIFEST.json": b"{}"})
     sums_size = (old / "SHA256SUMS").stat().st_size
     deleted = backup.prune(tmp_path, TODAY)
     assert deleted == [
         {
             "folder": "20260302-030000",
             "files": [
+                {"name": "MANIFEST.json", "size": 2, "sha256": hashlib.sha256(b"{}").hexdigest()},
                 {"name": "SHA256SUMS", "size": sums_size, "sha256": None},
                 {"name": "x.dump", "size": 5, "sha256": hashlib.sha256(b"12345").hexdigest()},
             ],
