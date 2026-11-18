@@ -195,9 +195,10 @@ def test_P3_S09_T03_retention_keeps_the_last_7_days_and_the_first_backup_of_each
     from standard.ops import backup
 
     today = date(2026, 11, 18)
-    # Two backups a day for 91 days (Aug 20 to Nov 18: today and the 90 days before). The plan says "the last 7 days" and not
-    # whether the day 7 days back counts: that day has no backup here (an owner item), and neither
-    # have Sep 1 and Sep 2, so that the first backup of September is on Sep 3.
+    # Two backups a day for 91 days (Aug 20 to Nov 18: today and the 90 days before). The plan says
+    # "the last 7 days" and not whether the day 7 days back counts: that day has no backup here (an
+    # owner item), and neither have Sep 1 and Sep 2, so that the first backup of September is on
+    # Sep 3.
     skipped = {today - timedelta(days=7), date(2026, 9, 1), date(2026, 9, 2)}
     days = [today - timedelta(days=i) for i in range(91)]
     names = [f"{d:%Y%m%d}-{t}" for d in days if d not in skipped for t in ("030000", "150000")]
