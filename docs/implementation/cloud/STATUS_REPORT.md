@@ -3,9 +3,20 @@
 The platform maps input databases to one set of reference entities, then writes the result back.
 Phase 0 builds the reference data. Phase 1 builds matching and write-back for one tier. Phases 2 and 3 build the other matching tiers and the release-change handling.
 
-Updated 2026-11-18 10:40Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
+Updated 2026-11-18 11:50Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
 
 Reminder: "finalized" means "Green except my gates" (G-VOCAB, G-SRC, G-NACE, Wikidata terms #214, and the missing embedder, reranker and decision model).
+
+## State on 2026-11-18, 11:50Z
+
+- Phases 1, 2 and 3 are finalized in the owner's sense: green except the owner's gates. Phase 3 is closed: P3-S01 to P3-S10 are built and red teamed, with owner items (the summary table below has the counts).
+- Pytest stage (no guard stage, head 3b5ceaf): `5 failed, 1247 passed` in 1h56. All 5 are known: P0-S12 T02 (Wikidata terms), P0-S12 T06 (G-VOCAB), P0-S17 T01 and T04 (G-SRC), and the prune unit test.
+- Prune unit test: fixture fixed in 747218c (`TEST P3-S09`), approved by the owner in chat on 2026-11-18 (the fixture edit and its expected file list). The server run gave 28 passed (that test file plus `p3_s09`). Not pushed yet.
+- Mutation gate: `pyproject.toml [tool.mutmut]` now holds the M tests of P1-S04, P1-S07, P1-S11, P1-S14, P3-S01, P3-S02, P3-S03 and P3-S09 (eaf78c7, `IMPL P3-S09`; not pushed yet). The first run (head f927382) assessed nothing: 17 steps failed in mutmut's stats pass on the prune unit test, 8 on the missing selections. The rerun on eaf78c7 is in progress in clone A; no kill rates yet.
+- Lint: FAIL. `ruff check` 1967 errors, all in `evidence/**` red-team probe files; `ruff format` flags 44 files, all in `evidence/`; none left in `src/` or `tests/`. `mypy --strict src/`: one error left, `argilla` import-not-found in `src/standard/review/argilla_adapter.py` (pg.py:267 fixed in ab1c8e8).
+- Acceptance: `tests/acceptance` does not exist (pytest exit 4, 0 tests); the real acceptance needs the source databases (G-SRC).
+- `verify.sh` never ran in full for Phase 3: its guard stage stops on old commit subjects (see the owner items).
+- Not pushed with CI: nothing. No CI push of `impl/phases-0-3` has been made; CI-skipped pushes only. The GitLab runner is down (pipeline #179 stuck).
 
 ## Summary by phase
 
@@ -109,7 +120,6 @@ Nothing from this branch is merged to `main`.
 - Phase-1 write-back, undo, in-place correction and the Argilla audit (P1-S09 to P1-S14) are built. Their red teams are open, and they are not checked on real input databases.
 - Tier 1 embedding and reranking (P2-S04, P2-S05): skipped for models.
 - Tier 2 decision model (part of P2-S06): skipped for models.
-- Phase 3 steps P3-S03 to P3-S10: not started (impact analysis, apply, merges, splits, propagation, orphan check, backups, exit).
 
 ## Open items that need the owner
 
@@ -121,7 +131,9 @@ Nothing from this branch is merged to `main`.
 - P2-S06: the plan names no surface for `call_tool`, transcript key or log formats. The test writer chose them.
 - Seed timeout: a cause was found and fixed in P2-S03 FIX1 (19c4108). P0-S17 T02 passes after it (db6138a). A cold seed on a new volume was about 1 h 50 min before the fix. Time after the fix: not checked.
 - Owner review: open for P0-S01 to P0-S08 (ACCEPT lines).
-- Guard blocker for the Phase 3 push: `check_contract_untouched` fails on NINE old commits with subjects `WIP TEST/IMPL <step> [skip ci]: ...` (5b0f37c, 52dcaa8, 0bec62e, 09cf03a, 2373cb8, c8d1fbe, f1be5f7, d16b4a1, 0ce4c6f): no allowed prefix; `verify.sh` stops at the guards, so no full verify ran for Phase 3. Owner decision needed (C5 exception or a rewrite of those subjects); the Phase 3 push with CI is not done.
+- Guard blocker for the Phase 3 push (waits for the owner's direct approval in the lead's session): `check_contract_untouched` rejects 11 commit subjects with no allowed prefix: the nine `WIP TEST/IMPL <step> [skip ci]: ...` commits (5b0f37c, 52dcaa8, 0bec62e, 09cf03a, 2373cb8, c8d1fbe, f1be5f7, d16b4a1, 0ce4c6f), 1a26908 `WIP TEST P3-S09: lint cleanup`, and the prune fixture WIP commit (amended into 747218c if still in history: check). Recommendation (relayed, to be confirmed directly): a recorded SHA allowlist in the guard, each SHA with reason, the owner's words, date and review date (C5), plus a decision-log row. History stays unchanged. `verify.sh` stops at the guards until then.
+- Separate owner item: 1a26908 also changes five locked test files (lint only: import order, one operand order, one line wrap; behaviour unchanged; not reverted). The guard may flag it for touching locked tests; it is not covered by the subject decision.
+- Other owner items: GitLab runner missing (pipeline #179 stuck); gates G-SRC, G-VOCAB, G-NACE and Wikidata terms; embedder, reranker and decision model not running; mypy `argilla` import-not-found (needs the review extra or a C5 ignore); ruff errors in `evidence/` red-team probes (suggested `extend-exclude` with a C5 note, needs the owner's yes); ARCHITECTURE.md and TECHNICAL_IMPLEMENTATION.md missing (J13); per-step owner choices (P1-S01 to P3-S10 paragraphs in HANDOFF, for example P3-S09 F11, F16 to F19 and prune never deleting a damaged folder; P3-S08 F1 and F2; P3-S10 F1 TRUNCATE guard for `write_history_key`).
 - Phase 3 test stage (pytest only, same plugins and markers as verify step 3, head 3b5ceaf, 2026-11-18): `5 failed, 1247 passed` in 1h56. The 5 failures are the known ones: P0-S12 T02 (Wikidata terms), P0-S12 T06 (G-VOCAB), P0-S17 T01 and T04 (G-SRC), and the prune unit test (fixture edit refused). Not run on the final head 739da02 (F15 fix: 53 passed + 1 known in the targeted run)
 - Stages run on 2026-11-18 on head f927382 without the guard stage (owner: "Yes, run them"; guards fail on nine old WIP subjects): (1) lint: FAIL. `ruff check`: 1973 errors, of which 1967 are in `evidence/**` red-team probe files and 6 were in locked tests (cleaned in 1a26908, a lint-only touch of five locked test files: imports, one comparison operand order, one line wrap; owner to decide, the guard flags it); `ruff format --check`: 44 files, all in `evidence/`; `mypy --strict src/`: 2 errors, `pg.py:267` fixed in ab1c8e8, `argilla_adapter.py` import-not-found stays (needs the review extra or a C5 ignore: owner). Suggested owner decision: `extend-exclude` for `evidence/**/redteam/**` with a C5 note. (2) Acceptance: `tests/acceptance` does not exist, pytest exit 4, 0 tests; real acceptance needs the source databases (G-SRC). (3) Mutation gate for all 42 steps with a MUTATE.txt: 17 pass (no modules listed), 25 FAIL, none assessed: 17 steps fail because mutmut's stats pass runs `tests/unit` and the known failing `test_prune_deletes_old_dailies_and_reports_size_and_sha` stops it (the refused fixture edit blocks every mutation run: owner action); 8 steps (P1-S04, P1-S07, P1-S11, P1-S14, P3-S01, P3-S02, P3-S03, P3-S09) also fail first on `pyproject.toml [tool.mutmut] pytest_add_cli_args_test_selection` not selecting their M tests (config gap, IMPL fix once the unit test passes). No kill rates exist yet. `--step` runs for the other stages were not run separately.
 - Push: nothing is merged to `main`. The owner merges. The plan is one push with CI per phase end.
