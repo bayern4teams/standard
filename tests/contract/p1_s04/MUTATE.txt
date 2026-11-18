@@ -3,6 +3,8 @@
 # module (02 §2).
 # Tests: the M test of the step's contract table: T04 (a column name that makes <col>_std_status
 # longer than 63 bytes). The implementer adds unit tests of the rest of actions.py.
+# T90-T96 (test_p1_s04_mutants.py): added 2026-11-18 on the owner's decision "Add tests to fix
+# them" (new tests only, none weakened); gate kill_rate 0.972 for actions.py (threshold 0.75).
 module src/standard/bindings/actions.py
 test P1-S04-T04
 test P1-S04-T90
