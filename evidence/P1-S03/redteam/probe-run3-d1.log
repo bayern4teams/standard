@@ -1,0 +1,14 @@
+RT[d1] ('k1', 'a', ['b', 'a'], '1000')
+RT[d1] ('k1', 'b', ['b', 'a'], '1000')
+RT[d1] ('k1', 'c', ['b', 'a'], '1000')
+RT[d1] ('k2', 'c', None, '20')
+RT[d1] ('k2', 'u', None, '30')
+RT[d1] ('k3', 'c', ['u'], '20')
+RT[d1] ('k3', 'u', ['u'], '30')
+RT[d1] ('k4', 'c', None, '20')
+RT[d1] ('k4', 'u', None, '30')
+RT[d1] ('k5', 'c', ['u'], '20')
+RT[d1] ('k5', 'u', ['u'], '30')
+RT[d1] own distinct c in k1: 1500 -> expected sample 1000
+RT[d1] k4 (partial unique): None k5 (deferrable unique): ['u']
+1 passed, 8 deselected, 1 warning in 5.76s

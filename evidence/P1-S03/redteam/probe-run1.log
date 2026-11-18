@@ -1,0 +1,51 @@
+RT[1a] literal ; exit 1 marker 0 error: the context contains a ';'. Fix: remove it; the context is one expression per key and one join, never a second statement|
+RT[1b] escaped exit 0 marker rows in the SOURCE db: 2
+RT[1c] stored context {"join": "GROUP BY s.\"skills\"; COMMIT; INSERT INTO public.marker VALUES (1); SELECT 1 FROM public.people s"} printed: text 2 c055c2567d98ab80785b1fbe332643b331bc2265c51d8757f2446440763d8358|std bindings set-context: binding 2: context stored (sha256 c055c2567d98ab80785b1fbe332643b331bc2265c51d8757f2446440763d8358)|
+FRT[1d] `--` in join: exit 0 stored {"join": "GROUP BY s.\"skills\" -- "} dings set-context: binding 2: context stored (sha256 433c94f3bf2d5bd989739cd0dbeb2d45c29ab42cac398f705d9b3fb1ab66a47b)|
+FFRT[2d] ch suggest exit 0  suggest: testch: 5 suggested, 0 already decided|no type found: p1s03_26c6c96fe173.t`; DROP TABLE x; --.a`b|no type found: p1s03_26c6c96fe173.t`; DROP TABLE x; --.back\slash|no type found: p1s03_26c6c96fe173.t`; DROP TABLE x; --.{c}{t}|no type found: p1s03_26c6c96fe173.t`; DROP TABLE x; --.p%s%(x)s|
+RT[2e] bindings 5 expected 5
+.RT[3] list exit 1 clean emplate/pytest-7674/test_rt3_type_confused_context0/env/list.json must be a JSON object with the keys columns, join, ch_context_dicts only|
+RT[3] empty exit 1 clean /test_rt3_type_confused_context0/env/empty.json is not JSON (Expecting value: line 1 column 1 (char 0)). Fix: write the object of the plan|
+RT[3] join_int exit 1 traceback se TypeError(f"SQL values must be strings, got {obj!r} instead")|[1;35mTypeError[0m: [35mSQL values must be strings, got 5 instead[0m|
+RT[3] join_null exit 1 traceback TypeError(f"SQL values must be strings, got {obj!r} instead")|[1;35mTypeError[0m: [35mSQL values must be strings, got None instead[0m|
+RT[3] cols_list exit 1 traceback mns.items[0m()|                     [1;31m^^^^^^^^^^^^^[0m|[1;35mAttributeError[0m: [35m'list' object has no attribute 'items'[0m|
+RT[3] cols_str exit 1 clean ng 2: unknown context key x. Fix: use only country, domain, lei, ror, admin1, city, full_address. Fix: correct the expressions or the join|
+RT[3] expr_int exit 1 traceback se TypeError(f"SQL values must be strings, got {obj!r} instead")|[1;35mTypeError[0m: [35mSQL values must be strings, got 5 instead[0m|
+RT[3] expr_null exit 1 traceback TypeError(f"SQL values must be strings, got {obj!r} instead")|[1;35mTypeError[0m: [35mSQL values must be strings, got None instead[0m|
+RT[3] dicts_str exit 1 clean icts must be a list of objects with the text keys attr, key, name, source_key, table, and table as db.table. Fix: correct the context file|
+RT[3] nul exit 1 clean tabase: column "s.skills" must appear in the GROUP BY clause or be used in an aggregate function. Fix: correct the expressions or the join|
+RT[3] deep exit 1 clean _rt3_type_confused_context0/env/deep.json is not JSON (Expecting value: line 1 column 3001 (char 3000)). Fix: write the object of the plan|
+FRT[4a] second suggest: std bindings suggest: testpg: 1 suggested, 2 already decided
+RT[4b] new suggest events 1 decided confirmed
+RT[4c] event kinds [('binding.confirm', 'human'), ('binding.reject', 'human'), ('binding.suggest', 'system')]
+RT[4d] rejected run exit 1 firms it in a terminal with `std bindings confirm --binding 1 --type T --format atomic --actor NAME --actor-type human`|
+RT[4d] suggested run exit 1 firms it in a terminal with `std bindings confirm --binding 3 --type T --format atomic --actor NAME --actor-type human`|
+RT[4e] run 999999 exit 1 error: no binding 999999. Fix: take an ID from `std bindings list` (`std bindings suggest --db NAME` creates them)|
+RT[4e] run -1 exit 1 error: no binding -1. Fix: take an ID from `std bindings list` (`std bindings suggest --db NAME` creates them)|
+RT[4e] run 0 exit 1 error: no binding 0. Fix: take an ID from `std bindings list` (`std bindings suggest --db NAME` creates them)|
+RT[4f] confirm of a rejected binding: exit 0 status confirmed
+.RT[5] valid exit 0 suggested skill vote {"model": "rt-model", "confidence": 0.7, "entity_type": "skill", "prompt_sha256": "f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77"}
+RT[5] out_of_enum exit 0 suggested none vote {"error": "DetectError: the answer is outside the schema: {'entity_type': 'wizard', 'confidence': 0.7}", "model": "rt-model", "prompt_sha256": "f8084e
+RT[5] conf_high exit 0 suggested none vote {"error": "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': 7}", "model": "rt-model", "prompt_sha256": "f8084eb87
+RT[5] conf_str exit 0 suggested none vote {"error": "TypeError: '<=' not supported between instances of 'int' and 'str'", "model": "rt-model", "prompt_sha256": "f8084eb87a059a2259c6829e3be4040
+RT[5] conf_bool exit 0 suggested skill vote {"model": "rt-model", "confidence": true, "entity_type": "skill", "prompt_sha256": "f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77"}
+RT[5] list_type exit 0 suggested none vote {"error": "DetectError: the answer is outside the schema: {'entity_type': ['skill'], 'confidence': 0.5}", "model": "rt-model", "prompt_sha256": "f8084
+RT[5] missing exit 0 suggested none vote {"error": "KeyError: 'confidence'", "model": "rt-model", "prompt_sha256": "f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77"}
+RT[5] http500 exit 0 suggested none vote {"error": "HTTPStatusError: Server error '500 Internal Server Error' for url 'http://<ip>:36791/chat/completions'\nFor more information check: ht
+RT[5] not_json exit 0 suggested none vote {"error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)", "model": "rt-model", "prompt_sha256": "f8084eb87a059a2259c6829e3be404030c88e83
+RT[5] truncated exit 0 suggested none vote {"error": "JSONDecodeError: Unterminated string starting at: line 1 column 17 (char 16)", "model": "rt-model", "prompt_sha256": "f8084eb87a059a2259c68
+RT[5p] temperature 0 seed 0 schema {"type": "json_schema", "json_schema": {"name": "column_type", "strict": true, "schema": {"type": "object", "properties"
+RT[5q] prompt has raw <script>: False has escaped: True has literal {types}: True
+.RT[6a] suggest exits [0, 0] confirm exit 0
+RT[6b] bindings per column [('notes', 1), ('skills', 1), ('title', 1)]
+RT[6c] confirmed binding after the race: status confirmed type skill
+E           AssertionError: set-context (read-only, LIMIT 0) wrote to the source db
+E           AssertionError: a context with a `--` comment was stored
+E       AssertionError: `std profile run --db testpg` exited 1:
+E       error: std profile run failed. Fix: run `std db migrate`, check that the input database is reachable and its SRC_* block in .env. Detail: IdentifierError: percent sign (%) in PostgreSQL identifier (psycopg reads it as a placeholder): rename the column or table
+E           AssertionError: tracebacks or acceptance for: ['join_int', 'join_null', 'cols_list', 'expr_int', 'expr_null']
+FAILED evidence/P1-S03/redteam/test_rt_round1.py::test_rt1_semicolon_json_escape
+FAILED evidence/P1-S03/redteam/test_rt_round1.py::test_rt1_comment_in_context
+FAILED evidence/P1-S03/redteam/test_rt_round1.py::test_rt2_hostile_identifiers_pg
+FAILED evidence/P1-S03/redteam/test_rt_round1.py::test_rt3_type_confused_context
+4 failed, 4 passed, 1 warning in 30.04s

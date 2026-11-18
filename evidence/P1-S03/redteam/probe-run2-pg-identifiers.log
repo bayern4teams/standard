@@ -1,0 +1,6 @@
+RT[2a] pg suggest exit 0 ound: public.t"; DROP TABLE x; --.back\slash|no type found: public.t"; DROP TABLE x; --.c$$d|no type found: public.t"; DROP TABLE x; --.{c}{t}{n}|no type found: public.t"; DROP TABLE x; --.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk|no type found: public.t"; DROP TABLE x; --.p_s|
+RT[2b] bindings 8 expected 8
+RT[2c] list lines 10 forged row lines: ['99\tfake\tpublic.t.c\tskill\tatomic\tconfirmed\tskill\tatomic\tsuggested']
+            check(r.returncode == 0 and "Traceback" not in r.stderr, "suggest failed on hostile names")
+E           AssertionError: a column name forges a row of `std bindings list`
+1 failed, 7 deselected, 1 warning in 5.77s

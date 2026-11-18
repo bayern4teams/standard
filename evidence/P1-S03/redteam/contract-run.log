@@ -1,0 +1,40 @@
+4758aa10df WIP REDTEAM P1-S03: probe 2 without percent column
+exit=1
+.................F..........................                             [100%]
+=================================== FAILURES ===================================
+______ test_P1_S03_T06_model_vote_is_recorded_with_model_and_prompt_hash _______
+
+refdb = PgServer(role='refdb', host='<ip>', port=41933)
+src_pg = PgServer(role='src_pg', host='<ip>', port=41935)
+work_db = WorkDb(name='stdwork_d7bf8bb72bd1', server=PgServer(role='refdb', host='<ip>', port=41933))
+tmp_path = PosixPath('/tmp/pytest-of-template/pytest-7676/test_P1_S03_T06_model_vote_is_0')
+rng = <random.Random object at 0x20710260>
+
+    @pytest.mark.gpu
+    def test_P1_S03_T06_model_vote_is_recorded_with_model_and_prompt_hash(
+        refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path, rng: random.Random
+    ) -> None:
+        owner = repo_env()
+        url, model = owner.get("STD_LLM_URL", ""), owner.get("STD_LLM_MODEL", "")
+        if not url or not model:
+            pytest.fail(
+                "STD_LLM_URL and STD_LLM_MODEL are not set in the owner's .env: the GPU endpoint is "
+                "down or not configured (03 §5; 90-owner-actions.md §3)",
+                pytrace=False,
+            )
+        with pg_source(src_pg) as db:
+            skill_table(db, rng)
+            env = make_env(tmp_path, refdb, work_db, src_pg=db, llm=(url, model))
+            suggest_ok(env, PG_NAME)
+        vote = binding(work_db, "t", "skills")["detection"]["model_vote"]
+        assert isinstance(vote, dict), f"model_vote is {vote!r}"
+>       assert vote.get("error") is None, f"the model call failed: {vote.get('error')}"
+E       AssertionError: the model call failed: ConnectError: [Errno 111] Connection refused
+E       assert 'ConnectError: [Errno 111] Connection refused' is None
+E        +  where 'ConnectError: [Errno 111] Connection refused' = <built-in method get of dict object at 0x721713e38fc0>('error')
+E        +    where <built-in method get of dict object at 0x721713e38fc0> = {'error': 'ConnectError: [Errno 111] Connection refused', 'model': '/root/.cache/huggingface/hub/models--Qwen--Qwen3.6...8a9490559dae23d0cff1d9466213d989', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}.get
+
+tests/contract/p1_s03/test_p1_s03_model.py:63: AssertionError
+=========================== short test summary info ============================
+FAILED tests/contract/p1_s03/test_p1_s03_model.py::test_P1_S03_T06_model_vote_is_recorded_with_model_and_prompt_hash
+1 failed, 43 passed in 87.89s (0:01:27)
