@@ -165,7 +165,11 @@ def test_rt_close_semantics(request: pytest.FixtureRequest) -> None:
         print(f"RT RT-CLOSE {cond} | {res}")
     print(
         "RT RT-CLOSE rows:",
-        q(admin, "SELECT mapping_id, valid_from, valid_to FROM work.value_mapping ORDER BY 1"),
+        q(
+            admin,
+            "SELECT mapping_id, valid_from::text, valid_to::text "
+            "FROM work.value_mapping ORDER BY 1",
+        ),
     )
     print(
         "RT RT-CLOSE has CHECK valid_to>=valid_from:",
@@ -252,7 +256,7 @@ def test_rt_seed(request: pytest.FixtureRequest) -> None:
         q(
             admin,
             "SELECT count(*) FROM work.decision_event e JOIN work.action_type a "
-            "ON a.action = e.action LEFT JOIN work.outbox_state o USING (event_id) "
+            "ON a.code = e.action LEFT JOIN work.outbox_state o USING (event_id) "
             "WHERE a.applies_to_ref AND o.event_id IS NULL",
         ),
     )
@@ -260,9 +264,7 @@ def test_rt_seed(request: pytest.FixtureRequest) -> None:
         "RT RT-SEED identity next value after seed:",
         q(
             admin,
-            "SELECT last_value, is_called FROM pg_sequences s JOIN "
-            "LATERAL (SELECT last_value FROM work.decision_event_event_id_seq) l ON true "
-            "WHERE s.sequencename = 'decision_event_event_id_seq'",
+            "SELECT last_value, is_called FROM work.decision_event_event_id_seq",
         ),
     )
     with psycopg.connect(srv.admin_url("stdref"), autocommit=True) as ref:
