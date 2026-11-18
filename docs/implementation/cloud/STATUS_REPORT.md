@@ -3,7 +3,7 @@
 The platform maps input databases to one set of reference entities, then writes the result back.
 Phase 0 builds the reference data. Phase 1 builds matching and write-back for one tier. Phases 2 and 3 build the other matching tiers and the release-change handling.
 
-Updated 2026-11-18 20:28Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
+Updated 2026-11-18 21:16Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
 
 Reminder: "finalized" means "Green except my gates" (G-VOCAB, G-SRC, G-NACE, Wikidata terms #214, and the missing embedder, reranker and decision model).
 
@@ -39,7 +39,7 @@ Nothing from this branch is merged to `main`.
 |---|---|---|---|
 | P0-S01 | Test harness, guards and CI checks for the repository | Not checked: built, cloud-accepted, owner review open | Base for every later step |
 | P0-S02 | Docker services: reference database, Argilla, libpostal | Not checked: built, cloud-accepted, owner review open | Services the other steps use |
-| P0-S03 | Text normalization and safe quoting of names | Not checked: built, cloud-accepted, owner review open | Safe handling of names and text in all steps |
+| P0-S03 | Text normalization and safe quoting of names | Not checked: built, cloud-accepted, owner review open | Safe handling of names and text in all steps; the `%` fix is WIP IMPL 3747218 + TEST 9e29749 (T94), but the mutation test T90 (my own, 9b416d8) uses a hostile input ending in `%` and now fails: the permission system refused my one-line input fix, waits for the owner (diff in HANDOFF); tests/contract/p0_s03 is red on that one test until then |
 | P0-S04 | Migration runner and core schemas | Not checked: built, cloud-accepted, owner review open | Reference database schema |
 | P0-S05 | Decision events that cannot be edited, plus an outbox | Not checked: built, cloud-accepted, owner review open | Audit trail of every decision |
 | P0-S06 | Source registry, download with checksums, manifest | Not checked: built, cloud-accepted, owner review open | Every reference source loaded with checksums |
@@ -49,7 +49,7 @@ Nothing from this branch is merged to `main`.
 | P0-S10 | GeoNames loader | Not checked: built per verify, red team not in sources | Place reference |
 | P0-S11 | Loaders for CPE, linguist, ISO 639-3 and PSL | Not checked: built per verify, red team not in sources | Software, language and domain reference |
 | P0-S12 | Wikidata extract and vocabulary loader | Blocked by owner gate: built; T02 waits on Wikidata terms (#214) and a release file, T06 waits on G-VOCAB | Wikidata-based reference and controlled vocabulary |
-| P0-S13 | Seeding of canonical entities, links and trust | Not checked: built per verify, red team not in sources | The canonical entity list that matching points to |
+| P0-S13 | pass | r1 FAIL pending OWNER (ce9142f): medium isic4 seeded before isic5 loads gives 0 of 286 attached and no repair; medium superseded-release crosswalk rows count toward degree (simulated by SQL); low-medium 531 duplicate names per entity vs D22; low T02 deviates from the plan "16" | crosswalk 1.0 PASS | all four findings are OWNER (plan silent) |
 | P0-S14 | Merge suggestions (Wikidata, identical names) | Not checked: built per verify, red team not in sources | Clean-up of duplicate canonical entities |
 | P0-S15 | Read-only `public_api` views and the `stdref_reader` role | Done: built; red team round 3 PASS (645df35) | Read-only access to reference data for other programs |
 | P0-S16 | Discovery and profiling of input databases | Not checked: built per verify, red team not in sources | Profile of each input: counts, languages, invalid and multi-value columns |
@@ -61,7 +61,7 @@ Nothing from this branch is merged to `main`.
 |---|---|---|---|
 | P1-S01 | Work database schema: bindings, values, mappings, runs, policy | Not checked: built per verify; T02 test changed on owner decision (e2edf90) | Data model for matching and write-back |
 | P1-S02 | Reads distinct values from input columns and splits multi-value cells | Not checked: built per verify; closed (570a42b) | Input to matching |
-| P1-S03 | Detects the type of each input column; a person confirms | Not checked: built per verify, red team not in sources | Column step before matching |
+| P1-S03 | pass | r1 FAIL (1b9d746): medium `;` guard read raw text, a JSON-escaped `;` wrote to the input database; fixed: TEST 55580d8 (6 tests) + IMPL 79c3fec (confirm.py, `_check_texts` on decoded values; p1_s03, p1_s04, tests/unit: 615 passed, 1 failed = model T06, no LLM server on the test host); round 2 not run | not in the 42 (no MUTATE.txt) | lows: `--` comments stored, newline in a column name forges a row in `std bindings list`, `confidence: true` accepted; OWNER: confirming a rejected binding, deferrable unique key |
 | P1-S04 | Write modes and per-column actions | Built, red team open: round 1 FAIL (4c2aff4); RT-11 fixed (7f46df6); round 2 not in sources | Write-back modes |
 | P1-S05 | Tier-0 matcher (decision function in `match/tier0.py`) | Not checked: built per verify, red team not in sources | Matching tier 0 |
 | P1-S06 | `std run` with tier 0 and mapping history | Not checked: built per verify; lead-checked (841a23e) | Re-runs of unchanged input make no matcher calls |
