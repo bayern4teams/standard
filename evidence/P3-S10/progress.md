@@ -51,3 +51,12 @@ pass while the models are unavailable, C5 text in `p3_s10_world.py`, review date
    and who writes those two tests.
 9. T04 also fails while any `gpu` test fails (models not available) and writes `evidence/full/verify.json`.
 10. No test for the other items of the lead's list (docs, graphs, backups): the plan's P3-S10 table has four tests.
+
+## Implementer (IMPL P3-S10)
+
+Graphs: not used (the guards were found by grep in `src/standard/migrations/stdwork`; one small change). Done: migration
+`stdwork/0017_records_no_truncate.sql` adds `BEFORE TRUNCATE` statement triggers (`work.forbid_change()`, as
+`decision_event_no_truncate` in 0001) on `write_history`, `suggestion` and `match_policy_version`. Server runs: p3_s10 T03
+10 passed; p3_s10 whole (--runxfail) 12 passed, T04 failed on G-SRC (owner gate, untouched); p0_s05 6 passed; p0_s04 8 passed.
+The new migration changes the refdb cache key: the next server run that needs `refdb_loaded` builds a new ~40 GB volume.
+Open: T04 stays blocked (owner items 8 and 9 above); `full_verify` tests are excluded from `verify.sh --cloud`.
