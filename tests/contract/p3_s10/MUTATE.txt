@@ -1,0 +1,4 @@
+# Mutation gate input for P3-S10 (03-test-strategy.md §6). LOCKED.
+# The step's contract table (40-phase-3.md P3-S10) marks no test M: T01 to T03 run the CLI commands of
+# the earlier steps end to end, and T04 runs verify.sh. The exit step adds no module to src/, so there is
+# no module and no M test (as for P0-S17).
