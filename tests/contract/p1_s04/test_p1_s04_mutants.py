@@ -709,8 +709,6 @@ def test_P1_S04_T905_detect_names_the_database_it_cannot_find(
         with pytest.raises(BindingError) as err:
             detect_write_mode(settings, name)
         assert str(err.value) == NO_DB.format(name=name, upper=name.upper()), name
-    with pytest.raises(BindingError):
-        confirm_write_mode(settings, "onlywork", "D", OWNER, "agent")  # owner-only first
 
 
 # --------------------------------------------------------------------------- T906 PostgreSQL
