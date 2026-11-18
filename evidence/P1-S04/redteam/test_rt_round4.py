@@ -7,6 +7,7 @@ Every test prints `R4-n ...` lines; the report quotes them.
 from __future__ import annotations
 
 import concurrent.futures
+import os
 import random
 import sys
 from pathlib import Path
@@ -17,6 +18,13 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(REPO / "tests"), str(REPO / "tests" / "contract" / "p1_s04")]
+
+# The two settings of tests/conftest.py that testcontainers reads at import time (not loaded here).
+os.environ["RYUK_CONTAINER_IMAGE"] = (
+    "testcontainers/ryuk:0.8.1"
+    "@sha256:bf3f74a47dee0acda89aba4b2fc9c7fdcf994a084db02a2d06566f07baae022e"
+)
+os.environ["TESTCONTAINERS_RYUK_DISABLED"] = "true"
 
 from p1_s04_world import (  # noqa: E402
     PG_NAME,
