@@ -2,9 +2,59 @@
 
 ## Test writer
 
-Graphs: not used for finding code (the step has no code yet); the plan section, the P3-S08 tests and
-`tests/support` were read directly.
+Graphs: not used to find code (the step has no code yet); the plan section P3-S09, 03 §2/§6/§9, the P3-S08 tests
+and `tests/support` were read directly.
 
-Done: tests/contract/p3_s09 (7 test functions: T01, T02, T02a, T03, T03a, T04), MUTATE.txt, `P3-S09` in
-tests/pending.txt.
-Next: failure run on the server, TESTS_FAIL.md.
+Done: `tests/contract/p3_s09` (6 test functions: T01, T02, T02a, T03, T03a, T04; helpers in `p3_s09_world.py`),
+`MUTATE.txt`, `P3-S09` in `tests/pending.txt`. Failure run on the server: `TESTS_FAIL.md`.
+Next: the implementer. Nothing open from the test writer.
+
+Scope: the embedder, the reranker and the decision model are not needed, so nothing is skipped and nothing is
+blocked-owner. No real off-site storage is needed (`BACKUP_DIR` is a temporary folder). The tests dump only
+small test databases (a fresh stdref with a CIP release of a few rows, and the test's own stdwork); the 40 GB
+reference database is never backed up. The tests never touch the owner's compose stack or `docker/refdb/.env`.
+
+How the world works (the plan dumps through `docker compose -f docker/refdb/compose.yml exec -T refdb pg_dump`,
+so a testcontainer cannot be the target): the module fixture copies `docker/refdb/` to
+`<folder of .env>/docker/refdb/`, starts it as compose project `std-test-refdb-<hex>`, and every `std ops`
+call runs in the folder of `.env` with `COMPOSE_PROJECT_NAME=<that project>` and its own `BACKUP_DIR`
+(environment variable). The throwaway container of `restore-test` is found by its label
+`std.restore-test=1` (`docker ps -a`, `docker events`); the tests remove only labelled containers that a test
+itself made.
+
+### Owner items (the plan is silent; the test uses the smallest reading, or has no test)
+
+1. Where `docker/refdb/compose.yml` is found. The test reads the plan's relative path against the working
+   directory (the folder of `.env`, as the crontab in 90-owner-actions.md runs from the project folder), and
+   selects the compose project with `COMPOSE_PROJECT_NAME`. A command that resolves the compose file from the
+   repository instead of the working directory fails T01, T02, T04.
+2. `MANIFEST.json` has no key names in the plan. The tests read it key-agnostic (an integer whose path names
+   `schema.table`, or the schema and the table, or the bare table name when it is unique in both databases),
+   and require the count of every base table of both databases, taken before the `ops.backup` event is
+   recorded (plan order: manifest, then event).
+3. Type of `today` in `ops.backup.retention(names, today)`: the test passes a `datetime.date` and a list of
+   names; it reads the result as a collection of kept names (`set(result)`), and passes the names in random
+   and in sorted order.
+4. "The last 7 days": the plan does not say whether the day 7 days back counts. The T03 names have no backup on
+   that day; the test treats today and the 6 days before as in, and the 8th day back and older as out.
+5. T03a (pruning) and T02a (a count mismatch) are not rows of the contract table; they check the plan's text
+   (step 3 and the restore-test step 3 with "a mismatch means exit non-zero"). They read the prune event
+   key-agnostic: the deleted folder name and each dump's SHA-256 appear in the payload, and either the sizes
+   of the dumps or the folder's total size appear as numbers. If the plan means a different "size", T03a is
+   the test to change.
+6. Event on failure. T02a requires one `ops.restore_test` event also when the counts differ (plan step 6
+   "record the event with the result"). The plan does not say whether a SHA-256 failure (T04) records it; T04
+   does not test it.
+7. "Orphan-check is 0" (T02): the plan gives no key for the restored pair's result. T02 checks that the world is
+   clean (`std ops orphan-check` exits 0 before the backup) and that `restore-test` exits 0; it does not read an
+   orphan count from the event, and no test says what `restore-test` does when the restored pair has an
+   orphan.
+8. No test (plan text, no row): the free-disk check of step 1 (needs a small file system; no seam), the global
+   lock held by every writing command (`run`, `review pull`, `writeback`, `release`, `entity`, `events apply`,
+   `refdata load/seed`; T01 holds the lock with its own subprocess, as the plan says), that the lock is taken
+   before both dumps and the counts (same lock window), the wait of `STD_BACKUP_LOCK_WAIT_S` ending in success
+   when the run ends inside the wait, and the cron schedule.
+9. T04 reads "fails with a SHA-256 mismatch" as: exit non-zero, the output holds "SHA-256" (also written
+   "SHA256") and "mismatch", and no container with the label was made.
+10. `tests/unit/test_cli.py` still lists `["ops", "backup"]` as an unbuilt stub (not edited, as ordered); the
+    implementer swaps it. `std ops restore-test` is not in that list.
