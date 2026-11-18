@@ -1,0 +1,33 @@
+2173049d7 WIP REDTEAM P0-S09: probe file round 1
+exit=0
+RT RT-09-02 gleif 2026-01-01 00:00:00: exit=1 status=rejected
+RT RT-09-02   output: error: gleif 2026-01-01 00:00:00 rejected: duplicate external_id 'AHQ58IZGFD6HU3WJDY55' of gleif (2 times). Fix the release files or ask the owner; the full result is in ref.authority_release.counts
+RT RT-09-03 gleif 2026-01-02 00:00:00: exit=1 status=rejected
+RT RT-09-03   output: ON data, line 1: ...ind":"gleif_legal","lang":"fr","text":"ACME\u0000... COPY stage_2, line 1, column record: "{"attributes":{"country":"BR","elf":"TPT6","entity_status":"ACTIVE","registration_status":"PENDING_T..."). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT RT-09-04 gleif 2026-01-03 00:00:00: exit=1 status=rejected
+RT RT-09-04   output: error: gleif 2026-01-03 00:00:00 rejected: cannot read the files of /tmp/pytest-of-template/pytest-6124/test_rt_gleif_and_ror0/data/releases/gleif/2026-01-03 00:00:00 (IndexError: list index out of range). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT RT-09-05 gleif 2026-01-04 00:00:00: exit=1 status=rejected
+RT RT-09-05   output: error: gleif 2026-01-04 00:00:00 rejected: unknown name kind 'gleif_': add it to the trust table after the owner's decision. Fix the release files or ask the owner; the full result is in ref.authority_release.counts
+RT RT-09-06 ip: parsed; attributes={'country': 'JP'} status=active relations=[]
+RT RT-09-06 js: parsed; attributes={'country': 'BR'} status=deprecated relations=['https://ror.org/049yt6g42']
+RT RT-09-06 bare: parsed; attributes={'country': 'JP'} status=deprecated relations=['https://ror.org/0c7cj5788']
+RT RT-09-06 bracket: parsed; attributes={'country': 'IN'} status=deprecated relations=[]
+RT RT-09-06 empty: parsed; attributes={'country': 'US'} status=deprecated relations=['https://ror.org/02ksebh71']
+RT RT-09-06 name_without_types: LoaderError: late/pytest-6124/test_rt_gleif_and_ror0/data/releases/ror/2.14-rt5 (KeyError: 'types'). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT RT-09-06 name_null_value: parsed; attributes={'country': 'IN', 'domain': 'x0z9cb1y63.org'} status=deprecated relations=[]
+RT RT-09-06 link_without_type: LoaderError: plate/pytest-6124/test_rt_gleif_and_ror0/data/releases/ror/2.14-rt7 (KeyError: 'type'). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT RT-09-06 ext_all_null: parsed; attributes={'country': 'JP', 'domain': 'x0a3xhe870.org'} status=deprecated relations=[]
+RT RT-09-06 locations_null_details: parsed; attributes={'domain': 'x0ga6nxy76.org'} status=deprecated relations=[]
+RT RT-09-06 status_cased: LoaderError: ROR record https://ror.org/09tf7b050 has status 'Active' or a name type outside the known ones ['acronym', 'alias', 'label', 'ror_display']. Fix: stop and ask the owner; the file format changed
+RT RT-09-06 dangling_parent: parsed; attributes={'country': 'DE', 'domain': 'x0d43xhd08.org'} status=deprecated relations=['https://ror.org/0h3q2h984', 'https://ror.org/zzzzzzzz0']
+.RT RT-09-01 gleif_elf 1.6-rt-nul: exit=1 status=validated
+RT RT-09-01   output: error: gleif_elf 1.6-rt-nul: event 15 failed: DataError: PostgreSQL text fields cannot contain NUL (0x00) bytes. Fix the cause, then run `std events apply` again
+RT RT-09-01 pending outbox after the ELF load: [(15, 'release.activate', 1, 'DataError: PostgreSQL text fields cannot contain NUL (0x00) bytes')]
+RT RT-09-01 ror 2.14-rt-after: exit=1 status=validated
+RT RT-09-01   output: error: ror 2.14-rt-after: event 15 failed: DataError: PostgreSQL text fields cannot contain NUL (0x00) bytes. Fix the cause, then run `std events apply` again
+RT RT-09-01 pending outbox after a clean ROR load: [(15, 'release.activate', 2, 'DataError: PostgreSQL text fields cannot contain NUL (0x00) bytes'), (18, 'release.activate', 0, '')]
+RT RT-09-01 ref.legal_form rows: (0,)
+RT RT-09-01 {"elf_rows_in_file": 8}
+.
+2 passed in 108.61s (0:01:48)
+done

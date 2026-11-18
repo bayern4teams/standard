@@ -82,6 +82,50 @@ def gleif_with(
     return recs, rels, write_gleif_release(data_dir, version, recs, rels)
 
 
+def run_combo(
+    env: Path, ref_url: str, data_dir: Path, empty_type: bool, tag: str, version: str
+) -> None:
+    # RT-09-05: a combined release that should load: empty-type other name, lowercase
+    # status, an ACTIVE parent that is no LEI of the file, a self-parent, hostile text.
+    holder: dict[str, Any] = {}
+
+    def combo(recs: list[dict[str, Any]], rels: list[dict[str, str]]) -> None:
+        if empty_type:
+            recs[1]["other"] = [("Empty Type Name", "en", "")]
+        recs[2]["registration_status"] = "retired"
+        recs[5]["legal"] = "Robert'); DROP TABLE ref.legal_form;-- ‮ \U0001f600 é"
+        rels.append(
+            {
+                "child": recs[3]["lei"],
+                "parent": NO_SUCH_LEI,
+                "type": RR_PARENT_TYPE,
+                "status": "ACTIVE",
+            }
+        )
+        rels.append(
+            {
+                "child": recs[4]["lei"],
+                "parent": recs[4]["lei"],
+                "type": RR_PARENT_TYPE,
+                "status": "ACTIVE",
+            }
+        )
+        holder["recs"] = recs
+
+    gleif_with(data_dir, version, 5, combo)
+    try_load(env, ref_url, tag, "gleif", version)
+    row = release_row(ref_url, "gleif", version)
+    if row and row["status"] == "active":
+        got = records(ref_url, "gleif", int(row["release_id"]))
+        recs = holder["recs"]
+        e, s, h = recs[1]["lei"], recs[2]["lei"], recs[5]["lei"]
+        say(tag, f"empty-type name stored as: {got[e]['content']['names']}")
+        say(tag, f"lowercase 'retired' stored status: {got[s]['status']}")
+        say(tag, f"hostile legal name stored intact: {got[h]['content']['names'][0]}")
+        for child in (recs[3]["lei"], recs[4]["lei"]):
+            say(tag, f"relations of {child}: {got[child]['content']['relations']}")
+
+
 def test_rt_gleif_and_ror(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:  # noqa: F811
     data_dir = tmp_path / "data"
     write_psl_release(data_dir, "2026-11-18")
@@ -112,44 +156,7 @@ def test_rt_gleif_and_ror(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> N
         write_sums_and_manifest(folder4, "gleif", "2026-01-03 00:00:00")
         try_load(env, ref_url, "RT-09-04", "gleif", "2026-01-03 00:00:00")
 
-        # RT-09-05: a combined release that should load: empty-type other name, lowercase
-        # status, an ACTIVE parent that is no LEI of the file, a self-parent, hostile text.
-        holder: dict[str, Any] = {}
-
-        def combo(recs: list[dict[str, Any]], rels: list[dict[str, str]]) -> None:
-            recs[1]["other"] = [("Empty Type Name", "en", "")]
-            recs[2]["registration_status"] = "retired"
-            recs[5]["legal"] = "Robert'); DROP TABLE ref.legal_form;-- ‮ \U0001f600 é"
-            rels.append(
-                {
-                    "child": recs[3]["lei"],
-                    "parent": NO_SUCH_LEI,
-                    "type": RR_PARENT_TYPE,
-                    "status": "ACTIVE",
-                }
-            )
-            rels.append(
-                {
-                    "child": recs[4]["lei"],
-                    "parent": recs[4]["lei"],
-                    "type": RR_PARENT_TYPE,
-                    "status": "ACTIVE",
-                }
-            )
-            holder["recs"] = recs
-
-        gleif_with(data_dir, "2026-01-04 00:00:00", 5, combo)
-        try_load(env, ref_url, "RT-09-05", "gleif", "2026-01-04 00:00:00")
-        row = release_row(ref_url, "gleif", "2026-01-04 00:00:00")
-        if row and row["status"] == "active":
-            got = records(ref_url, "gleif", int(row["release_id"]))
-            recs = holder["recs"]
-            e, s, h = recs[1]["lei"], recs[2]["lei"], recs[5]["lei"]
-            say("RT-09-05", f"empty-type name stored as: {got[e]['content']['names']}")
-            say("RT-09-05", f"lowercase 'retired' stored status: {got[s]['status']}")
-            say("RT-09-05", f"hostile legal name stored intact: {got[h]['content']['names'][0]}")
-            for child in (recs[3]["lei"], recs[4]["lei"]):
-                say("RT-09-05", f"relations of {child}: {got[child]['content']['relations']}")
+        run_combo(env, ref_url, data_dir, True, "RT-09-05", "2026-01-04 00:00:00")
 
     # RT-09-06: hostile ROR records through the real loader entry (stage.parse_release).
     from standard.refdata import stage
@@ -198,6 +205,16 @@ def test_rt_gleif_and_ror(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> N
             os.environ.pop("STD_DATA_DIR", None)
         else:
             os.environ["STD_DATA_DIR"] = old
+
+
+def test_rt_gleif_combo_without_empty_type(
+    refdb: PgServer,  # noqa: F811
+    work_db: WorkDb,  # noqa: F811
+    tmp_path: Path,
+) -> None:
+    data_dir = tmp_path / "data"
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data_dir) as (env, ref_url):
+        run_combo(env, ref_url, data_dir, False, "RT-09-05b", "2026-01-05 00:00:00")
 
 
 def test_rt_elf_nul_poisons_activation(
