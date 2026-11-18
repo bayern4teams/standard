@@ -63,7 +63,7 @@ def bind(
         ).fetchone()
         db = conn.execute(
             "INSERT INTO work.source_db (name, kind, env_prefix) VALUES ('rt', %s, 'SRC_RT_') "
-            "RETURNING db_id",
+            "ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING db_id",
             [kind],
         ).fetchone()
         if ev is None or db is None:
@@ -244,6 +244,32 @@ def test_rt4_blank_values(request: pytest.FixtureRequest) -> None:
         say("4", f"stream={outcome(run)}")
         got = rows(wdb, QUERY_OBSERVED)
         say("4", f"observed={got}")
+
+
+def test_rt4b_native_array_with_join_context(request: pytest.FixtureRequest) -> None:
+    spg = request.getfixturevalue("src_pg")
+    wdb = request.getfixturevalue("work_db")
+    with pg_database(spg) as db:
+        with psycopg.connect(db.admin_url(db.database), autocommit=True) as conn:
+            conn.execute("CREATE TABLE public.company (id int PRIMARY KEY, website text)")
+            conn.execute("INSERT INTO public.company VALUES (1, 'one.test'), (2, 'two.test')")
+            conn.execute(
+                "CREATE TABLE public.t (id serial PRIMARY KEY, v text[], country text, cid int)"
+            )
+            conn.execute(
+                "INSERT INTO public.t (v, country, cid) VALUES "
+                "(ARRAY['A', 'a', NULL, 'B'], 'DE', 1), ('{}', 'DE', 1), (NULL, 'DE', 1), "
+                "(ARRAY['A'], 'DE', 2), (ARRAY['A'], 'DE', NULL)"
+            )
+        ctx = {
+            "columns": {"country": 's."country"', "domain": 'j."website"'},
+            "join": 'LEFT JOIN "public"."company" j ON j."id" = s."cid"',
+        }
+        bid = bind(wdb, "postgres", "public", "t", "v", "native_array", ctx, data_type="text[]")
+        run = Run("postgres", Case("native_array", None, True), bid, wdb, db)
+        say("4b", f"stream={outcome(run)}")
+        got = rows(wdb, QUERY_OBSERVED)
+        say("4b", f"observed={got} (hand count: a/one=2, b/one=1, a/two=1, a/null=1)")
 
 
 # ------------------------------------------------------------------ RT-5: hostile identifiers
