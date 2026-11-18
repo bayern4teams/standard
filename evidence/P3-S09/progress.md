@@ -102,3 +102,9 @@ Round 1 done (head 7229f99). Graphs: not used (one module, read directly). Contr
 clone B (`redteam/probes/test_rt_s09_round1.py`, raw output `redteam/raw-round1.txt`). Result in `REDTEAM.md`:
 12 pass, 12 fail (F1 high: the shared lock of every writing command is not built; F2 to F6 medium), 2 limit,
 1 deferred (real refdb, local). Open: none from the red team; next is the implementer's fix, then round 2.
+
+Round 2 done (head 2f3c26d). Graphs: not used. Contract p3_s09 14, p3_s05 13, p3_s07 13 passed; unit file 5 passed, 1 known failure.
+Result in `REDTEAM.md`: 12 pass, 6 fail (F10 medium: SIGTERM/SIGKILL of a waiting backup leaves a ghost exclusive waiter that
+blocks all new writers until lock_timeout; F11 medium: partial folder of a killed backup never pruned; F12 medium: prune
+error loses the `ops.backup` event; F13, F14, F7b low), 2 limit, 1 owner (unlocked writing commands: the plan's list), 1 deferred.
+Lock semantics (shared/exclusive, queue, timeout, crash release, nested paths, read-only) pass. Open: implementer fixes F10-F12, round 3.

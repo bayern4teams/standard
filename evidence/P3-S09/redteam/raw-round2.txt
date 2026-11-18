@@ -1,0 +1,81 @@
+# raw output round 2 (head 2f3c26d; contract runs: p3_s09 14 passed, p3_s05 13 passed, p3_s07 13 passed, tests/unit/test_ops_backup.py 1 failed 5 passed (known prune fixture))
+RT: A1 exclusive held: `events apply` blocked=True
+RT: A1 stderr 'std: waiting for `std ops backup` to finish (it holds the global lock)...\n'
+RT: A1 exclusive held: `refdata seed` blocked=True
+RT: A1 stderr 'std: waiting for `std ops backup` to finish (it holds the global lock)...\n'
+RT: A1 locks after killed waiting writers (exclusive held): [('ExclusiveLock', True), ('ShareLock', False), ('ShareLock', False)]
+RT: A1 locks after holder release: []
+RT: A2 shared held by another: `events apply` rc=0 in 0.3s stderr_wait_msg=False
+RT: A3 backup blocked while a writer holds shared: True; locks=[('ExclusiveLock', False), ('ShareLock', True)]
+RT: A3 new writer blocked behind the waiting backup: True
+RT: A3 after holder release: backup rc=0 done at +0.3s; writer rc=0 done at +0.5s; writer printed wait line=True; backup events 1
+RT: A3 folders ['20261118-030712']
+RT: A4 backup rc=6 ; queued writer rc=0 done +6.3s while holder STILL holds shared ; backup msg='error: a run is active; backup skipped. Fix: wait until the run ends, or raise STD_BACKUP_LOCK_WAIT_S\n'
+RT: A4 folders=[] locks=[('ShareLock', True)]
+RT: A5 SIGKILL of exclusive holder: locks=[]
+RT: A5 killed waiting writer, exclusive still held: locks=[('ExclusiveLock', True), ('ShareLock', False)]
+RT: A5 writer after killed waiting backup: rc=TIMEOUT in 40.0s locks=[('ExclusiveLock', False), ('ShareLock', False), ('ShareLock', True)]
+RT: A6 exclusive held: `std db status` rc=0 0.2s waiting_msg=False tail='ords_no_truncate applied 4364b16d35f7d99f514bead1bdcf57f170a5cb06cad4aeebe32097e0345d54fe\n'
+RT: A6 exclusive held: `std ops orphan-check` rc=0 0.2s waiting_msg=False tail='std ops orphan-check: clean (event 19)\n'
+RT: A6 exclusive held: `std refdata status` rc=0 0.2s waiting_msg=False tail='source\tversion\tstatus\trecords\ncip2020\t2020-s03a\tactive\t13\n'
+RT: A6 exclusive held: `std release daily --dry-run` rc=0 0.6s waiting_msg=False tail='if_elf\nDUE: ror\nDUE: geonames\nDUE: cpe\nDUE: linguist\nDUE: iso639_3\nDUE: psl\nDUE: wikidata\n'
+RT: A6 exclusive held: `std entity at --help` rc=0 0.1s waiting_msg=False tail="ontext CONTEXT  the value's context, JSON\n  --date DATE        ISO 8601 date or timestamp\n"
+RT: A6 exclusive held: `std release diff` rc=TIMEOUT 12.0s waiting_msg=True tail='std: waiting for `std ops backup` to finish (it holds the global lock)...\n'
+RT: A6 exclusive held: `std release impact` rc=TIMEOUT 12.0s waiting_msg=True tail='std: waiting for `std ops backup` to finish (it holds the global lock)...\n'
+RT: A6 exclusive held: `std writeback plan` rc=TIMEOUT 12.0s waiting_msg=True tail='std: waiting for `std ops backup` to finish (it holds the global lock)...\n'
+RT: A6 exclusive held: `std audit report` rc=2 0.6s waiting_msg=False tail='error: std audit report needs --type\n'
+RT: A6 exclusive held: `std vocab approve` rc=2 0.2s waiting_msg=False tail='error: std vocab approve needs --file\n'
+RT: A6 exclusive held: `std bindings list` rc=0 0.3s waiting_msg=False tail='.t.c_b1\tfield_of_study\tNone\tconfirmed\n2\tp3s03\tpublic.t.c_b2\tfield_of_study\tNone\tconfirmed\n'
+RT: A6 exclusive held: `std review push` rc=2 0.6s waiting_msg=False tail='error: std review push needs --type\n'
+RT: A6 exclusive held: `std actions confirm` rc=2 0.3s waiting_msg=False tail='error: std actions confirm needs --binding --add-id-columns\n'
+RT: A6 exclusive held: `std writemode confirm` rc=2 0.3s waiting_msg=False tail='error: std writemode confirm needs --db --mode\n'
+RT: A6 exclusive held: `std policy approve` rc=2 0.3s waiting_msg=False tail='error: std policy approve needs --report, --type\n'
+RT: A5b SIGINT to a waiting backup: rc=130 locks=[('ShareLock', True)]
+RT: A5b writer after SIGINTed waiting backup: rc=0 in 0.3s locks=[('ShareLock', True)]
+RT: A5b SIGTERM to a waiting backup: rc=143 locks=[('ExclusiveLock', False), ('ShareLock', True)]
+RT: A5b writer after SIGTERMed waiting backup: rc=TIMEOUT in 25.0s locks=[('ExclusiveLock', False), ('ShareLock', False), ('ShareLock', True)]
+RT: A7 parse error for 'run --db x --phase y'
+RT: A7 LOCKED: ['run --binding 1', 'writeback plan', 'writeback apply', 'writeback undo', 'release daily', 'release diff', 'release impact', 'release apply', 'events apply', 'refdata load --source a --version b', 'refdata seed', 'review pull', 'entity merge --from 1 --into 2', 'entity split']
+RT: A7 NOT locked: ['release daily --dry-run', 'refdata fetch --source a', 'refdata prune', 'refdata register-manual --source a --version b --path c', 'review push', 'entity show', 'entity at', 'audit draw', 'audit pull', 'audit resume', 'audit report', 'vocab load', 'vocab approve', 'bindings confirm', 'bindings reject', 'bindings set-context', 'bindings suggest', 'writemode confirm', 'actions confirm', 'policy approve', 'model register', 'profile run', 'bench run', 'db migrate', 'ops orphan-check', 'ops restore-test']
+RT: A8 backup under lock-following writer rc=0
+RT: A8 manifest rt_conc=30
+RT: A8 restore-test rc=0 'std ops restore-test: 20261118-031017 ok\n'
+RT: A9 raw writer: backup rc=0 manifest rt_conc=87 restore-test rc=1 'std ops restore-test: 20261118-031020 failed\nerror: row count differs in stdwork_56484f8e8b3c public.rt_conc: manifest 87, restored 162\n'
+RT: A11 entity merge blocked=True stderr='std: waiting for `std ops backup` to finish (it holds the global lock)...\n'
+RT: B1 empty newest folder: restore-test rc=0 tail='std ops restore-test: 20261118-031029 ok\n'
+RT: B1 MANIFEST only newest: rc=0 tail='std ops restore-test: 20261118-031029 ok\n'
+RT: B1 SHA256SUMS without MANIFEST newest: rc=0 tail='std ops restore-test: 20261118-031029 ok\n'
+RT: B1 only incomplete: rc=1 events_added=0 tail='error: std ops restore-test failed. BACKUP_DIR holds no complete backup. Fix: run `std ops backup` first\n'
+RT: B1 flipped byte: rc=1 events_added=1 tail='std ops restore-test: 20261118-031037 failed\nerror: SHA-256 mismatch: 20261118-031037/stdwork_56484f8e8b3c.dump differs from SHA256SUMS\n' containers=0
+RT: B1 empty SHA256SUMS + flipped byte: rc=1 sha_msg=False tail='/lib/python3.13/subprocess.py", line 1099, in _translate_newlines\n    data = data.decode(encoding, errors)\nUnicodeDecodeError: \'utf-8\' codec can\'t decode byte 0x8d in position 148: invalid start byte\n'
+RT: B2 killed: partial folder 20261118-031042 files=[]
+RT: B2 next backup rc=0; old partial folder still there=True (prune only deletes tool-made folders); folders=['20200301-000000', '20261118-031041', '20261118-031045']
+RT: B2 restore-test rc=0
+RT: B3 symlink/dangling/file named like a backup: rc=0 outside_intact=True tail='std ops backup: /tmp/pytest-of-template/pytest-593/test_B3_prune_cases0/b/20261118-031049 (0 old backups deleted)\n'
+RT: B3 undeletable old folder: rc=0 ops.backup events added=1 complete folders now=['20261118-031048', '20261118-031049', '20261118-031051'] tail='std ops backup: /tmp/pytest-of-template/pytest-593/test_B3_prune_cases0/b/20261118-031051 (0 old backups deleted)\n'
+RT: C1 after SIGKILL labelled containers=1
+RT: C1 next restore-test rc=0 labelled containers left=0
+RT: C2 concurrent restore-tests: A rc=0 tail='std ops restore-test: 20261118-031058 ok\n' | B rc=0 tail='std ops restore-test: 20261118-031058 ok\n'
+RT: C2 labelled containers left=0
+RT: C3 foreign container with the label: removed=True (restore-test rc=0)
+RT: D umask 077: rc=0 modes={'b77': '0o700', '20261118-031': '0o700', 'stdwork_5648': '0o600', 'stdref_t1eaf': '0o600', 'MANIFEST.jso': '0o600', 'SHA256SUMS': '0o600'}
+RT: D umask 022: rc=0 modes={'b22': '0o755', '20261118-031': '0o700', 'stdwork_5648': '0o600', 'stdref_t1eaf': '0o600', 'MANIFEST.jso': '0o600', 'SHA256SUMS': '0o600'}
+RT: D umask 000: rc=0 modes={'b0': '0o777', '20261118-031': '0o700', 'stdwork_5648': '0o600', 'stdref_t1eaf': '0o600', 'MANIFEST.jso': '0o600', 'SHA256SUMS': '0o600'}
+RT: A10 entity merge (then events apply) under the lock: finished=True in 0.6s result={'r': (0, 'To merge entity 4 into 8, type exactly: merge entity 4 into 8\r\n> merge entity 4 into 8\r\nstd entity merge: entity 4 merged into 8 (event 18, 3 mappings moved)\r\nbinding 1: nothing written (write mode not confirmed, column action not confirmed): results in stdwork only\r\nbinding 2: nothing written (write mode not confirmed, column action not confirmed): results in stdwork only\r\n')}
+RT: A10 locks after = []
+RT: B3 symlink/dangling/file named like a backup: rc=0 outside_intact=True tail='std ops backup: /tmp/pytest-of-template/pytest-594/test_B3_prune_cases0/b/20261118-031152 (0 old backups deleted)\n'
+RT: B3 undeletable old folder: rc=0 ops.backup events added=1 complete folders now=['20261118-031151', '20261118-031152', '20261118-031154'] tail='std ops backup: /tmp/pytest-of-template/pytest-594/test_B3_prune_cases0/b/20261118-031154 (0 old backups deleted)\n'
+RT: C2 concurrent restore-tests: A rc=1 tail='error: std ops restore-test failed. the throwaway container did not become ready. Fix: check `docker logs` of it\n' | B rc=0 tail='std ops restore-test: 20261118-031155 ok\n'
+RT: C2 labelled containers left=0
+RT: C2b offset 0.2 done
+RT: C2 concurrent restore-tests: A rc=1 tail='error: std ops restore-test failed. the throwaway container did not become ready. Fix: check `docker logs` of it\n' | B rc=0 tail='std ops restore-test: 20261118-031357 ok\n'
+RT: C2 labelled containers left=0
+RT: C2b offset 1 done
+RT: C2 concurrent restore-tests: A rc=0 tail='std ops restore-test: 20261118-031600 ok\n' | B rc=0 tail='std ops restore-test: 20261118-031600 ok\n'
+RT: C2 labelled containers left=0
+RT: C2b offset 2 done
+RT: C2 concurrent restore-tests: A rc=0 tail='std ops restore-test: 20261118-031606 ok\n' | B rc=0 tail='std ops restore-test: 20261118-031606 ok\n'
+RT: C2 labelled containers left=0
+RT: C2b offset 4 done
+RT: B3 symlink/dangling/file named like a backup: rc=0 outside_intact=True tail='std ops backup: /tmp/pytest-of-template/pytest-595/test_B3_prune_cases0/b/20261118-031650 (0 old backups deleted)\n'
+RT: B3 undeletable old folder: rc=1 ops.backup events added=0 complete folders now=['20261118-031648', '20261118-031650', '20261118-031652'] tail="unlink(entry.name, dir_fd=topfd)\n    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^\nPermissionError: [Errno 13] Permission denied: '/tmp/pytest-of-template/pytest-595/test_B3_prune_cases0/b/20200215-000000/sub'\n"
