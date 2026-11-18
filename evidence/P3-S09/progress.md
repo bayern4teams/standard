@@ -64,6 +64,6 @@ itself made.
 Graphs: not used (the step adds one new module and a command wiring; the stub, the orphan-check code and the
 tests were read directly).
 
-Done (WIP): `src/standard/ops/backup.py`, wiring in `cli.py::ops_command`, `Settings.std_backup_lock_wait_s`
+Done: code, unit tests; contract 5 of 6 pass, T03 has a test bug (see .handoff/P3-S09.impl.md).
 (+ `.env.example`), `tests/unit/test_ops_backup.py`, the `["ops", "backup"]` row of `tests/unit/test_cli.py` removed.
 Next: server run of the contract tests, verify.sh, report.
