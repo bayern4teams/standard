@@ -1,0 +1,38 @@
+RT 01 blocked: ['duplicate key value violates unique constraint "entity_external_map_current"', 'duplicate key value violates unique constraint "entity_external_map_current"']
+RT 01 rerun: std refdata seed: | nothing to seed counts equal: True
+.RT 02 kind 'isic_bogus': rc=1 counts={'entity': 0, 'entity_name': 0, 'entity_external_map': 0, 'entity_relation': 0, 'entity_attribute': 0}
+RT 02    error: std refdata seed isic5: event 19 failed: ValueError: unknown name kind 'isic_bogus': add it to the trust table after owner decision. Fix the cause, then run `std events apply` again
+RT 02 kind 'ISIC_TITLE': rc=1 counts={'entity': 0, 'entity_name': 0, 'entity_external_map': 0, 'entity_relation': 0, 'entity_attribute': 0}
+RT 02    error: std refdata seed: event 19 failed: ValueError: unknown name kind 'ISIC_TITLE': add it to the trust table after owner decision. Fix the cause, then run `std events apply` again
+RT 02 kind 'isic_title ': rc=1 counts={'entity': 0, 'entity_name': 0, 'entity_external_map': 0, 'entity_relation': 0, 'entity_attribute': 0}
+RT 02    error: std refdata seed: event 19 failed: ValueError: unknown name kind 'isic_title ': add it to the trust table after owner decision. Fix the cause, then run `std events apply` again
+RT 02 kind '': rc=1 counts={'entity': 0, 'entity_name': 0, 'entity_external_map': 0, 'entity_relation': 0, 'entity_attribute': 0}
+RT 02    error: std refdata seed: event 19 failed: ValueError: unknown name kind '': add it to the trust table after owner decision. Fix the cause, then run `std events apply` again
+RT 02 kind 'gleif_translit': rc=1 counts={'entity': 0, 'entity_name': 0, 'entity_external_map': 0, 'entity_relation': 0, 'entity_attribute': 0}
+RT 02    error: std refdata seed: event 19 failed: ValueError: unknown name kind 'gleif_translit': add it to the trust table after owner decision. Fix the cause, then run `std events apply` again
+RT 02 kind 'wikidata': rc=1 counts={'entity': 0, 'entity_name': 0, 'entity_external_map': 0, 'entity_relation': 0, 'entity_attribute': 0}
+RT 02    error: std refdata seed: event 19 failed: ValueError: unknown name kind 'wikidata': add it to the trust table after owner decision. Fix the cause, then run `std events apply` again
+RT 02 after restore: std refdata seed: | isic4: 480 entities, 286 attached {'entity': 1310, 'entity_name': 3192, 'entity_external_map': 1596, 'entity_relation': 1905, 'entity_attribute': 0}
+.RT 03 1:1 isic4: 286, attached 0, relations 0
+FRT 04 class 4 is 1:1 with 770 in the active release; via after seed: 'seed'
+FRT 05 groups of identical (entity, norm, lang, kind) names: 531; sample [(4, 'growing of cereals (except rice), leguminous crops and oil seeds', 'en', 'isic_title', 2), (4, '0111', '', 'isic_code', 2), (5, '0112', '', 'isic_code', 2), (5, 'growing of rice', 'en', 'isic_title', 2), (7, '0114', '', 'isic_code', 2)]
+FRT 06 newline+backslash: rc=0 'isic5: 830 entities, 0 attached'
+RT 06 newline+backslash: stored 1, counts {'entity': 830, 'entity_name': 1661, 'entity_external_map': 830, 'entity_relation': 808, 'entity_attribute': 0}
+RT 06 punctuation only: rc=0 'isic5: 830 entities, 0 attached'
+RT 06 punctuation only: stored 1, counts {'entity': 830, 'entity_name': 1661, 'entity_external_map': 830, 'entity_relation': 808, 'entity_attribute': 0}
+RT 06 long 3000: rc=0 'isic5: 830 entities, 0 attached'
+RT 06 long 3000: stored 1, counts {'entity': 830, 'entity_name': 1661, 'entity_external_map': 830, 'entity_relation': 808, 'entity_attribute': 0}
+RT 06 long 9000: rc=0 'isic5: 830 entities, 0 attached'
+RT 06 long 9000: stored 1, counts {'entity': 830, 'entity_name': 1661, 'entity_external_map': 830, 'entity_relation': 808, 'entity_attribute': 0}
+            print(f"RT 03 1:1 isic4: {len(want)}, attached {len(got)}, relations {rel[0]}")
+E           AssertionError: assert 0 == 286
+E            +  where 0 = len(set())
+E            +  and   286 = len({4: (770, 'crosswalk:isic4_isic5'), 5: (771, 'crosswalk:isic4_isic5'), 7: (773, 'crosswalk:isic4_isic5'), 8: (774, 'crosswalk:isic4_isic5'), ...})
+            print(f"RT 04 class {x} is 1:1 with {y} in the active release; via after seed: {maps[x]!r}")
+E           AssertionError: assert 'seed' == 'crosswalk:isic4_isic5'
+E             
+E             - crosswalk:isic4_isic5
+E             + seed
+            print(f"RT 05 groups of identical (entity, norm, lang, kind) names: {n}; sample {dup}")
+E           assert 531 == 0
+3 failed, 3 passed in 28.18s

@@ -1,0 +1,6 @@
+# contract + unit run (srv-test.sh, head 3747218...)
+374721873c WIP IMPL P0-S03: pg_ident refuses a part containing percent
+exit=0
+..................                                                       [100%]
+18 passed in 80.17s (0:01:20)
+done
