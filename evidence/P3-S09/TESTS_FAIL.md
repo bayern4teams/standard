@@ -48,3 +48,27 @@ Run on the server clone at commit f1be5f70d6 (`--runxfail`): `7 failed, 1 passed
 
 Not tested (no cheap world): the shared lock of `run`, `review pull`, `writeback`, `release`, `entity`, and a real writing command that
 changes counts during a backup (the data-changing writers need a source database or a terminal); F1 tests two writing commands.
+
+## Red team round 2 tests (`test_p3_s09_redteam2.py`)
+
+Run on the server clone at commit 43de42bf (`--runxfail`): `4 failed`. Failures against the current implementation
+(`standard.ops.backup` after the round 1 fixes). The failure is the missing behaviour in each test.
+
+| Test | Finding | Failure (exception and message) |
+|---|---|---|
+| `test_P3_S09_RT2_F10_a_killed_waiting_backup_leaves_no_queued_exclusive_request[SIGTERM]` | F10 | `AssertionError: 1 advisory lock request(s) still wait on stdwork 15 s after the waiting std ops backup was killed with SIGTERM: the dead backup's exclusive request stays queued ...` |
+| `...[SIGKILL]` | F10 | the same message with `SIGKILL` |
+| `test_P3_S09_RT2_F11_the_folder_of_a_backup_killed_mid_dump_is_never_tested_and_is_pruned` | F11 | `AssertionError: the folder of a backup killed mid-dump (no MANIFEST.json) is still there after a later backup ... folders now ['20200315-000000', ...]` (the guard part, restore-test tests the newest complete backup, passes) |
+| `test_P3_S09_RT2_F12_a_prune_error_is_recorded_as_an_event` | F12 | `AssertionError: std ops backup exit 1 with a prune error ... wrote no failure event: new ops.backup / ops.backup_prune events []` (output: `PermissionError ... 20200215-000000/sub`) |
+
+Owner items (the plan is silent):
+
+- F11: the rule for the partial folder of a killed backup (age, or a marker file written at start). The test asserts only
+  that it is never the backup that restore-test tests, and that prune removes it when it is older than the oldest kept
+  complete backup. The folder is made by a real SIGKILL, because redteam1 F4 requires that a folder without
+  `MANIFEST.json` that someone else made is kept: only the tool can tell its own partial folder (for example a marker
+  file written when the folder is made).
+- F12: the plan names no payload key of `ops.backup` or `ops.backup_prune` for a failure. The test accepts a new event of
+  either action whose payload text names the folder or says "fail" or "error", and asserts no exit code.
+- F10: the plan gives the lock wait as `STD_BACKUP_LOCK_WAIT_S` (default 3600); the test asserts only that a killed
+  waiter leaves no queued request within 15 s and that a new `std events apply` then finishes within 60 s.
