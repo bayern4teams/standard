@@ -163,13 +163,18 @@ def prune(
     what was deleted: folder, and the name, size and SHA-256 (from SHA256SUMS) of each file.
     `deleted` collects them as they go, so a failure part-way still reports what is gone."""
     deleted = [] if deleted is None else deleted
+    failed: list[str] = []
     all_ = folders(backup_dir)
     names = [f.name for f in made_by_tool(all_)]
     keep = retention(names, today)
     partial = [f.name for f in all_ if (f / INCOMPLETE).exists() and keep and f.name < min(keep)]
     for name in sorted(set(names) - keep | set(partial)):
         folder = backup_dir / name
-        listed = sums(folder) if (folder / "SHA256SUMS").is_file() else {}
+        try:
+            listed = sums(folder) if (folder / "SHA256SUMS").is_file() else {}
+        except UnicodeDecodeError as exc:  # bit rot: keep the folder, go on with the others (F15)
+            failed.append(f"{name}/SHA256SUMS is not readable ({exc})")
+            continue
         files = [
             {"name": p.name, "size": p.stat().st_size, "sha256": listed.get(p.name)}
             for p in sorted(folder.iterdir())
@@ -177,6 +182,8 @@ def prune(
         ]
         shutil.rmtree(folder)
         deleted.append({"folder": name, "files": files})
+    if failed:
+        raise OSError("; ".join(failed))
     return deleted
 
 
