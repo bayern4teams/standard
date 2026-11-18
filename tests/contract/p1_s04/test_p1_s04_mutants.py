@@ -4,14 +4,14 @@ call the module's functions in the test process, so mutmut's stats see which tes
 function, and pin every documented behaviour of 20-phase-1.md P1-S04:
 
 - `require_write_mode`: the Mode R guard ("database <name> is read-only (mode R); results stay
-  in stdwork"), an unconfirmed mode, and the allowed set (T901).
-- `in_place_reason`: the five conditions of in-place correction, in the order of the plan (T902).
+  in stdwork"), an unconfirmed mode, and the allowed set (T90).
+- `in_place_reason`: the five conditions of in-place correction, in the order of the plan (T91).
 - `suggest`: `add_id_columns`, the names of `std_column_names`, `in_place_correction` with its
-  reason, the stored event, and a confirmed action that stays (T903).
+  reason, the stored event, and a confirmed action that stays (T92).
 - `confirm_action`, `confirm_write_mode`: owner-only, typed confirmation, `action.confirm` and
-  `writemode.confirm` (T904, T905); they need a terminal, so each runs with a pseudo-terminal as
+  `writemode.confirm` (T93, T94); they need a terminal, so each runs with a pseudo-terminal as
   `sys.stdin` and `sys.stdout` (`owner_call`).
-- `detect_write_mode` on PostgreSQL (T906) and ClickHouse (T907): `W` only if every bound table
+- `detect_write_mode` on PostgreSQL (T95) and ClickHouse (T96): `W` only if every bound table
   allows adding columns (and, on ClickHouse, the grants on `std`); no bound table gives `D`; a
   rejected binding is not bound.
 
@@ -248,10 +248,10 @@ def confirm_text(binding_id: int, in_place: bool) -> str:
     return f"confirm action {binding_id} add-id-columns" + (" in-place" if in_place else "")
 
 
-# --------------------------------------------------------------------------- T901 require
+# --------------------------------------------------------------------------- T90 require
 
 
-def test_P1_S04_T901_require_write_mode_follows_the_confirmed_mode_of_the_named_database(
+def test_P1_S04_T90_require_write_mode_follows_the_confirmed_mode_of_the_named_database(
     refdb: PgServer, work_db: WorkDb
 ) -> None:
     """Mode R raises with the plan's message; D and W pass when allowed; an unconfirmed or
@@ -286,7 +286,7 @@ def test_P1_S04_T901_require_write_mode_follows_the_confirmed_mode_of_the_named_
     assert str(r_other.value) == MODE_R.format("dbr")
 
 
-# --------------------------------------------------------------------------- T902 in_place_reason
+# --------------------------------------------------------------------------- T91 in_place_reason
 
 BASE_ROW: dict[str, Any] = {
     "value_format": "atomic",
@@ -301,7 +301,7 @@ def reason(**changes: Any) -> str | None:
     return in_place_reason({**BASE_ROW, **changes})
 
 
-def test_P1_S04_T902_in_place_reason_names_the_first_condition_that_fails() -> None:
+def test_P1_S04_T91_in_place_reason_names_the_first_condition_that_fails() -> None:
     """D16, #128: atomic, PostgreSQL, a row key, a text-like type; the history finds a row again
     by its key, so the bound column must not be part of it."""
     assert reason() is None
@@ -326,7 +326,7 @@ def test_P1_S04_T902_in_place_reason_names_the_first_condition_that_fails() -> N
     assert reason(row_key=["skills"], data_type="integer") == "not_text"
 
 
-# --------------------------------------------------------------------------- T903 suggest
+# --------------------------------------------------------------------------- T92 suggest
 
 # (table, column, binding fields, reason in_place_correction is false, or None)
 SPECS: list[tuple[str, str, dict[str, Any], str | None]] = [
@@ -354,7 +354,7 @@ EXPECTED_REASON = {**{t: why for t, _, _, why in SPECS}, "t_ch": "not_postgres"}
 COLUMN = {**{t: c for t, c, _, _ in SPECS}, "t_ch": "skills"}
 
 
-def test_P1_S04_T903_suggest_stores_the_column_action_and_its_event(
+def test_P1_S04_T92_suggest_stores_the_column_action_and_its_event(
     refdb: PgServer, work_db: WorkDb
 ) -> None:
     settings = make_settings(work_db)
@@ -387,7 +387,7 @@ def test_P1_S04_T903_suggest_stores_the_column_action_and_its_event(
     assert len(events(work_db, "action.suggest")) == len(ids)
 
 
-def test_P1_S04_T903_suggest_again_updates_a_suggestion_and_keeps_a_confirmed_action(
+def test_P1_S04_T92_suggest_again_updates_a_suggestion_and_keeps_a_confirmed_action(
     refdb: PgServer, work_db: WorkDb
 ) -> None:
     settings = make_settings(work_db)
@@ -427,7 +427,7 @@ def test_P1_S04_T903_suggest_again_updates_a_suggestion_and_keeps_a_confirmed_ac
     assert len(event_ids(work_db, "action.suggest", varchar)) == 1
 
 
-def test_P1_S04_T903_suggest_refuses_an_unconfirmed_binding_and_a_name_over_63_bytes(
+def test_P1_S04_T92_suggest_refuses_an_unconfirmed_binding_and_a_name_over_63_bytes(
     refdb: PgServer, work_db: WorkDb
 ) -> None:
     settings = make_settings(work_db)
@@ -454,10 +454,10 @@ def test_P1_S04_T903_suggest_refuses_an_unconfirmed_binding_and_a_name_over_63_b
     assert events(work_db, "action.suggest") == []
 
 
-# --------------------------------------------------------------------------- T904 confirm_action
+# --------------------------------------------------------------------------- T93 confirm_action
 
 
-def test_P1_S04_T904_confirm_action_records_the_owners_choice(
+def test_P1_S04_T93_confirm_action_records_the_owners_choice(
     refdb: PgServer, work_db: WorkDb
 ) -> None:
     settings = make_settings(work_db)
@@ -532,7 +532,7 @@ def test_P1_S04_T904_confirm_action_records_the_owners_choice(
         assert row["event_id"] == event["event_id"], table
 
 
-def test_P1_S04_T904_confirm_action_in_place_needs_every_condition(
+def test_P1_S04_T93_confirm_action_in_place_needs_every_condition(
     refdb: PgServer, work_db: WorkDb
 ) -> None:
     settings = make_settings(work_db)
@@ -568,7 +568,7 @@ def test_P1_S04_T904_confirm_action_in_place_needs_every_condition(
     assert events(work_db, "action.confirm") == []
 
 
-def test_P1_S04_T904_confirm_action_refuses_what_is_not_ready_or_not_the_owner(
+def test_P1_S04_T93_confirm_action_refuses_what_is_not_ready_or_not_the_owner(
     refdb: PgServer, work_db: WorkDb
 ) -> None:
     settings = make_settings(work_db)
@@ -625,10 +625,10 @@ def test_P1_S04_T904_confirm_action_refuses_what_is_not_ready_or_not_the_owner(
     assert column_action(work_db, unsuggested) is None
 
 
-# ------------------------------------------------------------------------- T905 write mode
+# ------------------------------------------------------------------------- T94 write mode
 
 
-def test_P1_S04_T905_confirm_write_mode_sets_the_mode_and_records_the_event(
+def test_P1_S04_T94_confirm_write_mode_sets_the_mode_and_records_the_event(
     refdb: PgServer, work_db: WorkDb
 ) -> None:
     settings = make_settings(work_db, wma=dummy_block(), wmb=dummy_block())
@@ -695,7 +695,7 @@ def test_P1_S04_T905_confirm_write_mode_sets_the_mode_and_records_the_event(
     assert len(events(work_db, "writemode.confirm")) == count
 
 
-def test_P1_S04_T905_detect_names_the_database_it_cannot_find(
+def test_P1_S04_T94_detect_names_the_database_it_cannot_find(
     refdb: PgServer, work_db: WorkDb
 ) -> None:
     """A database needs both its row in stdwork and its block in `.env`."""
@@ -707,10 +707,10 @@ def test_P1_S04_T905_detect_names_the_database_it_cannot_find(
         assert str(err.value) == NO_DB.format(name=name, upper=name.upper()), name
 
 
-# --------------------------------------------------------------------------- T906 PostgreSQL
+# --------------------------------------------------------------------------- T95 PostgreSQL
 
 
-def test_P1_S04_T906_detect_write_mode_postgres_needs_every_bound_table_owned(
+def test_P1_S04_T95_detect_write_mode_postgres_needs_every_bound_table_owned(
     refdb: PgServer, src_pg: PgServer, work_db: WorkDb
 ) -> None:
     with pg_logins(src_pg, 1) as [(user, password)], pg_source(src_pg, [(user, password)]) as db:
@@ -767,10 +767,10 @@ def test_P1_S04_T906_detect_write_mode_postgres_needs_every_bound_table_owned(
         detected("W", "the bindings of another database do not count")
 
 
-# --------------------------------------------------------------------------- T907 ClickHouse
+# --------------------------------------------------------------------------- T96 ClickHouse
 
 
-def test_P1_S04_T907_detect_write_mode_clickhouse_needs_all_three_grants(
+def test_P1_S04_T96_detect_write_mode_clickhouse_needs_all_three_grants(
     refdb: PgServer, src_ch: ChServer, work_db: WorkDb, rng: Any
 ) -> None:
     with ch_source(src_ch) as db, ch_logins(src_ch, 5) as logins:

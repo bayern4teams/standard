@@ -5,10 +5,10 @@
 # longer than 63 bytes). The implementer adds unit tests of the rest of actions.py.
 module src/standard/bindings/actions.py
 test P1-S04-T04
-test P1-S04-T901
-test P1-S04-T902
-test P1-S04-T903
-test P1-S04-T904
-test P1-S04-T905
-test P1-S04-T906
-test P1-S04-T907
+test P1-S04-T90
+test P1-S04-T91
+test P1-S04-T92
+test P1-S04-T93
+test P1-S04-T94
+test P1-S04-T95
+test P1-S04-T96
