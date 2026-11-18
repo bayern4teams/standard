@@ -10,21 +10,23 @@ The plan names no key of `MANIFEST.json` or of an event payload (owner items). T
 `{"created": ..., "databases": {db name: {"schema.table": row count}}}`. The compose file is
 `docker/refdb/compose.yml` relative to the working directory, as the owner's crontab runs from the
 project folder (90-owner-actions.md); `COMPOSE_PROJECT_NAME` selects the project.
-ponytail: the writing commands do not take the shared lock yet (only this side of D20a is built);
-the throwaway container keeps its data in an anonymous volume that `docker rm -v` removes.
+`writer_lock` is the other side of D20a: every writing command holds the shared lock while it runs.
+ponytail: the throwaway container keeps its data in an anonymous volume that `docker rm -v` removes.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import secrets
 import shutil
 import subprocess
 import sys
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -45,6 +47,8 @@ COMPOSE = ["docker", "compose", "-f", "docker/refdb/compose.yml"]
 LABEL = "std.restore-test=1"
 KEEP_DAYS = 7  # #122: every backup of the last 7 days (today and the 6 days before)
 LOCK_SQL = "SELECT pg_advisory_lock(hashtext('std.global'))"
+SHARED_SQL = "SELECT pg_advisory_lock_shared(hashtext('std.global'))"
+TRY_SHARED_SQL = "SELECT pg_try_advisory_lock_shared(hashtext('std.global'))"
 COUNTS_SQL = (  # `SELECT count(*)` of every base table, in one statement
     "SELECT table_schema || '.' || table_name, (xpath('/row/c/text()', query_to_xml("
     "format('SELECT count(*) AS c FROM %I.%I', table_schema, table_name), false, true, '')))"
@@ -67,11 +71,58 @@ def retention(names: Iterable[str], today: date) -> set[str]:
     return {n for n in names if n[:8] >= cutoff or first[n[:6]] == n}
 
 
+@contextmanager
+def writer_lock(settings: Settings) -> Iterator[None]:
+    """Hold the shared global lock on stdwork while a writing command runs (plan, "Global lock").
+    Waits while `std ops backup` holds the exclusive lock, and says so; the lock ends with the
+    connection. ponytail: if stdwork is unreachable the command runs without the lock and reports
+    that database itself; the wait has no timeout (a backup is bounded by its own run)."""
+    try:
+        conn = psycopg.connect(settings.std_work_url.get_secret_value(), autocommit=True)
+    except psycopg.Error:
+        conn = None
+    if conn is None:
+        yield
+        return
+    with conn:
+        row = conn.execute(TRY_SHARED_SQL).fetchone()
+        if not (row and row[0]):
+            print(
+                "std: waiting for `std ops backup` to finish (it holds the global lock)...",
+                file=sys.stderr,
+                flush=True,
+            )
+            conn.execute(SHARED_SQL)
+        yield
+
+
 def folders(backup_dir: Path) -> list[Path]:
-    """The backup folders of `backup_dir`, oldest first."""
+    """The backup folders of `backup_dir` (real folders named like a backup), oldest first."""
     if not backup_dir.is_dir():
         return []
-    return sorted(p for p in backup_dir.iterdir() if p.is_dir() and FOLDER.match(p.name))
+    return sorted(
+        p
+        for p in backup_dir.iterdir()
+        if p.is_dir() and not p.is_symlink() and FOLDER.match(p.name)
+    )
+
+
+def made_by_tool(folders_: list[Path]) -> list[Path]:
+    """The folders that hold the tool's `MANIFEST.json`; the others are someone else's."""
+    return [f for f in folders_ if (f / "MANIFEST.json").is_file()]
+
+
+def complete(backup_dir: Path) -> list[Path]:
+    """The finished backups, oldest first: `SHA256SUMS` is written last, so a folder that a killed
+    backup left has none."""
+    return [f for f in made_by_tool(folders(backup_dir)) if (f / "SHA256SUMS").is_file()]
+
+
+def _write(path: Path, data: bytes) -> None:
+    """A new file readable by its owner only (the dumps hold personal data); the mode is set here,
+    not left to the umask."""
+    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as f:
+        f.write(data)
 
 
 def sums(folder: Path) -> dict[str, str]:
@@ -103,7 +154,7 @@ def sha_mismatches(folder: Path) -> list[str]:
 def prune(backup_dir: Path, today: date) -> list[dict[str, Any]]:
     """Delete the backups that `retention` drops (#122 allows it); returns what was deleted:
     folder, and the name, size and SHA-256 (from SHA256SUMS) of each file."""
-    names = [f.name for f in folders(backup_dir)]
+    names = [f.name for f in made_by_tool(folders(backup_dir))]
     deleted = []
     for name in sorted(set(names) - retention(names, today)):
         folder = backup_dir / name
@@ -145,7 +196,7 @@ def _folder_size(folder: Path) -> int:
 def _check_disk(settings: Settings, backup_dir: Path, names: tuple[str, ...]) -> None:
     """G2: free space of `backup_dir` >= 2 x the last backup, or for the first backup 2 x both
     databases."""
-    old = folders(backup_dir)
+    old = complete(backup_dir)
     if old:
         need = 2 * _folder_size(old[-1])
     else:
@@ -163,7 +214,7 @@ def _check_disk(settings: Settings, backup_dir: Path, names: tuple[str, ...]) ->
 
 
 def _dump(db: str, path: Path) -> None:
-    with path.open("wb") as out:
+    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as out:
         r = _run(
             [*COMPOSE, "exec", "-T", "refdb", "pg_dump", "-Fc", "-U", "std_admin", db],
             stdout=out,
@@ -200,16 +251,17 @@ def backup(settings: Settings) -> int:
         _check_disk(settings, backup_dir, names)
         now = datetime.now().astimezone()
         folder = backup_dir / f"{now:%Y%m%d-%H%M%S}"
-        folder.mkdir()
+        folder.mkdir(mode=0o700)
         try:
             found = {db: counts(_db_url(settings.std_admin_url, db)) for db in names}
             for db in names:
                 _dump(db, folder / f"{db}.dump")
             manifest = {"created": now.isoformat(), "databases": found}
-            (folder / "MANIFEST.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+            _write(folder / "MANIFEST.json", json.dumps(manifest, indent=1).encode())
             files = sorted(p for p in folder.iterdir() if p.is_file())
-            (folder / "SHA256SUMS").write_text(
-                "".join(f"{sha256_of(p)}  {p.name}\n" for p in files), encoding="utf-8"
+            _write(
+                folder / "SHA256SUMS",
+                "".join(f"{sha256_of(p)}  {p.name}\n" for p in files).encode(),
             )
         except Exception:
             shutil.rmtree(folder)  # our own half-written folder: restore-test must not pick it up
@@ -341,10 +393,17 @@ def restore_test(settings: Settings) -> int:
     """Run `std ops restore-test` on the newest backup. Returns 0, or 1 when a check failed."""
     if settings.backup_dir is None:
         raise OpsError("BACKUP_DIR is not set. Fix: set BACKUP_DIR in .env to a folder")
-    found = folders(settings.backup_dir)
+    found = complete(settings.backup_dir)
     if not found:
-        raise OpsError("BACKUP_DIR holds no backup. Fix: run `std ops backup` first")
+        raise OpsError("BACKUP_DIR holds no complete backup. Fix: run `std ops backup` first")
     folder = found[-1]
+    # a run killed with SIGKILL cannot remove its container; ponytail: two runs at once would
+    # remove each other's container (the owner's cron runs one)
+    leaked = _run(
+        ["docker", "ps", "-aq", "--filter", f"label={LABEL}"], capture_output=True, text=True
+    )
+    for container in leaked.stdout.split():
+        _run(["docker", "rm", "-f", "-v", container], capture_output=True)
     names = (_db_name(settings.std_ref_url), _db_name(settings.std_work_url))
     problems = sha_mismatches(folder)  # before anything is restored
     orphan_found: dict[str, Any] = {}

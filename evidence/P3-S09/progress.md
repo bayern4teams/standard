@@ -89,6 +89,13 @@ Not verified: the free-disk check (no test); a restore of a big database (anonym
    failure; its event goes to the restored copy).
 9. Exit codes: 6 run active; 1 any other failure (disk, dump, mismatch, restore).
 
+Round 1 fixes (WIP): `backup.writer_lock` (shared `std.global` on stdwork, try first, prints a waiting line, then waits)
+is entered once in `cli.py::main` for `run`, `writeback` (all), `release` (all; `daily --dry-run` not), `events apply`,
+`refdata load|seed`, `review pull`, `entity merge|split`; owner item 7 above is now built. F2: `complete()` = real folder
+with MANIFEST.json and SHA256SUMS; restore-test and the disk check use it. F3: restore-test removes all containers with
+the label before it starts. F4: `folders()` skips symlinks, `prune` only tool-made folders (MANIFEST.json). F5: folder
+0700, files 0600 via os.open. Graphs: not used. Not run yet: server tests.
+
 ## Red team
 
 Round 1 done (head 7229f99). Graphs: not used (one module, read directly). Contract run 6 passed; own probes on server

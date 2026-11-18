@@ -1114,6 +1114,29 @@ def status_command(settings: Settings, report: bool = False) -> int:
     return 0
 
 
+# The commands that write (plan P3-S09, "Global lock"): they hold the shared lock `std.global`, so
+# `std ops backup` dumps while none runs. Read-only ones (`entity at|show`, `release daily
+# --dry-run`) do not. ponytail: `review push`, `bindings`, `vocab` write too; the plan omits them.
+LOCKED_GROUPS = ("run", "writeback", "release")
+LOCKED_COMMANDS = (
+    ("events", "apply"),
+    ("refdata", "load"),
+    ("refdata", "seed"),
+    ("review", "pull"),
+    ("entity", "merge"),
+    ("entity", "split"),
+)
+
+
+def writes(args: argparse.Namespace) -> bool:
+    if (args.group, getattr(args, "command", None)) == ("release", "daily"):
+        return not args.dry_run
+    return (
+        args.group in LOCKED_GROUPS
+        or (args.group, getattr(args, "command", None)) in LOCKED_COMMANDS
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     # ponytail: leaves of unbuilt steps accept any arguments until their step defines them.
@@ -1158,6 +1181,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (ConfigError, ValidationError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
+    if writes(args):
+        from standard.ops import backup  # lazy: only the writing commands take the global lock
+
+        with backup.writer_lock(settings):
+            return dispatch(settings, args, command)
+    return dispatch(settings, args, command)
+
+
+def dispatch(settings: Settings, args: argparse.Namespace, command: str | None) -> int:
     if args.group == "refdata":
         return refdata_command(settings, args)
     if args.group == "profile":
