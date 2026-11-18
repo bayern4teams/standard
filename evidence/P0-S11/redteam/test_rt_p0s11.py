@@ -389,7 +389,6 @@ def release_id(ref_url: str, source: str, version: str) -> int:
     return int(row["release_id"])
 
 
-@pytest.mark.refdata
 def test_rt08_real_releases_own_oracle_and_sql(
     refdb: PgServer, work_db: WorkDb, tmp_path: Path
 ) -> None:
