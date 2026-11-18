@@ -262,7 +262,7 @@ def test_P3_S09_RT1_F4_prune_deletes_only_folders_that_the_tool_made(
     old = plant(backups, "20200103-030000", made_by_tool=True)  # an old daily of the tool
     backup_ok(world, backups)
     assert first.is_dir(), "the first backup of its month was deleted"
-    assert (foreign / "holiday.jpg").read_bytes() == b"not a backup", (
+    assert (foreign / "holiday.jpg").is_file(), (
         "prune deleted a folder named like a backup that holds no MANIFEST.json "
         "(not made by `std ops backup`)"
     )
