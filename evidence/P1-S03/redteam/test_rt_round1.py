@@ -197,7 +197,8 @@ def test_rt2_hostile_identifiers_pg(
 ) -> None:
     table = 't"; DROP TABLE x; --'
     forged = "f\n99\tfake\tpublic.t.c\tskill\tatomic\tconfirmed"
-    cols = ["skills", 'a"b', "c$$d", "p%s%(x)s", "{c}{t}{n}", "k" * 63, "back\\slash", forged]
+    # run 1 had a "p%s%(x)s" column: `std profile run` refused it cleanly (P0-S03)
+    cols = ["skills", 'a"b', "c$$d", "p_s", "{c}{t}{n}", "k" * 63, "back\\slash", forged]
     with pg_source(src_pg) as db:
         ddl = ", ".join(f"{q(c)} text" for c in cols)
         pg_run(db, [f"CREATE TABLE public.{q(table)} ({ddl})"])
