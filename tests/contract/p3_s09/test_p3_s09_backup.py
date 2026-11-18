@@ -195,7 +195,7 @@ def test_P3_S09_T03_retention_keeps_the_last_7_days_and_the_first_backup_of_each
     from standard.ops import backup
 
     today = date(2026, 11, 18)
-    # Two backups a day for 91 days (Aug 19 to Nov 18). The plan says "the last 7 days" and not
+    # Two backups a day for 91 days (Aug 20 to Nov 18: today and the 90 days before). The plan says "the last 7 days" and not
     # whether the day 7 days back counts: that day has no backup here (an owner item), and neither
     # have Sep 1 and Sep 2, so that the first backup of September is on Sep 3.
     skipped = {today - timedelta(days=7), date(2026, 9, 1), date(2026, 9, 2)}
@@ -213,7 +213,7 @@ def test_P3_S09_T03_retention_keeps_the_last_7_days_and_the_first_backup_of_each
         f"expected but not kept: {sorted(expected - set(kept))}"
     )
     assert set(backup.retention(sorted(names), today)) == expected  # pure: same input, same set
-    assert {"20260819-030000", "20260903-030000", "20261001-030000", "20261101-030000"} <= set(kept)
+    assert {"20260820-030000", "20260903-030000", "20261001-030000", "20261101-030000"} <= set(kept)
     assert not {"20261001-150000", "20260920-030000", "20261110-150000"} & set(kept)
 
 
