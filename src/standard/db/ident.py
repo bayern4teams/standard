@@ -17,10 +17,15 @@ class IdentifierError(ValueError):
 
 def pg_ident(*parts: str) -> sql.Composable:
     """`sql.Identifier(*parts)`. Raises on a NUL (PostgreSQL cuts the name there) and on a part
-    over 63 UTF-8 bytes (PostgreSQL cuts it, #176)."""
+    over 63 UTF-8 bytes (PostgreSQL cuts it, #176), and on a `%` (psycopg placeholder, #240)."""
     for p in parts:
         if "\x00" in p:
             raise IdentifierError("NUL byte in PostgreSQL identifier: remove it from the name")
+        if "%" in p:
+            raise IdentifierError(
+                "percent sign (%) in PostgreSQL identifier (psycopg reads it as a placeholder):"
+                " rename the column or table"
+            )
         if len(p.encode()) > PG_MAX_BYTES:
             raise IdentifierError(
                 f"PostgreSQL identifier over {PG_MAX_BYTES} bytes (PostgreSQL cuts it silently):"
