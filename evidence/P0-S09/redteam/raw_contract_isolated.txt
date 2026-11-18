@@ -1,0 +1,44 @@
+ed1aef601 REDTEAM P1-S02: round 1
+exit=1
+                "relationship_types": dict(
+                    Counter(r.get("type") for rec in ror for r in rec.get("relationships") or [])
+                ),
+                "name_types": dict(ror_types),
+                "status": dict(ror_status),
+            }
+            save_json("t01_formats", evidence)
+            assert not problems, _stop(problems)
+    
+            # The ROR status and name-kind rules.
+            ror_expected: Counter[str] = Counter()
+            for ror_value, count in ror_status.items():
+                ror_expected[ROR_STATUS[str(ror_value)]] += count
+            ror_kinds = {ROR_KINDS[t] for t in ror_types}
+>           ror_id = load_first(env, ref_url, "ror", VERSIONS["ror"])
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/contract/p0_s09/test_p0_s09_organizations.py:266: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = PosixPath('/tmp/pytest-of-template/pytest-6197/test_P0_S09_T01_columns_keys_r0/env/.env')
+ref_url = 'postgresql://std_admin:ETG2SNf9rYo1ZkoUpw193nJZ@<ip>:38747/stdref_t97f31bc96d36'
+source = 'ror', version = '2.14'
+
+    def load_first(env: Path, ref_url: str, source: str, version: str) -> int:
+        """`std refdata load` of a first release of `source`: exits 0 and leaves it `active`
+        (Staging flow step 4). Returns its release_id."""
+        r = load(env, source, version)
+>       assert r.returncode == 0, (
+               ^^^^^^^^^^^^^^^^^
+            f"`std refdata load --source {source} --version {version}` exited {r.returncode}:\n"
+            f"{out(r)[-3000:]}"
+        )
+E       AssertionError: `std refdata load --source ror --version 2.14` exited 137:
+
+tests/contract/p0_s07/p0_s07_refdata.py:98: AssertionError
+=========================== short test summary info ============================
+FAILED tests/contract/p0_s09/test_p0_s09_organizations.py::test_P0_S09_T03_gleif_and_ror_concept_counts_equal_the_files
+FAILED tests/contract/p0_s09/test_p0_s09_organizations.py::test_P0_S09_T01_columns_keys_relationship_and_name_types
+2 failed, 1 passed in 1000.70s (0:16:40)
+done
+FFRT RT-09-07 ror load exit=137 ['MAXRSS_KB=1163656']
