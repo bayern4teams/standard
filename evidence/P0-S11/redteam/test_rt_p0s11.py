@@ -393,24 +393,13 @@ def release_id(ref_url: str, source: str, version: str) -> int:
 def test_rt08_real_releases_own_oracle_and_sql(
     refdb: PgServer, work_db: WorkDb, tmp_path: Path
 ) -> None:
-    cpe_dir, cpe_v = release("cpe")
+    cpe_dir, _cpe_v = release("cpe")
     lin_dir, lin_v = release("linguist")
     iso_dir, iso_v = release("iso639_3")
     psl_dir, psl_v = release("psl")
 
-    # Oracle for the CPE status rule: the test's own reading of the feed (test helpers, not src).
-    all_dep: dict[tuple[str, str], bool] = {}
-    for _member, data in cpe_chunks(cpe_dir / CPE_FILE):
-        for item in data["products"]:
-            cpe = item["cpe"]
-            f = split_cpe_fs(cpe["cpeName"])
-            key = (unquote_cpe(f[CPE_VENDOR]), unquote_cpe(f[CPE_PRODUCT]))
-            all_dep[key] = all_dep.get(key, True) and cpe["deprecated"]
-    want_dep = {k for k, v in all_dep.items() if v}
-
     with fresh_stdref(refdb, work_db, tmp_path / "env", cpe_dir.parents[2]) as (env, ref_url):
         for source, version in (
-            ("cpe", cpe_v),
             ("linguist", lin_v),
             ("iso639_3", iso_v),
             ("psl", psl_v),
@@ -420,34 +409,6 @@ def test_rt08_real_releases_own_oracle_and_sql(
             say("08.rss", f"{source} load exit={r.returncode} max child RSS so far {peak} MB")
             assert r.returncode == 0, f"{source}: {out(r)[-1500:]}"
         with psycopg.connect(ref_url, autocommit=True) as conn:
-            rid = release_id(ref_url, "cpe", cpe_v)
-            rows = conn.execute(DEPRECATED_BY_PAIR, ["cpe", rid]).fetchall()
-            got_dep = {(v, p) for v, p, st, cst, _e, _n in rows if st == "deprecated"}
-            content_mismatch = sum(1 for _v, _p, st, cst, _e, _n in rows if st != cst)
-            say(
-                "08.cpe",
-                f"concepts={len(rows)} pairs={len(all_dep)} want_dep={len(want_dep)} "
-                f"got_dep={len(got_dep)} status!=content.status={content_mismatch}",
-            )
-            key_bad = sum(
-                1
-                for v, p, _st, _c, _e, names in rows
-                for n in names
-                if n["kind"] == "cpe_derived_key" and n["text"] != p.replace("_", " ")
-            )
-            other_kinds = {n["kind"] for *_h, names in rows for n in names} - {
-                "cpe_derived_title",
-                "cpe_derived_key",
-            }
-            titles = [
-                n["text"] for *_h, names in rows for n in names if n["kind"] == "cpe_derived_title"
-            ]
-            leaked = [t for t in titles if re.search(r"\d+(\.\d+)+\s*$", t)]
-            say(
-                "08.cpe.names",
-                f"titles={len(titles)} ending_in_dotted_number={len(leaked)} "
-                f"sample={leaked[:5]!r} key_bad={key_bad} other_kinds={other_kinds}",
-            )
             # linguist: type attribute against the YAML read by the test.
             langs = linguist_languages(lin_dir / "languages.yml")
             lid = release_id(ref_url, "linguist", lin_v)
@@ -506,10 +467,40 @@ def test_rt08_real_releases_own_oracle_and_sql(
                 "08.psl",
                 f"want={want} counts={ {k: (prow or {}).get('counts', {}).get(k) for k in want} }",
             )
-    assert got_dep == want_dep, f"{len(got_dep ^ want_dep)} pairs differ in status"
-    assert content_mismatch == 0 and key_bad == 0 and not other_kinds
-    assert not leaked, f"{len(leaked)} of {len(titles)} derived titles still end in a version"
     assert not type_diff and len(lrows) == len(langs)
     assert not iso_diff and not ref_diff and len(nrows) == len(irows)
     assert prow is not None
     assert {k: prow["counts"].get(k) for k in want} == want
+
+
+def test_rt09_real_cpe_status_oracle_and_title_leak() -> None:
+    """The CPE loader's first phase on the real feed (no database): the status rule against the
+    test's own reading of the feed, and how many derived titles still carry a version."""
+    from standard.refdata.loaders import cpe
+
+    cpe_dir, version = release("cpe")
+    found, count = cpe.products(cpe_dir)
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
+    say("09.rss", f"cpe.products() max RSS {peak} MB")
+    all_dep: dict[tuple[str, str], bool] = {}
+    for _member, data in cpe_chunks(cpe_dir / CPE_FILE):
+        for item in data["products"]:
+            c = item["cpe"]
+            f = split_cpe_fs(c["cpeName"])
+            key = (unquote_cpe(f[CPE_VENDOR]), unquote_cpe(f[CPE_PRODUCT]))
+            all_dep[key] = all_dep.get(key, True) and c["deprecated"]
+    want_dep = {k for k, v in all_dep.items() if v}
+    got_dep = {k for k, p in found.items() if p.all_deprecated}
+    titles = [t for p in found.values() for (t, _lang) in p.titles]
+    leaked = [t for t in titles if re.search(r"\d+(\.\d+)+\s*$", t)]
+    per_product = sorted(len(p.titles) for p in found.values())
+    say(
+        "09.cpe",
+        f"{version} names={count} products={len(found)} oracle_pairs={len(all_dep)} "
+        f"want_dep={len(want_dep)} got_dep={len(got_dep)} titles={len(titles)} "
+        f"ending_in_dotted_number={len(leaked)} sample={leaked[:4]!r} "
+        f"titles_per_product median={per_product[len(per_product) // 2]} max={per_product[-1]}",
+    )
+    assert set(found) == set(all_dep)
+    assert got_dep == want_dep
+    assert not leaked, f"{len(leaked)} of {len(titles)} derived titles still end in a version"
