@@ -7,7 +7,8 @@ the code was read directly (the step adds no code; the tests reuse the world fil
 
 Done: `tests/contract/p3_s10` with T01 (marker `review`), T02, T03 (10 parametrized cases), T04 (marker
 `full_verify`, owner-gate-blocked), `MUTATE.txt` (no M test, no module), `P3-S10` in `tests/pending.txt`.
-Next: the server run, `TESTS_FAIL.md`, the TEST commit. Nothing is skipped; no test needs the embedder,
+Server run done (`TESTS_FAIL.md`): T01 and T02 pass on the current code, T03 fails in 3 of 10 cases (superuser TRUNCATE of
+`write_history`, `suggestion`, `match_policy_version`), T04 not run. TEST commit made. Next: the implementer. Nothing is skipped; no test needs the embedder,
 the reranker or the decision model. Blocked by an owner gate: T04 only (G-SRC, the mechanism of P0-S17 T04:
 `pytest.fail` with the gate message while the repository's `.env` has no `SRC_<NAME>_*` block; also cannot
 pass while the models are unavailable, C5 text in `p3_s10_world.py`, review date 2026-11-30).
