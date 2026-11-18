@@ -3,7 +3,7 @@
 The platform maps input databases to one set of reference entities, then writes the result back.
 Phase 0 builds the reference data. Phase 1 builds matching and write-back for one tier. Phases 2 and 3 build the other matching tiers and the release-change handling.
 
-Updated 2026-11-18 11:50Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
+Updated 2026-11-18 20:17Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
 
 Reminder: "finalized" means "Green except my gates" (G-VOCAB, G-SRC, G-NACE, Wikidata terms #214, and the missing embedder, reranker and decision model).
 
@@ -120,6 +120,55 @@ Nothing from this branch is merged to `main`.
 - Phase-1 write-back, undo, in-place correction and the Argilla audit (P1-S09 to P1-S14) are built. Their red teams are open, and they are not checked on real input databases.
 - Tier 1 embedding and reranking (P2-S04, P2-S05): skipped for models.
 - Tier 2 decision model (part of P2-S06): skipped for models.
+
+## Final table per step (2026-11-18, tests on head 51b7006)
+
+Tests: the last full pytest stage on head 51b7006 (no guard stage; the guard stage stops on old commit subjects) gave `4 failed, 1293 passed` in 1h29. The 4 failures are the owner gates: P0-S12 T02 (Wikidata terms), P0-S12 T06 (G-VOCAB), P0-S17 T01 and T04 (G-SRC). Every other test of every step passed, so the "Tests" column reads "pass" except those. Mutation: gate run on head 92a5cf1 (42 steps with a MUTATE.txt), plus reruns of P0-S16 (head 51b7006) and P1-S04 (clone B, head 3ee7fb8). "n/a" = no modules listed in MUTATE.txt (the gate passes without mutants). Red team: last recorded round; "none" = no report exists (not checked). "Could not check" carries the reason.
+
+| Step | Tests | Red team | Mutation | Open findings / could not check |
+|---|---|---|---|---|
+| P0-S01 | pass | r12 PASS | 1.0 PASS | none |
+| P0-S02 | pass | r2 PASS | n/a | 4 owner items |
+| P0-S03 | pass | r3 PASS | ident.py 0.866 FAIL (core 0.9) | weak tests: survivors x_ch_str, not fixed (budget) |
+| P0-S04 | pass | r2 PASS | not assessed (server DNS) | rerun needs a server with DNS |
+| P0-S05 | pass | r2 PASS | not assessed (server DNS) | rerun needs a server with DNS |
+| P0-S06 | pass | r2 PASS | modules pass; gate fails: M test P0-S06-T01 reaches no function | MUTATE.txt/test selection fix open |
+| P0-S07 | pass | r3 PASS | stage.py 0.897, loaders 1.0 PASS | none |
+| P0-S08 | pass | r2 PASS | esco 0.903, onet 0.849 PASS | none |
+| P0-S09 | pass | r1 FAIL, fix TEST c0ae336 + WIP IMPL 66c5c29 (9c93c35 is mislabelled); r2 not verified (server lock busy, 693b8d0) | gleif 0.748 FAIL, ror 0.57 FAIL, elf 0.774 PASS | RT-09-01 fix unchecked by red team; T01/T03 ROR load OOM on a busy server (passed in the full run); lows: parent relations unvalidated, ROR memory comment, stale verify.json |
+| P0-S10 | pass | r1 FAIL (4 low fixed, not re-checked) | geonames 0.69 FAIL | weak tests, not fixed |
+| P0-S11 | pass | r1 PASS with findings (ab83222): 3 medium, 6 low, 4 owner (F1 CPE titles ending in a version, F2 registered_domain merges private-suffix tenants) | norm 1.0, cpe 0.948, linguist 0.951, psl 0.911 PASS | T01 rerun deferred (OOM); owner items |
+| P0-S12 | 2 gate failures (T02, T06) | none | wikidata 0.771, vocab 0.83 PASS | red team not run (budget); gates G-VOCAB, Wikidata terms |
+| P0-S13 | pass | none | crosswalk 1.0 PASS | red team not run (budget) |
+| P0-S14 | pass | none | n/a | red team not run (budget) |
+| P0-S15 | pass | r3 PASS | n/a | none |
+| P0-S16 | pass | none | discover 1.0, profile 0.891, heuristics 1.0 PASS (after new tests T90-T98) | red team not run (budget) |
+| P0-S17 | 2 gate failures (T01, T04) | none | n/a | red team not run; gates G-SRC, G-NACE; acceptance run needs the source databases |
+| P1-S01 | pass | r1 PASS (61ddb32), 2 medium decided by the owner, not built | n/a | F1 CHECK valid_to >= valid_from, F2 raw_variant/part_value_ids check: decided, not built (budget) |
+| P1-S02 | pass | r1 FAIL (ed1aef6): high NUL/lone surrogate aborts the run, medium ClickHouse NUL | stream 0.971, split 0.952 PASS | owner decided "Fail only that value", not built (budget) |
+| P1-S03 | pass | none | not in the 42 (no MUTATE.txt) | red team not run (budget) |
+| P1-S04 | pass | r4 PASS (a8c4d1f), RT-11 fixed 7f46df6 | actions 0.237 -> 0.972 PASS (clone B, 3ee7fb8) | 7 equivalent survivors; low: race in `suggest` |
+| P1-S05 | pass | none | not assessed (test container missing in the gate run) | red team not run; gate rerun needed |
+| P1-S06 | pass | none | n/a | red team not run (budget) |
+| P1-S07 | pass | none | not assessed (300 s no-progress hang) | red team not run; mutation rerun needed |
+| P1-S08 | pass | none | n/a | red team not run (budget) |
+| P1-S09 | pass | r3 WIP, unfinished | n/a | round 3 re-check not run |
+| P1-S10 | pass | r3 WIP, unfinished (pointer file says FAIL, stale) | n/a | round 3 re-check not run |
+| P1-S11 | pass | r3 WIP, unfinished (pointer file says FAIL, stale) | not assessed (300 s hang) | round 3 re-check not run |
+| P1-S12 | pass | PASS (combined file) | n/a | none |
+| P1-S13 | pass | r2 FAIL with 3 low, fixed, no round 3 | n/a | none (lows) |
+| P1-S14 | pass | r2 FAIL with 1 low, fixed, no round 3 | not assessed (300 s hang) | mutation rerun needed |
+| P1-S15 | blocked | none | n/a | blocked on G-SRC |
+| P2-S01 | pass | done (earlier rounds) | n/a | see per-step table above |
+| P2-S02, P2-S03 | pass | done with owner items | not assessed (300 s hang) | mutation rerun needed |
+| P2-S04, P2-S05, P2-S06 tier 2, P2-S11 | skipped | n/a | n/a | embedder, reranker, decision model not available (owner) |
+| P2-S06 to P2-S10 (other parts) | pass | done with owner items | n/a | owner items in HANDOFF |
+| P3-S01, P3-S02, P3-S03 | pass | done with owner items | not assessed (300 s hang) | mutation rerun needed |
+| P3-S04 to P3-S08, P3-S10 | pass (P3-S10 T04 is the G-SRC check-only case) | done with owner items | n/a | owner decisions 8 to 14 decided, not built (TRUNCATE guard, lock timeout 60 s, naive date rejected, trgm CHECK, P3-S05 survivor/executor/GLEIF MERGED) |
+| P3-S09 | pass | r4 PASS (a0fbbf9) | not assessed (300 s hang) | owner items F11, F16 to F19 |
+
+Not run at all: the guard stage of `verify.sh` (fails on the old commit subjects, owner decision pending), the acceptance run (`tests/acceptance` does not exist; owner spec and source databases needed), the full `verify.sh --step` runs.
+Lint on head 51b7006: `ruff check` 1967 errors, all in `evidence/` (owner decided "Exclude evidence/"; the C5 config change waits for the owner's direct word); `mypy --strict src/`: 1 error, `argilla` has no `py.typed` marker even with the `review` extra installed, so the only fix is an `ignore_missing_imports` override (a C5 exception; owner said no ignore).
 
 ## Open items that need the owner
 
