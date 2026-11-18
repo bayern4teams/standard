@@ -1,0 +1,8 @@
+# Mutation gate input for P3-S09 (03-test-strategy.md §6). LOCKED.
+# Modules: the module the M test reaches (40-phase-3.md P3-S09 marks T03 M: `ops.backup.retention(names,
+# today)`, a pure function): ops/backup.py (02 §2 layout). The commands `std ops backup` and `std ops
+# restore-test` run a compose stack and a throwaway container, so their tests (T01, T02, T04) are not M.
+# Tests: the M test of the step's contract table (T03). The implementer adds unit tests of the rest of
+# backup.py.
+module src/standard/ops/backup.py
+test P3-S09-T03
