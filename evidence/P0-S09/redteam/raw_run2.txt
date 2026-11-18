@@ -1,0 +1,13 @@
+183446531 WIP REDTEAM P0-S09: combo probe without empty type
+exit=0
+RT RT-09-05b gleif 2026-01-05 00:00:00: exit=0 status=active
+RT RT-09-05b   output: std refdata load: gleif 2026-01-05 00:00:00 active: 16 concepts, 0 crosswalk rows, 0 deferred, 0 deferred rows of other releases loaded
+RT RT-09-05b empty-type name stored as: [{'kind': 'gleif_legal', 'lang': 'fr', 'text': 'ปนฟวทผม Üoøhit כההצגעחג بطلدبل'}, {'kind': 'gleif_translit_AUTO_ASCII_TRANSLITERATED_LEGAL_NAME', 'lang': None, 'text': 'गथल อด нд'}, {'kind': 'gleif_translit_AUTO_ASCII_TRANSLITERATED_LEGAL_NAME', 'lang': None, 'text': 'Rgyøiuet'}, {'kind': 'gleif_translit_AUTO_ASCII_TRANSLITERATED_LEGAL_NAME', 'lang': None, 'text': '마가나자파타자 Εμ חפ'}, {'kind': 'gleif_translit_AUTO_ASCII_TRANSLITERATED_LEGAL_NAME', 'lang': None, 'text': 'ساحغفوح Ρυζφψε 不这这上在上们来'}]
+RT RT-09-05b lowercase 'retired' stored status: active
+RT RT-09-05b hostile legal name stored intact: {'kind': 'gleif_legal', 'lang': 'ru', 'text': "Robert'); DROP TABLE ref.legal_form;-- \u202e 😀 é"}
+RT RT-09-05b relations of 7YL79715Q1J6GG1GLS83: [{'type': 'parent', 'target_authority': 'gleif', 'target_external_id': 'ZZZZZZZZZZZZZZZZZZ99'}]
+RT RT-09-05b relations of SZ0JAU6QMNY9ZGFFB962: [{'type': 'parent', 'target_authority': 'gleif', 'target_external_id': 'SZ0JAU6QMNY9ZGFFB962'}]
+.
+1 passed, 2 deselected in 35.67s
+
+[exited with code 0]

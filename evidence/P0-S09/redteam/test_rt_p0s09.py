@@ -245,3 +245,40 @@ def test_rt_elf_nul_poisons_activation(
             n = conn.execute("SELECT count(*) FROM ref.legal_form").fetchone()
             say("RT-09-01", f"ref.legal_form rows: {n}")
     say("RT-09-01", json.dumps({"elf_rows_in_file": len(rows)}))
+
+
+def test_rt_ror_load_peak_rss(
+    refdb: PgServer,  # noqa: F811
+    work_db: WorkDb,  # noqa: F811
+    tmp_path: Path,
+) -> None:
+    """RT-09-07: the plan's T04 bound (2 GB) is asked of the GLEIF load only; measure the ROR
+    load of the real release the same way (wrapper with getrusage(RUSAGE_CHILDREN))."""
+    import subprocess
+
+    from p0_s09_refdata import VERSIONS
+    from support.cli import REPO, TIMEOUT_S, child_env
+    from support.containers import release_dir
+
+    wrapper = (
+        "import resource, subprocess, sys\n"
+        "rc = subprocess.run(sys.argv[1:]).returncode\n"
+        "kb = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss\n"
+        "print(f'MAXRSS_KB={kb}', file=sys.stderr)\n"
+        "sys.exit(rc)\n"
+    )
+    folder = release_dir("ror", VERSIONS["ror"])
+    with fresh_stdref(refdb, work_db, tmp_path / "env", folder.parents[2]) as (env, ref_url):
+        cmd = [sys.executable, "-I", "-c", wrapper, "uv", "run", "--frozen", "--project", str(REPO)]
+        cmd += ["std", "refdata", "load", "--source", "ror", "--version", VERSIONS["ror"]]
+        r = subprocess.run(  # noqa: S603  fixed argument list of our own command
+            cmd,
+            cwd=env.parent,
+            env=child_env(),
+            capture_output=True,
+            text=True,
+            timeout=TIMEOUT_S,
+            check=False,
+        )
+        lines = [ln for ln in (r.stderr or "").splitlines() if ln.startswith("MAXRSS_KB=")]
+        say("RT-09-07", f"ror load exit={r.returncode} {lines[-1:] or squash(out(r))}")
