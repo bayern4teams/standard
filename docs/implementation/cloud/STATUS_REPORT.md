@@ -3,7 +3,7 @@
 The platform maps input databases to one set of reference entities, then writes the result back.
 Phase 0 builds the reference data. Phase 1 builds matching and write-back for one tier. Phases 2 and 3 build the other matching tiers and the release-change handling.
 
-Updated 2026-11-18 09:15Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
+Updated 2026-11-18 10:40Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
 
 Reminder: "finalized" means "Green except my gates" (G-VOCAB, G-SRC, G-NACE, Wikidata terms #214, and the missing embedder, reranker and decision model).
 
@@ -123,6 +123,7 @@ Nothing from this branch is merged to `main`.
 - Owner review: open for P0-S01 to P0-S08 (ACCEPT lines).
 - Guard blocker for the Phase 3 push: `check_contract_untouched` fails on NINE old commits with subjects `WIP TEST/IMPL <step> [skip ci]: ...` (5b0f37c, 52dcaa8, 0bec62e, 09cf03a, 2373cb8, c8d1fbe, f1be5f7, d16b4a1, 0ce4c6f): no allowed prefix; `verify.sh` stops at the guards, so no full verify ran for Phase 3. Owner decision needed (C5 exception or a rewrite of those subjects); the Phase 3 push with CI is not done.
 - Phase 3 test stage (pytest only, same plugins and markers as verify step 3, head 3b5ceaf, 2026-11-18): `5 failed, 1247 passed` in 1h56. The 5 failures are the known ones: P0-S12 T02 (Wikidata terms), P0-S12 T06 (G-VOCAB), P0-S17 T01 and T04 (G-SRC), and the prune unit test (fixture edit refused). Not run on the final head 739da02 (F15 fix: 53 passed + 1 known in the targeted run)
+- Stages run on 2026-11-18 on head f927382 without the guard stage (owner: "Yes, run them"; guards fail on nine old WIP subjects): (1) lint: FAIL. `ruff check`: 1973 errors, of which 1967 are in `evidence/**` red-team probe files and 6 were in locked tests (cleaned in 1a26908, a lint-only touch of five locked test files: imports, one comparison operand order, one line wrap; owner to decide, the guard flags it); `ruff format --check`: 44 files, all in `evidence/`; `mypy --strict src/`: 2 errors, `pg.py:267` fixed in ab1c8e8, `argilla_adapter.py` import-not-found stays (needs the review extra or a C5 ignore: owner). Suggested owner decision: `extend-exclude` for `evidence/**/redteam/**` with a C5 note. (2) Acceptance: `tests/acceptance` does not exist, pytest exit 4, 0 tests; real acceptance needs the source databases (G-SRC). (3) Mutation gate for all 42 steps with a MUTATE.txt: 17 pass (no modules listed), 25 FAIL, none assessed: 17 steps fail because mutmut's stats pass runs `tests/unit` and the known failing `test_prune_deletes_old_dailies_and_reports_size_and_sha` stops it (the refused fixture edit blocks every mutation run: owner action); 8 steps (P1-S04, P1-S07, P1-S11, P1-S14, P3-S01, P3-S02, P3-S03, P3-S09) also fail first on `pyproject.toml [tool.mutmut] pytest_add_cli_args_test_selection` not selecting their M tests (config gap, IMPL fix once the unit test passes). No kill rates exist yet. `--step` runs for the other stages were not run separately.
 - Push: nothing is merged to `main`. The owner merges. The plan is one push with CI per phase end.
 
 ## How the state was checked
