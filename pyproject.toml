@@ -90,6 +90,7 @@ strict = true
 
 [tool.mutmut]
 source_paths = ["src/standard"]
+also_copy = ["sql"]  # tests/unit/test_public_api_sql.py reads sql/public_api/v1.sql from the repo root; mutants/ holds only source_paths and tests/
 pytest_add_cli_args_test_selection = [
   "tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T01_env_mode_644_is_refused",
   "tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T02_settings_discovers_source_blocks_and_hides_passwords",
