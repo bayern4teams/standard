@@ -1,0 +1,85 @@
+RT 02.titles ['Acme Tool', 'Acme Tool 1.2 Update 1', 'Acme Tool 1.3-RC1', 'Acme Tool v1.4']
+RT 03.errors []
+RT 04 'example.co.uk' -> 'example.co.uk' (want 'example.co.uk')
+RT 04 'co.uk' -> '' (want '')
+RT 04 'http://user:pw@www.example.co.uk:8080/p?q#f' -> 'example.co.uk' (want 'example.co.uk')
+RT 04 'https://example.co.uk@evil.com/' -> 'evil.com' (want 'evil.com')
+RT 04 'https://evil.com#@www.example.co.uk/' -> 'evil.com' (want 'evil.com')
+RT 04 'https://evil.com?@www.example.co.uk/' -> 'evil.com' (want 'evil.com')
+RT 04 'https://evil.com/@www.example.co.uk' -> 'evil.com' (want 'evil.com')
+RT 04 'https://evil.com\\@www.example.co.uk/' -> 'example.co.uk' (want 'evil.com')
+RT 04 'http://<ip>/' -> '' (want '')
+RT 04 'http://[::1]/' -> '' (want '')
+RT 04 'localhost' -> '' (want '')
+RT 04 '' -> '' (want '')
+RT 04 '  https://example.com  ' -> '' (want 'example.com')
+RT 04 'https://WWW.Example.CO.UK/' -> 'Example.CO.UK' (want 'example.co.uk')
+RT 04 'https://www.example.co.uk./' -> 'example.co.uk' (want 'example.co.uk')
+RT 04 'https://a.b.ck/' -> 'a.b.ck' (want 'a.b.ck')
+RT 04 'https://www.ck/' -> 'www.ck' (want 'www.ck')
+RT 04.long 0.00s -> 'a.co.uk'
+E       AssertionError: one product name expected, got ['Acme Tool', 'Acme Tool 1.2 Update 1', 'Acme Tool 1.3-RC1', 'Acme Tool v1.4']
+E       assert ['Acme Tool',...me Tool v1.4'] == ['Acme Tool']
+E         
+E         Left contains 3 more items, first extra item: 'Acme Tool 1.2 Update 1'
+E         Use -v to get more diff
+E       AssertionError: one product `_` makes the whole release invalid (blank derived key name)
+E       assert ["blank cpe_d...cme:_' (cpe)"] == []
+E         
+E         Left contains one more item: "blank cpe_derived_key name of 'acme:_' (cpe)"
+E         Use -v to get more diff
+E           AssertionError: exit 1, row {'release_id': 1, 'status': 'staged', 'counts': {}}, am_errors = create_stage(admin, release_id, parsed)
+E               File "~/std-run/standard-b/src/standard/refdata/stage.py", line 760, in create_stage
+E                 copy.write_row((r.authority, r.external_id, text, hash_text(text)))
+E                                                                   ~~~~~~~~~^^^^^^
+E               File "~/std-run/standard-b/src/standard/refdata/stage.py", line 364, in hash_text
+E                 return hashlib.sha256(canonical.encode()).hexdigest()
+E                                       ~~~~~~~~~~~~~~~~^^
+E             UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 189: surrogates not allowed
+E             
+E           assert (1 == 0 or ({'release_id': 1, 'status': 'staged', 'counts': {}} is not None and 'staged' != 'active' and 'Traceback' not in 'Traceback (...ot allowed\n'
+E            +  where 1 = CompletedProcess(args=['uv', 'run', '--frozen', '--project', '~/std-run/standard-b', 'std', 'refdata', 'l...^^\nUnicodeEncodeError: \'utf-8\' codec can\'t encode character \'\\ud800\' in position 189: surrogates not allowed\n').returncode
+E             
+E             'Traceback' is contained here:
+E               Traceback (most recent call last):
+E             ? +++++++++
+E                 File "~/std-run/standard-b/.venv/bin/std", line 10, in <module>
+E                   sys.exit(main())
+E                            ~~~~^^...
+E             
+E             ...Full output truncated (19 lines hidden), use '-vv' to show))
+E       AssertionError: ["'https://evil.com\\\\@www.example.co.uk/': 'example.co.uk' != 'evil.com'", "'  https://example.com  ': '' != 'example.com'", "'https://WWW.Example.CO.UK/': 'Example.CO.UK' != 'example.co.uk'"]
+E       assert not ["'https://evil.com\\\\@www.example.co.uk/': 'example.co.uk' != 'evil.com'", "'  https://example.com  ': '' != 'example.com'", "'https://WWW.Example.CO.UK/': 'Example.CO.UK' != 'example.co.uk'"]
+E       AssertionError: two tenants of a private suffix have one registered domain
+E       assert 'github.io' != 'github.io'
+E       AssertionError: EXC ValueError: No tlds set. Cannot proceed without tlds.
+E       assert ('EXC ValueErr...without tlds.' == 'example.co.uk'
+E         
+E         - example.co.uk
+E         + EXC ValueError: No tlds set. Cannot proceed without tlds. or (True and False))
+E        +  where True = isinstance('EXC ValueError: No tlds set. Cannot proceed without tlds.', str)
+E        +  and   False = <built-in method startswith of str object at 0x783d5ebc0ea0>('EXC PslError')
+E        +    where <built-in method startswith of str object at 0x783d5ebc0ea0> = 'EXC ValueError: No tlds set. Cannot proceed without tlds.'.startswith
+E       AssertionError: EXC ValueError: No tlds set. Cannot proceed without tlds.
+E       assert ('EXC ValueErr...without tlds.' == 'example.co.uk'
+E         
+E         - example.co.uk
+E         + EXC ValueError: No tlds set. Cannot proceed without tlds. or (True and False))
+E        +  where True = isinstance('EXC ValueError: No tlds set. Cannot proceed without tlds.', str)
+E        +  and   False = <built-in method startswith of str object at 0x783d5c094260>('EXC PslError')
+E        +    where <built-in method startswith of str object at 0x783d5c094260> = 'EXC ValueError: No tlds set. Cannot proceed without tlds.'.startswith
+E       AssertionError: EXC SuffixListNotFound: No remote Public Suffix List found. Consider using a mirror, or avoid this fetch by constructing your TLDExtract with `s
+E       assert ('EXC SuffixLi...tract with `s' == 'example.co.uk'
+E         
+E         - example.co.uk
+E         + EXC SuffixListNotFound: No remote Public Suffix List found. Consider using a mirror, or avoid this fetch by constructing your TLDExtract with `s or (True and False))
+E        +  where True = isinstance('EXC SuffixListNotFound: No remote Public Suffix List found. Consider using a mirror, or avoid this fetch by constructing your TLDExtract with `s', str)
+E        +  and   False = <built-in method startswith of str object at 0x783d5c1171b0>('EXC PslError')
+E        +    where <built-in method startswith of str object at 0x783d5c1171b0> = 'EXC SuffixListNotFound: No remote Public Suffix List found. Consider using a mirror, or avoid this fetch by constructing your TLDExtract with `s'.startswith
+E       AssertionError: 0.84 ms per call (config read and glob each time)
+E       assert 0.0008389963066826264 < 0.0005
+E       AssertionError: 2 records (file has 3 key lines)
+E       assert False
+E        +  where False = <built-in method startswith of str object at 0x783d5bf93640>('LoaderError')
+E        +    where <built-in method startswith of str object at 0x783d5bf93640> = '2 records (file has 3 key lines)'.startswith
+E               standard.refdata.loaders.LoaderError: languages.yml: the entry 'Foo' has no `type` of ['programming', 'markup', 'data', 'prose'] or its `aliases` are not a list of text. Fix: stop and ask the owner; the file format changed

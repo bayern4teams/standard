@@ -1,0 +1,11 @@
+1
+RT 08.rss linguist load exit=0 max child RSS so far 75 MB
+RT 08.rss iso639_3 load exit=0 max child RSS so far 94 MB
+RT 08.rss psl load exit=0 max child RSS so far 94 MB
+RT 08.linguist concepts=836 yaml=836 type_diff=0
+RT 08.iso concepts=7928 rows=7928 code_diff=[] ref_diff=[]
+RT 08.psl want={'icann_rules': 6948, 'private_rules': 3448} counts={'icann_rules': 6948, 'private_rules': 3448}
+RT 09.cpe 2026-11-04 names=1867872 products=153304 oracle_pairs=153304 want_dep=3049 got_dep=3049 titles=983345 ending_in_dotted_number=11055 sample=['アドビシステムズ アクロバット 8.0', 'Adobe Acrobat 8.0', 'Adobe Acrobat Reader 9.5.3', 'アドビシステムズ フラッシュプレーヤー 8.0'] titles_per_product median=1 max=6275
+E       AssertionError: 11055 of 983345 derived titles still end in a version
+E       assert not ['アドビシステムズ アクロバット 8.0', 'Adobe Acrobat 8.0', 'Adobe Acrobat Reader 9.5.3', 'アドビシステムズ フラッシュプレーヤー 8.0', 'Adobe Flash Player 8.0', 'Adobe Flash Player 9.0', ...]
+1 failed, 1 passed in 77.72s (0:01:17)
