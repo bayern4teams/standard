@@ -440,7 +440,13 @@ def _pg_tables(db: PgServer) -> None:
             PgCol("num", "integer", list(range(9)), False),
         ],
     )
-    pg_create(db, "other", "t913b", [PgCol("z", "varchar(20)", ["u", "v", None], True)], True)
+    pg_create(
+        db,
+        "other",
+        "t913b",
+        [PgCol("z", "varchar(20)", ["u", "v", None], True)],
+        create_schema=True,
+    )
 
 
 def test_P0_S16_T97_pg_run_registers_source_and_stores_the_aggregates(
@@ -597,6 +603,9 @@ def test_P0_S16_T97_pg_row_count_is_exact_below_10_million_and_the_estimate_from
         for estimate in (9_999_999, 10_000_000, 10_000_001):
             with psycopg.connect(db.admin_url(db.database), autocommit=True) as conn:
                 conn.execute(
+                    "SET allow_system_table_mods = on"
+                )  # the test's own throwaway database
+                conn.execute(
                     "UPDATE pg_class SET reltuples = %s WHERE oid = 'public.t919'::regclass",
                     [estimate],
                 )
@@ -676,10 +685,11 @@ def test_P0_S16_T98_ch_denied_and_failing_tables_are_reported_by_name(
         try:
             ch_create(admin, db.database, "t_ok", [ChCol("v", "String", ["a", "b", "b"], True)])
             ch_create(admin, db.database, "t_denied", [ChCol("v", "String", ["a"], True)])
-            admin.command(
-                f"CREATE VIEW {chq(db.database)}.t_bad AS "
-                "SELECT toString(throwIf(1, 'boom failure')) AS v"
+            bad_view = (
+                "CREATE VIEW {db}.t_bad AS SELECT "
+                "toString(throwIf(length(v) >= 0, 'boom failure')) AS v FROM {db}.t_ok"
             )
+            admin.command(bad_view.replace("{db}", chq(db.database)))
             grants = [
                 "GRANT SELECT ON {db}.t_ok TO {user}",
                 "GRANT SELECT ON {db}.t_bad TO {user}",
@@ -693,11 +703,11 @@ def test_P0_S16_T98_ch_denied_and_failing_tables_are_reported_by_name(
     assert r.returncode == 0, f"exit {r.returncode}:\n{out(r)}"
     run = latest_run(work_db, CH_NAME)
     assert run["status"] == "done" and run["finished_at"] is not None
-    lines = sorted((run["error"] or "").splitlines())
+    lines = (run["error"] or "").splitlines()
     d = db.database
     assert len(lines) == 2, f"profile_run.error {run['error']!r}"
-    assert lines[1] == f"error: permission denied: {d}.t_denied"
-    assert lines[0].startswith("error: ") and "boom failure" in lines[0]
-    assert lines[0].endswith(f": {d}.t_bad")
+    assert f"error: permission denied: {d}.t_denied" in lines
+    (bad,) = [line for line in lines if "permission denied" not in line]
+    assert bad.startswith("error: ") and "boom failure" in bad and bad.endswith(f": {d}.t_bad")
     assert list(profile_rows(work_db, run["run_id"])) == [(d, "t_ok", "v")]
     assert "1 columns in 1 tables, 2 tables with errors" in r.stdout
