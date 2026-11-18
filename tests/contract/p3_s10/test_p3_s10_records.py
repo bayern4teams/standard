@@ -12,6 +12,8 @@ stops on the foreign keys before the rule is reached (P0-S04 T04, #181).
 
 from __future__ import annotations
 
+import re
+
 import psycopg
 import pytest
 from p3_s10_world import TABLES, UPDATES, fingerprint, plant_records
@@ -40,9 +42,12 @@ def test_P3_S10_T03_records_forever_update_delete_and_truncate_fail_as_std_app_a
         truncate,
     ]
     for statement in statements:
-        with (
-            psycopg.connect(url, autocommit=True) as conn,
-            pytest.raises(psycopg.Error, match=REFUSED),
-        ):
-            conn.execute(statement)
+        text = statement.as_string()
+        with psycopg.connect(url, autocommit=True) as conn:
+            try:
+                conn.execute(statement)
+            except psycopg.Error as exc:
+                assert re.search(REFUSED, str(exc)), f"as {role}: {text!r} failed with: {exc}"
+            else:
+                pytest.fail(f"as {role}: {text!r} did not fail")
     assert fingerprint(work_db, table) == before, f"work.{table} changed as {role}"
