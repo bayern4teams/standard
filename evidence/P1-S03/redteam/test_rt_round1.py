@@ -525,3 +525,64 @@ def test_rt6_concurrent_suggest_and_confirm(
             after["entity_type"],
         )
         check(code != 0 or (after["status"] == "confirmed" and after["entity_type"] == "skill"))
+
+
+# ----------------------------------------------------------------------------- D1: own SQL
+
+
+def test_d1_sample_size_and_row_key_against_own_sql(
+    refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    with pg_source(src_pg) as db:
+        pg_run(
+            db,
+            [
+                "CREATE TABLE public.k1 (b text NOT NULL, a text NOT NULL, c text, "
+                "PRIMARY KEY (b, a))",
+                "CREATE TABLE public.k2 (u text, c text)",
+                "CREATE UNIQUE INDEX k2_u ON public.k2 (u)",
+                "CREATE TABLE public.k3 (u text NOT NULL, c text)",
+                "CREATE UNIQUE INDEX k3_u ON public.k3 (u)",
+                "CREATE TABLE public.k4 (u text NOT NULL, c text)",
+                "CREATE UNIQUE INDEX k4_u ON public.k4 (u) WHERE c IS NOT NULL",
+                "CREATE TABLE public.k5 (u text NOT NULL, c text, "
+                "UNIQUE (u) DEFERRABLE INITIALLY DEFERRED)",
+            ],
+        )
+        with psycopg.connect(db.admin_url(db.database), autocommit=True) as conn:
+            conn.cursor().executemany(
+                "INSERT INTO public.k1 VALUES (%s,%s,%s)",
+                [(f"b{i}", f"a{i}", f"v{i % 1500}") for i in range(1600)],
+            )
+            for t in ("k2", "k3", "k4", "k5"):
+                conn.cursor().executemany(
+                    f"INSERT INTO public.{t} VALUES (%s,%s)",  # noqa: S608
+                    [(f"u{i}", " " if i % 3 == 0 else f"v{i}") for i in range(30)],
+                )
+        env = make_env(tmp_path, refdb, work_db, src_pg=db)
+        suggest_ok(env, PG_NAME)
+        rows = work_rows(
+            work_db,
+            "SELECT table_name, column_name, row_key, detection->>'sample_size' "
+            "FROM work.source_binding ORDER BY 1, 2",
+        )
+        for r in rows:
+            pr("d1", r)
+        own = pg_scalar(
+            db, "SELECT count(DISTINCT c) FROM public.k1 WHERE c IS NOT NULL AND btrim(c) <> ''"
+        )
+        sizes = {(r[0], r[1]): int(r[3]) for r in rows}
+        keys = {(r[0], r[1]): r[2] for r in rows}
+        pr("d1", "own distinct c in k1:", own, "-> expected sample", min(1000, int(own)))
+        check(sizes[("k1", "c")] == min(1000, int(own)), "sample_size differs from own SQL")
+        check(keys[("k1", "c")] == ["b", "a"], "PK columns in index order")
+        check(keys[("k2", "c")] is None, "unique index on a nullable column must give NULL")
+        check(keys[("k3", "c")] == ["u"], "unique NOT NULL index gives its columns")
+        pr(
+            "d1",
+            "k4 (partial unique):",
+            keys[("k4", "c")],
+            "k5 (deferrable unique):",
+            keys[("k5", "c")],
+        )
+        check(keys[("k4", "c")] is None, "a partial unique index is no row key")
