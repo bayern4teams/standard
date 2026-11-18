@@ -748,6 +748,10 @@ def create_stage(admin: psycopg.Connection[Any], release_id: int, parsed: Parsed
     """Staging flow step 2: UNLOGGED tables, filled with COPY. std_app reads them at activation.
     Returns the name errors of a streamed release (`check_records` finds those of the others)."""
     stage, xw = stage_names(release_id)
+    # ELF rows are not staged (not concepts), but the database must be able to store them: a value
+    # it cannot (a NUL byte) raises DataError here, at load time, as for a staged record.
+    texts = [x for f in parsed.legal_forms for v in f for x in (v if isinstance(v, list) else [v])]
+    admin.execute("SELECT %s::text[]", [[t for t in texts if isinstance(t, str)]])
     admin.execute(sql.SQL(STAGE_DDL).format(stage))
     admin.execute(sql.SQL(XW_DDL).format(xw))
     admin.execute(sql.SQL("GRANT SELECT ON {}, {} TO std_app").format(stage, xw))
@@ -913,11 +917,14 @@ def run(
         diag = exc.diag
         fields = (diag.message_primary, diag.message_detail, diag.context)
         detail = " ".join(" ".join(f for f in fields if f).split()) or " ".join(str(exc).split())
+        names = ", ".join(
+            sorted(p.name for p in folder.iterdir() if p.name not in fetch.RELEASE_FILES)
+        )
         reject(
             ref, work, admin, staged, label,
-            f"the database cannot store a value of the release files ({detail[:300]}). Fix: "
-            "fetch the release again as a new version; if it fails again, the publisher's file "
-            "is damaged: ask the owner",
+            f"the database cannot store a value of the release files {names} ({detail[:300]}). "
+            "Fix: fetch the release again as a new version; if it fails again, the publisher's "
+            "file is damaged: ask the owner",
             exc,
         )  # fmt: skip
     # ponytail: a streamed release is no crosswalk target (`local` stays empty); no crosswalk
