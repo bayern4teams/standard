@@ -1,0 +1,97 @@
+RT RT-DATA-03 std_admin | UPDATE work.value_mapping SET reason = 'x' | ERR RaiseException: value_mapping: only closing the current row (valid_to) is allowed | rows_changed=False
+RT RT-DATA-03 std_admin | UPDATE work.value_mapping SET state = 'invalid', valid_to = now() | ERR RaiseException: value_mapping: only closing the current row (valid_to) is allowed | rows_changed=False
+RT RT-DATA-03 std_admin | DELETE FROM work.value_mapping | ERR RaiseException: append-only table value_mapping: DELETE is not allowed (design.md D35) | rows_changed=False
+RT RT-DATA-03 std_admin | DELETE FROM work.value_mapping WHERE false | ERR RaiseException: append-only table value_mapping: DELETE is not allowed (design.md D35) | rows_changed=False
+RT RT-DATA-03 std_admin | TRUNCATE work.value_mapping | ERR FeatureNotSupported: cannot truncate a table referenced in a foreign key constraint | rows_changed=False
+RT RT-DATA-03 std_admin | TRUNCATE work.observed_value CASCADE | ERR RaiseException: append-only table value_mapping: TRUNCATE is not allowed (design.md D35) | rows_changed=False
+RT RT-DATA-03 std_admin | TRUNCATE work.source_binding CASCADE | ERR RaiseException: append-only table value_mapping: TRUNCATE is not allowed (design.md D35) | rows_changed=False
+RT RT-DATA-03 std_admin | TRUNCATE work.source_db CASCADE | ERR RaiseException: append-only table value_mapping: TRUNCATE is not allowed (design.md D35) | rows_changed=False
+RT RT-DATA-03 std_admin | UPDATE work.match_policy_version SET error_target = 0.5 | ERR RaiseException: append-only table match_policy_version: UPDATE is not allowed (design.md D35) | rows_changed=False
+RT RT-DATA-03 std_admin | DELETE FROM work.match_policy_version | ERR RaiseException: append-only table match_policy_version: DELETE is not allowed (design.md D35) | rows_changed=False
+RT RT-DATA-03 std_admin | TRUNCATE work.match_policy_version | ERR RaiseException: append-only table match_policy_version: TRUNCATE is not allowed (design.md D35) | rows_changed=False
+RT RT-DATA-03 std_admin | TRUNCATE work.match_policy_version CASCADE | ERR RaiseException: append-only table match_policy_version: TRUNCATE is not allowed (design.md D35) | rows_changed=False
+RT RT-DATA-03 std_admin | TRUNCATE work.decision_event CASCADE | ERR RaiseException: append-only table decision_event: TRUNCATE is not allowed (design.md D35) | rows_changed=False
+RT RT-DATA-03 std_app | UPDATE work.value_mapping SET reason = 'x' | ERR RaiseException: value_mapping: only closing the current row (valid_to) is allowed | rows_changed=False
+RT RT-DATA-03 std_app | UPDATE work.value_mapping SET state = 'invalid', valid_to = now() | ERR RaiseException: value_mapping: only closing the current row (valid_to) is allowed | rows_changed=False
+RT RT-DATA-03 std_app | DELETE FROM work.value_mapping | ERR InsufficientPrivilege: permission denied for table value_mapping | rows_changed=False
+RT RT-DATA-03 std_app | DELETE FROM work.value_mapping WHERE false | ERR InsufficientPrivilege: permission denied for table value_mapping | rows_changed=False
+RT RT-DATA-03 std_app | TRUNCATE work.value_mapping | ERR InsufficientPrivilege: permission denied for table value_mapping | rows_changed=False
+RT RT-DATA-03 std_app | TRUNCATE work.observed_value CASCADE | ERR InsufficientPrivilege: permission denied for table observed_value | rows_changed=False
+RT RT-DATA-03 std_app | TRUNCATE work.source_binding CASCADE | ERR InsufficientPrivilege: permission denied for table source_binding | rows_changed=False
+RT RT-DATA-03 std_app | TRUNCATE work.source_db CASCADE | ERR InsufficientPrivilege: permission denied for table source_db | rows_changed=False
+RT RT-DATA-03 std_app | UPDATE work.match_policy_version SET error_target = 0.5 | ERR InsufficientPrivilege: permission denied for table match_policy_version | rows_changed=False
+RT RT-DATA-03 std_app | DELETE FROM work.match_policy_version | ERR InsufficientPrivilege: permission denied for table match_policy_version | rows_changed=False
+RT RT-DATA-03 std_app | TRUNCATE work.match_policy_version | ERR InsufficientPrivilege: permission denied for table match_policy_version | rows_changed=False
+RT RT-DATA-03 std_app | TRUNCATE work.match_policy_version CASCADE | ERR InsufficientPrivilege: permission denied for table match_policy_version | rows_changed=False
+RT RT-DATA-03 std_app | TRUNCATE work.decision_event CASCADE | ERR InsufficientPrivilege: permission denied for table decision_event | rows_changed=False
+RT LIMIT-01 superuser session_replication_role=replica DELETE ok; (0, 1, 1, 12)
+RT LIMIT-01 std_app SET session_replication_role: ERR InsufficientPrivilege: permission denied to set parameter "session_replication_role"
+RT RT-CLOSE valid_to = '1970-01-01' | OK rowcount=1
+RT RT-CLOSE valid_to = valid_from - interval '1 day' | OK rowcount=1
+RT RT-CLOSE valid_to = 'infinity' | OK rowcount=1
+RT RT-CLOSE valid_to = now() | OK rowcount=1
+RT RT-PRIV work.source_binding: {'SELECT': True, 'INSERT': True, 'UPDATE': True, 'DELETE': False, 'TRUNCATE': False}
+RT RT-PRIV work.column_action: {'SELECT': True, 'INSERT': True, 'UPDATE': True, 'DELETE': False, 'TRUNCATE': False}
+RT RT-PRIV work.observed_value: {'SELECT': True, 'INSERT': True, 'UPDATE': True, 'DELETE': False, 'TRUNCATE': False}
+RT RT-PRIV work.raw_variant: {'SELECT': True, 'INSERT': True, 'UPDATE': True, 'DELETE': False, 'TRUNCATE': False}
+RT RT-PRIV work.raw_cell: {'SELECT': True, 'INSERT': True, 'UPDATE': True, 'DELETE': False, 'TRUNCATE': False}
+RT RT-PRIV work.value_mapping: {'SELECT': True, 'INSERT': True, 'UPDATE': True, 'DELETE': False, 'TRUNCATE': False}
+RT RT-PRIV work.candidate_rejection: {'SELECT': True, 'INSERT': True, 'UPDATE': False, 'DELETE': False, 'TRUNCATE': False}
+RT RT-PRIV work.run: {'SELECT': True, 'INSERT': True, 'UPDATE': True, 'DELETE': False, 'TRUNCATE': False}
+RT RT-PRIV work.match_policy_version: {'SELECT': True, 'INSERT': True, 'UPDATE': False, 'DELETE': False, 'TRUNCATE': False}
+RT RT-PRIV work.match_policy: {'SELECT': True, 'INSERT': False, 'UPDATE': False, 'DELETE': False, 'TRUNCATE': False}
+RT RT-PRIV std_app@stdref | SELECT count(*) FROM ref.entity_type | OK rowcount=1
+RT RT-PRIV std_app@stdref | SELECT count(*) FROM ref.entity | OK rowcount=1
+RT RT-PRIV std_app@stdref | SELECT count(*) FROM public_api.entity | OK rowcount=1
+RT RT-PRIV std_app@stdref | INSERT INTO public_api.entity SELECT * FROM public_api.entity LIMIT 0 | ERR FeatureNotSupported: cannot insert into column "current_entity_id" of view "entity"
+RT RT-PRIV std_app@stdref | CREATE TABLE public_api.x (a int) | ERR InsufficientPrivilege: permission denied for schema public_api
+RT RT-PRIV std_app@stdref | CREATE TABLE ref.x (a int) | ERR InsufficientPrivilege: permission denied for schema ref
+RT RT-PRIV std_app@stdref | SELECT public_api.resolve(1) | OK rowcount=1
+RT RT-PRIV std_app grants on stdref (schema, privilege, count): [('public_api', 'SELECT', 6), ('ref', 'INSERT', 14), ('ref', 'SELECT', 16), ('ref', 'UPDATE', 13)]
+RT RT-PRIV std_app EXECUTE on stdref functions of public_api/ref: [('public_api', 'resolve', True)]
+RT RT-SEED events: [(1, 12, 12, 12)]
+RT RT-SEED actions: [('policy.change', 'system', 'system', 12)]
+RT RT-SEED policy: [(12, Decimal('0.01'), Decimal('0.01'), Decimal('0.05'), Decimal('0.05'))]
+RT RT-GAP raw_variant binding A with value of binding B | OK rowcount=1
+RT RT-GAP raw_cell part_value_ids of nonexistent values | OK rowcount=1
+RT RT-GAP observed_value occurrences -5 | OK rowcount=1
+RT RT-GAP observed_value context_hash not sha256 | OK rowcount=1
+RT RT-GAP delimited with empty delimiter | OK rowcount=1
+RT RT-GAP delimited with NULL delimiter | ERR CheckViolation: new row for relation "source_binding" violates check constraint "source_binding_check"
+RT RT-GAP delimiter on atomic | OK rowcount=1
+RT RT-GAP confirmed binding with no entity_type | OK rowcount=1
+RT RT-GAP two running runs for one binding | OK rowcount=2
+RT RT-GAP column_action same id and status column name | OK rowcount=1
+RT RT-CONC 12 concurrent current inserts: ok=1 current_rows=[(1,)]
+RT RT-CONC losers: {'ERR UniqueViolation: duplicate key value violates unique con'}
+RT RT-RULE-10 std_app | non-policy event, version gap 99 | OK rowcount=1
+RT RT-RULE-10 std_app | error_target 0.999 | OK rowcount=1
+RT RT-RULE-10 std_app | enabled_tiers empty | OK rowcount=1
+RT RT-RULE-10 std_app | enabled_tiers {9,9} | OK rowcount=1
+RT RT-RULE-10 std_app | unknown entity_type | OK rowcount=1
+RT RT-RULE-10 std_app | version 0 | OK rowcount=1
+RT RT-RULE-10 current skill policy: [(102, Decimal('0.01'), [9, 9])]
+RT RT-HOSTILE NUL in identifier: ERR DataError: PostgreSQL text fields cannot contain NUL (0x00) bytes
+RT RT-HOSTILE quote/newline/bidi/emoji identifiers: OK rowcount=1
+RT RT-HOSTILE len=3000 observed_value=OK rowcount=1 | raw_variant=OK rowcount=1 | raw_cell=OK rowcount=1
+RT RT-HOSTILE len=100000 observed_value=OK rowcount=1 | raw_variant=OK rowcount=1 | raw_cell=OK rowcount=1
+RT RT-HOSTILE len=1000000 observed_value=OK rowcount=1 | raw_variant=OK rowcount=1 | raw_cell=OK rowcount=1
+            print(f"RT RT-CLOSE {cond} | {res}")
+            "RT RT-CLOSE rows:",
+            "RT RT-SEED events:",
+            "RT RT-SEED actions:",
+            "RT RT-SEED policy:",
+            "RT RT-SEED applies_to_ref events without outbox row:",
+2 failed, 5 passed in 77.33s (0:01:17)
+RT RT-CLOSE valid_to = '1970-01-01' | OK rowcount=1
+RT RT-CLOSE valid_to = valid_from - interval '1 day' | OK rowcount=1
+RT RT-CLOSE valid_to = 'infinity' | OK rowcount=1
+RT RT-CLOSE valid_to = now() | OK rowcount=1
+RT RT-CLOSE rows: [(1, '2026-11-18 14:29:52.22906+00', '1970-01-01 00:00:00+00'), (2, '2026-11-18 14:29:52.236999+00', '2026-11-17 14:29:52.236999+00'), (3, '2026-11-18 14:29:52.244402+00', 'infinity'), (4, '2026-11-18 14:29:52.252469+00', '2026-11-18 14:29:52.292498+00')]
+RT RT-CLOSE has CHECK valid_to>=valid_from: [(0,)]
+RT RT-SEED events: [(1, 12, 12, 12)]
+RT RT-SEED actions: [('policy.change', 'system', 'system', 12)]
+RT RT-SEED policy: [(12, Decimal('0.01'), Decimal('0.01'), Decimal('0.05'), Decimal('0.05'))]
+RT RT-SEED applies_to_ref events without outbox row: [(0,)]
+RT RT-SEED identity next value after seed: [(12, True)]
+RT RT-SEED types equal ref.entity_type: True (12)
