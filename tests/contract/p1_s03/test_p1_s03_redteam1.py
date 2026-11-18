@@ -117,15 +117,22 @@ def one_line_error(printed: str, field: str) -> str | None:
     return None
 
 
-def assert_refused_clean(
+def refusal_problem(
     work_db: WorkDb, db: PgServer, code: int, printed: str, field: str
-) -> None:
-    assert code != 0, f"the context was accepted:\n{printed[-1500:]}"
-    problem = one_line_error(printed, field)
-    assert problem is None, problem
-    assert marker_rows(db) == 0, "set-context wrote to the input database"
-    assert binding(work_db, "people", "skills")["context"] == {}, "a refused context was kept"
-    assert events(work_db, "binding.set_context") == [], "a refused context left an event"
+) -> str | None:
+    """None when the context was refused with one clean error line and nothing was written to
+    the input database or stdwork; otherwise what is wrong."""
+    if code == 0:
+        return f"the context was accepted:\n{printed[-1500:]}"
+    if marker_rows(db) != 0:
+        return "set-context wrote to the input database"
+    if (problem := one_line_error(printed, field)) is not None:
+        return problem
+    if binding(work_db, "people", "skills")["context"] != {}:
+        return "a refused context was kept"
+    if events(work_db, "binding.set_context"):
+        return "a refused context left an event"
+    return None
 
 
 def test_P1_S03_RT1_escaped_semicolon_in_join_is_refused_and_writes_nothing(
@@ -133,7 +140,8 @@ def test_P1_S03_RT1_escaped_semicolon_in_join_is_refused_and_writes_nothing(
 ) -> None:
     with world(refdb, src_pg, work_db, tmp_path, rng) as (env, binding_id, db):
         code, printed = set_context(env, binding_id, escaped({"join": JOIN_PAYLOAD}), "join")
-        assert_refused_clean(work_db, db, code, printed, "join")
+        problem = refusal_problem(work_db, db, code, printed, "join")
+        assert problem is None, problem
 
 
 def test_P1_S03_RT1_escaped_semicolon_in_expression_is_refused_and_writes_nothing(
@@ -143,7 +151,8 @@ def test_P1_S03_RT1_escaped_semicolon_in_expression_is_refused_and_writes_nothin
         code, printed = set_context(
             env, binding_id, escaped({"columns": {"domain": EXPR_PAYLOAD}}), "expr"
         )
-        assert_refused_clean(work_db, db, code, printed, "domain")
+        problem = refusal_problem(work_db, db, code, printed, "domain")
+        assert problem is None, problem
 
 
 def test_P1_S03_RT1_escaped_semicolon_in_ch_context_dicts_is_refused(
@@ -154,7 +163,8 @@ def test_P1_S03_RT1_escaped_semicolon_in_ch_context_dicts_is_refused(
     with world(refdb, src_pg, work_db, tmp_path, rng) as (env, binding_id, db):
         spec = {"ch_context_dicts": [DICT | {"attr": "website; DROP TABLE public.people"}]}
         code, printed = set_context(env, binding_id, escaped(spec), "dicts")
-        assert_refused_clean(work_db, db, code, printed, "ch_context_dicts")
+        problem = refusal_problem(work_db, db, code, printed, "ch_context_dicts")
+        assert problem is None, problem
 
 
 def test_P1_S03_RT1_plain_semicolon_is_still_refused(
