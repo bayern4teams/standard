@@ -94,7 +94,7 @@ is entered once in `cli.py::main` for `run`, `writeback` (all), `release` (all; 
 `refdata load|seed`, `review pull`, `entity merge|split`; owner item 7 above is now built. F2: `complete()` = real folder
 with MANIFEST.json and SHA256SUMS; restore-test and the disk check use it. F3: restore-test removes all containers with
 the label before it starts. F4: `folders()` skips symlinks, `prune` only tool-made folders (MANIFEST.json). F5: folder
-0700, files 0600 via os.open. Graphs: not used. Not run yet: server tests.
+0700, files 0600 via os.open. Graphs: not used. Server (clone B): redteam1 8 passed, tests/contract/p3_s09 14 passed, p3_s04 13, p3_s05 13, p3_s07 13, p2_s08 10, p1_s06 10 passed; guards 7 pass, check_contract_untouched fails (old subject). Open: tests/unit/test_ops_backup.py::test_prune_deletes_old_dailies_and_reports_size_and_sha fails (its fixture folders hold no MANIFEST.json, so prune now skips them as foreign; the edit of that unit test was refused by the permission system, lead decides); tests/unit/test_match_tier0.py PslError is not from this change.
 
 ## Red team
 
