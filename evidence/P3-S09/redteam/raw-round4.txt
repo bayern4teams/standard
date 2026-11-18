@@ -1,0 +1,47 @@
+RT: A night1 event 18 ops.backup: folder=20261118-071738 files=['MANIFEST.json', 'stdref_t169760b598fc.dump', 'stdwork_03e2d1ebd652.dump']
+RT: A night1 event 19 ops.backup_prune: deleted=['20200205-000000', '20200220-000000', '20200302-000000'] error="OSError: 20200215-000000/SHA256SUMS is not readable ('utf-8' codec can't decode byte 0xff in position 0: invalid start byte)"
+RT: A night1 rc=1 tail="error: std ops backup failed. the backup 20261118-071738 is complete but prune failed (OSError: 20200215-000000/SHA256SUMS is not readable ('utf-8' codec can't decode byte 0xff in position 0: invalid start byte)). Fix: make the folder removable (owner, mode) or delete it by hand"
+RT: A night1 entries=['20200201-000000', '20200215-000000', '20200301-000000', '20261118-071738']
+RT: A night1 damaged kept=True untouched=True dump kept=True
+RT: A night1 new folder complete: [('20261118-071738', ['MANIFEST.json', 'SHA256SUMS', 'stdref_t169760b598fc.dump', 'stdwork_03e2d1ebd652.dump'])]
+RT: A night2 event 20 ops.backup: folder=20261118-071740 files=['MANIFEST.json', 'stdref_t169760b598fc.dump', 'stdwork_03e2d1ebd652.dump']
+RT: A night2 event 21 ops.backup_prune: deleted=[] error="OSError: 20200215-000000/SHA256SUMS is not readable ('utf-8' codec can't decode byte 0xff in position 0: invalid start byte)"
+RT: A night2 rc=1 tail="error: std ops backup failed. the backup 20261118-071740 is complete but prune failed (OSError: 20200215-000000/SHA256SUMS is not readable ('utf-8' codec can't decode byte 0xff in position 0: invalid start byte)). Fix: make the folder removable (owner, mode) or delete it by hand"
+RT: A night2 entries=['20200201-000000', '20200215-000000', '20200301-000000', '20261118-071738', '20261118-071740']
+RT: A restore-test event 22 ops.restore_test: ok=True backup=20261118-071740 problems=[]
+RT: A restore-test rc=0 tail='std ops restore-test: 20261118-071740 ok'
+RT: B kept-daily-damaged night1 event 23 ops.backup: folder=20261118-071744 files=['MANIFEST.json', 'stdref_t169760b598fc.dump', 'stdwork_03e2d1ebd652.dump']
+RT: B kept-daily-damaged night1 event 24 ops.backup_prune: deleted=['20200315-000000'] error=None
+RT: B kept-daily-damaged night1 rc=0 tail='std ops backup: /tmp/pytest-of-template/pytest-613/test_b_damaged_in_kept_and_new0/b-b/20261118-071744 (1 old backups deleted)'
+RT: B kept damaged still there=True entries=['20200301-000000', '20261117-120000', '20261118-071744']
+RT: B restore-test after (newest = new backup) rc=0 tail='std ops restore-test: 20261118-071744 ok'
+RT: B restore-test newest damaged rc=1 tail='^^^^^^^^^^^^^^^^^^\n  File "~/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/pathlib/_abc.py", line 633, in read_text\n    return f.read()\n           ~~~~~~^^\n  File "<frozen codecs>", line 325, in decode\nUnicodeDecodeError: \'utf-8\' codec can\'t decode byte 0xff in position 0: invalid start byte'
+RT: B backup with newest damaged event 26 ops.backup: folder=20261118-071749 files=['MANIFEST.json', 'stdref_t169760b598fc.dump', 'stdwork_03e2d1ebd652.dump']
+RT: B backup with newest damaged rc=0 tail='std ops backup: /tmp/pytest-of-template/pytest-613/test_b_damaged_in_kept_and_new0/b-b/20261118-071749 (0 old backups deleted)'
+RT: B entries=['20200301-000000', '20261117-120000', '20261118-071744', '20261118-071749']
+RT: B restore-test after new backup event 27 ops.restore_test: ok=True backup=20261118-071749 problems=[]
+RT: B restore-test after new backup rc=0 tail='std ops restore-test: 20261118-071749 ok'
+RT: C several event 28 ops.backup: folder=20261118-071753 files=['MANIFEST.json', 'stdref_t169760b598fc.dump', 'stdwork_03e2d1ebd652.dump']
+RT: C several event 29 ops.backup_prune: deleted=['20200111-000000', '20200113-000000', '20200115-000000'] error="OSError: 20200110-000000/SHA256SUMS is not readable ('utf-8' codec can't decode byte 0xff in position 0: invalid start byte); 20200112-000000/SHA256SUMS is not readable ('utf-8' codec can't decode byte 0xc3 in position 4: invalid continuation byte); 20200114-000000/SHA256SUMS is not readable ('utf-8' codec can't decode byte 0xe9 in position 69: invalid continuation byte)"
+RT: C several rc=1 tail="d start byte); 20200112-000000/SHA256SUMS is not readable ('utf-8' codec can't decode byte 0xc3 in position 4: invalid continuation byte); 20200114-000000/SHA256SUMS is not readable ('utf-8' codec can't decode byte 0xe9 in position 69: invalid continuation byte)). Fix: make the folder removable (owner, mode) or delete it by hand"
+RT: C kept damaged=[True, True, True] entries=['20200101-000000', '20200110-000000', '20200112-000000', '20200114-000000', '20261118-071753']
+RT: C unreadable sums event 30 ops.backup: folder=20261118-071755 files=['MANIFEST.json', 'stdref_t169760b598fc.dump', 'stdwork_03e2d1ebd652.dump']
+RT: C unreadable sums event 31 ops.backup_prune: deleted=['20200110-000000'] error="PermissionError: [Errno 13] Permission denied: '/tmp/pytest-of-template/pytest-613/test_c_several_damaged0/b-c2/20200111-000000/SHA256SUMS'"
+RT: C unreadable sums rc=1 tail="error: std ops backup failed. the backup 20261118-071755 is complete but prune failed (PermissionError: [Errno 13] Permission denied: '/tmp/pytest-of-template/pytest-613/test_c_several_damaged0/b-c2/20200111-000000/SHA256SUMS'). Fix: make the folder removable (owner, mode) or delete it by hand"
+RT: C unreadable entries=['20200101-000000', '20200111-000000', '20200112-000000', '20200113-000000', '20261118-071755']
+RT: D damaged+stuck event 32 ops.backup: folder=20261118-071756 files=['MANIFEST.json', 'stdref_t169760b598fc.dump', 'stdwork_03e2d1ebd652.dump']
+RT: D damaged+stuck event 33 ops.backup_prune: deleted=[] error="PermissionError: [Errno 13] Permission denied: '/tmp/pytest-of-template/pytest-613/test_d_damaged_then_stuck0/b-d/20200115-000000/m_sub'"
+RT: D damaged+stuck rc=1 tail="error: std ops backup failed. the backup 20261118-071756 is complete but prune failed (PermissionError: [Errno 13] Permission denied: '/tmp/pytest-of-template/pytest-613/test_d_damaged_then_stuck0/b-d/20200115-000000/m_sub'). Fix: make the folder removable (owner, mode) or delete it by hand"
+RT: D entries=['20200101-000000', '20200110-000000', '20200115-000000', '20200120-000000', '20261118-071756'] stuck entries=['m_sub']
+RT: D night2 event 34 ops.backup: folder=20261118-071758 files=['MANIFEST.json', 'stdref_t169760b598fc.dump', 'stdwork_03e2d1ebd652.dump']
+RT: D night2 event 35 ops.backup_prune: deleted=['20200120-000000'] error="OSError: 20200110-000000/SHA256SUMS is not readable ('utf-8' codec can't decode byte 0xff in position 0: invalid start byte)"
+RT: D night2 rc=1 tail="error: std ops backup failed. the backup 20261118-071758 is complete but prune failed (OSError: 20200110-000000/SHA256SUMS is not readable ('utf-8' codec can't decode byte 0xff in position 0: invalid start byte)). Fix: make the folder removable (owner, mode) or delete it by hand"
+RT: D night2 entries=['20200101-000000', '20200110-000000', '20200115-000000', '20261118-071756', '20261118-071758']
+
+# regression run s09r4reg (last lines)
+
+tests/unit/test_ops_backup.py:79: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_ops_backup.py::test_prune_deletes_old_dailies_and_reports_size_and_sha
+=================== 1 failed, 53 passed in 316.44s (0:05:16) ===================
+done 0

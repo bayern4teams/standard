@@ -47,3 +47,34 @@ Totals: 6 pass, 3 fail, 4 limit, 1 owner, 1 deferred (local).
 
 Test quality: the locked round-2 F11 test builds its world with one backup, so the old-monthly case of F11 is not covered
 (a test that passes on the wrong rule "older than the oldest kept backup"). The locked F12 test plants an `OSError` only.
+
+---
+
+# P3-S09 red team, round 4 (check of the F15 fix `739da02`)
+
+Head `739da02` (probes at `d09769f`, `redteam/probes/test_rt_s09_round4.py`, raw output `redteam/raw-round4.txt`). Scope as ordered
+by the lead: only the per-folder `UnicodeDecodeError` catch in `prune()`. I did not re-run `verify.sh`. Graphs not used (one function).
+Verdict for the fix: **F15 is fixed. No new high or medium finding.** Two new low findings (F18, F19) and F17 confirmed. Open from
+before: F11 (OWNER), F16, F17 (low). Totals: 6 pass, 3 fail (all low), 0 limit, 0 owner (new), 1 deferred.
+
+| # | Attack | Result | Evidence |
+|---|---|---|---|
+| R4-01 | Regression: contract p3_s09, p3_s05, p3_s07 and `tests/unit/test_ops_backup.py` (tag `s09r4reg`) | PASS | 53 passed, 1 failed in 316 s: `test_prune_deletes_old_dailies_and_reports_size_and_sha` (known owner item). The four F15 locked tests pass |
+| R4-02 | (a) damaged `SHA256SUMS` (`\xff\xfe\x00bad`) in `20200215`; kept monthlies `20200201`, `20200301`; old dailies `20200205` (sorts before), `20200220`, `20200302` (after) | PASS | night 1: event 18 `ops.backup`, event 19 `ops.backup_prune` `deleted=['20200205-000000','20200220-000000','20200302-000000'] error="OSError: 20200215-000000/SHA256SUMS is not readable ('utf-8' codec can't decode byte 0xff ...)"`; rc=1 with the `Fix:` line, no traceback; entries `['20200201-000000','20200215-000000','20200301-000000','20261118-071738']`; damaged folder untouched (bytes equal, dump kept); new folder holds MANIFEST, SHA256SUMS, both dumps |
+| R4-03 | (a) second night | PASS | event 20 `ops.backup`, event 21 `ops.backup_prune` `deleted=[] error=<same>`, rc=1 again; damaged folder still the only old extra: loud every night, no growth |
+| R4-04 | (e) `restore-test` after the failed-prune nights | PASS | event 22 `ops.restore_test ok=True backup=20261118-071740`, rc=0: the new backup is complete and restorable |
+| R4-05 | (b) damaged `SHA256SUMS` in a kept daily (yesterday) | PASS | rc=0, no error, folder untouched (a kept folder is never read by `prune`); old daily `20200315` deleted; `restore-test` ok on the new backup |
+| R4-06 | (b) damaged `SHA256SUMS` in the newest folder, then `restore-test` | FAIL (F18, low) | rc=1, a `UnicodeDecodeError` traceback from `pathlib.read_text`, no `ops.restore_test` event (the audit trail keeps the last `ok=True` as latest). A following `ops backup` rc=0 and `restore-test` ok on the new folder |
+| R4-07 | (c) three damaged folders (`\xff`; invalid continuation `\xc3\x28`; latin-1 byte `\xe9`), good and empty-`SHA256SUMS` folders between | PASS | event 29: `deleted=['20200111','20200113','20200115']`, `error` lists all three folders in order, rc=1; the three damaged folders kept, the loop did not stop at the first |
+| R4-08 | (c) unreadable `SHA256SUMS` (mode 000, a `PermissionError`, not the caught class) in the middle | FAIL (F19, low) | event 31 `deleted=['20200110-000000'] error="PermissionError ... 20200111-000000/SHA256SUMS"`; after: `20200111`, `20200112`, `20200113` all still on disk, so retention stops behind the unreadable file every night. Same effect as F15, other exception class; needs a file the tool's user cannot read (foreign owner, chmod) |
+| R4-09 | (d) damaged `SHA256SUMS` (collected in `failed`), then a folder whose `rmtree` fails | FAIL (F17 confirmed, low) | event 33 `deleted=[] error="PermissionError ... m_sub"`: the damaged folder `20200110` is not named (the `raise` from `rmtree` skips `failed`), and `20200120` after the stuck folder stays one night. Night 2: the stuck folder has no `MANIFEST.json` (not tool-made); event 35 names the damaged folder and deletes `20200120`. No new high or medium |
+| R4-10 | D1: two claims with my own SQL | PASS | `work.decision_event` ids and payloads read by the probe's psycopg query (events 18-22, 29-35), not the CLI output; folder contents read from disk |
+| R4-11 | Test quality of the F15 tests | PASS | assertions check the event key, exit code, no traceback, and deletion of the later daily; expected values from the plan, not copied from output. They plant one damaged folder only: several damaged folders and unreadable files are not covered (R4-07, R4-08 were probed here) |
+| R4-12 | DEFERRED (local): backup and restore of the real 40 GB refdb | DEFERRED | unchanged: `cd <project folder> && std ops backup && std ops restore-test` with `BACKUP_DIR` on a disk of at least 2x the last dump |
+
+New findings:
+
+| ID | Sev | Finding and reproducer |
+|---|---|---|
+| F18 | low | `restore-test` on a newest folder whose `SHA256SUMS` is not UTF-8: traceback and exit 1, no `ops.restore_test` event with `ok=false`. Cause: `sha_mismatches()` calls `sums()` (`read_text`) and nothing catches `UnicodeDecodeError`. Loud (exit 1), but the failure is missing from the audit trail. Reproducer: `test_b_damaged_in_kept_and_newest_folder`. |
+| F19 | low | `prune()` catches `UnicodeDecodeError` only; a `PermissionError` from `sums()` (`SHA256SUMS` unreadable) aborts the loop, so every later old folder stays until the file is fixed. Reproducer: `test_c_several_damaged` (mode 000). Fix shape: catch `(UnicodeDecodeError, OSError)` around `sums()` the same way. |
