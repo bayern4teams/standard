@@ -11,6 +11,7 @@ import io
 import json
 import os
 import re
+import resource
 import sys
 import tarfile
 import time
@@ -415,6 +416,8 @@ def test_rt08_real_releases_own_oracle_and_sql(
             ("psl", psl_v),
         ):
             r = load(env, source, version)
+            peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss // 1024
+            say("08.rss", f"{source} load exit={r.returncode} max child RSS so far {peak} MB")
             assert r.returncode == 0, f"{source}: {out(r)[-1500:]}"
         with psycopg.connect(ref_url, autocommit=True) as conn:
             rid = release_id(ref_url, "cpe", cpe_v)
