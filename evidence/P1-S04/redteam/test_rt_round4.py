@@ -1,8 +1,6 @@
 """Red team probe P1-S04, round 4: RT-11 re-check and five more attacks.
 
-Run from the repository root with the tests folder on the path:
-`pytest -p support.containers -o pythonpath=tests:tests/contract/p1_s04 \
-evidence/P1-S04/redteam/test_rt_round4.py -s`
+Run from the repository root: `pytest evidence/P1-S04/redteam/test_rt_round4.py -s`
 Every test prints `R4-n ...` lines; the report quotes them.
 """
 
@@ -10,12 +8,17 @@ from __future__ import annotations
 
 import concurrent.futures
 import random
+import sys
 from pathlib import Path
 from typing import Any
 
 import psycopg
 import pytest
-from p1_s04_world import (
+
+REPO = Path(__file__).resolve().parents[3]
+sys.path[:0] = [str(REPO / "tests"), str(REPO / "tests" / "contract" / "p1_s04")]
+
+from p1_s04_world import (  # noqa: E402
     PG_NAME,
     action_confirm_args,
     action_text,
@@ -36,8 +39,8 @@ from p1_s04_world import (
     writemode_confirm_args,
     writemode_text,
 )
-from support.cli import run_std
-from support.containers import PgServer, WorkDb
+from support.cli import run_std  # noqa: E402
+from support.containers import PgServer, WorkDb  # noqa: E402
 
 pytest_plugins = ["support.containers"]
 
