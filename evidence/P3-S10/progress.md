@@ -60,3 +60,8 @@ Graphs: not used (the guards were found by grep in `src/standard/migrations/stdw
 10 passed; p3_s10 whole (--runxfail) 12 passed, T04 failed on G-SRC (owner gate, untouched); p0_s05 6 passed; p0_s04 8 passed.
 The new migration changes the refdb cache key: the next server run that needs `refdb_loaded` builds a new ~40 GB volume.
 Open: T04 stays blocked (owner items 8 and 9 above); `full_verify` tests are excluded from `verify.sh --cloud`.
+
+## Red team (round 1)
+
+Graphs not used (catalog SQL). Done: re-run of p3_s10 (12 passed, T04 G-SRC), own SQL on a scratch postgres:17 with stdwork 0001 to 0017,
+`REDTEAM.md` written. Finding F1 (medium): `write_history_key` has no TRUNCATE guard. Next: lead decides F1 (plan list of T03).

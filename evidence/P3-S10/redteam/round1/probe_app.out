@@ -1,0 +1,23 @@
+== std_app probes
+ERROR:  permission denied to set parameter "session_replication_role"
+ERROR:  must be owner of table suggestion
+ERROR:  must be owner of table suggestion
+ERROR:  must be owner of relation suggestion
+ERROR:  must be owner of table write_history
+ERROR:  must be owner of table write_history
+ERROR:  permission denied for schema work
+ERROR:  permission denied for schema work at character 14
+ERROR:  permission denied for table suggestion
+ERROR:  permission denied for table write_history_key
+ERROR:  permission denied for table write_history_key
+UPDATE 0
+ERROR:  permission denied for table match_policy_version
+MERGE 0
+ current_user | session_user 
+--------------+--------------
+ std_app      | std_app
+(1 row)
+
+ERROR:  permission denied to set role "std_admin"
+ERROR:  permission denied to set session authorization "std_admin"
+ERROR:  permission denied to COPY to or from an external program

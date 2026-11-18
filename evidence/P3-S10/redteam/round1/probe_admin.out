@@ -1,0 +1,36 @@
+A1 plain TRUNCATE work.write_history_key as std_admin
+BEGIN
+TRUNCATE TABLE
+ROLLBACK
+A2 TRUNCATE work.write_batch CASCADE (cascades into write_history)
+BEGIN
+ROLLBACK
+A3 TRUNCATE work.source_binding CASCADE
+BEGIN
+ERROR:  append-only table write_history: TRUNCATE is not allowed (design.md D35)
+ROLLBACK
+A4 TRUNCATE work.action_type CASCADE
+BEGIN
+ERROR:  append-only table value_mapping: TRUNCATE is not allowed (design.md D35)
+ROLLBACK
+A5 TRUNCATE sibling tables audit_item, review_item (not named append-only by the plan)
+BEGIN
+ERROR:  append-only table decision_event: TRUNCATE is not allowed (design.md D35)
+TRUNCATE TABLE
+ROLLBACK
+BEGIN
+TRUNCATE TABLE
+ROLLBACK
+A6 superuser bypass: DISABLE TRIGGER, then TRUNCATE suggestion
+BEGIN
+ALTER TABLE
+TRUNCATE TABLE
+ROLLBACK
+A7 superuser bypass: session_replication_role = replica, TRUNCATE decision_event CASCADE
+BEGIN
+SET
+TRUNCATE TABLE
+ROLLBACK
+A8 re-run migration 0017 on a database that has the triggers
+A8 raw re-run of 0017:
+ERROR:  trigger "write_history_no_truncate" for relation "write_history" already exists

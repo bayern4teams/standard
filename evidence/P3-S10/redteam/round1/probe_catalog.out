@@ -1,0 +1,80 @@
+Pager usage is off.
+== tables: owner, std_app privileges, trigger events
+       relname        |   owner   | app_upd | app_del | app_trunc | trig_summary 
+----------------------+-----------+---------+---------+-----------+--------------
+ action_type          | std_admin | f       | f       | f         | 
+ audit_item           | std_admin | t       | f       | f         | 
+ candidate_rejection  | std_admin | f       | f       | f         | 
+ candidate_set        | std_admin | t       | f       | f         | 
+ column_action        | std_admin | t       | f       | f         | 
+ decision_event       | std_admin | f       | f       | f         | TRUNC
+ match_policy_version | std_admin | f       | f       | f         | TRUNC
+ merge_suggestion     | std_admin | t       | f       | f         | 
+ model                | std_admin | f       | f       | f         | 
+ observed_value       | std_admin | t       | f       | f         | 
+ outbox_state         | std_admin | t       | f       | f         | 
+ profile_column       | std_admin | t       | f       | f         | 
+ profile_run          | std_admin | t       | f       | f         | 
+ raw_cell             | std_admin | t       | f       | f         | 
+ raw_variant          | std_admin | t       | f       | f         | 
+ recovery_suggestion  | std_admin | t       | f       | f         | 
+ relation_suggestion  | std_admin | t       | f       | f         | 
+ release_check        | std_admin | f       | f       | f         | 
+ release_impact_item  | std_admin | t       | f       | f         | 
+ review_item          | std_admin | t       | f       | f         | 
+ run                  | std_admin | t       | f       | f         | 
+ source_binding       | std_admin | t       | f       | f         | 
+ source_db            | std_admin | t       | f       | f         | 
+ suggestion           | std_admin | f       | f       | f         | TRUNC
+ value_mapping        | std_admin | t       | f       | f         | TRUNC DEL
+ work_queue           | std_admin | t       | f       | f         | 
+ write_batch          | std_admin | t       | f       | f         | 
+ write_history        | std_admin | f       | f       | f         | TRUNC
+ write_history_key    | std_admin | t       | f       | f         | 
+ writeback_pending    | std_admin | t       | t       | f         | 
+(30 rows)
+
+== trigger list
+          tgrelid          |              tgname              |                                                                   pg_get_triggerdef                                                                   
+---------------------------+----------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ work.decision_event       | decision_event_no_truncate       | CREATE TRIGGER decision_event_no_truncate BEFORE TRUNCATE ON work.decision_event FOR EACH STATEMENT EXECUTE FUNCTION work.forbid_change()
+ work.decision_event       | decision_event_no_update         | CREATE TRIGGER decision_event_no_update BEFORE DELETE OR UPDATE ON work.decision_event FOR EACH ROW EXECUTE FUNCTION work.forbid_change()
+ work.value_mapping        | value_mapping_no_delete          | CREATE TRIGGER value_mapping_no_delete BEFORE DELETE OR TRUNCATE ON work.value_mapping FOR EACH STATEMENT EXECUTE FUNCTION work.forbid_change()
+ work.match_policy_version | match_policy_version_no_change   | CREATE TRIGGER match_policy_version_no_change BEFORE DELETE OR UPDATE ON work.match_policy_version FOR EACH ROW EXECUTE FUNCTION work.forbid_change()
+ work.match_policy_version | match_policy_version_no_truncate | CREATE TRIGGER match_policy_version_no_truncate BEFORE TRUNCATE ON work.match_policy_version FOR EACH STATEMENT EXECUTE FUNCTION work.forbid_change()
+ work.write_history_key    | write_history_key_append_only    | CREATE TRIGGER write_history_key_append_only BEFORE DELETE ON work.write_history_key FOR EACH ROW EXECUTE FUNCTION work.forbid_change()
+ work.write_history        | write_history_append_only        | CREATE TRIGGER write_history_append_only BEFORE DELETE OR UPDATE ON work.write_history FOR EACH ROW EXECUTE FUNCTION work.forbid_change()
+ work.write_history        | write_history_no_truncate        | CREATE TRIGGER write_history_no_truncate BEFORE TRUNCATE ON work.write_history FOR EACH STATEMENT EXECUTE FUNCTION work.forbid_change()
+ work.suggestion           | suggestion_append_only           | CREATE TRIGGER suggestion_append_only BEFORE DELETE OR UPDATE ON work.suggestion FOR EACH ROW EXECUTE FUNCTION work.forbid_change()
+ work.suggestion           | suggestion_no_truncate           | CREATE TRIGGER suggestion_no_truncate BEFORE TRUNCATE ON work.suggestion FOR EACH STATEMENT EXECUTE FUNCTION work.forbid_change()
+(10 rows)
+
+== roles
+  rolname  | rolsuper | rolcreaterole | rolbypassrls 
+-----------+----------+---------------+--------------
+ std_admin | t        | t             | t
+ std_app   | f        | f             | f
+(2 rows)
+
+        roleid        |   member   
+----------------------+------------
+ pg_read_all_settings | pg_monitor
+ pg_read_all_stats    | pg_monitor
+ pg_stat_scan_tables  | pg_monitor
+(3 rows)
+
+== function owner/security
+           proname           | pg_get_userbyid | prosecdef | proacl 
+-----------------------------+-----------------+-----------+--------
+ forbid_change               | std_admin       | f         | 
+ value_mapping_only_close    | std_admin       | f         | 
+ text_sha256                 | std_admin       | f         | 
+ write_history_key_only_grow | std_admin       | f         | 
+(4 rows)
+
+== schema privs
+ create_in_work | db_create 
+----------------+-----------
+ f              | f
+(1 row)
+
