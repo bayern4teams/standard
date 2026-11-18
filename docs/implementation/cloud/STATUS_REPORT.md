@@ -3,7 +3,7 @@
 The platform maps input databases to one set of reference entities, then writes the result back.
 Phase 0 builds the reference data. Phase 1 builds matching and write-back for one tier. Phases 2 and 3 build the other matching tiers and the release-change handling.
 
-Updated 2026-11-18 02:44Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
+Updated 2026-11-18 02:52Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
 
 Reminder: "finalized" means "Green except my gates" (G-VOCAB, G-SRC, G-NACE, Wikidata terms #214, and the missing embedder, reranker and decision model).
 
@@ -16,8 +16,8 @@ Done means the tests pass and the red team passed. "Not checked" means the sourc
 | 0 | 17 | 1 | 0 | 0 | 0 | 0 | 2 | 14 |
 | 1 | 15 | 0 | 7 | 0 | 0 | 0 | 1 | 7 |
 | 2 | 11 | 8 | 0 | 0 | 0 | 3 | 0 | 0 |
-| 3 | 10 | 8 | 1 | 1 | 0 | 0 | 0 | 0 |
-| Total | 53 | 17 | 8 | 1 | 0 | 3 | 3 | 21 |
+| 3 | 10 | 8 | 1 | 0 | 0 | 0 | 1 | 0 |
+| Total | 53 | 17 | 8 | 0 | 0 | 3 | 4 | 21 |
 
 Full verify 2026-11-17 on head 1a3bc44: `4 failed, 1075 passed`; the 4 failures are owner gates (G-SRC, G-NACE and Wikidata terms, G-VOCAB). Phase 1 is finalized in the owner's sense (green except gates). Phase 2 is finalized in that sense too: full verify #2 (head eccfe25) gave `5 failed, 1 error, 1092 passed`; the 4 gate failures are owner gates (G-SRC, G-NACE and Wikidata terms, G-VOCAB, Wikidata release file) and the other two (P0-S06 T02 DNS on the server, P0-S17 T02 fixture timeout) pass when rerun alone. Not run: mutation gates, `--step` and acceptance runs are not run; the Phase 2 CI push waits for a GitLab runner (pipeline #179 stuck). Phase 3: P3-S01 and P3-S02 are built with red teams open.
 Nothing from this branch is merged to `main`.
@@ -93,7 +93,7 @@ Nothing from this branch is merged to `main`.
 | P3-S07 | Propagation to source databases and point-in-time queries | Done: red team round 2 no medium or high (414f685); round 1 FAIL fixed (TEST 1297c3c, 2eac195, IMPL def4052, 6b02ab3); 13 tests pass, regression p3_s05/s06, p1_s09, p1_s12 pass; migration 0016; owner items open (naive date read as UTC, pending row written after the mapping commit, lock without timeout, when the source is read, JSON keys, T04 reading, migration number) | Pushes changes back and answers as-of queries |
 | P3-S08 | Nightly orphan check | Done with owner items: TEST 2707a15 (16 tests), IMPL e1aef22, 3e4968c, a2836b0; red team round 1 (757cf23): 2 medium the plan cannot decide (false orphan for an unapplied entity.propose; no lock timeout) are owner decisions, no fix cycle; lows open (refdata load without lock, non-numeric name_id) | Finds broken links |
 | P3-S09 | Backups and restore test | Built, red team open: TEST 52a049b, 87f5eed, IMPL 0bec62e, 7229f99 (6 tests pass); round 1 FAIL (4878039: 1 high, 5 medium); fix tests being written; owner items open (global lock not taken by writing commands, retention boundary, labels, MANIFEST keys) | Backup and recovery |
-| P3-S10 | Phase-3 exit | In work: TEST 9e75b91 (13 cases); T01, T02 pass, T03 fails (TRUNCATE triggers missing), T04 blocked by owner gate G-SRC; implementer running | Phase-3 exit |
+| P3-S10 | Phase-3 exit | Done with owner items: TEST 9e75b91 (13 cases), IMPL d16b4a1 (migration 0017), a77cc80; 12 pass, T04 blocked by owner gate G-SRC (excluded from the cloud run like P0-S17 T04); red team round 1 (b7c519a): 1 medium (write_history_key has no TRUNCATE guard) is an owner decision; lows open (other record-like tables unguarded, T02 weak, docs ARCHITECTURE.md and TECHNICAL_IMPLEMENTATION.md missing) | Phase-3 exit check |
 
 ## What works today end to end
 
