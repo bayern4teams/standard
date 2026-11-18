@@ -58,3 +58,12 @@ itself made.
    "SHA256") and "mismatch", and no container with the label was made.
 10. `tests/unit/test_cli.py` still lists `["ops", "backup"]` as an unbuilt stub (not edited, as ordered); the
     implementer swaps it. `std ops restore-test` is not in that list.
+
+## Implementer
+
+Graphs: not used (the step adds one new module and a command wiring; the stub, the orphan-check code and the
+tests were read directly).
+
+Done (WIP): `src/standard/ops/backup.py`, wiring in `cli.py::ops_command`, `Settings.std_backup_lock_wait_s`
+(+ `.env.example`), `tests/unit/test_ops_backup.py`, the `["ops", "backup"]` row of `tests/unit/test_cli.py` removed.
+Next: server run of the contract tests, verify.sh, report.

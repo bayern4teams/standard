@@ -52,7 +52,6 @@ def test_every_planned_command_parses() -> None:
     [
         ["bench", "report"],
         ["run", "--db", "x"],
-        ["ops", "backup"],  # P3-S09; `ops orphan-check` was the unbuilt command until P3-S08
     ],
 )
 def test_unbuilt_commands_exit_2(argv: list[str], capsys: pytest.CaptureFixture[str]) -> None:

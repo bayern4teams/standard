@@ -1065,16 +1065,24 @@ def bench_command(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
-def ops_command(settings: Settings) -> int:
-    """`std ops orphan-check` (P3-S08): prints each non-empty check; exit 1 if any orphan or any
-    repaired crash window was found (cron mails it), 0 for a clean state."""
-    from standard.ops import orphans
+def ops_command(settings: Settings, command: str) -> int:
+    """`std ops <command>` (P3-S08, P3-S09). `orphan-check` prints each non-empty check; exit 1 if
+    any orphan or any repaired crash window was found (cron mails it), 0 for a clean state.
+    `backup` exits 6 while a run is active; `restore-test` exits 1 when a check failed."""
+    from standard.ops import backup, orphans
 
     try:
+        if command == "backup":
+            return backup.backup(settings)
+        if command == "restore-test":
+            return backup.restore_test(settings)
         report, event_id = orphans.check(settings)
+    except backup.OpsError as exc:
+        print(f"error: std ops {command} failed. {exc}", file=sys.stderr)
+        return 1
     except psycopg.Error as exc:
         print(
-            "error: std ops orphan-check failed. Fix: start docker/refdb, run `std db migrate`, "
+            f"error: std ops {command} failed. Fix: start docker/refdb, run `std db migrate`, "
             f"and check STD_REF_URL and STD_WORK_URL in .env. Detail: {redact(str(exc), settings)}",
             file=sys.stderr,
         )
@@ -1134,6 +1142,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("entity", "merge"),
         ("entity", "split"),
         ("ops", "orphan-check"),
+        ("ops", "backup"),
+        ("ops", "restore-test"),
     ):
         built = True
     if (args.group, command) == ("bench", "run"):
@@ -1175,7 +1185,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.group == "entity":
         return entity_command(settings, args)
     if args.group == "ops":
-        return ops_command(settings)
+        return ops_command(settings, str(command))
     return events_command(settings) if args.group == "events" else db_command(settings, args)
 
 

@@ -12,7 +12,7 @@ import stat
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, SecretStr, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(".env")
@@ -63,6 +63,7 @@ class Settings(BaseSettings):
     # paths
     std_data_dir: Path | None = None
     backup_dir: Path | None = None
+    std_backup_lock_wait_s: int = Field(3600, ge=1)  # P3-S09: a starting value
     # reference server; the URLs carry passwords
     std_admin_url: SecretStr
     std_ref_url: SecretStr
