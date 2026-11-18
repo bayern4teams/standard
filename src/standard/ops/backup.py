@@ -46,6 +46,7 @@ SUM_LINE = re.compile(r"^([0-9a-f]{64}) [ *]?(.+)$")
 COMPOSE = ["docker", "compose", "-f", "docker/refdb/compose.yml"]
 LABEL = "std.restore-test=1"
 KEEP_DAYS = 7  # #122: every backup of the last 7 days (today and the 6 days before)
+INCOMPLETE = ".incomplete"  # marker inside a folder until its SHA256SUMS is written
 LOCK_SQL = "SELECT pg_advisory_lock(hashtext('std.global'))"
 SHARED_SQL = "SELECT pg_advisory_lock_shared(hashtext('std.global'))"
 TRY_SHARED_SQL = "SELECT pg_try_advisory_lock_shared(hashtext('std.global'))"
@@ -108,8 +109,11 @@ def folders(backup_dir: Path) -> list[Path]:
 
 
 def made_by_tool(folders_: list[Path]) -> list[Path]:
-    """The folders that hold the tool's `MANIFEST.json`; the others are someone else's."""
-    return [f for f in folders_ if (f / "MANIFEST.json").is_file()]
+    """The finished-or-nearly folders that hold the tool's `MANIFEST.json` and no `.incomplete`
+    marker; the others are someone else's or a killed backup's (`prune` handles the marked ones)."""
+    return [
+        f for f in folders_ if (f / "MANIFEST.json").is_file() and not (f / INCOMPLETE).exists()
+    ]
 
 
 def complete(backup_dir: Path) -> list[Path]:
@@ -151,12 +155,19 @@ def sha_mismatches(folder: Path) -> list[str]:
     return bad
 
 
-def prune(backup_dir: Path, today: date) -> list[dict[str, Any]]:
-    """Delete the backups that `retention` drops (#122 allows it); returns what was deleted:
-    folder, and the name, size and SHA-256 (from SHA256SUMS) of each file."""
-    names = [f.name for f in made_by_tool(folders(backup_dir))]
-    deleted = []
-    for name in sorted(set(names) - retention(names, today)):
+def prune(
+    backup_dir: Path, today: date, deleted: list[dict[str, Any]] | None = None
+) -> list[dict[str, Any]]:
+    """Delete the backups that `retention` drops (#122 allows it), and the folders that a killed
+    backup left (marked `.incomplete`) when they are older than the oldest kept backup. Returns
+    what was deleted: folder, and the name, size and SHA-256 (from SHA256SUMS) of each file.
+    `deleted` collects them as they go, so a failure part-way still reports what is gone."""
+    deleted = [] if deleted is None else deleted
+    all_ = folders(backup_dir)
+    names = [f.name for f in made_by_tool(all_)]
+    keep = retention(names, today)
+    partial = [f.name for f in all_ if (f / INCOMPLETE).exists() and keep and f.name < min(keep)]
+    for name in sorted(set(names) - keep | set(partial)):
         folder = backup_dir / name
         listed = sums(folder) if (folder / "SHA256SUMS").is_file() else {}
         files = [
@@ -238,6 +249,9 @@ def backup(settings: Settings) -> int:
         work.execute(
             "SELECT set_config('lock_timeout', %s, false)", [f"{settings.std_backup_lock_wait_s}s"]
         )
+        # Postgres does not see a dead client while its backend waits for a lock: without this the
+        # request of a killed backup stays queued and blocks every new writer (F10)
+        work.execute("SELECT set_config('client_connection_check_interval', '1s', false)")
         try:
             work.execute(LOCK_SQL)
         except psycopg.errors.LockNotAvailable:
@@ -251,22 +265,33 @@ def backup(settings: Settings) -> int:
         _check_disk(settings, backup_dir, names)
         now = datetime.now().astimezone()
         folder = backup_dir / f"{now:%Y%m%d-%H%M%S}"
-        folder.mkdir(mode=0o700)
+        # made under a hidden name with its marker, then renamed: a killed backup never leaves a
+        # folder without the marker. ponytail: a kill before the rename leaves `.new-*` behind
+        building = backup_dir / f".new-{folder.name}"
+        building.mkdir(mode=0o700)
+        _write(building / INCOMPLETE, b"")
+        building.rename(folder)
         try:
             found = {db: counts(_db_url(settings.std_admin_url, db)) for db in names}
             for db in names:
                 _dump(db, folder / f"{db}.dump")
             manifest = {"created": now.isoformat(), "databases": found}
             _write(folder / "MANIFEST.json", json.dumps(manifest, indent=1).encode())
-            files = sorted(p for p in folder.iterdir() if p.is_file())
+            files = sorted(p for p in folder.iterdir() if p.is_file() and p.name != INCOMPLETE)
             _write(
                 folder / "SHA256SUMS",
                 "".join(f"{sha256_of(p)}  {p.name}\n" for p in files).encode(),
             )
+            (folder / INCOMPLETE).unlink()
         except Exception:
             shutil.rmtree(folder)  # our own half-written folder: restore-test must not pick it up
             raise
-        deleted = prune(backup_dir, now.date())
+        deleted: list[dict[str, Any]] = []
+        prune_error = ""
+        try:
+            prune(backup_dir, now.date(), deleted)
+        except OSError as exc:  # the backup is complete: record it, then fail loudly (F12)
+            prune_error = f"{type(exc).__name__}: {exc}"
         listed = sums(folder)
         with work.transaction():
             payload = {
@@ -278,10 +303,16 @@ def backup(settings: Settings) -> int:
                 ],
             }
             events.record(work, ACTOR, "ops.backup", "ops", "backup", payload=payload)
-            if deleted:
-                events.record(
-                    work, ACTOR, "ops.backup_prune", "ops", "backup", payload={"deleted": deleted}
-                )
+            if deleted or prune_error:
+                payload = {"deleted": deleted}
+                if prune_error:
+                    payload["error"] = prune_error
+                events.record(work, ACTOR, "ops.backup_prune", "ops", "backup", payload=payload)
+        if prune_error:
+            raise OpsError(
+                f"the backup {folder.name} is complete but prune failed ({prune_error}). "
+                "Fix: make the folder removable (owner, mode) or delete it by hand"
+            )
     print(f"std ops backup: {folder} ({len(deleted)} old backups deleted)")
     return 0
 
