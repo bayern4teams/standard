@@ -68,3 +68,21 @@
 - Server: `tests/contract/p3_s08 --runxfail` 16 passed; without `--runxfail` 16 XPASS(strict) while the step is in `tests/pending.txt` (expected); `tests/unit/test_cli.py` passes.
 - Choices (owner items): payload `{check: {count, ids}}`; exit 1 for any orphan or repaired window; all `value_mapping` rows checked; the check takes the applier lock. See `.handoff/P3-S08.impl.md`.
 - Next: remove the P3-S08 line from `tests/pending.txt` (separate commit); the red team attacks.
+
+## Test writer, red team round 1 (F1, F2): no tests written, two OWNER items
+
+Graphs not used (read the plan, `ops/orphans.py`, `review/queue.py::_new_entity`, the P3-S08 tests). No test was added: both findings need a
+decision that the plan does not make, and a locked test would encode a guess (A1, L1).
+
+- **OWNER item F1 (review `new_entity` mapping, `entity.propose` still pending).** Plan item 1 says every `entity_id` in `value_mapping` "exists in
+  `ref.entity`". It names no exemption for an ID that a pending `entity.propose` event will create. The 1-hour rule (item 3, T03a/T03b) is about the
+  outbox event itself ("older than 1 hour and not applied"), not about the rows that point at the entity it makes. Reading the plan literally, the
+  check is right to report the mapping in that window; a test that demands "no orphan" would add a rule. Options: (a) accept, and run `std events
+  apply` before the nightly check (recommended: no plan change); (b) the plan adds: an ID named in the payload of an unapplied `entity.propose`
+  event younger than 1 hour is not missing (then I write the test: `entity.propose` pending, mapping to its ID, exit 0, and still clean after
+  `std events apply`); (c) the same without the age limit.
+- **OWNER item F2 (no wait limit on `pg_advisory_lock(hashtext('std.events.apply'))`).** The plan gives no timeout for this check (P3-S09 names
+  `STD_BACKUP_LOCK_WAIT_S` for the backup lock only), no exit code for "lock held", and no message. A bound such as 60 s is a number I would invent,
+  and the lock holders legitimately run long (a release apply took 54 minutes). Options: (a) accept: the check waits (recommended until the owner
+  names a bound); (b) the plan adds `STD_ORPHAN_LOCK_WAIT_S` (default and exit code named by the owner), with "lock held; check skipped" and a
+  non-zero exit; then I write the test with a second connection holding the lock.
