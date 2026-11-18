@@ -210,11 +210,6 @@ def set_context(
             "Fix: pass the context JSON file with --context-sql"
         ) from exc
     text = data.decode("utf-8", "replace")
-    if ";" in text:
-        raise BindingError(
-            "the context contains a ';'. Fix: remove it; the context is one expression per key "
-            "and one join, never a second statement"
-        )
     try:
         context = json.loads(text)
     except ValueError as exc:
@@ -270,6 +265,7 @@ def validate_context(
             "ch_context_dicts must be a list of objects with the text keys "
             f"{', '.join(sorted(DICT_KEYS))}, and table as db.table. Fix: correct the context file"
         )
+    _check_texts(context, dicts)
     src = settings.sources.get(row["db_name"])
     if src is None:
         raise BindingError(
@@ -309,6 +305,26 @@ def validate_context(
         flush=True,
     )
     return {k: v for k, v in context.items() if k != "ch_context_dicts"}
+
+
+def _check_texts(context: dict[str, Any], dicts: list[Any]) -> None:
+    """Every string that becomes SQL is text and holds no `;`, checked on the decoded JSON (a `;`
+    written as the escape `\\u003b` is a `;` too); the plan: any text with `;` is refused."""
+    columns = context.get("columns", {})
+    if not isinstance(columns, dict):
+        raise BindingError('"columns" must be an object of text expressions. Fix: correct it')
+    texts: dict[str, Any] = {"ch_context_dicts": dicts, **columns}
+    if "join" in context:
+        texts["join"] = context["join"]
+    for field, value in texts.items():
+        if field != "ch_context_dicts" and not isinstance(value, str):
+            raise BindingError(f'"{field}" must be text. Fix: write it as a JSON string')
+    for field, value in texts.items():
+        if ";" in json.dumps(value) or ";" in field:
+            raise BindingError(
+                f"\"{field}\" contains a ';'. Fix: remove it; the context is one expression per "
+                "key and one join, never a second statement"
+            )
 
 
 def _pg_check(src: SourceDbSettings, b: Binding) -> tuple[int, int]:
