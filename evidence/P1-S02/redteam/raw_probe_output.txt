@@ -1,0 +1,56 @@
+RT 1.lone-surrogate stream=ERR UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 0: surrogates not allowed observed=0 variants=0 cells=0
+RT 1.lone-surrogate cells=[]
+RT 1.nul-escape stream=ERR DataError: PostgreSQL text fields cannot contain NUL (0x00) bytes observed=0 variants=0 cells=0
+RT 1.nul-escape cells=[]
+RT 1.nul-escape-in-atomic-looking-array stream=ERR DataError: PostgreSQL text fields cannot contain NUL (0x00) bytes observed=0 variants=0 cells=0
+RT 1.nul-escape-in-atomic-looking-array cells=[]
+RT 2 clean run=OK
+RT 2 run with NUL value=ERR DataError: PostgreSQL text fields cannot contain NUL (0x00) bytes
+RT 2 state unchanged after failed run (atomic): True
+RT 2 run with NUL in context=ERR UntranslatableCharacter: unsupported Unicode escape sequence
+RT 3.json deep-nesting: None
+RT 3.json 4400-digit-int: None
+RT 3.json NaN: None
+RT 3.json 1e999: None
+RT 3.json -0: ['0']
+RT 3.json bool: None
+RT 3.json null-member: None
+RT 3.json empty-list: []
+RT 3.json padded: ['a']
+RT 3.json bom: None
+RT 3.json empty-string-part: ['', ' ']
+RT 3.json json-string-not-list: None
+RT 3.json dup-parts: ['Python', 'python', ' PYTHON ']
+RT 3.json trailing-junk: None
+RT 3.delim all-empty: []
+RT 3.delim space-delim: ['a', 'b', 'c']
+RT 3.delim nbsp-strip: ['a', 'b', 'c']
+RT 3.delim zero-width-part: ['a', '\u200b', 'c']
+RT 3.delim multichar-delim: ['a', 'b|c']
+RT 3.delim regex-delim: ['a', 'b*c']
+RT 3.delim empty-delim: "RAISED ValueError: delimited cell without a delimiter: confirm the binding's delimiter"
+RT 3.delim none-delim: "RAISED ValueError: delimited cell without a delimiter: confirm the binding's delimiter"
+RT 4 stream=OK
+RT 4 observed=[('', {'country': 'DE'}, 2), ('\u200b', {'country': 'DE'}, 1), ('x', {'country': None}, 1), ('x', {'country': ''}, 1)]
+RT 5.ident stream=OK observed=2
+RT 5.ident canary table still there: [(True,)]
+RT 5.ro stream with nextval in context=ERR ReadOnlySqlTransaction: cannot execute nextval() in a read-only transaction
+RT 5.ro sequence is_called after: [(False,)]
+RT 5.key unknown context key=ERR ValueError: binding 1: unknown context key bogus. Fix: use only country, domain, lei, ror, admin1, city, full_address
+RT 6 three concurrent runs: ['OK', 'OK', 'OK']
+RT 6 observed rows=12000 (want 12000) occurrences=12000 (want 12000)
+RT 6 one more run after the race: OK
+RT 7 run1=OK
+RT 7 run2 (empty source)=OK
+RT 7 after empty source: values=[(1, 'a', 0), (2, 'b', 0)] cells=[('["A","B"]', 0), ('["B"]', 0)]
+RT 7 run3 (one row back)=OK
+RT 7 value_ids stable across all three: True
+RT 7 run3 values=[(1, 'a', 1), (2, 'b', 1)] cells=[('["A","B"]', 1), ('["B"]', 0)]
+RT 8 indexes=[('candidate_rejection_lookup', 'CREATE INDEX candidate_rejection_lookup ON work.candidate_rejection USING hash (norm_value)'), ('observed_value_key', 'CREATE UNIQUE INDEX observed_value_key ON work.observed_value USING btree (binding_id, work.text_sha256(norm_value), context_hash)'), ('raw_cell_key', 'CREATE UNIQUE INDEX raw_cell_key ON work.raw_cell USING btree (binding_id, work.text_sha256(raw_cell), context_hash)'), ('raw_variant_key', 'CREATE UNIQUE INDEX raw_variant_key ON work.raw_variant USING btree (binding_id, work.text_sha256(raw_value), context_hash)')]
+RT 8 constraints left on the three tables=[('work.observed_value', 'observed_value_pkey', 'p')]
+RT 8 text_sha256=[('i', True, None)]
+RT 8 10KB atomic runs=OK,OK
+RT 8 observed rows (len, occ)=[(10001, 1), (10001, 2), (10005, 1)]
+RT 8 hand duplicate: duplicate refused
+RT 4b stream=OK
+RT 4b observed=[('a', {'domain': 'two.test', 'country': 'DE'}, 1), ('a', {'domain': 'one.test', 'country': 'DE'}, 2), ('a', {'domain': None, 'country': 'DE'}, 1), ('b', {'domain': 'one.test', 'country': 'DE'}, 1)] (hand count: a/one=2, b/one=1, a/two=1, a/null=1)
