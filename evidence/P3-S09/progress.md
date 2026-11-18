@@ -108,3 +108,11 @@ Result in `REDTEAM.md`: 12 pass, 6 fail (F10 medium: SIGTERM/SIGKILL of a waitin
 blocks all new writers until lock_timeout; F11 medium: partial folder of a killed backup never pruned; F12 medium: prune
 error loses the `ops.backup` event; F13, F14, F7b low), 2 limit, 1 owner (unlocked writing commands: the plan's list), 1 deferred.
 Lock semantics (shared/exclusive, queue, timeout, crash release, nested paths, read-only) pass. Open: implementer fixes F10-F12, round 3.
+
+Round 2 fixes (impl): F10 `client_connection_check_interval='1s'` on the backup's lock connection (Postgres 17 then drops the
+request of a dead client; no wait loop, queue order kept). F11 the folder is made as `.new-<name>` with a `.incomplete` marker
+and renamed; marker removed after SHA256SUMS; `prune` removes marked folders older than the oldest kept complete backup, and
+`made_by_tool` ignores marked ones. OWNER ITEM: that marker rule. F12 `prune` collects into a list; on OSError the `ops.backup`
+event is written first, then `ops.backup_prune` with `error`, then exit 1. Graphs: not used. Server clone B: redteam2 4 passed;
+p3_s09 + test_ops_backup + test_cli 62 passed, 1 known failure (test_ops_backup prune fixture); p3_s05 13 passed. Guards: 6 pass;
+check_contract_untouched (old subject) and check_test_quality (locked redteam2 test line 131 `contextlib.suppress`) fail.
