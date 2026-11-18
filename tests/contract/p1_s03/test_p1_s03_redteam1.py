@@ -39,7 +39,8 @@ ONE_TO_ONE = 'LEFT JOIN "public"."sites_one" j ON j."company_id" = s."company_id
 # public.marker, then opens a select that the text after the payload completes (the query shape is
 # pg_query: `SELECT <value>, (<expr>)::text AS c_<key>, count(*) ... FROM t s <join> WHERE ...`).
 JOIN_PAYLOAD = (
-    "WHERE true; COMMIT; INSERT INTO public.marker VALUES (1); SELECT 1 FROM public.people s"
+    "GROUP BY 1; COMMIT; INSERT INTO public.marker VALUES (1); "
+    'SELECT s."skills" FROM public.people s'
 )
 EXPR_PAYLOAD = (
     "1)::text AS c_domain FROM public.people s LIMIT 0; COMMIT; "
@@ -122,10 +123,10 @@ def refusal_problem(
 ) -> str | None:
     """None when the context was refused with one clean error line and nothing was written to
     the input database or stdwork; otherwise what is wrong."""
-    if code == 0:
-        return f"the context was accepted:\n{printed[-1500:]}"
     if marker_rows(db) != 0:
         return "set-context wrote to the input database"
+    if code == 0:
+        return f"the context was accepted:\n{printed[-1500:]}"
     if (problem := one_line_error(printed, field)) is not None:
         return problem
     if binding(work_db, "people", "skills")["context"] != {}:
