@@ -1,0 +1,43 @@
+# raw output, red team round 3 (RT: lines of redteam/probes/test_rt_s09_round3.py, server clone B; paths shortened)
+## F10 (tag rt3a, head 338027a; the last test of that run was fixed in e7fa65d and re-run below)
+evidence/P3-S09/redteam/probes/test_rt_s09_round3.py RT: F10 SIGKILL: writer queued behind waiting backup, running=True; locks=[('ExclusiveLock', False), ('ShareLock', False), ('ShareLock', True)]
+RT: F10 SIGKILL: queue cleared after 0.9826493263244629s; queued writer rc=0 done +1.1s; holder still holds=True; locks=[('ShareLock', True)]; backup dir=[]
+.RT: F10 SIGTERM: writer queued behind waiting backup, running=True; locks=[('ExclusiveLock', False), ('ShareLock', False), ('ShareLock', True)]
+RT: F10 SIGTERM: queue cleared after 0.9869399070739746s; queued writer rc=0 done +1.1s; holder still holds=True; locks=[('ShareLock', True)]; backup dir=[]
+.RT: F10 SIGINT: writer queued behind waiting backup, running=True; locks=[('ExclusiveLock', False), ('ShareLock', False), ('ShareLock', True)]
+RT: F10 SIGINT: queue cleared after 0.22243189811706543s; queued writer rc=0 done +0.3s; holder still holds=True; locks=[('ShareLock', True)]; backup dir=[]
+.RT: F10 two backups, first SIGKILLed: waiting=1 locks=[('ExclusiveLock', False), ('ShareLock', True)]
+RT: F10 second backup after holder end: rc=0 folders=['20261118-065850'] tail='s backup: /tmp/pytest-604/test_F10_second_waiting_backup0/b2/20261118-065850 (0 old backups deleted)\n'
+.RT: F10 SIGSTOPped backup (client alive): new writer blocked=True; waiting=2
+RT: F10 after kill of the stopped backup: writer rc=0
+## tag s09r3b (head e7fa65d)
+RT: F11 oldest kept = 20200101; run 1: rc=0; entries=['20200101-000000', '20200315-000000', '20260101-000000', '20261118-070008']
+RT: F11 oldest kept = 20200101; run 2: rc=0; entries=['20200101-000000', '20200315-000000', '20260101-000000', '20261118-070008', '20261118-070009']
+RT: F11 control (only partial + today's backup): rc=0; entries=['20261118-070009']
+.RT: F11 complete-but-marked newest folder: restore-test rc=0 tested=['20261118-070010'] (older complete = 20261118-070010)
+RT: F11 only a complete-but-marked backup: restore-test rc=1 tail='error: std ops restore-test failed. BACKUP_DIR holds no complete backup. Fix: run `std ops backup` first\n'
+RT: F11 later backups: rc=0; entries=['.new-20200301-000000', '20261118-070010', '20261118-070014', '29990101-000000'] (the .new-* folder and the marked 2999 folder stay)
+RT: F11 note: .new-* folders are never listed by folders(), never pruned: leftover persists = True
+## tag s09r3c (head e7fa65d)
+RT: F12 SHA256SUMS bytes not UTF-8 in an old tool-made folder: rc=1; new events=[]; old folder still there=True; new complete folder on disk=['20261118-070035']; tail='line 633, in read_text\n    return f.read()\n           ~~~~~~^^\n  File "<frozen codecs>", line 325, in decode\nUnicodeDecodeError: \'utf-8\' codec can\'t decode byte 0xff in position 0: invalid start byte\n'
+RT: F12 SHA256SUMS bytes not UTF-8 second night: rc=1 new events=[] old still there=True
+RT: F12 retention stuck behind a damaged SHA256SUMS: rc=1; the ordinary old daily is still on disk=True
+.RT: F12 non-UTF-8 file name inside an old tool-made folder: rc=1; new events=[]; old folder deleted=True; new complete=['20261118-070038']; tail='fdb, run `std db migrate`, and check STD_REF_URL and STD_WORK_URL in .env. Detail: invalid input syntax for type json\nDETAIL:  Unicode low surrogate must follow a high surrogate.\nCONTEXT:  JSON data, line 1: ..., "size": 0, "sha256": null}, {"name": "caf\\udce9...\nunnamed portal parameter $8 = \'...\'\n'
+.RT: F12 event 19 ops.backup: {"files": [{"name": "MANIFEST.json", "size": 1501, "sha256": "82db1d5619cda2b650a7abc487a598083deddc93cd87a45b04d0a8d1a0557b6a"}, {"name": "stdref_te927a065d075.dump", "size": 64397, "sha256": "cf99030147f9656c156590a9dd8c731a314f0a6f6710b006e88855a4d4993b6d"}, {"name": "stdwork_7b5cd8d020f0.dump", "size": 89546, "sha256": "e5b5483b19dcd0eb4c51a3cde903b99b55fc888be82405a3b69de0bbc0ad929f"}], "folder": "20261118-07004
+RT: F12 event 20 ops.backup_prune: {"error": "PermissionError: [Errno 13] Permission denied: '/tmp/pytest-607/test_F12_event_order_error_key0/b-ord/20200215-000000/m_sub'", "deleted": []}
+RT: F12 rc=1; ordered by id: ['ops.backup', 'ops.backup_prune']; stuck folder entries after=['m_sub']; 20200216 still there=True
+RT: F12 success path: rc=0; events=[(21, 'ops.backup', False), (22, 'ops.backup_prune', False)]
+## tag s09r3d (head e7fa65d)
+RT: F10 stage new: backup had already finished
+RT: F10 kill at stage new (hit=False): dir state={'20261118-070059': ['MANIFEST.json', 'SHA256SUMS', 'stdref_t117b1830ab01.dump', 'stdwork_1032ac5388f0.dump']}; waiting=0 locks=[]; writer rc=0
+RT: F10 next backup after new kill: rc=0; entries=['20261118-070059', '20261118-070102']
+RT: F10 restore-test after new kill: rc=0 tail='std ops restore-test: 20261118-070102 ok\n'
+RT: F10 kill at stage folder (hit=True): dir state={'20261118-070107': ['.incomplete']}; waiting=0 locks=[]; writer rc=0
+RT: F10 next backup after folder kill: rc=0; entries=['20261118-070109']
+RT: F10 restore-test after folder kill: rc=0 tail='std ops restore-test: 20261118-070109 ok\n'
+RT: F10 kill at stage manifest (hit=True): dir state={'20261118-070114': ['MANIFEST.json', 'SHA256SUMS', 'stdref_t117b1830ab01.dump', 'stdwork_1032ac5388f0.dump']}; waiting=0 locks=[]; writer rc=0
+RT: F10 next backup after manifest kill: rc=0; entries=['20261118-070114', '20261118-070117']
+RT: F10 restore-test after manifest kill: rc=0 tail='std ops restore-test: 20261118-070117 ok\n'
+## tag rt3b (an earlier run of the F11 test; the helper's log name was shared with another agent, so only this excerpt of it is kept)
+RT: F11 oldest kept = 20200101; run 1: rc=0; entries=['20200101-000000', '20200315-000000', '20260101-000000', '20261118-065941']
+RT: F11 oldest kept = 20200101; run 2: rc=1; entries=['.new-20261118-065941', '20200101-000000', '20200315-000000', '20260101-000000', '20261118-065941']
