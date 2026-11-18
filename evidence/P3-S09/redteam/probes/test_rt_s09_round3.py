@@ -257,7 +257,10 @@ def test_F10_backup_killed_while_it_holds_exclusive_lock(world, tmp_path):
                 if hit:
                     break
             time.sleep(0.002)
-        os.killpg(pb.pid, signal.SIGKILL)
+        try:
+            os.killpg(pb.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            rt(f"F10 stage {stage}: backup had already finished")
         pb.wait()
         time.sleep(2)
         state = {x.name: sorted(y.name for y in x.iterdir()) for x in b.iterdir()} if b.is_dir() else {}
