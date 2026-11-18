@@ -1,0 +1,411 @@
+"""Red team round 2 probes of P3-S07 (scratch; copied to the server for the run only, never committed to tests/)."""
+
+from __future__ import annotations
+
+import json
+import threading
+import time
+from datetime import UTC, datetime, timedelta, timezone
+from pathlib import Path
+
+import contract.p2_s10.p2_s10_world as p2w
+import psycopg
+from contract.p3_s04.p3_s04_world import rows
+from p1_s04_world import pg_run
+from p1_s09_world import connect
+from p3_s07_world import (
+    decision_events,
+    merge,
+    new_tag,
+    pending_rows,
+    pg_prop,
+)
+from support.cli import child_env, run_std
+from support.containers import PgServer, WorkDb
+
+
+def rt(*a: object) -> None:
+    print("RT", *a, flush=True)
+
+
+def tail(s: str, n: int = 260) -> str:
+    s = (s or "").strip()
+    return s[-n:].replace("\n", " // ")
+
+
+def batches(p) -> list:
+    return rows(p.work_url, "SELECT batch_id, kind, status, chunks_done, chunks_total FROM work.write_batch ORDER BY 1")
+
+
+def count_by(p, ents) -> dict:
+    st = p.state()
+    return {k: sum(1 for v in st.values() if v[0] == k) for k in ents}
+
+
+def wait_update_blocked(p, secs=120) -> bool:
+    deadline = time.monotonic() + secs
+    while time.monotonic() < deadline:
+        time.sleep(1)
+        with connect(p.source, autocommit=True) as c2:
+            if c2.execute("SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query ILIKE '%UPDATE%' AND pid <> pg_backend_pid()").fetchone()[0] > 0:
+                return True
+    return False
+
+
+def advisory_waiters(p) -> int:
+    return rows(p.work_url, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND classid = %s", (0x575042,))[0][0]
+
+
+def test_r2_a1_two_propagates_success(refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    tag = new_tag()
+    vals = [f"{tag} a1", f"{tag} a1", f"{tag} b1", f"{tag} c1", f"{tag} c1", f"{tag} d1"]
+    with pg_prop(refdb, src_pg, work_db, tmp_path, tag, vals, mode="D") as p:
+        a, b, c, d = (p.plant(f"{tag} {x}") for x in ("a1", "b1", "c1", "d1"))
+        p.run()
+        p.apply()
+        res: dict = {}
+        blocker = connect(p.source)
+        blocker.execute("LOCK TABLE public.t IN SHARE MODE")
+        t1 = threading.Thread(target=lambda: res.__setitem__("m1", merge(p.env, a, b)))
+        t1.start()
+        rt("A1 M1 blocked in UPDATE:", wait_update_blocked(p))
+        rt("A1 pending during M1 (expect the STARTED row)", [(r[0], tail(r[2], 90)) for r in pending_rows(p.work_url)])
+        t2 = threading.Thread(target=lambda: res.__setitem__("m2", merge(p.env, c, d)))
+        t0 = time.monotonic()
+        t2.start()
+        time.sleep(15)
+        rt("A1 M2 still waiting after 15 s (alive)", t2.is_alive(), "advisory waiters", advisory_waiters(p))
+        rt("A1 pending while M2 waits", [(r[0], tail(r[2], 90)) for r in pending_rows(p.work_url)])
+        blocker.rollback()
+        blocker.close()
+        t1.join(300)
+        t2.join(300)
+        rt("A1 M1", res["m1"][0], tail(res["m1"][1], 200))
+        rt("A1 M2", res["m2"][0], tail(res["m2"][1], 200), "waited", round(time.monotonic() - t0))
+        rt("A1 pending after both", pending_rows(p.work_url))
+        rt("A1 current mappings", rows(p.work_url, "SELECT o.norm_value, m.entity_id FROM work.value_mapping m JOIN work.observed_value o USING (value_id) WHERE valid_to IS NULL ORDER BY 1"), "a,b,c,d =", a, b, c, d)
+        rt("A1 source state (1-3: B, 4-5: D, 6: D)", p.state())
+        rt("A1 batches", batches(p))
+        rt("A1 apply events", [(e["event_id"], e["payload"].get("trigger")) for e in decision_events(p.work_url) if e["action"] == "writeback.apply"])
+
+
+def test_r2_a2_first_fails_second_queued(refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    tag = new_tag()
+    vals = [f"{tag} a1", f"{tag} a1", f"{tag} b1", f"{tag} c1", f"{tag} c1", f"{tag} d1"]
+    with pg_prop(refdb, src_pg, work_db, tmp_path, tag, vals, mode="D") as p:
+        a, b, c, d = (p.plant(f"{tag} {x}") for x in ("a1", "b1", "c1", "d1"))
+        p.run()
+        p.apply()
+        res: dict = {}
+        blocker = connect(p.source)
+        blocker.execute("LOCK TABLE public.t IN SHARE MODE")
+        t1 = threading.Thread(target=lambda: res.__setitem__("m1", merge(p.env, a, b)))
+        t1.start()
+        rt("A2 M1 blocked:", wait_update_blocked(p))
+        t2 = threading.Thread(target=lambda: res.__setitem__("m2", merge(p.env, c, d)))
+        t2.start()
+        time.sleep(12)
+        rt("A2 M2 waiting, advisory waiters", advisory_waiters(p))
+        with connect(p.source, autocommit=True) as c2:
+            c2.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query ILIKE '%UPDATE%' AND pid <> pg_backend_pid()")
+        time.sleep(6)
+        rt("A2 pending after M1 failed (M2 may already be running)", [(r[0], tail(r[2], 110)) for r in pending_rows(p.work_url)])
+        blocker.rollback()
+        blocker.close()
+        t1.join(300)
+        t2.join(300)
+        rt("A2 M1", res["m1"][0], tail(res["m1"][1], 330))
+        rt("A2 M2", res["m2"][0], tail(res["m2"][1], 200))
+        rt("A2 pending after both", pending_rows(p.work_url))
+        rt("A2 source state (1-3: B, 4-6: D)", p.state())
+        rt("A2 batches", batches(p))
+
+
+def test_r2_a3_pending_marked_during_a_run_is_kept(refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    tag = new_tag()
+    vals = [f"{tag} a1", f"{tag} a1", f"{tag} b1"]
+    with pg_prop(refdb, src_pg, work_db, tmp_path, tag, vals, mode="D") as p:
+        a, b = (p.plant(f"{tag} {x}") for x in ("a1", "b1"))
+        p.run()
+        p.apply()
+        res: dict = {}
+        blocker = connect(p.source)
+        blocker.execute("LOCK TABLE public.t IN SHARE MODE")
+        t1 = threading.Thread(target=lambda: res.__setitem__("m1", merge(p.env, a, b)))
+        t1.start()
+        rt("A3 M1 blocked:", wait_update_blocked(p))
+        before = pending_rows(p.work_url)
+        with psycopg.connect(p.work_url, autocommit=True) as w:
+            w.execute("INSERT INTO work.writeback_pending (binding_id, reason) VALUES (%s, 'marked by another command') ON CONFLICT (binding_id) DO UPDATE SET reason = EXCLUDED.reason, since = now()", (p.binding_id,))
+        rt("A3 row before", [(r[0], r[1], tail(r[2], 50)) for r in before], "after manual re-mark", [(r[0], r[1], tail(r[2], 50)) for r in pending_rows(p.work_url)])
+        blocker.rollback()
+        blocker.close()
+        t1.join(300)
+        rt("A3 M1", res["m1"][0], tail(res["m1"][1], 160))
+        rt("A3 pending after M1 (a mark made after M1 read the mapping must stay)", [(r[0], tail(r[2], 60)) for r in pending_rows(p.work_url)])
+        r = run_std(["writeback", "apply", "--pending"], p.env)
+        rt("A3 --pending", r.returncode, tail(r.stdout, 160), "pending now", pending_rows(p.work_url))
+
+
+def test_r2_b_crash_mid_chunk_then_changes(refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path, monkeypatch) -> None:
+    tag = new_tag()
+    vals = [f"{tag} alpha", f"{tag} beta", f"{tag} gamma", f"{tag} delta"]
+    with pg_prop(refdb, src_pg, work_db, tmp_path, tag, vals, mode="D") as p:
+        a, b, c, d = (p.plant(f"{tag} {x}") for x in ("alpha", "beta", "gamma", "delta"))
+        pg_run(p.source, [
+            f"INSERT INTO public.t (id, skills) SELECT g, (ARRAY['{tag} alpha','{tag} beta','{tag} gamma','{tag} delta'])[1 + g % 4] FROM generate_series(10, 15000) g",
+            "ANALYZE public.t",
+        ])
+        p.run()
+        p.apply()
+        ents = (a, b, c, d)
+        rt("B00 rows by entity", count_by(p, ents), "a,b,c,d =", ents)
+
+        def crash_merge(x, y):
+            monkeypatch.setattr(p2w, "child_env", lambda *z, **k: child_env({"STD_TEST_CRASH_AFTER_CHUNK": "1"}))
+            try:
+                return merge(p.env, x, y)
+            finally:
+                monkeypatch.undo()
+
+        code, out = crash_merge(a, b)
+        rt("B01 merge A->B crashed: exit", code, "pending", [(r[0], tail(r[2], 80)) for r in pending_rows(p.work_url)], "batches", batches(p))
+        rt("B01 rows by entity", count_by(p, ents))
+        r = run_std(["writeback", "apply", "--pending"], p.env)
+        rt("B02 --pending same mapping: exit", r.returncode, tail(r.stdout, 200))
+        rt("B02 rows by entity", count_by(p, ents), "pending", pending_rows(p.work_url), "batches", batches(p))
+
+        code, out = crash_merge(b, c)
+        rt("B03 merge B->C crashed: exit", code, "pending", [(r[0], tail(r[2], 60)) for r in pending_rows(p.work_url)], "batches", batches(p))
+        code, out = merge(p.env, c, d)
+        rt("B04 merge C->D (stale open batch for B->C): exit", code, tail(out, 220))
+        rt("B04 rows by entity (all should be D)", count_by(p, ents), "pending", pending_rows(p.work_url))
+        rt("B04 batches", batches(p))
+        rt("B04 current mappings by entity", rows(p.work_url, "SELECT entity_id, count(*) FROM work.value_mapping WHERE valid_to IS NULL GROUP BY 1"))
+        rt("B04 rows_updated by batch", rows(p.work_url, "SELECT batch_id, sum(rows_updated) FROM work.write_history_key GROUP BY 1 ORDER BY 1"))
+        r = run_std(["writeback", "apply", "--pending"], p.env)
+        rt("B05 --pending after everything:", r.returncode, tail(r.stdout, 100))
+        r = run_std(["writeback", "apply", "--binding", str(p.binding_id)], p.env)
+        rt("B05 manual apply is a no-op:", r.returncode, tail(r.stdout, 160))
+
+
+def test_r2_c_waiting_vacuum_then_change(refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path, monkeypatch) -> None:
+    tag = new_tag()
+    vals = [f"{tag} alpha", f"{tag} beta", f"{tag} gamma"]
+    with pg_prop(refdb, src_pg, work_db, tmp_path, tag, vals, mode="D") as p:
+        a, b, c = (p.plant(f"{tag} {x}") for x in ("alpha", "beta", "gamma"))
+        pg_run(p.source, [
+            f"INSERT INTO public.t (id, skills) SELECT g, '{tag} alpha' FROM generate_series(10, 60000) g",
+            "ANALYZE public.t",
+        ])
+        p.run()
+        p.apply()
+        pg_run(p.source, ["ALTER TABLE public.t SET (autovacuum_enabled = false)"])
+        ents = (a, b, c)
+        rt("C00 rows by entity", count_by(p, ents), "a,b,c =", ents)
+        monkeypatch.setattr(p2w, "child_env", lambda *z, **k: child_env({"STD_AUTOVACUUM_MAX_WAIT_S": "4"}))
+        code, out = merge(p.env, a, b)
+        rt("C01 merge A->B: exit", code, tail(out, 420))
+        rt("C01 batches", batches(p), "pending", [(r[0], tail(r[2], 70)) for r in pending_rows(p.work_url)])
+        rt("C01 rows by entity", count_by(p, ents))
+        code, out = merge(p.env, b, c)
+        rt("C02 merge B->C: exit", code, tail(out, 420))
+        rt("C02 batches", batches(p), "pending", [(r[0], tail(r[2], 70)) for r in pending_rows(p.work_url)])
+        rt("C02 rows by entity", count_by(p, ents))
+        monkeypatch.undo()
+        pg_run(p.source, ["ALTER TABLE public.t SET (autovacuum_enabled = true)", "VACUUM public.t"])  # the DBA's repair
+        r = run_std(["writeback", "apply", "--pending"], p.env)
+        rt("C03 --pending after the DBA's VACUUM: exit", r.returncode, tail(r.stdout, 200))
+        rt("C03 rows by entity (all C)", count_by(p, ents), "pending", pending_rows(p.work_url), "batches", batches(p))
+
+
+def test_r2_d_in_place_crash_second_change_undo(refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path, monkeypatch) -> None:
+    import contextlib
+
+    import p1_s04_world as s04  # noqa: F401
+    from contract.p0_s07.p0_s07_refdata import fresh_stdref
+    from p1_s08_world import prepare
+    from p1_s09_world import dba_script, open_source
+    from p3_s07_world import PG_NAME, make_env, pg_insert, plant_skill, prepare_ids, ref_app_url, set_env
+
+    tag = new_tag()
+    values = [f"{tag} alpha", f"{tag} beta", f"{tag} gamma"]
+    (tmp_path / "data").mkdir()
+    with contextlib.ExitStack() as stack:
+        renv, ref_url = stack.enter_context(fresh_stdref(refdb, work_db, tmp_path / "refenv", tmp_path / "data"))
+        db, login = open_source(stack, src_pg, "D")
+        pg_run(db, ["CREATE TABLE public.t (id int PRIMARY KEY, skills text)"])
+        pg_insert(db, "public.t", ["id", "skills"], list(enumerate(values, 1)))
+        pg_run(db, [f"INSERT INTO public.t (id, skills) SELECT g, (ARRAY['{tag} alpha','{tag} beta','{tag} gamma'])[1 + g % 3] FROM generate_series(10, 15000) g"])
+        env = make_env(tmp_path, refdb, work_db, src_pg=db)
+        set_env(env, STD_REF_URL=ref_app_url(renv))
+        binding_id = prepare(env, work_db, PG_NAME, "t", "skills", "D", in_place=True)
+        dba_script(env, db, work_db, binding_id, login)
+        prepare_ids(ref_url, work_db.admin_url())
+        a = plant_skill(ref_url, f"{tag} alpha")
+        b = plant_skill(ref_url, f"{tag} beta")
+        c = plant_skill(ref_url, f"{tag} gamma")
+        with psycopg.connect(ref_url, autocommit=True) as rc:
+            rc.execute("UPDATE ref.entity_name SET lang = 'en' WHERE entity_id IN (%s, %s, %s)", (a, b, c))
+        wurl = work_db.admin_url()
+
+        def snap() -> dict:
+            with connect(db) as cx:
+                return dict(cx.execute("SELECT skills, count(*) FROM public.t GROUP BY 1").fetchall())
+
+        r = run_std(["run", "--binding", str(binding_id)], env)
+        r = run_std(["writeback", "apply", "--binding", str(binding_id)], env)
+        rt("D01 first apply", r.returncode, tail(r.stdout, 160), "values", snap())
+        monkeypatch.setattr(p2w, "child_env", lambda *z, **k: child_env({"STD_TEST_CRASH_AFTER_CHUNK": "1"}))
+        code, out = merge(env, a, b)
+        monkeypatch.undo()
+        rt("D02 merge A->B crash: exit", code, "values", snap(), "batches", rows(wurl, "SELECT batch_id, kind, status, chunks_done, chunks_total FROM work.write_batch ORDER BY 1"))
+        code, out = merge(env, b, c)
+        rt("D03 merge B->C: exit", code, tail(out, 200))
+        rt("D03 values (expect only the name of C)", snap())
+        rt("D03 batches", rows(wurl, "SELECT batch_id, kind, status, chunks_done, chunks_total FROM work.write_batch ORDER BY 1"), "pending", pending_rows(wurl))
+        rt("D03 history by batch", rows(wurl, "SELECT batch_id, old_value, new_value, count(*) FROM work.write_history GROUP BY 1,2,3 ORDER BY 1,2,3"))
+        last = rows(wurl, "SELECT max(batch_id) FROM work.write_batch WHERE status = 'done'")[0][0]
+        from contract.p1_s10.p1_s10_world import undo as s10_undo
+        ucode, uout = s10_undo(env, binding_id, last)
+        rt("D04 undo of the last done batch", last, "exit", ucode, tail(uout, 260))
+        rt("D04 values after undo", snap())
+        with connect(db) as cx:
+            rt("D04 sample rows (skills, id, status)", cx.execute("SELECT skills, skills_std_id, skills_std_status, count(*) FROM public.t GROUP BY 1,2,3 ORDER BY 1,2,3").fetchall(), "ids a,b,c", (a, b, c))
+
+
+def test_r2_e_two_bindings_one_fails(refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    import contextlib
+
+    from contract.p0_s07.p0_s07_refdata import fresh_stdref
+    from p1_s04_world import action_confirm_args, action_text, confirm_binding, owner_run, run_ok  # noqa: F401
+    from p1_s08_world import prepare, run_plan, pg_run_script
+    from p1_s09_world import dba_script, open_source
+    from p3_s07_world import PG_NAME, make_env, pg_insert, plant_skill, prepare_ids, ref_app_url, set_env
+
+    tag = new_tag()
+    (tmp_path / "data").mkdir()
+    with contextlib.ExitStack() as stack:
+        renv, ref_url = stack.enter_context(fresh_stdref(refdb, work_db, tmp_path / "refenv", tmp_path / "data"))
+        db, login = open_source(stack, src_pg, "D")
+        pg_run(db, ["CREATE TABLE public.t (id int PRIMARY KEY, skills text, skills2 text)"])
+        pg_insert(db, "public.t", ["id", "skills", "skills2"], [(1, f"{tag} alpha", f"{tag} alpha"), (2, f"{tag} alpha", f"{tag} alpha"), (3, f"{tag} beta", f"{tag} beta")])
+        env = make_env(tmp_path, refdb, work_db, src_pg=db)
+        set_env(env, STD_REF_URL=ref_app_url(renv))
+        b1 = prepare(env, work_db, PG_NAME, "t", "skills", "D")
+        b2 = confirm_binding(env, work_db, "t", "skills2", "atomic")
+        run_ok(env, ["actions", "suggest", "--binding", str(b2)])
+        code, printed = owner_run(env, action_confirm_args(b2, in_place=False), action_text(b2, in_place=False))
+        rt("E00 confirm b2", code, tail(printed, 120))
+        dba_script(env, db, work_db, b1, login)
+        script, _ = run_plan(env, PG_NAME, b2)
+        pg_run_script(db, script)
+        prepare_ids(ref_url, work_db.admin_url())
+        a = plant_skill(ref_url, f"{tag} alpha")
+        b = plant_skill(ref_url, f"{tag} beta")
+        wurl = work_db.admin_url()
+        rt("E00 bindings", b1, b2)
+        run_ok(env, ["run", "--binding", str(b1)])
+        run_ok(env, ["run", "--binding", str(b2)])
+        run_ok(env, ["writeback", "apply", "--binding", str(b1)])
+        run_ok(env, ["writeback", "apply", "--binding", str(b2)])
+        # the DBA's own trigger: the write of the first binding's ID column fails
+        pg_run(db, [
+            "CREATE FUNCTION public.fail_b1() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.skills_std_id IS DISTINCT FROM OLD.skills_std_id THEN RAISE EXCEPTION 'rt2 blocked'; END IF; RETURN NEW; END $$",
+            "CREATE TRIGGER fail_b1 BEFORE UPDATE ON public.t FOR EACH ROW EXECUTE FUNCTION public.fail_b1()",
+        ])
+        def src_state():
+            with connect(db) as cx:
+                return cx.execute("SELECT id, skills_std_id, skills2_std_id FROM public.t ORDER BY id").fetchall()
+        rt("E01 before", src_state(), "a,b =", a, b)
+        code, out = merge(env, a, b)
+        rt("E02 merge: exit", code, tail(out, 700))
+        rt("E02 pending", [(r[0], tail(r[2], 80)) for r in pending_rows(wurl)], "(b1, b2 =", b1, b2, ")")
+        rt("E02 source after (b1 column stays on A, b2 column shows B)", src_state())
+        pg_run(db, ["DROP TRIGGER fail_b1 ON public.t"])
+        r = run_std(["writeback", "apply", "--pending"], env)
+        rt("E03 --pending after the repair", r.returncode, tail(r.stdout, 300), "pending", pending_rows(wurl), "source", src_state())
+
+
+def test_r2_f_pit_dates(refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+    tag = new_tag()
+    vals = [f"{tag} alpha", f"{tag} beta"]
+    with pg_prop(refdb, src_pg, work_db, tmp_path, tag, vals, mode="D") as p:
+        a, b = (p.plant(f"{tag} {x}") for x in ("alpha", "beta"))
+        p.run()
+        p.apply()
+        code, out = merge(p.env, a, b)
+        rt("F00 merge", code, "a,b =", a, b)
+        hist = rows(p.work_url, "SELECT m.mapping_id, m.entity_id, m.valid_from, m.valid_to FROM work.value_mapping m JOIN work.observed_value o USING (value_id) WHERE o.norm_value = %s ORDER BY 1", (f"{tag} alpha",))
+        rt("F00 history of alpha", hist)
+
+        def at(date, extra=()):
+            args = ["entity", "at", "--binding", str(p.binding_id), "--value", f"{tag} alpha", "--date", date, *extra]
+            r = run_std(args, p.env)
+            doc = None
+            try:
+                doc = json.loads(r.stdout)
+            except Exception:  # noqa: BLE001
+                pass
+            m = (doc or {}).get("mapping") or {}
+            e = (doc or {}).get("entity") or {}
+            return r.returncode, (m.get("mapping_id"), m.get("entity_id"), e.get("as_written"), e.get("survivor")), tail(r.stderr, 120)
+
+        mid = hist[0]  # the first mapping: valid_to = the merge instant
+        vf, vt = mid[2], mid[3]
+        assert vt is not None
+        utc = lambda t: t.astimezone(UTC)  # noqa: E731
+        def naive(t):
+            return utc(t).replace(tzinfo=None).isoformat(timespec="microseconds")
+        def off(t, hours):
+            return t.astimezone(timezone(timedelta(hours=hours))).isoformat(timespec="microseconds")
+        rt("F01 valid_to as naive UTC (the instant of the merge; expect the NEXT mapping)", at(naive(vt)))
+        rt("F01 valid_to - 1us naive (expect mapping 1)", at(naive(vt - timedelta(microseconds=1))))
+        rt("F01 valid_from as naive (expect mapping 1)", at(naive(vf)))
+        rt("F01 valid_from - 1us naive (before the first mapping)", at(naive(vf - timedelta(microseconds=1))))
+        for h in (2, -5, 5.5):
+            rt(f"F02 valid_to as +{h}h (expect the NEXT mapping)", at(off(vt, h)))
+            rt(f"F02 valid_to-1us as +{h}h (expect mapping 1)", at(off(vt - timedelta(microseconds=1), h)))
+        rt("F03 Z form of valid_to", at(utc(vt).strftime("%Y-%m-%dT%H:%M:%S.%f") + "Z"))
+        for d in ("2026-11-18", "2026-11-18T00:00:00", "2026-11-18T00:00", "20261118", "2026-W47-3", "2026-11-18 12:00", "0001-01-01", "9999-12-31", "9999-12-31T23:59:59-05:00", "0001-01-01T00:00:00+05:00", "2026-11-18T24:00:00", "2026-02-30", "2026-11-18T12:00:00+25:00", ""):
+            rt("F04 date", repr(d), at(d))
+        rt("F05 context given", at(naive(vt), ("--context", "{}")))
+
+
+def test_r2_g_clickhouse_refresh_failure(refdb: PgServer, src_ch, work_db: WorkDb, tmp_path: Path) -> None:
+    import contextlib
+
+    from contract.p0_s07.p0_s07_refdata import fresh_stdref
+    from p1_s12_world import ch_world, create_atomic_table, read_atomic
+    from p3_s07_world import FILLER, plant_skill, prepare_ids, ref_app_url, set_env
+
+    tag = new_tag()
+    values = [f"{tag} alpha", f"{tag} alpha", f"{tag} beta", f"{tag} gamma"]
+    (tmp_path / "data").mkdir()
+    data = [[i, v, None, FILLER] for i, v in enumerate(values, 1)]
+    with contextlib.ExitStack() as stack:
+        renv, ref_url = stack.enter_context(fresh_stdref(refdb, work_db, tmp_path / "refenv", tmp_path / "data"))
+        w = stack.enter_context(ch_world(refdb, src_ch, work_db, tmp_path, build=lambda c, d: create_atomic_table(c, d, data)))
+        set_env(w.env, STD_REF_URL=ref_app_url(renv))
+        prepare_ids(ref_url, work_db.admin_url())
+        wurl = work_db.admin_url()
+        a, b, c = (plant_skill(ref_url, f"{tag} {x}") for x in ("alpha", "beta", "gamma"))
+        run_std(["run", "--binding", str(w.binding_id)], w.env)
+        w.apply_ok()
+
+        def state():
+            return {int(r[0]): (r[3], r[4]) for r in read_atomic(w)}
+
+        rt("G00 state", state(), "a,b,c =", a, b, c)
+        w.admin.command(w.sql("REVOKE SELECT ON", f"std.map_{w.binding_id}", "FROM std_dict"))
+        code, out = merge(w.env, a, b)
+        rt("G01 merge A->B with a broken dictionary: exit", code, tail(out, 600))
+        rt("G01 pending", [(r[0], tail(r[2], 120)) for r in pending_rows(wurl)], "batches", rows(wurl, "SELECT batch_id, status FROM work.write_batch ORDER BY 1"))
+        rt("G01 state (the previous map is served: A)", state())
+        # a second change while the first is pending, still broken
+        code, out = merge(w.env, b, c)
+        rt("G02 merge B->C: exit", code, tail(out, 200), "pending", [(r[0], tail(r[2], 60)) for r in pending_rows(wurl)])
+        w.admin.command(w.sql("GRANT SELECT ON", f"std.map_{w.binding_id}", "TO std_dict"))
+        r = run_std(["writeback", "apply", "--pending"], w.env)
+        rt("G03 --pending after the DBA's GRANT", r.returncode, tail(r.stdout, 200), "pending", pending_rows(wurl))
+        rt("G03 state (all C)", state(), "batches", rows(wurl, "SELECT batch_id, status FROM work.write_batch ORDER BY 1"))

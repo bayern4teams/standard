@@ -1,0 +1,15 @@
+## tests/contract/p3_s07
+03403708d6 LEAD: stop before the 5-hour limit (84%); P3-S07 and P3-S08 built; gu
+======================== 13 passed in 155.33s (0:02:35) ========================
+## tests/contract/p3_s05
+03403708d6 LEAD: stop before the 5-hour limit (84%); P3-S07 and P3-S08 built; gu
+============================= 13 passed in 49.28s ==============================
+## tests/contract/p3_s06
+03403708d6 LEAD: stop before the 5-hour limit (84%); P3-S07 and P3-S08 built; gu
+======================== 11 passed in 94.46s (0:01:34) =========================
+## tests/contract/p1_s09
+03403708d6 LEAD: stop before the 5-hour limit (84%); P3-S07 and P3-S08 built; gu
+======================== 17 passed in 129.88s (0:02:09) ========================
+## tests/contract/p1_s12
+03403708d6 LEAD: stop before the 5-hour limit (84%); P3-S07 and P3-S08 built; gu
+======================== 12 passed in 63.02s (0:01:03) =========================

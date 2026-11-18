@@ -87,3 +87,10 @@
 - Done: F1 per-binding advisory lock in `propagate` and a clear that only deletes a row not re-marked since the run started; F2 `pg.write_back`
   sets a stale open batch `failed` and starts a new one (`batch_is_current`); F3 pending row marked before the write; F4 `pit.at` reads a
   naive datetime as UTC (owner item: plan-silent). No migration. Server: 6 new tests, p3_s07 + unit 570, p3_s05 + p3_s06 24 passed.
+
+## Red team round 2
+
+- Graphs: not used (diff def4052 and 6b02ab3, call sites of `propagate`, `pg.py`, `ch.py`, `undo.py` read directly).
+- Done: re-run p3_s07 (13), p3_s05 (13), p3_s06 (11), p1_s09 (17), p1_s12 (12) on the server; probes `redteam/r2_probe_s07.py.txt` (concurrency, re-mark, crash and resume, 15k-row
+  scale, real `waiting_vacuum`, in-place crash and undo, two bindings, ClickHouse refresh failure, `entity at` formats). REDTEAM.md round 2: 12 pass, 0 fail, 1 limit, 1 owner.
+- Open: the pending row is still written after the mapping commit (R2-13, OWNER); minor F10 to F12.
