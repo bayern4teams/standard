@@ -1,0 +1,31 @@
+# P3-S09 red team round 1: raw output (server clone B, head 7229f99, pytest -s, lines "RT:" of probes/test_rt_s09_round1.py)
+# contract run: bash srv-test.sh rt-s09-r1 tests/contract/p3_s09  -> 6 passed in 19.44s
+RT: A pg_restore stdref rc=0 ; stdref: tables=17 differing=[] ; pg_restore stdwork rc=0
+RT: A stdwork: tables=31 differing=[('work','decision_event',(18,'e36b..'),(17,'8f6f..'))]   # live has the ops.backup event written after the dump
+RT: A total tables compared=48 (count + md5 of every row's text)
+RT: B backup under writer rc=0 ; manifest rt_conc=52 live_after=147
+RT: B restore-test after concurrent writes rc=1 'error: row count differs in stdwork_2518ba9ce7f1 public.rt_conc: manifest 52, restored 124'
+RT: C1 no SHA256SUMS rc=1 events_added=0 tail=FileNotFoundError: .../20261118-023744/SHA256SUMS
+RT: C2 empty SHA256SUMS + flipped byte rc=1 (pg_restore failed on the damaged dump; no SHA-256 check ran)
+RT: C3 truncated ref dump, sums hold only MANIFEST rc=1 'pg_restore: error: could not read from input file: end of file'
+RT: C4 manifest without a db rc=1 events_added=0 tail=KeyError: 'stdwork_2518ba9ce7f1' (backup.py line 316 _restore_and_compare)
+RT: C5 manifest with empty tables rc=1 'row count differs ... manifest None, restored 0'
+RT: D1 first-of-month foreign dir 20200101-120000 kept (as retention says)
+RT: D1b rc=0 first-of-month foreign dir kept=True second foreign dir (holiday.jpg, no SHA256SUMS, not made by the tool) kept=False
+RT: D2b symlink rc=1 backup_event_added=0 new_folders=['20200101-000000', '20261118-023921'] outside_intact=True tail=OSError("Cannot call rmtree on a symbolic link")
+RT: D3 boundary: ['20261101-000000', '20261112-000000']   # Nov 12 (today-6) kept, Nov 11 (today-7) dropped, Nov 1 first of month
+RT: D3 garbage name: ['00000000-000000', '20261111-000000', '99999999-999999']
+RT: D3 clock jumped fwd to 2027-11-18, names Nov 2026: ['20261111-000000']   # the newer 20261117 is dropped
+RT: E after SIGTERM folders=['20261118-023759', '20261118-023800'] partial_files=[]   # newest folder is empty
+RT: E restore-test with partial newest rc=1 events_added=0 tail=FileNotFoundError .../20261118-023800/SHA256SUMS
+RT: E lock free after kill=True ; E next backup rc=0 folders=[023759, 023800, 023804]  # the empty folder stays
+RT: F password visible in process list (ps args)=True; after SIGKILL labelled containers left=1
+RT: F next restore-test rc=0; labelled containers still left=1
+RT: H hostile BACKUP_DIR 'x y; touch PWNED $(id)' rc=0 PWNED_exists=False
+RT: G modes (server umask 002) dir 0o775, files 0o664 ; G2 (umask 022) b 0o755, folder 0o755, dumps/MANIFEST/SHA256SUMS 0o644
+RT: J password in stdout/manifest=False in events=False ; restore-test output=False events=False
+RT: K orphan planted (ref.applied_event 9200001) before backup: restore-test rc=1 'orphan-check of the restored pair: applied_event.event_id: 1'
+RT: M two backups at once rc=[0, 1] folders=['20261118-023818'] tail=FileExistsError: .../20261118-023818
+RT: N STD_BACKUP_LOCK_WAIT_S=0/-1/abc rc=1 validation error ; =3000000 rc=1 'Fix: start docker/refdb ... Detail: invalid value for parameter "lock_timeout": "3000000s"'
+RT: I write failure (ulimit -f 40) rc=1 left=[] 'pg_dump of stdref... exited 1: write /dev/stdout: file too large  Fix: start docker/refdb ...'
+RT: after all probes: no container with std-test-refdb, std.rt=1 or std.restore-test=1 left; server disk 53G free

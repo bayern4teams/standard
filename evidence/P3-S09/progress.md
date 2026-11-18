@@ -88,3 +88,10 @@ Not verified: the free-disk check (no test); a restore of a big database (anonym
    --exit-on-error` as `postgres`; `orphans.check` runs on the restored pair (any non-zero count, repaired included, is a
    failure; its event goes to the restored copy).
 9. Exit codes: 6 run active; 1 any other failure (disk, dump, mismatch, restore).
+
+## Red team
+
+Round 1 done (head 7229f99). Graphs: not used (one module, read directly). Contract run 6 passed; own probes on server
+clone B (`redteam/probes/test_rt_s09_round1.py`, raw output `redteam/raw-round1.txt`). Result in `REDTEAM.md`:
+12 pass, 12 fail (F1 high: the shared lock of every writing command is not built; F2 to F6 medium), 2 limit,
+1 deferred (real refdb, local). Open: none from the red team; next is the implementer's fix, then round 2.
