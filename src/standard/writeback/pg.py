@@ -264,7 +264,9 @@ def with_names(
     for key, (raw, context, entity) in mapping.items():
         if key in exact:
             name = names.get(entity["entity_id"])
-            if spelled.get(name, set()) - {(entity["entity_id"], entity["status"])}:
+            if name is not None and spelled.get(name, set()) - {
+                (entity["entity_id"], entity["status"])
+            }:
                 name = None
             skipped += name is None
             entity = entity if name is None else entity | {"name": name}
