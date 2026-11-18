@@ -23,9 +23,8 @@ TEXT = st.text(alphabet=st.characters(blacklist_categories=("Cs",)), min_size=1)
 
 
 def test_P1_S02_T03_json_array_of_strings_gives_parts_in_order() -> None:
-    from standard.values.split import split_cell
-
     from standard.norm import norm_value
+    from standard.values.split import split_cell
 
     parts = split_cell('["Python"," SQL "]', "json_array")
 
@@ -95,9 +94,8 @@ def test_P1_S02_T03_atomic_and_native_array_cells_are_not_split() -> None:
 def test_P1_S02_T03_property_json_strings_split_to_the_same_values(
     parts: list[str], ascii_only: bool
 ) -> None:
-    from standard.values.split import split_cell
-
     from standard.norm import norm_value
+    from standard.values.split import split_cell
 
     got = split_cell(json.dumps(parts, ensure_ascii=ascii_only), "json_array")
 

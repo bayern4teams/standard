@@ -91,7 +91,6 @@ PLANTED_FORMS: list[tuple[str, str, str, list[str]]] = [
 
 def test_P2_S03_X01_legal_forms_of_one_country_or_of_all(refdb: PgServer) -> None:
     from standard.match.tier1 import legal_forms
-
     from standard.norm import norm_value
 
     def expected(rows: list[tuple[str, str, str, list[str]]]) -> set[str]:

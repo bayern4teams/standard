@@ -105,4 +105,4 @@ def test_P2_S01_T01_suggestion_cannot_be_updated_or_deleted(
 def test_P2_S01_T03_action_types_of_phase_2_exist(request: pytest.FixtureRequest) -> None:
     with _work(request) as conn:
         codes = {r[0] for r in conn.execute("SELECT code FROM work.action_type").fetchall()}
-    assert ACTIONS <= codes, f"work.action_type lacks {sorted(ACTIONS - codes)}"
+    assert codes >= ACTIONS, f"work.action_type lacks {sorted(ACTIONS - codes)}"

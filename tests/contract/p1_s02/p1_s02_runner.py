@@ -10,6 +10,7 @@ import os
 import sys
 
 import psycopg
+
 from standard.values.stream import stream_binding
 
 with (

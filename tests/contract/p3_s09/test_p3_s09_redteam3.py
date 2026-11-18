@@ -118,7 +118,8 @@ def test_P3_S09_RT3_F15_the_prune_failure_is_reported_in_an_event_error_key(nigh
 
 def test_P3_S09_RT3_F15_the_command_fails_loudly_without_a_traceback(night: Night) -> None:
     assert "Traceback" not in night.text, (
-        f"a damaged SHA256SUMS ends in a traceback instead of a one-line error:\n{night.text[-800:]}"
+        "a damaged SHA256SUMS ends in a traceback instead of a one-line error:\n"
+        f"{night.text[-800:]}"
     )
     assert night.rc == 1, (
         f"a prune failure after a complete backup must exit 1 (the F12 case): exit {night.rc}; "
