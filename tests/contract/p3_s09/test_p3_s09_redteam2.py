@@ -25,7 +25,6 @@ and folders that a test starts or makes; the code under test has no seam for it.
 
 from __future__ import annotations
 
-import contextlib
 import json
 import os
 import signal
@@ -128,8 +127,9 @@ def test_P3_S09_RT2_F10_a_killed_waiting_backup_leaves_no_queued_exclusive_reque
         )
 
         writer = popen_std(world, ["events", "apply"])  # a new writing command (shared lock)
-        with contextlib.suppress(subprocess.TimeoutExpired):
-            writer.wait(timeout=60)
+        started = time.monotonic()
+        while time.monotonic() - started < 60 and writer.poll() is None:
+            time.sleep(0.25)
         finished = writer.poll()
         assert finished == 0, (
             f"`std events apply` after the killed backup: exit {finished} (None = still waiting "
