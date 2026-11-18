@@ -9,8 +9,8 @@ function, and pin every documented behaviour of 20-phase-1.md P1-S04:
 - `suggest`: `add_id_columns`, the names of `std_column_names`, `in_place_correction` with its
   reason, the stored event, and a confirmed action that stays (T903).
 - `confirm_action`, `confirm_write_mode`: owner-only, typed confirmation, `action.confirm` and
-  `writemode.confirm` (T904, T905); they need a terminal, so each runs in a child of a
-  pseudo-terminal (`owner_call`) that is a fork of the test process and runs the same code.
+  `writemode.confirm` (T904, T905); they need a terminal, so each runs with a pseudo-terminal as
+  `sys.stdin` and `sys.stdout` (`owner_call`).
 - `detect_write_mode` on PostgreSQL (T906) and ClickHouse (T907): `W` only if every bound table
   allows adding columns (and, on ClickHouse, the grants on `std`); no bound table gives `D`; a
   rejected binding is not bound.
@@ -21,12 +21,11 @@ rights a test grants (L2). The work state is seeded with the test's own SQL as `
 
 from __future__ import annotations
 
+import contextlib
 import os
-import pty
 import select
-import signal
 import sys
-import time
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -190,61 +189,58 @@ class Outcome:
 def owner_call(
     fn: Callable[[], str], expected: str | None = None, *, answer: str | None = None
 ) -> Outcome:
-    """Run `fn` in a child of a pseudo-terminal: a fork of this process, so it runs the same code
-    (the mutant under test) with a terminal as stdin and stdout, as `require_owner` (02 §4) needs.
-    The helper types `answer` (default: `expected`) once the child has printed
-    `type exactly: <expected>`; any other printed confirmation, or one when `expected` is None,
-    is never typed and ends the child."""
-    pid, fd = pty.fork()
-    if pid == 0:  # the child: pytest's capture replaced sys.std*, the pty is fd 0, 1 and 2
-        status = 2
-        try:
-            sys.stdin = open(0, closefd=False)  # noqa: SIM115
-            sys.stdout = open(1, "w", closefd=False)  # noqa: SIM115
-            sys.stderr = open(2, "w", closefd=False)  # noqa: SIM115
+    """Run `fn` in this process with a pseudo-terminal as `sys.stdin` and `sys.stdout`, as
+    `require_owner` (02 §4) needs: the code under test runs in the test process, so mutmut's stats
+    see which test reaches it. A thread plays the owner: it types `answer` (default: `expected`)
+    once `fn` has printed `type exactly: <expected>`; any other printed confirmation, or one when
+    `expected` is None, is answered with end of file."""
+    master, slave = os.openpty()
+    seen = bytearray()
+    stop = threading.Event()
+
+    def owner() -> None:
+        typed = False
+        while not stop.is_set():
+            if not select.select([master], [], [], 0.05)[0]:
+                continue
             try:
-                print("RESULT:" + fn(), flush=True)
-                status = 0
-            except Exception as exc:
-                print(f"RAISED:{type(exc).__name__}:{exc}", flush=True)
-                status = 1
-        finally:
-            os._exit(status)
-    buf = b""
-    typed = False
-    deadline = time.monotonic() + CALL_TIMEOUT_S
-    while time.monotonic() < deadline:
-        ready, _, _ = select.select([fd], [], [], 0.5)
-        if not ready:
-            continue
+                chunk = os.read(master, 65536)
+            except OSError:
+                return
+            seen.extend(chunk)
+            if typed:
+                continue
+            shown = TYPE_EXACTLY.findall(seen.decode("utf-8", "replace"))
+            if expected is not None and expected in shown:
+                os.write(master, ((answer if answer is not None else expected) + "\n").encode())
+                typed = True
+            elif shown:
+                os.write(master, b"\x04")  # end of file: the owner types nothing
+                typed = True
+
+    thread = threading.Thread(target=owner, daemon=True)
+    old_stdin = sys.stdin
+    tty_in = open(slave, closefd=False)  # noqa: SIM115
+    tty_out = open(slave, "w", closefd=False)  # noqa: SIM115
+    thread.start()
+    try:
+        sys.stdin = tty_in
         try:
-            chunk = os.read(fd, 65536)
-        except OSError:  # EIO: the child exited and closed the terminal
-            break
-        if not chunk:
-            break
-        buf += chunk
-        if typed:
-            continue
-        shown = TYPE_EXACTLY.findall(buf.decode("utf-8", "replace"))
-        if expected is not None and expected in shown:
-            os.write(fd, ((answer if answer is not None else expected) + "\n").encode())
-            typed = True
-        elif shown:
-            os.kill(pid, signal.SIGKILL)
-            break
-    else:
-        os.kill(pid, signal.SIGKILL)
-    os.waitpid(pid, 0)
-    os.close(fd)
-    printed = buf.decode("utf-8", "replace").replace("\r", "")
-    for line in reversed(printed.splitlines()):
-        if line.startswith("RESULT:"):
-            return Outcome(True, "", line[len("RESULT:") :], printed)
-        if line.startswith("RAISED:"):
-            _, name, text = line.split(":", 2)
-            return Outcome(False, name, text, printed)
-    return Outcome(False, "", "", printed)
+            with contextlib.redirect_stdout(tty_out):
+                result = Outcome(True, "", fn(), "")
+        except Exception as exc:
+            result = Outcome(False, type(exc).__name__, str(exc), "")
+        tty_out.flush()
+    finally:
+        sys.stdin = old_stdin
+        stop.set()
+        thread.join(30)
+        tty_in.close()
+        tty_out.close()
+        os.close(master)
+        os.close(slave)
+    result.printed = seen.decode("utf-8", "replace").replace("\r", "")
+    return result
 
 
 def confirm_text(binding_id: int, in_place: bool) -> str:
