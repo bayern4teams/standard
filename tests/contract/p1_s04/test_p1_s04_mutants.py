@@ -829,5 +829,5 @@ def test_P1_S04_T907_detect_write_mode_clickhouse_needs_all_three_grants(
         detected("full", "W")  # the stored value follows the latest detection
         set_binding_status(work_db, bound_u, "rejected")
         detected("one_alter", "W")  # only `t` is bound now
-        detected("no_dict", "W")
+        detected("no_dict", "D")  # the grants on `std` are needed with any bound tables
         detected("read_only", "D")
