@@ -61,9 +61,30 @@ itself made.
 
 ## Implementer
 
-Graphs: not used (the step adds one new module and a command wiring; the stub, the orphan-check code and the
-tests were read directly).
+Graphs: not used (one new module and a command wiring; the stub, the orphan-check code and the tests were read directly).
 
-Done: code, unit tests; contract 5 of 6 pass, T03 has a test bug (see .handoff/P3-S09.impl.md).
-(+ `.env.example`), `tests/unit/test_ops_backup.py`, the `["ops", "backup"]` row of `tests/unit/test_cli.py` removed.
-Next: server run of the contract tests, verify.sh, report.
+Done: `src/standard/ops/backup.py` (`retention`, `prune`, `backup`, `restore_test`), `cli.py::ops_command`,
+`Settings.std_backup_lock_wait_s` (+ `.env.example`), `tests/unit/test_ops_backup.py`, the `["ops", "backup"]` row of
+`tests/unit/test_cli.py` removed (`bench report` and `run --db x` remain unbuilt; P3-S10 names no command).
+No migration (the actions exist in stdwork 0014); the refdb cache key is unchanged.
+Not verified: the free-disk check (no test); a restore of a big database (anonymous volume, no memory cap).
+
+### Owner items (the plan is silent; choices made)
+
+1. `MANIFEST.json`: `{"created": ISO time, "databases": {db name: {"schema.table": count}}}`; counts with the admin
+   role (`std_admin_url` with the database swapped), taken inside the lock window before the dumps.
+2. `SHA256SUMS` lists the dumps and `MANIFEST.json`.
+3. `today` is a `datetime.date`; `retention` returns a `set[str]`; the day 7 back is out (last 7 days = today and 6 before).
+4. Compose file: `docker/refdb/compose.yml` relative to the working directory; project from `COMPOSE_PROJECT_NAME`.
+5. Event payloads: `ops.backup` `{folder, files:[{name,size,sha256}]}`; `ops.backup_prune`
+   `{deleted:[{folder, files:[{name,size,sha256 from SHA256SUMS}]}]}`; `ops.restore_test` `{backup, ok, problems, orphans}`
+   (recorded also on a SHA-256 failure and on a count mismatch).
+6. Disk check: free >= 2 x the newest backup's files, or 2 x both databases (`pg_database_size`) for the first backup.
+7. Global lock: only the backup side is built (exclusive `pg_advisory_lock` on stdwork, `lock_timeout` =
+   `STD_BACKUP_LOCK_WAIT_S`). The writing commands (`run`, `review pull`, `writeback`, ...) do NOT yet take
+   `pg_advisory_lock_shared(hashtext('std.global'))`: D20a is only half true in production until that is built.
+8. Restore: image of `docker compose config --images`, label `std.restore-test=1` (no `std.test` label: no test seam in
+   production; the tests remove by `std.restore-test=1`), ephemeral port on 127.0.0.1, `pg_restore --no-owner --no-acl
+   --exit-on-error` as `postgres`; `orphans.check` runs on the restored pair (any non-zero count, repaired included, is a
+   failure; its event goes to the restored copy).
+9. Exit codes: 6 run active; 1 any other failure (disk, dump, mismatch, restore).
