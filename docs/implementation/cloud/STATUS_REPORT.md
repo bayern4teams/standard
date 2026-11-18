@@ -3,7 +3,7 @@
 The platform maps input databases to one set of reference entities, then writes the result back.
 Phase 0 builds the reference data. Phase 1 builds matching and write-back for one tier. Phases 2 and 3 build the other matching tiers and the release-change handling.
 
-Updated 2026-11-18 20:17Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
+Updated 2026-11-18 20:28Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
 
 Reminder: "finalized" means "Green except my gates" (G-VOCAB, G-SRC, G-NACE, Wikidata terms #214, and the missing embedder, reranker and decision model).
 
@@ -129,7 +129,7 @@ Tests: the last full pytest stage on head 51b7006 (no guard stage; the guard sta
 |---|---|---|---|---|
 | P0-S01 | pass | r12 PASS | 1.0 PASS | none |
 | P0-S02 | pass | r2 PASS | n/a | 4 owner items |
-| P0-S03 | pass | r3 PASS | ident.py 0.866 FAIL (core 0.9) | weak tests: survivors x_ch_str, not fixed (budget) |
+| P0-S03 | pass | r3 PASS | ident.py 0.866 -> 1.0 (67 of 67 mutants killed, clone B, new tests T90-T93 in 9b416d8, selection 244944e, TEST 68341ec; norm.py 1.0) | FINDING: the plan (10-phase-0.md, P0-S03 `pg_ident`) says a part containing `%` must be refused with a rename message; `src/standard/db/ident.py::pg_ident` has no such check and no locked test covers it: needs TEST -> IMPL (not done, budget). The new error-message tests compare message text copied from src (L2 weak: review) |
 | P0-S04 | pass | r2 PASS | not assessed (server DNS) | rerun needs a server with DNS |
 | P0-S05 | pass | r2 PASS | not assessed (server DNS) | rerun needs a server with DNS |
 | P0-S06 | pass | r2 PASS | modules pass; gate fails: M test P0-S06-T01 reaches no function | MUTATE.txt/test selection fix open |
