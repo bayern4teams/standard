@@ -3,7 +3,7 @@
 The platform maps input databases to one set of reference entities, then writes the result back.
 Phase 0 builds the reference data. Phase 1 builds matching and write-back for one tier. Phases 2 and 3 build the other matching tiers and the release-change handling.
 
-Updated 2026-11-18 02:10Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
+Updated 2026-11-18 02:31Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
 
 Reminder: "finalized" means "Green except my gates" (G-VOCAB, G-SRC, G-NACE, Wikidata terms #214, and the missing embedder, reranker and decision model).
 
@@ -16,8 +16,8 @@ Done means the tests pass and the red team passed. "Not checked" means the sourc
 | 0 | 17 | 1 | 0 | 0 | 0 | 0 | 2 | 14 |
 | 1 | 15 | 0 | 7 | 0 | 0 | 0 | 1 | 7 |
 | 2 | 11 | 8 | 0 | 0 | 0 | 3 | 0 | 0 |
-| 3 | 10 | 7 | 1 | 1 | 1 | 0 | 0 | 0 |
-| Total | 53 | 16 | 8 | 1 | 1 | 3 | 3 | 21 |
+| 3 | 10 | 8 | 0 | 2 | 0 | 0 | 0 | 0 |
+| Total | 53 | 17 | 7 | 2 | 0 | 3 | 3 | 21 |
 
 Full verify 2026-11-17 on head 1a3bc44: `4 failed, 1075 passed`; the 4 failures are owner gates (G-SRC, G-NACE and Wikidata terms, G-VOCAB). Phase 1 is finalized in the owner's sense (green except gates). Phase 2 is finalized in that sense too: full verify #2 (head eccfe25) gave `5 failed, 1 error, 1092 passed`; the 4 gate failures are owner gates (G-SRC, G-NACE and Wikidata terms, G-VOCAB, Wikidata release file) and the other two (P0-S06 T02 DNS on the server, P0-S17 T02 fixture timeout) pass when rerun alone. Not run: mutation gates, `--step` and acceptance runs are not run; the Phase 2 CI push waits for a GitLab runner (pipeline #179 stuck). Phase 3: P3-S01 and P3-S02 are built with red teams open.
 Nothing from this branch is merged to `main`.
@@ -90,10 +90,10 @@ Nothing from this branch is merged to `main`.
 | P3-S04 | Apply: safe changes automatic, the rest to review | Done: red team round 2 no medium or high (ee8f68c); round 1 FAIL fixed (TEST a8cc8ea, IMPL 5b72ae4, 91e58ec, ab2a344); 13 tests pass; owner items open (F4 second activate event after a crash, F5 open items of a superseded release, F6 seed-rule attach without review, automatic attribute case, decisions read back by re-running apply, Argilla layout) | Applies releases with review |
 | P3-S05 | Merges of canonical entities | Done: red team round 2 no medium or high (2aca05a); round 1 FAIL fixed (TEST 71c9bf4, IMPL 95f3ca3, 5d74d92); 11 + 2 tests pass; owner items open (who executes the merge for an accepted suggestion, GLEIF MERGED trigger, which entity survives, self-loop relation, candidates not moved, no mutation gate, misleading handler error message) | Entity merges |
 | P3-S06 | Splits of canonical entities | Done: red team round 2 no medium or high (a051e74); round 1 FAIL fixed (TEST 0e76ce2, 6a81d75, IMPL 366abac, 00de45f); 11 tests pass; owner items open (prompt format locked by tests, new entity status, split does not push, release-impact reset keeps the empty fingerprint) | Entity splits |
-| P3-S07 | Propagation to source databases and point-in-time queries | Built, red team open: TEST 4db47ba, 1297c3c, IMPL 6bfa97d, fc70094, def4052, 6b02ab3 (7 + 6 tests pass, migration 0016); round 1 FAIL (f641da1: 2 high, 2 medium) fixed; round 2 not started; owner items open (naive date read as UTC, when the source is read, JSON keys of entity at, T04 reading, migration number) |
+| P3-S07 | Propagation to source databases and point-in-time queries | Done: red team round 2 no medium or high (414f685); round 1 FAIL fixed (TEST 1297c3c, 2eac195, IMPL def4052, 6b02ab3); 13 tests pass, regression p3_s05/s06, p1_s09, p1_s12 pass; migration 0016; owner items open (naive date read as UTC, pending row written after the mapping commit, lock without timeout, when the source is read, JSON keys, T04 reading, migration number) | Pushes changes back and answers as-of queries |
 | P3-S08 | Nightly orphan check | Done with owner items: TEST 2707a15 (16 tests), IMPL e1aef22, 3e4968c, a2836b0; red team round 1 (757cf23): 2 medium the plan cannot decide (false orphan for an unapplied entity.propose; no lock timeout) are owner decisions, no fix cycle; lows open (refdata load without lock, non-numeric name_id) | Finds broken links |
-| P3-S09 | Backups and restore test | In work: test writer running | Backup and recovery |
-| P3-S10 | Phase-3 exit | Not started | Phase-3 exit |
+| P3-S09 | Backups and restore test | In work: TEST 52a049b (6 tests), implementer running | Backup and recovery |
+| P3-S10 | Phase-3 exit | In work: test writer running | Phase-3 exit |
 
 ## What works today end to end
 
