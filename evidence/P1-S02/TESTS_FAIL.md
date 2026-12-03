@@ -32,3 +32,28 @@ behaviour, not a typo or fixture error:
 |---|---|---|
 | `test_P1_S02_long_atomic_values_are_kept_apart_and_merged` | 1 | index row size error above |
 | `test_P1_S02_long_multi_value_cells_are_kept_apart_and_merged[delimited, json_array]` | 2 | same |
+
+## Round 2 — per-value failure of unstorable cells/values (owner decision 2026-12-03, RT-1/RT-2)
+
+`tests/contract/p1_s02/test_p1_s02_bad_value_failure.py` (9 tests, 3 fixtures × assertions).
+Local run at head 451a97a (no fix, `tests/pending.txt` not yet reopened):
+`PYTEST_XDIST_AUTO_NUM_WORKERS=1 .venv/bin/python -m pytest
+tests/contract/p1_s02/test_p1_s02_bad_value_failure.py -q --timeout=600` → `9 failed in 16.80s`
+(exit 1, log `~/std-logs/q1-p1s02-rt-red-1.log`). Every failure is the RT-1/RT-2 defect itself —
+`stream_binding` raises out of the run — not an import, typo or fixture error (the containers,
+`work_db` migrations and the rt2 clean first run all executed).
+
+| Test | Failure |
+|---|---|
+| `test_P1_S02_rt1_bad_json_cells_fail_only_themselves` | `psycopg.DataError: PostgreSQL text fields cannot contain NUL (0x00) bytes` at `run.stream()` (COPY of the `a\u0000b` part; the lone-surrogate cell in the same fixture is never reached) |
+| `test_P1_S02_rt2_clickhouse_nul_value_fails_only_its_own_row` | same DataError — the clean first run passed, the run with the NUL value aborted |
+| `test_P1_S02_rt2_clickhouse_nul_context_fails_only_its_own_pair` | `psycopg.errors.UntranslatableCharacter: unsupported Unicode escape sequence / \u0000 cannot be converted to text` (context JSON `{"country": "D\u0000E"}`) |
+| `test_P1_S02_after_a_partial_failure_the_0018_guards_still_hold[rt1, rt2-nul-value]` | DataError NUL at the scenario's stream |
+| `test_P1_S02_after_a_partial_failure_the_0018_guards_still_hold[rt2-nul-context]` | UntranslatableCharacter at the scenario's stream |
+| `test_P1_S02_second_clean_run_marks_nothing_new_failed[rt1, rt2-nul-value]` | DataError NUL at the scenario's stream |
+| `test_P1_S02_second_clean_run_marks_nothing_new_failed[rt2-nul-context]` | UntranslatableCharacter at the scenario's stream |
+
+Pending: `P1-S02` is back in `tests/pending.txt` with this commit, so without `--runxfail` each
+of these is an expected failure (strict xfail). The tests read the marker mechanism recommended
+in `progress.md` (stdwork 0019: `split_status` CHECK +`'failed'`, `raw_variant.save_status`
+default `'ok'`); with no 0019 they could not pass even if the run returned.

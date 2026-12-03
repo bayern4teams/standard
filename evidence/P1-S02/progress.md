@@ -178,3 +178,48 @@ Result (lead, 2026-11-12), code at cab8f60 on the test server:
 - `P1-S02` removed from `tests/pending.txt`; guards pass (8 of 8).
 
 STATE: P1-S02 built. Nothing owed.
+
+## Test writer (round 2 — owner per-value failure decision, 2026-12-03, decision-log #284 row)
+
+Graphs (E1): not used — test-only round on the existing harness; `values/stream.py`,
+`values/split.py` and stdwork 0004/0006/0018 read directly.
+
+Done: `tests/contract/p1_s02/test_p1_s02_bad_value_failure.py` — 9 tests over three RT
+fixtures (RT-1 PG json_array with a NUL-escape and a lone-surrogate cell next to good cells and
+one unclear cell; RT-2 CH atomic String with a real NUL byte after a clean run; RT-2 second
+fixture with the NUL in the context column). Each asserts: the run returns, the good rows load
+with the fixture's own counts, the bad cell/variant/pair is present and marked failed, nothing
+is half-written (the 0018 referential rules re-queried after the partial failure), and a second
+clean run changes nothing and marks nothing new. L3 proved locally (`9 failed in 16.80s`,
+`~/std-logs/q1-p1s02-rt-red-1.log`), rows in TESTS_FAIL.md; `P1-S02` re-added to
+`tests/pending.txt` (the 0018-round-2 precedent of P1-S01, commit a1287bc). `verify.sh --step`
+not run: the step's 67 finished tests would XPASS-fail under the reopened pending line (same
+deviation as that precedent); ruff check + format pass on the file.
+
+OPEN ITEM FOR THE OWNER — the failure-marker mechanism (the decision names none; tests read
+the recommended one, stdwork 0019):
+- `work.raw_cell.split_status` CHECK widened to ('ok','unclear','failed') — whole-cell failures
+  (the RT-1 JSON cells; the source cell text is plain ASCII, so it is the raw_cell key verbatim).
+- `work.raw_variant.save_status text NOT NULL DEFAULT 'ok' CHECK (save_status IN ('ok','failed'))`
+  — value- and context-level failures (the RT-2 NUL value and NUL context).
+Other options: a `flags` value on observed_value, or a separate `work.failed_value` table; any of
+them means editing the two marker queries in this file — everything else asserted is mechanism
+-neutral.
+
+Choices/limits the tests lock (each an open question if the owner reads it differently):
+1. Text PostgreSQL cannot store cannot key a marker row: a failed raw_variant is matched by its
+   context_hash and by substrings ("Ru", "st"; "ok") — any escaping/percent-encoding passes.
+2. `raw_variant.value_id` is NOT NULL with the 0018 composite FK: a value-level failed row must
+   point somewhere — 0019 either makes value_id nullable or the implementation adds a placeholder
+   observed_value. The tests accept both (they only pin the ok rows, save_status='ok', and the
+   failed markers). RT-1 is the exception: cell-level failure needs no value pointer (raw_cell
+   has no FK), so there observed_value is asserted EXACTLY equal to the good rows — an unstorable
+   cell must not leave a decision unit behind.
+3. Mixed cells with both a good and a bad part are NOT tested (the decision does not say whether
+   the good part loads); fixtures use one-part bad cells, per the owner reproducers.
+4. The pipeline `run` row not flipping to 'failed' is P1-S03 `match/pipeline.py` behaviour, not
+   asserted here (this file tests `stream_binding` itself).
+
+Next: implementer adds stdwork 0019 + per-value failure handling in `stream.py` (skip/mark the
+failing value in `_load`/`_merge`, keep the run transactional), then clears the pending line on
+the green run.
