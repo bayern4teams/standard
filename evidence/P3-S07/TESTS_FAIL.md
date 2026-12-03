@@ -40,3 +40,16 @@ Run on the server at aaf2452: `6 failed in 33.12s`. Failures are injected with a
 | `test_P3_S07_RT1_F4_entity_at_with_a_timestamp_without_an_offset_answers` | same `TypeError` |
 
 F4 asserts no time zone rule (the plan names none): exit 0, no traceback, and the answer for a date two days ahead equals the answer for an explicit offset (same calendar day in every zone, after every mapping). Owner item: which zone a date or timestamp without an offset means.
+
+## Owner decision #285 item 9 (bounded lock waits) — test round 2026-12-03
+
+Run locally (docker) at the round's HEAD: `pytest tests/contract/p3_s07/test_p3_s07_lock_timeout.py tests/unit/test_lock_wait.py -q -p no:randomly` → `4 failed, 3 passed in 70.58 s` (`~/std-logs/p3_s07_lockwait_contract2.log`; the unit file alone: `2 failed, 1 passed in 0.12 s`, `~/std-logs/p3_s07_lockwait_unit.log`). No mock: the holder is a second real PostgreSQL session; the world is the locked `env_file`/`work_db` fixtures (the session `refdb` container, no `refdb_loaded` volume). The red of LW01/LW02 is a failing test, not a hang: the CLI call carries a 30 s subprocess bound and the wait is injected to 2 s through `STD_LOCK_WAIT_S`.
+
+| Test | Failure reason |
+|---|---|
+| `test_P3_S07_LW01_a_writing_command_gives_up_naming_the_global_lock_holder` | `TestFailed: std events apply was still waiting for the lock after 30 s with STD_LOCK_WAIT_S=2: the wait is unbounded` (a session holds `pg_advisory_lock(hashtext('std.global'))`; `writer_lock` waits forever — its own comment says "the wait has no timeout") |
+| `test_P3_S07_LW02_events_apply_gives_up_naming_the_holder_while_another_applier_holds_its_lock` | same, behind `pg_advisory_lock(hashtext('std.events.apply'))` (`APPLIER_LOCK_SQL` has no timeout) |
+| `test_P3_S07_LW05_the_shared_lock_wait_defaults_to_60_seconds` | `AttributeError: 'Settings' object has no attribute 'std_lock_wait_s'` (the shared knob and its 60 s default do not exist) |
+| `test_P3_S07_LW06_the_shared_knob_is_an_int_and_reads_the_environment` | same `AttributeError` (environment injection of the knob) |
+
+Pass today — locked-behavior pins that must stay green: `test_P3_S07_LW03_backup_keeps_its_own_wait_and_exit_6_with_the_helper_present` (exit 6, "a run is active; backup skipped", still waited its `STD_BACKUP_LOCK_WAIT_S=5` with `STD_LOCK_WAIT_S=2` also set, nothing written — the copied `test_P3_S09_T01_...` assertions), `test_P3_S07_LW04_an_uncontended_writing_command_succeeds_with_the_knob_set` (exit 0), `test_P3_S07_LW07_backup_keeps_its_documented_lock_wait_default` (3600 unchanged).
