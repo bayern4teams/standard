@@ -71,7 +71,8 @@ NOTATION_PATTERNS = {
 EN_LABELS = {
     ("nace2", "01.11"): "01.11 Growing of cereals (except rice), leguminous crops and oil seeds",
     ("nace2", "C"): "C MANUFACTURING",
-    ("nace21", "01.11"): "01.11 Growing of cereals, other than rice, leguminous crops and oil seeds",  # fmt: skip
+    ("nace21", "01.11"): "01.11 Growing of cereals, other than rice, "
+    "leguminous crops and oil seeds",  # fmt: skip
     ("nace21", "C"): "C MANUFACTURING",
 }
 # A code the 2.1 file holds and the 2 file does not (the test re-derives the whole set
@@ -192,15 +193,17 @@ def test_P0_S07_T20_nace2_release_concepts_labels_and_parents() -> None:
     # Non-concept subjects (the 150 Collections and ConceptScheme entries with their own
     # skos:notations, the 3809 xkos ConceptAssociations) are not records: an aggregate like
     # '2a' or the scheme code 'NACE 2' must not appear.
-    assert not {"2a", "44a", "NACE 2"} & set(records), sorted({"2a", "44a", "NACE 2"} & set(records))
+    assert not {"2a", "44a", "NACE 2"} & set(records), sorted(
+        {"2a", "44a", "NACE 2"} & set(records)
+    )
     assert records["01.11"].parents == ["01.1"], records["01.11"].parents
     assert records["C"].parents == [], records["C"].parents
     assert EN_LABELS[("nace2", "01.11")] in {
         n.text for n in records["01.11"].names if n.lang == "en"
     }, [n.text for n in records["01.11"].names if n.lang == "en"]
-    assert EN_LABELS[("nace2", "C")] in {n.text for n in records["C"].names if n.lang == "en"}, (
-        [n.text for n in records["C"].names if n.lang == "en"]
-    )
+    assert EN_LABELS[("nace2", "C")] in {n.text for n in records["C"].names if n.lang == "en"}, [
+        n.text for n in records["C"].names if n.lang == "en"
+    ]
     # Every loader parent is the parent the file states (skos:broader resolved to notations).
     for notation, record in records.items():
         expected = parent_notations(nace2_path, file_concepts[notation])
@@ -236,9 +239,7 @@ def test_P0_S07_T21_nace21_release_counts_new_section_and_new_class() -> None:
         f"the loader built {len(records)} records, the file holds "
         f"{CONCEPT_COUNTS['nace21']} skos:Concept subjects"
     )
-    assert all(
-        r.authority == "nace21" and r.concept_type == "nace21_code" for r in parsed.records
-    )
+    assert all(r.authority == "nace21" and r.concept_type == "nace21_code" for r in parsed.records)
     assert set(records) == set(c21), (
         f"nace21 codes differ from the file: missing {sorted(set(c21) - set(records))[:10]}, "
         f"extra {sorted(set(records) - set(c21))[:10]}"
@@ -266,6 +267,7 @@ def test_P0_S07_T22_nace_notation_formats_are_the_dotted_codes() -> None:
     # Rev. 2 keeps the letters A-U; Rev. 2.1 holds exactly one concept with the letter V.
     assert "V" not in concepts("nace2", release_dir("nace2", VERSIONS["nace2"]))
     assert "V" in concepts("nace21", release_dir("nace21", VERSIONS["nace21"]))
+
     # Level counts the notation shape implies (measured): nace2 21/88/272/615, nace21 22/87/287/651.
     def level(notation: str) -> int:
         for depth, pattern in enumerate(

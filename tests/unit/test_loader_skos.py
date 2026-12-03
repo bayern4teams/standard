@@ -40,7 +40,10 @@ def parse(source: str, folder: Path) -> Parsed:
 
 def rdf_doc(descriptions: list[str]) -> str:
     body = "\n\n".join(descriptions)
-    return f'<?xml version="1.0" encoding="UTF-8"?>\n<rdf:RDF xmlns:rdf="{NS_RDF}">\n{body}\n' "</rdf:RDF>\n"
+    return (
+        f'<?xml version="1.0" encoding="UTF-8"?>\n<rdf:RDF xmlns:rdf="{NS_RDF}">\n{body}\n'
+        "</rdf:RDF>\n"
+    )
 
 
 def description(about: str, lines: list[str]) -> str:
@@ -101,16 +104,30 @@ def nace2_doc() -> str:
             # a section: notation and labels in one Description, no broader
             description(
                 base + "C",
-                concept_lines("C", [("en", "C MANUFACTURING"), ("de", "C VERARBEITENDES GEWERBE")], None),
+                concept_lines(
+                    "C",
+                    [("en", "C MANUFACTURING"), ("de", "C VERARBEITENDES GEWERBE")],
+                    None,
+                ),
             ),  # fmt: skip
             # a division split over TWO Descriptions of the same subject (the real files do this)
-            description(base + "01", concept_lines(None, [("en", "01 Crop and animal production")], base + "C")),
+            description(
+                base + "01",
+                concept_lines(None, [("en", "01 Crop and animal production")], base + "C"),
+            ),
             description(base + "01", concept_lines("01", [], None)),  # fmt: skip
             # a group and a class, each in one Description; notation form is the dotted code
-            description(base + "011", concept_lines("01.1", [("en", "01.1 Growing of cereals")], base + "01")),
+            description(
+                base + "011",
+                concept_lines("01.1", [("en", "01.1 Growing of cereals")], base + "01"),
+            ),
             description(
                 base + "0111",
-                concept_lines("01.11", [("en", "01.11 Growing of cereals (except rice)")], base + "011"),
+                concept_lines(
+                    "01.11",
+                    [("en", "01.11 Growing of cereals (except rice)")],
+                    base + "011",
+                ),
             ),  # fmt: skip
             # NOT concepts even though they carry a notation: the loader must ignore them
             description(
@@ -118,7 +135,8 @@ def nace2_doc() -> str:
                 [
                     '<rdf:type rdf:resource="' + NS_SKOS + 'Collection"/>',
                     f'<skos:notation xmlns:skos="{NS_SKOS}">2a</skos:notation>',
-                    f'<skos:prefLabel xmlns:skos="{NS_SKOS}" xml:lang="en">Aggregate</skos:prefLabel>',
+                    f'<skos:prefLabel xmlns:skos="{NS_SKOS}"'
+                    ' xml:lang="en">Aggregate</skos:prefLabel>',
                 ],
             ),
             description(
@@ -160,10 +178,22 @@ def test_skos_loader_parses_a_nace21_folder_with_its_authority(tmp_path: Path) -
     doc = rdf_doc(
         [
             # 2.1 adds the section V; the URI host part carries the dotted version 'nace2.1'
-            description(base + "V", concept_lines("V", [("en", "V Other service activities")], None)),
-            description(base + "6210", concept_lines("62.10", [("en", "62.10 Programming")], base + "621")),
-            description(base + "621", concept_lines("62.1", [("en", "62.1 Software development")], base + "62")),
-            description(base + "62", concept_lines("62", [("en", "62 Computer programming")], base + "V")),
+            description(
+                base + "V",
+                concept_lines("V", [("en", "V Other service activities")], None),
+            ),
+            description(
+                base + "6210",
+                concept_lines("62.10", [("en", "62.10 Programming")], base + "621"),
+            ),
+            description(
+                base + "621",
+                concept_lines("62.1", [("en", "62.1 Software development")], base + "62"),
+            ),
+            description(
+                base + "62",
+                concept_lines("62", [("en", "62 Computer programming")], base + "V"),
+            ),
         ]
     )
     parsed = parse("nace21", put(tmp_path / "nace21", NACE21_FILE, doc))

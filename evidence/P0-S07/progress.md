@@ -351,3 +351,4 @@ Deviations / open items (for the lead):
 Next: nothing; waiting for the red team and the lead.
 
 Kinds wiring (2026-12-03): loader name kinds nace_title/nace_code approved by the owner (decision-log row #290) and added to seed.TRUST as (common,True)/(code,True); concept kinds nace2_code/nace21_code were already in the seed. First live load verification follows in the LEAD log.
+- Lint wrap of 2026-12-03, 12 E501 lines wrapped in test_loader_skos.py + test_p0_s07_skos_nace.py (plus ruff format, both already demanded it at HEAD); ast.dump of HEAD vs HEAD is identical for both modules (proof: scratch dumps test_loader_skos 22655 chars, test_p0_s07_skos_nace 43120 chars); behavior byte-identical.
