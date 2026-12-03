@@ -204,7 +204,7 @@ dl naics2022 2022 "$C/concordances/2022_to_2017_NAICS.xlsx"
 dl naics2022 2022 "$C/concordances/2017_NAICS_to_ISIC_4.xlsx"      # no direct NAICS 2022→ISIC table: chain 2022→2017→ISIC 4
 ```
 
-- **NACE Rev.2 / 2.1:** published on the EU vocabulary portal ShowVoc ([NACE 2.1 dataset](https://showvoc.op.europa.eu/#/datasets/ESTAT_Statistical_Classification_of_Economic_Activities_in_the_European_Community_Rev._2.1._%28NACE_2.1%29/downloads)). The direct file URLs are **UNVERIFIED**; download them manually from that page. Eurostat's correspondence page lists only NACE 2→2.1.
+- **NACE Rev.2 / 2.1:** official RDF releases (owner format decision 2026-12-03, decision-log #287; the plan's "CSV/XLSX code+title or stop and ask" clause was triggered — ShowVoc publishes no CSV/XLSX and no Rev.2 project). **Rev.2.1:** ShowVoc official distribution `https://showvoc.op.europa.eu/semanticturkey/downloads/ESTAT_Statistical_Classification_of_Economic_Activities_in_the_European_Community_Rev._2.1._%28NACE_2.1%29/distributions/dist_29_9_2026.zip` (RDF/XML inside, dated 2026-09-29; anonymous download verified 2026-12-03). **Rev.2:** EU Vocabularies (Publications Office, dataset version 20261118-0) `http://publications.europa.eu/resource/distribution/nace2/20261118-0/rdf/skos_core/ESTAT-NACE2.rdf` via `https://op.europa.eu/o/opportal-service/euvoc-download-handler` (dataset page https://op.europa.eu/en/web/eu-vocabularies/dataset/-/resource?uri=http://publications.europa.eu/resource/dataset/nace2; anonymous download verified 2026-12-03). ShowVoc has **no** NACE Rev.2 project (full anonymous project list pulled 2026-12-03); Eurostat RAMON is retired (404). Eurostat's correspondence page lists only NACE 2→2.1.
 - Licences: UNSD terms **UNVERIFIED**; Census files are US government works.
 
 ### 4.5 Majors
@@ -371,6 +371,6 @@ Unpacked files and the database with indexes and vectors will be several times l
 
 1. ~~ISCED-F 2013~~ **resolved**: Eurostat SDMX codelist (§4.5). Wikidata was checked and is not usable: property P12446 "ISCED field" has only 2 uses.
 2. **SOC 2018 ↔ ISCO-08 crosswalk:** the file location is unverified (bls.gov blocks automated access).
-3. **NACE Rev.2 / 2.1 file URLs** on ShowVoc: unverified.
+3. **NACE Rev.2 / 2.1 file URLs:** resolved 2026-12-03 — official RDF from ShowVoc (2.1) and EU Vocabularies (Rev.2), URLs and sha256 in §4.4 and decision-log #287.
 4. **Licence texts to confirm:** ESCO, ISCO, ISIC, ELF, SIL ISO 639-3, QLever usage terms.
 5. **PostgreSQL version** for the new reference DB (17 proposed): confirm with the DBA.
