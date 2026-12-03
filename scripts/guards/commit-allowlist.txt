@@ -29,3 +29,4 @@ a8c4d1f1541de3c789c30454d4ffeaf37797689a path evidence/P1-S04/REDTEAM_round4.md 
 488bd244ad5707d608f2800eb76e8e44e46b7087 path docs/decision-log.md # owner decision rows 278-286 written under EXECUTE-2026-12-03 §3 authority; the never-change rule stays for every other commit
 73c7df4281c752dc77fa4f7bd6d5429dd1a806cb path docs/decision-log.md # owner decision row 287 (G-NACE RDF format) written same day; owner chose the sha-allowlist fix in chat 2026-12-03 ("i choose option 1"); flagged for the owner in the final report
 73c7df4281c752dc77fa4f7bd6d5429dd1a806cb path docs/reference-data-setup.md # verified NACE official URLs + sha256 for the two registered releases, same owner decision 287; flagged for the owner in the final report
+7ac550584223b2f18f41a2263dfb535bfd7539c5 path docs/decision-log.md # owner decision row 290 (NACE kinds); same owner option-1 allowlist authority (chat 2026-12-03); flagged for the owner in the final report
