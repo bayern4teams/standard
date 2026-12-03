@@ -13,7 +13,9 @@ T07. The surface the tests use is the smallest one (open questions in progress.m
   `chat(messages, schema=None) -> dict` (the `choices[0].message`). `role` is the middle word of
   the settings keys: `embed`, `rerank`, `decision`, `llm`.
 - `ask(client, state, questions) -> {question id: {option: probability}}` in
-  `standard.models.systemone`.
+  `standard.models.systemone`. `questions` stays the list `[{"id", "type", "criteria"}]` (the
+  accepted P2-S02 surface); the adapter converts it to the live wire form — `POST /decide` with
+  `questions` as a dict keyed by id (EXECUTE-2026-12-03 Q3).
 - `std model send --role llm --binding ID`: sends the binding's observed values to the endpoint of
   the role in one batch; when the retries run out it queues them and exits 0 with "N values queued".
 
@@ -73,7 +75,14 @@ def gpu_client(role: str, **overrides: Any) -> Any:
     client = ModelClient(gpu_settings(role, **overrides))
     if not client.health(role):
         pytest.fail(ENDPOINT_DOWN.format(role=role), pytrace=False)
-    record_fact("gpu_models", role, client.models(role))  # 03 §5: the model IDs go to the evidence
+    if role == "decision":
+        # Service fact of the owner's live decider (EXECUTE-2026-12-03 Q3, probed 2026-12-03): it
+        # answers `/health` and `POST /decide` but serves no `/models` (HTTP 404), so the model
+        # IDs cannot be recorded; the evidence records that fact instead (03 §5 records it).
+        record_fact("gpu_models", role, "no /models on the decision service (live, 2026-12-03)")
+    else:
+        # 03 §5: the model IDs go to the evidence.
+        record_fact("gpu_models", role, client.models(role))
     return client
 
 

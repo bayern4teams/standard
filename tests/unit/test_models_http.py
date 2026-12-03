@@ -1,6 +1,12 @@
 """Unit tests of `standard.models.client` and `systemone` over real HTTP (30-phase-2.md P2-S02):
 a stdlib server (`model_server.py`) records what the client sends. The expected request bodies,
-header and status sets are written from the plan's table, not taken from the code."""
+header and status sets are written from the plan's table, not taken from the code.
+
+Exception: the System-One wire is pinned to the owner's LIVE decision service, not the plan's
+table (`docs/implementation/local/EXECUTE-2026-12-03.md` Q3, probed live 2026-12-03):
+`POST /decide` on the service root with `questions` as a dict keyed by question id (no `id`
+field inside); a choice answer carries `probabilities` plus `type`, `choice` and `confidence`;
+a noul answer carries a bare `noul` score and no probabilities."""
 
 from __future__ import annotations
 
@@ -102,17 +108,65 @@ def test_chat_is_deterministic_and_wraps_the_schema_per_engine(tmp_path: Path) -
     }
 
 
-def test_systemone_request_is_the_plan_body(tmp_path: Path) -> None:
+def test_systemone_request_is_the_live_decide_body(tmp_path: Path) -> None:
+    """EXECUTE-2026-12-03 Q3 (probed live on the owner's decider): `ask` keeps its list form and
+    sends `POST /decide` (service root, not `/v1` and not `/systemone`) with `questions` as a
+    dict keyed by question id and no `id` field inside."""
     questions = [{"id": "q1", "type": "choice", "criteria": {"yes": "y", "no": "n"}}]
     reply = {"answers": {"q1": {"probabilities": {"yes": 0.75, "no": 0.25}}}}
 
     with serving(always(200, reply)) as server:
-        out = ask(ModelClient(settings_for(tmp_path, server.url)), "state", questions)
+        ask(ModelClient(settings_for(tmp_path, server.url)), "state", questions)
 
     (request,) = server.requests
-    assert request["path"] == "/systemone"
-    assert request["body"] == {"model": "dm", "state": "state", "questions": questions}
-    assert out == {"q1": {"yes": 0.75, "no": 0.25}}
+    assert (request["method"], request["path"]) == ("POST", "/decide")
+    assert request["body"] == {
+        "model": "dm",
+        "state": "state",
+        "questions": {"q1": {"type": "choice", "criteria": {"yes": "y", "no": "n"}}},
+    }
+    assert request["auth"] == f"Bearer {KEY}"
+
+
+def test_systemone_choice_answer_keeps_only_the_probabilities(tmp_path: Path) -> None:
+    """The live choice answer carries `type`, `choice` and `confidence` next to `probabilities`
+    and a top-level `usage` (probed live 2026-12-03); none of them may break parsing and none
+    reaches the caller: `ask` returns exactly `{id: {option: probability}}`."""
+    probabilities = {"noul": 0.9342936594994765, "routine": 0.06570634050052343}
+    reply = {
+        "answers": {
+            "urgent": {
+                "type": "choice",
+                "probabilities": probabilities,
+                "choice": "noul",
+                "confidence": 0.8685873189989531,
+            }
+        },
+        "usage": {"input_tokens": 98, "output_tokens": 0, "sequences": 1},
+    }
+    questions = [{"id": "urgent", "type": "choice", "criteria": {"noul": "y", "routine": "n"}}]
+
+    with serving(always(200, reply)) as server:
+        out = ask(ModelClient(settings_for(tmp_path, server.url)), "state", questions)
+
+    assert out == {"urgent": probabilities}
+
+
+def test_systemone_noul_answer_stays_an_ask_owner_error(tmp_path: Path) -> None:
+    """The live service answers a `noul` question with a bare `noul` score and no
+    probabilities (probed live 2026-12-03). The accepted P2-S02 surface of `ask` is
+    `{id: {option: probability}}` only (progress.md), so the current refusal is pinned
+    verbatim; answering noul is a decision for the step that first needs it."""
+    reply = {
+        "answers": {"urgent": {"type": "noul", "noul": 0.6645773051301216}},
+        "usage": {"input_tokens": 88, "output_tokens": 0, "sequences": 1},
+    }
+    questions = [{"id": "urgent", "type": "noul", "criteria": {"noul": "y", "routine": "n"}}]
+
+    with serving(always(200, reply)) as server, pytest.raises(ModelError) as excinfo:
+        ask(ModelClient(settings_for(tmp_path, server.url)), "state", questions)
+
+    assert "systemone answer shape differs: ask owner" in str(excinfo.value)
 
 
 def test_timeouts_come_from_the_settings(tmp_path: Path) -> None:

@@ -51,3 +51,43 @@
 - Done: step check re-run on the server (`4 failed, 553 passed`, as claimed); probes `redteam/test_rt2_p2s02.py` (R1 to R4, R6) and in-memory mutants (`redteam/mutants_plugin.py`, R5), raw in `redteam/raw/probes_run2a.log` and `mutants_run2b.log`; round 1 probe `test_d8_concurrency` updated to the new refusal. Guards 8 of 8. `REDTEAM.md` has a "Round 2" section (round 1 stays above it at the lead's request).
 - Verdict round 2: PASS. RT1 to RT6 closed. New LOW non-blocking: S02-RT8 (embed indexes and vector values unchecked), S02-RT9 (System-One probabilities unchecked), S02-RT10 (`httpx.DecodingError` raw). S02-RT7 and the thread pool stay OWNER; "queued values first" and the batch size stay LIMIT.
 - Not checked: live endpoints, mutation gate, `verify.sh`, `mypy`.
+
+## Test writer, Q3 retarget (System-One live wire, 2026-12-03)
+
+- Graphs: not used (three small files read directly, per the earlier sections).
+- Owner-authorized by `docs/implementation/local/EXECUTE-2026-12-03.md` Q3. Re-probed the live
+  decider from this laptop the same day: `GET /health` -> 200 `{"ok":true,...}`;
+  `POST /decide` with `{state, questions:{id:{type,criteria}}}` -> 200, choice answers carry
+  `probabilities` + `type`/`choice`/`confidence` and top-level `usage`; `type:"noul"` questions
+  answer `{"type":"noul","noul":<score>}` (no probabilities); the body also tolerates the
+  current `model` key; `/systemone` and `/v1/decide` -> 404; `/models` -> 404.
+- Done: `tests/unit/test_models_http.py` replaces `test_systemone_request_is_the_plan_body`
+  with three live-contract pins — `test_systemone_request_is_the_live_decide_body` (mock must
+  receive `POST /decide`, body `{model, state, questions}` with questions-as-dict keyed by id,
+  no `id` inside; Bearer header), `test_systemone_choice_answer_keeps_only_the_probabilities`
+  (live extra fields must not break parsing and must not leak into the result),
+  `test_systemone_noul_answer_stays_an_ask_owner_error`. `p2_s02_world.gpu_client` no longer
+  calls `models("decision")` (the decider serves no `/models`; the 404 failed T06 and P2-S06
+  before `ask` ran) and records that service fact instead. `ask`'s public list surface and
+  T06's body are unchanged (accepted P2-S02 semantics; the list->dict conversion is the
+  adapter's job).
+- Noul decision pinned: current `ask` raises `ModelError` "systemone answer shape differs: ask
+  owner" on a noul answer; the accepted surface is `{id: {option: probability}}` and the plan
+  names only `answers[id].probabilities`, so nothing accepted says how to answer noul — the
+  refusal is pinned verbatim; deciding the noul surface belongs to the step that first needs it.
+- Base-URL resolution (flag for the implementer): with the current `.env`
+  `STD_DECISION_URL=http://10.10.9.45:8003/v1`, client base+path joining makes `/decide`
+  unreachable (and even `/health` -> `/v1/health` 404, so T06 reports the endpoint down).
+  Proposed resolution: the decision service's base is its **origin** — set
+  `STD_DECISION_URL=http://10.10.9.45:8003` (the owner's connection sheet, EXECUTE §4 "decider:
+  http://10.10.9.45:8003 — POST /decide"; the `/v1` suffix comes from the old
+  MODEL-SUGGESTION template). If the lead keeps `/v1` in `.env`, the code must resolve the
+  decision base to the origin (strip a trailing `/v1` for role `decision`). The unit pin uses
+  base = mock origin and asserts path `/decide`, consistent with either fix.
+- Red proof (`~/std-logs/q3-systemone-red.log`, current adapter):
+  `test_systemone_request_is_the_live_decide_body` fails
+  `('POST', '/systemone') == ('POST', '/decide')`;
+  T06 fails with the 03 §5 message because `/v1/health` is 404; extra-field and noul pins are
+  already green (they pin behaviour to keep).
+- `tests/pending.txt` is empty — no pending line exists for these files, so none was added:
+  these updated accepted-step tests go red->green with the IMPL commit in the same batch.
