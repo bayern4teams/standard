@@ -19,3 +19,15 @@ The missing behaviour of T03 is a `BEFORE TRUNCATE` statement trigger (`work.for
 `suggestion` and `match_policy_version`; `decision_event` (0001) and `value_mapping` (0004) have one. The three UPDATE/DELETE
 rules are in place on all five tables. With `P3-S10` in `tests/pending.txt`, a passing test is a strict xpass in a normal run:
 the implementer removes the line in the last commit.
+
+## Round: EXECUTE-2026-12-03 (F1)
+
+Local run (this machine, head before 0018): `PYTEST_XDIST_AUTO_NUM_WORKERS=1
+.venv/bin/python -m pytest tests/contract/p3_s10/test_p3_s10_truncate_history.py -q` →
+`1 failed in 4.01s`. The test fails on the hostile write itself: the planted row is verified
+first and the `work_db` fixture migrated the database cleanly, so this is the missing behaviour
+(owner decision #285 item 8), not an import or fixture error.
+
+| Test | Failure |
+|---|---|
+| test_P3_S10_F1_write_history_key_truncate_refused | `Failed: DID NOT RAISE RaiseException` — `TRUNCATE work."write_history_key"` succeeded as `std_admin` (no TRUNCATE trigger; REDTEAM round-1 F1) |

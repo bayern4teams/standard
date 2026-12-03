@@ -65,3 +65,11 @@ Open: T04 stays blocked (owner items 8 and 9 above); `full_verify` tests are exc
 
 Graphs not used (catalog SQL). Done: re-run of p3_s10 (12 passed, T04 G-SRC), own SQL on a scratch postgres:17 with stdwork 0001 to 0017,
 `REDTEAM.md` written. Finding F1 (medium): `write_history_key` has no TRUNCATE guard. Next: lead decides F1 (plan list of T03).
+
+## Round: EXECUTE-2026-12-03 (F1)
+
+Test writer (owner decision #285 item 8, batched into stdwork migration 0018). Graphs not used: single-table guard; the mechanism was read in `0017_records_no_truncate.sql` and `0001_core.sql` (`work.forbid_change`), the style copied from `test_p3_s10_records.py` (T03, the 0017 test) and `test_p1_s01_migration_0018.py`.
+- Done: `tests/contract/p3_s10/test_p3_s10_truncate_history.py` — `test_P3_S10_F1_write_history_key_truncate_refused`: plants one `write_history_key` record (batch + key row, the 0009 shape), asks `TRUNCATE` plain and `... CASCADE` as `std_admin` — both must fail with the rule's own text (`append-only table write_history_key: TRUNCATE is not allowed (design.md D35)`, a `RaiseException` as in `test_P2_S01_T01`), rows unchanged afterwards. `P3-S10` added to `tests/pending.txt`; failure row appended to `TESTS_FAIL.md`.
+- Proof run (local, head before 0018): `1 failed in 4.01s` — `Failed: DID NOT RAISE RaiseException`: the table is still truncatable (F1 open, missing behaviour, not a fixture error). Log: `~/std-logs/q1-p3s10-test.log`.
+- Next: IMPL commit adds `write_history_key_no_truncate` to 0018 and removes the pending line.
+- Open questions: none.
