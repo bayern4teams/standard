@@ -25,3 +25,30 @@ Open points for the lead (A1):
 ## SEED-EVENTS resolved (owner, chat, 2026-11-09: "(a) Normal IDs")
 
 The two contradiction points above (locked P0-S05 T01 and the negative seed IDs) are closed. `stdwork/0004_bindings_values.sql` seeds the 12 `policy.change` events (one per entity type, actor system, reason unchanged) with normal identity IDs: no `OVERRIDING SYSTEM VALUE`, no negative row numbers. The P0-S05 tests and unit helpers were adapted in 38ca58c and 5fa49e7 (baseline counts, restart above `max(decision_event)`, the activation event number read from the table); see `evidence/P0-S05/progress.md` and `TESTS_FAIL.md`.
+
+## Test writer (round 2, owner F1/F2, 2026-12-03)
+
+Graphs: not used again — the task is three SQL-level guarantees on tables whose DDL I read
+directly (`0003`/`0004` plan text + `0017`), no structural code exploration needed.
+
+Done:
+- `tests/contract/p1_s01/test_p1_s01_migration_0018.py`: three tests for the owner decisions
+  #284 (2)/(3) — F1 `valid_to >= valid_from` CHECK, F2 cross-binding `raw_variant`,
+  F2 dangling `part_value_ids`. Only the `work_db` fixture (fresh stdwork on the `refdb`
+  container, as in test_p1_s01_schema.py); no `refdb_loaded`, no reference-world load.
+- L3 proved locally: `PYTEST_XDIST_AUTO_NUM_WORKERS=1 .venv/bin/python -m pytest
+  tests/contract/p1_s01/test_p1_s01_migration_0018.py -q` → 3 failed, each at the first hostile
+  write with `DID NOT RAISE` (the DB still accepts the row). Log: ~/std-logs/q1-p1s01-test.log.
+  Rows in TESTS_FAIL.md. `P1-S01` added to tests/pending.txt.
+
+Choices the owner text leaves open (recorded here):
+- F1 tests pin `CheckViolation` (the decision names a CHECK explicitly); the valid_to==valid_from
+  boundary is asserted ACCEPTED because the decision spells ">=".
+- F2 tests accept any IntegrityError or RAISE (mechanism not pinned, per task): FK, CHECK or
+  guard-trigger all pass; the correct writes (own-binding variant, real ids, empty array +
+  'unclear') must stay accepted.
+
+Next: implementer writes `stdwork/0018_*.sql`; then remove P1-S01 from pending.txt at the step's
+green run.
+
+Open questions for the lead: none.
