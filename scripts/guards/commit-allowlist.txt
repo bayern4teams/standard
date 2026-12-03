@@ -26,3 +26,4 @@ d16b4a1f87ac675a7b7ef1c42d114fda465f8a6e subject IMPL P3-S10 # WIP IMPL P3-S10 [
 d23f7a81fe3d1920ed4147d08e4c89486ea4ff57 subject IMPL P3-S09 # WIP IMPL P3-S09: mutmut also_copy (its subject already passes, the entry records the owner's exception note)
 a8c4d1f1541de3c789c30454d4ffeaf37797689a path evidence/P1-S04/REDTEAM_round4.md # red team round 4 report kept its own file name (#165 lists only REDTEAM.md, redteam/, progress.md); surfaced when the 2026-12-03 subject allowlist un-masked this check; lead added under the EXECUTE-2026-12-03 §3.3 mechanism, flagged for the owner in the final report
 693b8d00dac90cecd979778bcdb2b835068cf6e7 path evidence/P0-S09/REDTEAM_round2.md # same as the entry above (round 2 report of P0-S09)
+488bd244ad5707d608f2800eb76e8e44e46b7087 path docs/decision-log.md # owner decision rows 278-286 written under EXECUTE-2026-12-03 §3 authority; the never-change rule stays for every other commit
