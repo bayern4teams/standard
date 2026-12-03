@@ -88,6 +88,12 @@ ignore_missing_imports = true
 module = ["scipy.stats"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+# C5: argilla==2.8.0 (the review extra named by the plan, EXECUTE-2026-12-03 Q6) ships no py.typed and
+# no stub package; added by the lead for the Q6 mypy --strict gate; owner approval PENDING; review 2027-03-03
+module = ["argilla", "argilla.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 # AGENTS.md L7: tests/conftest.py stops the session unless pytest runs strict.
 strict = true
