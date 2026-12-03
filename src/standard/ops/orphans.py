@@ -89,7 +89,7 @@ def check(settings: Settings) -> tuple[dict[str, dict[str, Any]], int]:
         psycopg.connect(settings.std_work_url.get_secret_value()) as work,
     ):
         # One applier at a time, so that the repair cannot meet a live `std events apply`.
-        events.take_applier_lock(work)
+        events.take_applier_lock(work, settings)
         report: dict[str, dict[str, Any]] = {}
         for name, table, column in WORK_ENTITY_REFS:
             query = sql.SQL("SELECT DISTINCT {c} FROM {t} WHERE {c} IS NOT NULL").format(

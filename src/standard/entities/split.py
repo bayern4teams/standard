@@ -218,7 +218,8 @@ def split(
         psycopg.connect(settings.std_ref_url.get_secret_value()) as ref,
         psycopg.connect(settings.std_work_url.get_secret_value()) as work,
     ):
-        events.take_applier_lock(work)  # one split (or apply) at a time: the rules stay true
+        # one split (or apply) at a time: the rules stay true
+        events.take_applier_lock(work, settings)
         check(ref, a)
         check_pending(work, a)
         chosen = ask(ref, a, n)

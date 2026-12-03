@@ -334,7 +334,8 @@ def db_command(settings: Settings, args: argparse.Namespace) -> int:
             if target in (db, "all"):
                 url = migrations.database_url(admin, apps[db])
                 if args.command == "migrate":
-                    lines.append(f"{db}: {migrations.migrate(db, url, root)} applied")
+                    n = migrations.migrate(db, url, root, lock_wait_s=settings.std_lock_wait_s)
+                    lines.append(f"{db}: {n} applied")
                 else:
                     lines += migrations.status(db, url, root)
     except migrations.MigrationError as exc:
@@ -368,7 +369,7 @@ def events_command(settings: Settings) -> int:
             psycopg.connect(settings.std_ref_url.get_secret_value()) as ref,
             psycopg.connect(settings.std_work_url.get_secret_value()) as work,
         ):
-            events.take_applier_lock(work)
+            events.take_applier_lock(work, settings)
             while True:
                 report = events.apply_pending(ref, work)
                 applied, skipped = applied + report.applied, skipped + report.skipped

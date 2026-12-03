@@ -37,6 +37,7 @@ from pydantic import SecretStr
 
 from standard import events
 from standard.config import Settings
+from standard.db import lockwait
 from standard.ops import orphans
 
 ACTOR = events.Actor("std ops backup", "system")
@@ -75,9 +76,10 @@ def retention(names: Iterable[str], today: date) -> set[str]:
 @contextmanager
 def writer_lock(settings: Settings) -> Iterator[None]:
     """Hold the shared global lock on stdwork while a writing command runs (plan, "Global lock").
-    Waits while `std ops backup` holds the exclusive lock, and says so; the lock ends with the
-    connection. ponytail: if stdwork is unreachable the command runs without the lock and reports
-    that database itself; the wait has no timeout (a backup is bounded by its own run)."""
+    Waits up to `STD_LOCK_WAIT_S` while `std ops backup` holds the exclusive lock and says so; on
+    timeout the shared helper (#285-9) names the holder's pid, says to retry, and exits nonzero.
+    The lock ends with the connection. ponytail: if stdwork is unreachable the command runs
+    without the lock and reports that database itself."""
     try:
         conn = psycopg.connect(settings.std_work_url.get_secret_value(), autocommit=True)
     except psycopg.Error:
@@ -93,7 +95,15 @@ def writer_lock(settings: Settings) -> Iterator[None]:
                 file=sys.stderr,
                 flush=True,
             )
-            conn.execute(SHARED_SQL)
+            lockwait.acquire(
+                conn,
+                SHARED_SQL,
+                [],
+                name="std.global",
+                holder=lockwait.key_holder("std.global"),
+                url=settings.std_work_url.get_secret_value(),
+                wait_s=settings.std_lock_wait_s,
+            )
         yield
 
 

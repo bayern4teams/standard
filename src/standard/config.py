@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     std_data_dir: Path | None = None
     backup_dir: Path | None = None
     std_backup_lock_wait_s: int = Field(3600, ge=1)  # P3-S09: a starting value
+    # #285 item 9: the ONE shared advisory-lock wait (`db/lockwait.py`); backup keeps its own key
+    std_lock_wait_s: int = Field(60, ge=1)
     # reference server; the URLs carry passwords
     std_admin_url: SecretStr
     std_ref_url: SecretStr

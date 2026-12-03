@@ -103,3 +103,32 @@
 - Knob proposed to the implementer (smallest): one `Settings` field `std_lock_wait_s: int = Field(60, ge=1)` plus ONE shared helper that (like `backup()` F10) sets `lock_timeout` to the knob and `client_connection_check_interval` to 1 s, runs the blocking lock SQL, and on `LockNotAvailable` prints a one-line stderr error naming the lock, the holder's pid (`pg_locks` on the same advisory key joined to `pg_stat_activity`) and "retry later", and exits nonzero. Sites found: `backup.writer_lock`'s shared wait (`SHARED_SQL`), `propagate` per-binding `LOCK_SQL` (the REDTEAM R2-5 LIMIT, the worst offender), `events.APPLIER_LOCK_SQL`, `review/queue.PULL_LOCK_SQL`, `db/migrate._LOCK`. Excluded (decision): `backup.LOCK_SQL` itself — LW03/LW07 pin its exit-6 and 3600 default against the helper. Non-waits untouched: the `pg_try_advisory_lock` sites (`writeback/pg.py`, `match/pipeline.py`, `bench/harness.py`).
 - Open question (for the lead): for the per-binding `propagate` loop the decision's "one-line error" is ambiguous — exit nonzero with that line, or keep the per-binding style (fold into `work.writeback_pending` and continue)? LW01/LW02 pin only the CLI-level waits; the propagate wait is not contract-pinned (it needs the full source world; R2-5's probe shape suffices once the behavior is decided).
 - Next: the implementer adds the field and the helper and routes the five waits through it; LW01/LW02/LW05/LW06 must go green and LW03/LW04/LW07 must stay green.
+
+## Implementer — owner decision #285 item 9 (shared 60 s lock-wait), 2026-12-03
+
+- Graphs: not used (no codebase-memory project indexed for this path; the five wait sites named in the Test writer section were read
+  and edited directly, plus every caller of `take_applier_lock` and `migrate`).
+- Done: `Settings.std_lock_wait_s` (`STD_LOCK_WAIT_S`, `Field(60, ge=1)`, `.env.example` line) and ONE shared helper
+  `src/standard/db/lockwait.py::acquire` (like `backup()` F10: sets `lock_timeout` to the knob and
+  `client_connection_check_interval` to 1 s, runs the blocking lock SQL; on `LockNotAvailable` prints ONE stderr line naming the lock,
+  the holder's server backend pid (`pg_locks` on the advisory key, `hashtext` compared masked to unsigned `oid`, joined to
+  `pg_stat_activity` of the same database) and "retry later", and exits 1 — via `SystemExit`, so a command handler's redacted-failure
+  `except Exception` cannot fold it; `lock_timeout` is reset to 0 after a successful wait). Routed: `writer_lock`'s shared
+  `std.global` wait, `propagate`'s per-binding `LOCK_SQL`, `events.take_applier_lock` (all six callers pass `settings`; the unit
+  tests' one-arg call keeps working with the documented 60 s default and no holder lookup), `review/queue.pull`'s `PULL_LOCK_SQL`,
+  `db/migrate._LOCK` (`migrate` gained `lock_wait_s: int = 60`, the CLI passes the knob). Try-lock sites untouched. Backup excluded:
+  `backup.LOCK_SQL`'s own wait and exit-6 path unchanged (LW03/LW07 pins).
+- Reading of the open question (lead, propagate loop): owner wording — the CLI command exits nonzero with the one-line error, no
+  silent fold into `work.writeback_pending` and no continue; the `STARTED` row written before the wait stays, so
+  `std writeback apply --pending` is the retry.
+- Done: locked files green — `tests/unit/test_lock_wait.py` + `tests/contract/p3_s07/test_p3_s07_lock_timeout.py` 7 passed (15 s).
+  Touched suites green — the gate run (`-m "not slow"` over unit lock_wait/events/cli/config/migrate + contract p3_s07 + p3_s09):
+  **153 passed**, junit `~/std-logs/impl-p3s07-lock.xml`. ruff + format + mypy --strict clean.
+- Pitfall: with `STD_GPU_API_KEY` / `STD_GPU_MAX_RETRIES` / `STD_DECISION_*` set in the calling shell, two config/cli unit tests
+  fail (OS env beats the tests' `.env`); run the gate with them unset.
+- TIMEOUT_KILLED (logged `~/std-logs/impl-p3s07-timeout.log`): the full serial `-m "not slow"` over `tests/` was still at 5%
+  after ~35 min (container-session boot plus several-minute refdata-load tests) — killed per the 10-min cap, never silent.
+  Two tests fail in that selection at HEAD too, proved pre-existing on a clean `0361b48` worktree: `p0_s01 T12` (synthetic-repo
+  guard table; all its inputs are locked tests/guards my commit does not touch) and `p0_s02 T06` (the
+  `normalization-libpostal:latest` docker image is absent from this machine).
+- Next: nothing; the red team starts from here.

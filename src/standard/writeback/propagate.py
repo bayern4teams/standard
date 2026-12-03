@@ -21,6 +21,7 @@ from typing import Any
 import psycopg
 
 from standard.config import Settings
+from standard.db import lockwait
 from standard.writeback import ddl
 
 STDWORK_ONLY = "results in stdwork only"
@@ -73,11 +74,19 @@ def propagate(settings: Settings, changed: Mapping[int, int | None]) -> tuple[st
                 )
                 continue
             # Marked before the write, so a killed command leaves the row (F3); the lock makes
-            # concurrent runs write one after the other, each the mapping it reads (F1).
-            # ponytail: the lock waits as long as the other run writes; an owner command can hang
-            # behind a long write-back, upgrade: a lock timeout that leaves the row.
+            # concurrent runs write one after the other, each the mapping it reads (F1). The wait
+            # is the shared bounded one (#285-9): it gives up naming the holder, and the STARTED
+            # row stays for `std writeback apply --pending` to retry.
             work.execute(PENDING_SQL, [binding_id, STARTED])
-            work.execute(LOCK_SQL, [LOCK_CLASS, binding_id])
+            lockwait.acquire(
+                work,
+                LOCK_SQL,
+                [LOCK_CLASS, binding_id],
+                name=f"write-back of binding {binding_id}",
+                holder=lockwait.pair_holder(LOCK_CLASS, binding_id),
+                url=settings.std_work_url.get_secret_value(),
+                wait_s=settings.std_lock_wait_s,
+            )
             try:
                 started = work.execute(NOW_SQL).fetchone()[0]  # type: ignore[index]
                 lines.append(ddl.apply(settings, binding_id, trigger=trigger))

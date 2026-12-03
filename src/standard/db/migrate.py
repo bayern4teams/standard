@@ -20,6 +20,8 @@ import psycopg
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
+from standard.db import lockwait
+
 DATABASES = ("stdref", "stdwork")
 MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
 _FILE = re.compile(r"(\d{4})_(.+)\.sql")
@@ -140,14 +142,24 @@ def _lock_timeout_error(
     )
 
 
-def migrate(db: str, url: str, root: Path, lock_timeout: str = "10s") -> int:
+def migrate(db: str, url: str, root: Path, lock_timeout: str = "10s", lock_wait_s: int = 60) -> int:
     """Apply the pending migrations of `db` on the database at `url`. Returns how many ran.
 
-    Waiting for the advisory lock (another `std db migrate`) has no limit; waiting for a table
-    lock inside a migration fails after `lock_timeout`."""
+    Waiting for the advisory lock (another `std db migrate`) is the shared bounded wait
+    (#285-9): after `lock_wait_s` it names the holder's pid, says to retry, and exits nonzero.
+    Waiting for a table lock inside a migration fails after `lock_timeout`."""
     files = load(db, root)
     with psycopg.connect(url, autocommit=True) as conn:
-        conn.execute(_LOCK)  # held until the connection closes
+        # held until the connection closes
+        lockwait.acquire(
+            conn,
+            _LOCK,
+            [],
+            name=f"std.migrate of {db}",
+            holder=lockwait.key_holder("std.migrate"),
+            url=url,
+            wait_s=lock_wait_s,
+        )
         conn.execute("SELECT set_config('lock_timeout', %s, false)", [lock_timeout])
         conn.execute(_CREATE_TABLE)
         done = applied(conn)

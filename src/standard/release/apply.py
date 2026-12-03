@@ -462,7 +462,7 @@ def apply_release(settings: Settings, source: str, version: str) -> str:
         psycopg.connect(settings.std_ref_url.get_secret_value()) as ref,
         psycopg.connect(settings.std_work_url.get_secret_value()) as work,
     ):
-        events.take_applier_lock(work)
+        events.take_applier_lock(work, settings)
         authority = ref.execute(stage.AUTHORITY_SQL, [src.authority_code]).fetchone()
         release = (
             ref.execute(stage.RELEASE_ROW_SQL, [authority[0], version]).fetchone()

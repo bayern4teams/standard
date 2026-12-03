@@ -32,6 +32,9 @@ from typing import Any, Literal
 import psycopg
 from psycopg.types.json import Jsonb
 
+from standard.config import Settings
+from standard.db import lockwait
+
 Handler = Callable[[psycopg.Connection[Any], int, dict[str, Any]], None]
 _HANDLERS: dict[str, Handler] = {}
 WorkHandler = Callable[[psycopg.Connection[Any], int, dict[str, Any]], None]
@@ -169,10 +172,21 @@ def pending_entity_events(
     ]
 
 
-def take_applier_lock(work_conn: psycopg.Connection[Any]) -> None:
+def take_applier_lock(work_conn: psycopg.Connection[Any], settings: Settings | None = None) -> None:
     """Wait for, then hold, the one applier lock until `work_conn` closes. Call it before the
-    `apply_pending` loop; it does not end the transaction, so the caller's next commit does."""
-    work_conn.execute(APPLIER_LOCK_SQL)
+    `apply_pending` loop; it does not end the transaction, so the caller's next commit does.
+    The wait is the shared bounded one (#285-9): after `STD_LOCK_WAIT_S` it names the holder's
+    pid, says to retry, and exits nonzero. Without `settings` (unit tests) the default 60 s
+    applies and the holder is not looked up."""
+    lockwait.acquire(
+        work_conn,
+        APPLIER_LOCK_SQL,
+        [],
+        name="std.events.apply",
+        holder=lockwait.key_holder("std.events.apply"),
+        url=settings.std_work_url.get_secret_value() if settings else "",
+        wait_s=settings.std_lock_wait_s if settings else 60,
+    )
 
 
 def apply_pending(

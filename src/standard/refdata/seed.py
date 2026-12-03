@@ -568,7 +568,7 @@ def run(settings: Settings, only: str | None = None) -> str:
         psycopg.connect(settings.std_work_url.get_secret_value()) as work,
         psycopg.connect(admin_url, autocommit=True) as admin,
     ):
-        events.take_applier_lock(work)
+        events.take_applier_lock(work, settings)
         # Stale statistics made the planner choose a nested loop: one release took 54 minutes
         # instead of seconds. Each earlier apply changes the tables, so analyze before each one.
         admin.execute(ANALYZE_SQL)

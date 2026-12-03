@@ -136,7 +136,8 @@ def merge(
         psycopg.connect(settings.std_ref_url.get_secret_value()) as ref,
         psycopg.connect(settings.std_work_url.get_secret_value()) as work,
     ):
-        events.take_applier_lock(work)  # one merge (or apply) at a time: the rules stay true
+        # one merge (or apply) at a time: the rules stay true
+        events.take_applier_lock(work, settings)
         check(ref, a, b)
         check_pending(work, a, b)
         expected = f"merge entity {a} into {b}"

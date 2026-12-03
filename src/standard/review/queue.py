@@ -27,6 +27,7 @@ from psycopg.types.json import Jsonb
 from standard import events
 from standard.audit.sample import _argilla  # one way to reach Argilla (F5)
 from standard.config import Settings
+from standard.db import lockwait
 from standard.match import pipeline, tier1, tier3
 from standard.writeback.propagate import propagate
 
@@ -369,12 +370,21 @@ def pull(settings: Settings, kind: str) -> str:
     open; the others are committed."""
     suggestion = kind in SUGGESTIONS
     dataset = f"std_{kind}" if suggestion else f"std_review_{kind}"
+    pull_key = f"std.review.pull:{dataset}"
     with (
         psycopg.connect(settings.std_work_url.get_secret_value()) as work,
         psycopg.connect(settings.std_ref_url.get_secret_value(), autocommit=True) as ref,
     ):
-        work.execute(PULL_LOCK_SQL, [f"std.review.pull:{dataset}"])  # a second pull waits, then
-        # finds the items of the first one done
+        # a second pull waits the shared wait (#285-9), then finds the items of the first one done
+        lockwait.acquire(
+            work,
+            PULL_LOCK_SQL,
+            [pull_key],
+            name=pull_key,
+            holder=lockwait.key_holder(pull_key),
+            url=settings.std_work_url.get_secret_value(),
+            wait_s=settings.std_lock_wait_s,
+        )  # F1: one pull per dataset at a time, a session lock held until the connection closes
         items = _open_suggestions(work, kind) if suggestion else _open_items(work, dataset)
         if not items:
             return f"nothing open for {kind}"
