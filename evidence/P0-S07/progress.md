@@ -248,3 +248,57 @@ Round 3 (2026-10-27, code at d509a2e, `src/` as of a55e814). Graphs (#164): not 
 S07-R2-1 (NUL in an id, in a code, in ISIC 4 and ISCO-08 titles): the message now names the cause
 ("PostgreSQL text fields cannot contain NUL (0x00) bytes"), no "None None None". Result: 1 PASS.
 Next: nothing; waiting for the lead.
+
+## Test writer (NACE/SKOS part, 2026-12-03)
+
+Owner decision 2026-12-03 (docs/decision-log.md): the official SKOS RDF of NACE Rev. 2 / 2.1 is
+accepted; the plan row's "Format ... stop and ask" resolved to "write a SKOS-RDF loader". Graphs
+(#164): codebase-memory had no index for this repo; read the raw files (stage.py, isco/isic/iscedf
+loaders, p0_s07/p0_s08 test helpers).
+
+Done (this commit, TEST only, src/ untouched):
+- `tests/unit/test_loader_skos.py`: 4 loader-level tests on synthetic SKOS RDF folders driven
+  through `refdata.stage.parse_release` (loader registration in LOADER_MODULES; records from
+  notation+prefLabel(en) with skos:broader resolved to notations, properties merged across the
+  several Descriptions of one subject; non-Concept subjects ignored even with a notation; a
+  Concept without skos:notation fails with a one-line LoaderError naming notation).
+- `tests/contract/p0_s07/test_p0_s07_skos_nace.py`: T20-T23 on the registered releases
+  (`release_dir`, 03 §9; missing release fails naming the fetch/register command, never skipped).
+  Oracle = stdlib `xml.etree`, grouping every `rdf:Description` by `rdf:about` (the files spread a
+  concept's properties over several Descriptions; elements with only an `rdf:nodeID` are
+  OrderedCollection list nodes). No database: parse/validate level only.
+
+Measured on the registered files 2026-12-03 (pinned in the tests):
+- nace2 `ESTAT-NACE2.rdf`: 996 skos:Concept subjects = 21 sections (A-U) + 88 divisions +
+  272 groups + 615 classes; every concept has exactly one skos:notation and one en prefLabel.
+- nace21 `dist_29_9_2026.rdf`: 1047 skos:Concept subjects = 22 sections (A-U + the new V) +
+  87 divisions + 287 groups + 651 classes. nace21-only codes: 180 (pinned witnesses: the class
+  `62.10` and the section `V`); nace2-only: 129.
+- Notation format: the dotted code (`01.11`, not the dotless `dc:identifier` form `0111`).
+  Every nace2 Concept notation matches `^[A-U]$|^[0-9]{2}(\.[0-9]+){0,3}$` (0 exceptions - the
+  odd notations '2a','44a','NACE 2','1'..'9' sit only on non-Concept Collection/ConceptScheme
+  subjects); nace21 needs `^[A-V]$|...` for the new section V, nothing else outside it.
+- en prefLabels carry the code as a prefix, verbatim from the files: nace2 '01.11' ->
+  '01.11 Growing of cereals (except rice), leguminous crops and oil seeds', 'C' ->
+  'C MANUFACTURING'; nace21 '01.11' -> '01.11 Growing of cereals, other than rice, leguminous
+  crops and oil seeds' (the 2.1 wording differs).
+- Manifest: nace2 MANIFEST.json url is `manual:` + the ShowVoc **Rev. 2.1** page - wrong origin
+  (its file came from the Cellar distribution
+  `http://publications.europa.eu/resource/distribution/nace2/20261118-0/rdf/skos_core/ESTAT-NACE2.rdf`);
+  nace21's is `manual:` + the ShowVoc 2.1 dataset page (the right page). T23 pins both; the fix
+  is sources.py (per-source manual URLs) + re-register.
+
+Red proof (one pytest run per file, PYTEST_XDIST_AUTO_NUM_WORKERS=1):
+- ~/std-logs/p0-s07-skos-unit.log: 4 failed - test_nace2_and_nace21_have_a_loader_registered
+  (`assert 'nace2' in {'isco08': ...}`) and the three parse tests ("no loader is registered for
+  'nace2'/'nace21' in refdata.stage.LOADER_MODULES: the SKOS-RDF loader ... is missing").
+- ~/std-logs/p0-s07-skos-contract.log: 3 failed, 1 passed - T20/T21 fail on the same loader
+  absence (their file-oracle assertions pass before the parse call); T23 fails on nace2's url
+  ("records url 'manual:https://showvoc.../...', but the file's actual origin is
+  'http://publications.europa.eu/resource/distribution/nace2/20261118-0/...': fix sources.py and
+  register the release again"); T22 passes (pure file facts - the pinned format decision).
+Next: the implementer writes the lxml SKOS loader (suggested LOADER_MODULES entries
+"nace2"/"nace21" -> "skos"), fixes sources.py and re-registers nace2.
+Open questions: the name kinds the loader emits (must join the TRUST table, P0-S13 gate) and
+whether multi-language prefLabels are kept - left to the implementer on purpose; no test here
+pins a name kind or the non-en labels.
