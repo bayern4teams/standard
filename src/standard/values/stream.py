@@ -48,7 +48,44 @@ class Binding:
 def context_hash(ctx: dict[str, Any]) -> str:
     """sha256 of the canonical JSON of a context; a binding without context has `{}`."""
     text = json.dumps(ctx, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    try:
+        data = text.encode("utf-8")
+    except UnicodeEncodeError:
+        # a lone surrogate in a context (RT-1 shape): still one stable hash per context, so the
+        # pair fails as a pair instead of killing the run (owner decision #284).
+        data = text.encode("utf-8", "surrogatepass")
+    return hashlib.sha256(data).hexdigest()
+
+
+def _storable(text: str) -> bool:
+    """PostgreSQL can store this text: no NUL byte and UTF-8-encodable (no lone surrogate) —
+    the unstorable shapes of RT-1/RT-2 of evidence/P1-S02/REDTEAM.md."""
+    if "\x00" in text:
+        return False
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def _escaped(text: str) -> str:
+    """The storable stand-in of an unstorable text: its JSON spelling — pure ASCII, one-to-one,
+    and still recognisable (`"Ru\\u0000st"`).
+    ponytail: a real spelling equal to another value's spelling is a false merge here too."""
+    return json.dumps(text, ensure_ascii=True)
+
+
+def _context_failed(ctx: dict[str, Any]) -> bool:
+    """True when some context string cannot be stored (the RT-2 NUL context)."""
+    return any(v is not None and not _storable(v) for v in ctx.values())
+
+
+def _context_json(ctx: dict[str, Any]) -> str:
+    """The jsonb text of a context. An unstorable string stores its JSON spelling, so the row of
+    a failed pair stays storable and queryable; its context_hash is of the ORIGINAL context."""
+    clean = {k: v if v is None or _storable(v) else _escaped(v) for k, v in ctx.items()}
+    return json.dumps(clean, ensure_ascii=False)
 
 
 # --------------------------------------------------------------------------- the source query
@@ -158,9 +195,9 @@ def _binding(work: psycopg.Connection[Any], binding_id: int) -> Binding:
 
 TEMP_TABLES = (
     "CREATE TEMP TABLE run_values (seq bigint GENERATED ALWAYS AS IDENTITY, norm_value text, "
-    "context_hash text, context text, display_value text, occurrences bigint)",
+    "context_hash text, context text, display_value text, occurrences bigint, save_status text)",
     "CREATE TEMP TABLE run_variants (raw_value text, norm_value text, context_hash text, "
-    "occurrences bigint)",
+    "occurrences bigint, save_status text)",
     "CREATE TEMP TABLE run_cells (raw_cell text, context_hash text, split_status text, "
     "part_norms text[], occurrences bigint)",
 )
@@ -168,35 +205,64 @@ TEMP_TABLES = (
 
 def _load(work: psycopg.Connection[Any], b: Binding, rows: Iterable[Row]) -> None:
     """Split, normalize and add up one batch (at most BATCH rows), then COPY it into the temp
-    tables."""
-    values: dict[tuple[str, str], list[Any]] = {}  # (norm, hash) -> [context json, display, n]
-    variants: dict[tuple[str, str, str], int] = {}  # (raw part, norm, hash) -> n
+    tables. A value/cell that PostgreSQL cannot store is not dropped: it is added marked
+    'failed' with the JSON spelling of its text, and the rest of the batch loads as if nothing
+    happened (owner decision #284; stdwork 0019)."""
+    # (norm, hash) -> [context json, display, n, save_status]
+    values: dict[tuple[str, str], list[Any]] = {}
+    # (raw part, norm, hash) -> [n, save_status]
+    variants: dict[tuple[str, str, str], list[Any]] = {}
     cells: list[tuple[str, str, str, list[str], int]] = []
+
+    def add(part: str, norm: str, h: str, ctx_json: str, n: int, status: str) -> None:
+        entry = values.setdefault((norm, h), [ctx_json, part, 0, status])
+        entry[2] += n
+        spelling = variants.setdefault((part, norm, h), [0, status])
+        spelling[0] += n
+
     for raw, ctx, n in rows:
         h = context_hash(ctx)
+        failed = _context_failed(ctx)
+        # a ClickHouse cell can itself hold a NUL: the marker key then stores the escape (RT-1's
+        # source cells are plain ASCII, so its key stays verbatim, as the tests assert).
+        key = raw if _storable(raw) else _escaped(raw)
         parts = split_cell(raw, b.value_format, b.delimiter) if b.value_format in MULTI else [raw]
         if parts is None:
-            cells.append((raw, h, "unclear", [], n))
+            # unclear stores no value, but an unstorable context still poisons the cell's row
+            cells.append((key, h, "failed" if failed else "unclear", [], n))
             continue
-        norms = [norm_value(p) for p in parts]
         if b.value_format in MULTI:
-            cells.append((raw, h, "ok", norms, n))
-        for part, norm in zip(parts, norms, strict=True):
-            entry = values.setdefault((norm, h), [json.dumps(ctx, ensure_ascii=False), part, 0])
-            entry[2] += n
-            variants[(part, norm, h)] = variants.get((part, norm, h), 0) + n
+            # One unstorable part fails the WHOLE cell, no part of it is stored: the RT-1 rule is
+            # "an unstorable cell leaves no decision unit". Mixed good+bad parts is an OPEN owner
+            # question (evidence/P1-S02/progress.md, round-2 choice 3); cell-whole is kept.
+            if failed or not all(_storable(p) for p in parts):
+                cells.append((key, h, "failed", [], n))
+                continue
+            norms = [norm_value(p) for p in parts]
+            cells.append((key, h, "ok", norms, n))
+            for part, norm in zip(parts, norms, strict=True):
+                add(part, norm, h, _context_json(ctx), n, "ok")
+        else:
+            norm = norm_value(raw)
+            if failed or not (_storable(raw) and _storable(norm)):
+                # the value-level marker: a placeholder observed_value (escaped columns) so the
+                # failed raw_variant can keep the 0018 composite FK (progress.md, choice 2)
+                add(_escaped(raw), _escaped(norm), h, _context_json(ctx), n, "failed")
+            else:
+                add(raw, norm, h, _context_json(ctx), n, "ok")
     with work.cursor() as cur:
         with cur.copy(
-            "COPY run_values (norm_value, context_hash, context, display_value, occurrences) "
+            "COPY run_values (norm_value, context_hash, context, display_value, occurrences, "
+            "save_status) FROM STDIN"
+        ) as copy:
+            for (norm, h), (ctx_json, display, n, status) in values.items():
+                copy.write_row((norm, h, ctx_json, display, n, status))
+        with cur.copy(
+            "COPY run_variants (raw_value, norm_value, context_hash, occurrences, save_status) "
             "FROM STDIN"
         ) as copy:
-            for (norm, h), (ctx_json, display, n) in values.items():
-                copy.write_row((norm, h, ctx_json, display, n))
-        with cur.copy(
-            "COPY run_variants (raw_value, norm_value, context_hash, occurrences) FROM STDIN"
-        ) as copy:
-            for (part, norm, h), n in variants.items():
-                copy.write_row((part, norm, h, n))
+            for (part, norm, h), (n, status) in variants.items():
+                copy.write_row((part, norm, h, n, status))
         with cur.copy(
             "COPY run_cells (raw_cell, context_hash, split_status, part_norms, occurrences) "
             "FROM STDIN"
@@ -229,13 +295,15 @@ def _merge(work: psycopg.Connection[Any], binding_id: int) -> int:
         p,
     )
     work.execute(
-        "INSERT INTO work.raw_variant (binding_id, raw_value, context_hash, value_id, occurrences) "
-        "SELECT %(b)s, v.raw_value, v.context_hash, o.value_id, sum(v.occurrences) "
+        "INSERT INTO work.raw_variant (binding_id, raw_value, context_hash, value_id, "
+        "occurrences, save_status) "
+        "SELECT %(b)s, v.raw_value, v.context_hash, o.value_id, sum(v.occurrences), v.save_status "
         "FROM pg_temp.run_variants v JOIN work.observed_value o ON o.binding_id = %(b)s "
         "AND o.norm_value = v.norm_value AND o.context_hash = v.context_hash "
-        "GROUP BY v.raw_value, v.context_hash, o.value_id "
+        "GROUP BY v.raw_value, v.context_hash, o.value_id, v.save_status "
         "ON CONFLICT (binding_id, work.text_sha256(raw_value), context_hash) "
-        "DO UPDATE SET value_id = EXCLUDED.value_id, occurrences = EXCLUDED.occurrences",
+        "DO UPDATE SET value_id = EXCLUDED.value_id, occurrences = EXCLUDED.occurrences, "
+        "save_status = EXCLUDED.save_status",
         p,
     )
     work.execute(

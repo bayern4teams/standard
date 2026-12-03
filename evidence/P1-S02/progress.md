@@ -223,3 +223,53 @@ Choices/limits the tests lock (each an open question if the owner reads it diffe
 Next: implementer adds stdwork 0019 + per-value failure handling in `stream.py` (skip/mark the
 failing value in `_load`/`_merge`, keep the run transactional), then clears the pending line on
 the green run.
+
+## Implementer (round 2 — per-value failure of unstorable cells/values, 2026-12-03, #284)
+
+Graphs (E1): not used — the work is one migration file plus the known writer `values/stream.py`
+(its writers/readers were catalogued in the long-values section above).
+
+Done:
+
+- `src/standard/migrations/stdwork/0019_value_failure_markers.sql`: the OPEN ITEM's recommended
+  mechanism exactly — `work.raw_cell.split_status` CHECK dropped and re-added as
+  ('ok','unclear','failed') (the 0004 auto-name kept; a 'failed' cell has no parts, so the 0018
+  parts-exist trigger keeps holding), and `work.raw_variant.save_status text NOT NULL DEFAULT
+  'ok' CHECK (save_status IN ('ok','failed'))`. Like 0018 it needs no re-run guard: the runner
+  applies each file once, checksummed.
+- `src/standard/values/stream.py`: `_storable` (no NUL byte, UTF-8-encodable), `_escaped` (the
+  JSON spelling as the storable stand-in), `_context_failed`/`_context_json`, a
+  `surrogatepass` fallback in `context_hash` (a lone surrogate in a context still gives one
+  stable hash per context), per-row classification in `_load` with a `save_status` column on the
+  `run_values`/`run_variants` temp tables, and the `save_status` in `_merge`'s raw_variant
+  insert (ON CONFLICT also refreshes it). The source readers `_pg_rows`/`_ch_rows` are
+  unchanged: the rule is enforced before any write, on both sources.
+- Mechanism choice for a failed row's `value_id` (tests accept either): a PLACEHOLDER
+  `observed_value` whose norm/display/context columns hold the escaped text; `value_id` stays
+  NOT NULL with the 0018 composite FK unchanged. Decisive reason: the tests' own
+  VARIANTS_OUTSIDE_OWN_VALUES LEFT JOIN counts a NULL `value_id` as "points outside the
+  binding's own values", so only the placeholder can pass that guard. RT-1 is the promised
+  exception: a failed cell produces no value and no variant (observed_value asserted EXACT).
+  A failed pair's `context_hash` is of the ORIGINAL context (queryable, as the tests read it).
+  ponytail limit noted in code: an ok spelling equal to another value's escape is a false
+  merge, like any key collision over a reversible encoding.
+- RT-1 rule kept: one unstorable part fails the WHOLE cell (`split_status='failed'`, parts
+  empty, nothing of it stored). Mixed good+bad parts stays the open owner question (choice 3
+  above); `_load` carries the one-line comment.
+- ClickHouse: same rule (RT-2's NUL value and NUL context are value-level failures); a CH cell
+  text that itself holds a NUL uses the escape as its `raw_cell` key (RT-1's ASCII keys stay
+  verbatim, as its tests assert).
+
+Runs (laptop, containers): `tests/contract/p1_s02 tests/unit` with the pending line still set —
+`59 failed, 562 passed` where all 59 are `XPASS(strict)`, i.e. every P1-S02 test passes
+(~/std-logs/q1-p1s02-impl.log). Pending line removed, re-run: `4 failed, 621 passed`
+(~/std-logs/q1-p1s02-impl-green.log) — the 4 are `tests/unit/test_loader_skos.py`, committed
+mid-run by `806c14d TEST P0-S07` (a registered-loader test for the not-yet-implemented P0-S07
+SKOS loader; its failure text names that loader, nothing of this step). ruff check + format and
+`mypy --strict src/` pass. Guards `run_all.sh --cloud <merge-base>`: 7 of 8 pass; the one
+failure is `check_contract_untouched` on `73c7df4 LEAD` (its own commit edits docs/decision-log.md
+and docs/reference-data-setup.md — not this step's, not fixable without rewriting shared
+history); the guard is OK on this step's range (`806c14d..HEAD`) and this commit touches only
+`src/standard/`, `tests/pending.txt` and this file.
+
+Not verified: the mutation gate (`verify.sh --step` not run, by instruction).
