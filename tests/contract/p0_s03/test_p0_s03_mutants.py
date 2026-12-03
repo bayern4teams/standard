@@ -59,7 +59,8 @@ def test_P0_S03_T90_pg_ident_returns_the_identifier_of_its_parts() -> None:
     assert isinstance(two, sql.Identifier)
     assert two.as_string() == _pg("public", "t1")
     # Hostile text that is not NUL and not too long is kept as it is (psycopg quotes it).
-    hostile = 'a"b\\c`d 中%'
+    # input changed 2026-11-18: pg_ident refuses % (plan P0-S03, T94)
+    hostile = 'a"b\\c`d 中'
     assert pg_ident(hostile).as_string() == _pg(hostile)
 
 
