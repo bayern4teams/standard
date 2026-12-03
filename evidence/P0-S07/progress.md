@@ -349,3 +349,5 @@ Deviations / open items (for the lead):
    the tests only require the English ones verbatim.
 
 Next: nothing; waiting for the red team and the lead.
+
+Kinds wiring (2026-12-03): loader name kinds nace_title/nace_code approved by the owner (decision-log row #290) and added to seed.TRUST as (common,True)/(code,True); concept kinds nace2_code/nace21_code were already in the seed. First live load verification follows in the LEAD log.

@@ -48,6 +48,9 @@ TRUST: dict[str, tuple[str, bool]] = {
     "esco_alt": ("alias", True),
     "esco_hidden": ("alias", False),
     "isco_title": ("common", True),
+    # owner approved 2026-12-03 (decision-log #290): SKOS loader kinds for the NACE RDF releases.
+    "nace_title": ("common", True),
+    "nace_code": ("code", True),
     **dict.fromkeys(
         (
             "isco_code",
