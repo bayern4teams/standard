@@ -91,3 +91,27 @@
   already green (they pin behaviour to keep).
 - `tests/pending.txt` is empty — no pending line exists for these files, so none was added:
   these updated accepted-step tests go red->green with the IMPL commit in the same batch.
+
+## Implementer, Q3 retarget (System-One live wire, 2026-12-03)
+
+- Graphs: not used (one small module, read directly, as in the earlier sections).
+- Done: `src/standard/models/systemone.py` `ask` keeps its accepted list surface and converts
+  to the live wire: `POST /decide` on the service root, `questions` as a dict keyed by
+  question id (inner `id` dropped); the `model` key stays (the live service tolerates it and
+  the locked unit pin asserts it). Choice parsing unchanged (extra live fields
+  `type`/`choice`/`confidence` and top-level `usage` are simply not read); a noul answer
+  still raises the verbatim `ModelError` "systemone answer shape differs: ask owner".
+  `client.py` unchanged: base+path joining already works with the origin base
+  (`rstrip("/")`), no `/v1`-stripping hack (the locked tests do not demand tolerance).
+  `.env` `STD_DECISION_URL=http://10.10.9.45:8003` (origin) was already correct.
+- Environment note: the dev shell exports a stale `STD_DECISION_URL=...:8003/v1` which
+  pydantic-settings prefers over `.env`; unset for the probe. Contract tests are immune
+  (`repo_env` reads `.env` and passes values as constructor kwargs).
+- No non-locked test pinned the old `/systemone` wire (`test_models_client.py` covers only
+  the pure parsers), so none needed updating.
+- Runs (logs `~/std-logs/p2s02-impl-run1.log`, `p2s02-live-probe.log`):
+  `tests/unit/test_models_http.py tests/unit/test_models_client.py tests/contract/p2_s02`
+  -> `57 passed in 30.80s` (all three live pins green; T06 live decision test passed).
+  `ruff check` + `ruff format --check` clean; `mypy --strict src/` clean; guards 8/8.
+- Live probe via the repo client (`.env` loaded, key never printed):
+  `ask -> {'q1': {'yes': 0.9929468354737999, 'no': 0.007053164526200086}}`.
