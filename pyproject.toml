@@ -58,7 +58,11 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 100
 # ruff 0.17 formats the Python blocks of Markdown by default; the plans in docs/ are locked.
-extend-exclude = ["*.md"]
+# C5: reason=evidence/** holds probe scripts and run logs of the test rounds, not shipped code
+# (1967 errors over 44 files in the 2026-11-18 lint stage, HANDOFF 10:40Z; files stay unchanged);
+# approved=owner, 2026-12-03 (relayed via the verifier agent's prompt
+# docs/implementation/local/EXECUTE-2026-12-03.md §3.4); review=2027-03-03
+extend-exclude = ["*.md", "evidence/**"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "SIM"]
