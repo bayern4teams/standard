@@ -64,7 +64,8 @@ def _planted_key_row(conn: psycopg.Connection[Any]) -> None:
     assert batch is not None
     conn.execute(
         "INSERT INTO work.write_history_key (batch_id, raw_value, context, new_entity) "
-        "VALUES (%s, 'acme', '{\"pk\": 1}'::jsonb, '{\"entity_id\": 7, \"status\": \"ok\"}'::jsonb)",
+        "VALUES (%s, 'acme', '{\"pk\": 1}'::jsonb, "
+        '\'{"entity_id": 7, "status": "ok"}\'::jsonb)',
         [batch[0]],
     )
 

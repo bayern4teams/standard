@@ -73,3 +73,4 @@ Test writer (owner decision #285 item 8, batched into stdwork migration 0018). G
 - Proof run (local, head before 0018): `1 failed in 4.01s` — `Failed: DID NOT RAISE RaiseException`: the table is still truncatable (F1 open, missing behaviour, not a fixture error). Log: `~/std-logs/q1-p3s10-test.log`.
 - Next: IMPL commit adds `write_history_key_no_truncate` to 0018 and removes the pending line.
 - Open questions: none.
+- Lint wrap of 2026-12-03, E501 in RT-derived fixture string, behavior byte-identical.
