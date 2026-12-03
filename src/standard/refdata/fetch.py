@@ -404,7 +404,7 @@ def register_manual(
 ) -> str:
     """`std refdata register-manual`: put the files the owner downloaded by hand into the release
     folder (copy by default, move on request) and write SHA256SUMS and MANIFEST.json with
-    `url = "manual:<page URL>"`."""
+    `url = "manual:<manual_url or page URL>"`."""
     source = get_source(source_code)
     if not source.manual:
         raise RefdataError(
@@ -429,7 +429,7 @@ def register_manual(
     entries: list[dict[str, Any]] = [
         {
             "name": p.name,
-            "url": f"manual:{source.manual}",
+            "url": f"manual:{source.manual_url or source.manual}",
             "bytes": p.stat().st_size,
             "sha256": sha256_file(p),
             "last_modified": None,

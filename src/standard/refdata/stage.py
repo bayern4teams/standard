@@ -143,6 +143,8 @@ LOADER_MODULES = {
     "cip2020": "cip",
     "iscedf2013": "iscedf",
     "isced2011": "isced",
+    "nace2": "skos",
+    "nace21": "skos",
     "geonames": "geonames",
     "esco": "esco",
     "onet": "onet",

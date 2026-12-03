@@ -302,3 +302,50 @@ Next: the implementer writes the lxml SKOS loader (suggested LOADER_MODULES entr
 Open questions: the name kinds the loader emits (must join the TRUST table, P0-S13 gate) and
 whether multi-language prefLabels are kept - left to the implementer on purpose; no test here
 pins a name kind or the non-en labels.
+
+## Implementer (NACE/SKOS part, 2026-12-03)
+
+Graphs (#164): codebase-memory had no index for this repo (as in the test writer's session);
+the raw files were read (role card, the two locked test files, `stage.py`, `fetch.py`,
+`sources.py`, the isco/isic/iscedf loaders, `seed.py`, `cli.py`, `tests/support/containers.py`).
+
+Done:
+
+- `refdata/loaders/skos.py`: lxml RDF/XML SKOS reader for both NACE releases (`ESTAT-NACE2.rdf`
+  / `dist_29_9_2026.rdf`, base URIs `http://data.europa.eu/ux2/nace2` and `.../nace2.1`). It
+  groups every top-level `rdf:Description` by `rdf:about` (the files spread one concept over
+  several elements), keeps `skos:Concept` subjects only, uses `skos:notation` as the external_id
+  and `concept_type` `<source>_code`, every `skos:prefLabel` as a `nace_title` Name (lang kept
+  verbatim) plus the notation as a `nace_code` Name (the isco/isic precedent), and resolves each
+  `skos:broader` URI to the target's notation. A Concept with != 1 notation and an unresolvable
+  broader are one-line `LoaderError`s naming the fix; XML that does not parse is a `LoaderError`
+  too (no entity, no network, as in `iscedf.py`). No attributes.
+- `stage.LOADER_MODULES`: `nace2`/`nace21` -> `skos`.
+- `sources.py`: honest manual pages - nace2 now names the EU Vocabularies NACE2 dataset page
+  (op.europa.eu), nace21 keeps the ShowVoc dataset page. `Source` gained an optional
+  `manual_url` (the exact URL of the registered file); `fetch.register_manual` writes
+  `manual:<manual_url or page URL>` when it is set - the smallest mechanism that makes nace2's
+  manifest name its actual origin, the Cellar `skos_core` distribution URL (T23). ESCO and
+  nace21 (no `manual_url`) are unchanged.
+- Re-registered nace2 `20261118-0` with `std refdata register-manual` from a clean staging
+  folder (data bytes verified `f2810d54...508e6ef90` before, `cmp` byte-identical after); the
+  release folder was moved aside first because `register_manual` no-ops on a verifying existing
+  release (`check_existing`). nace21 was not touched (its url was already right).
+- Checks: `pytest tests/unit/test_loader_skos.py tests/contract/p0_s07` - 18 passed (log
+  `~/std-logs/q2-nace-impl.log`); `tests/unit/test_refdata_fetch.py tests/unit/test_cli.py` -
+  92 passed; `ruff check src/` + `ruff format --check` clean; `mypy --strict src/` clean.
+
+Deviations / open items (for the lead):
+
+1. `ruff check tests/` reports 12 E501 lines inside the two locked SKOS test files, already at
+   806c14d; they are locked, so I left them (not mine to fix).
+2. Name kinds: the loader emits `nace_title`/`nace_code` (isic precedent - shared across the two
+   revisions). They are NOT in `seed.TRUST` yet, and the unit test
+   `test_known_kinds_are_the_trust_table_of_p0_s13` pins `KNOWN_KINDS` to the plan's table, so
+   adding them is the owner decision the trust-table rule asks for (the test writer's open
+   question). Nothing in this step's tests or `parse_release` reaches the kind check; the first
+   `std refdata load` of nace2 will fail validation until the owner adds the two rows.
+3. Multi-language prefLabels are kept (all languages, `lang` as in the file); no test pins it,
+   the tests only require the English ones verbatim.
+
+Next: nothing; waiting for the red team and the lead.

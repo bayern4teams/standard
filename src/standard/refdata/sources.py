@@ -36,6 +36,16 @@ SHOWVOC_PAGE = (
     "_in_the_European_Community_Rev._2.1._%28NACE_2.1%29/downloads"
 )
 BLS_PAGE = "https://www.bls.gov/soc/"
+# The EU Vocabularies NACE2 dataset page (owner decision 2026-12-03): the honest manual page of
+# the nace2 source; the registered file itself is the Cellar `skos_core` distribution below.
+NACE2_PAGE = (
+    "https://op.europa.eu/en/web/eu-vocabularies/dataset/-/resource?"
+    "uri=http://publications.europa.eu/resource/dataset/nace2"
+)
+NACE2_CELLAR = (
+    "http://publications.europa.eu/resource/distribution/nace2/20261118-0/rdf/skos_core/"
+    "ESTAT-NACE2.rdf"
+)
 
 CC0 = "CC0"
 CC0_ATTRIBUTION = "CC0: credit appreciated, not required (reference-data-setup §8)"
@@ -67,6 +77,10 @@ class Source:
     attribution: str
     version: str | None = None
     local_names: dict[str, str] = field(default_factory=dict)
+    # The exact URL of the registered file of a manual source, when the owner downloaded one
+    # named file: `register_manual` records it in MANIFEST.json instead of the page (P0-S07,
+    # #287: nace2's file is the Cellar distribution, not the ShowVoc page).
+    manual_url: str | None = None
 
     def __post_init__(self) -> None:
         if self.cadence not in CADENCES:
@@ -184,7 +198,8 @@ SOURCES: dict[str, Source] = {
             code="nace2",
             authority_code="nace2",
             files=(),
-            manual=SHOWVOC_PAGE,
+            manual=NACE2_PAGE,
+            manual_url=NACE2_CELLAR,
             cadence="quarterly",
             version_probe="page_version",
             license=NACE_LICENSE,
