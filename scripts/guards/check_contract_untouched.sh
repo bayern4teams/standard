@@ -193,6 +193,22 @@ fi
 if [ -z "$CLOUD_BASE" ] || ! git rev-parse --verify -q "$CLOUD_BASE^{commit}" >/dev/null; then
   echo "check_contract_untouched: --cloud needs a base commit (git merge-base origin/main HEAD)"; exit 2
 fi
+# Owner-approved per-commit exceptions (append-only named-sha list, owner 2026-12-03,
+# EXECUTE-2026-12-03 §3.3; format documented in the file itself). Every commit not named there is
+# checked by the full rule; a `subject` entry only names the role/step of a subject that carries an
+# extra "[skip ci]" marker (its paths are still checked as that role); a `path` entry exempts one
+# approved path of one commit (the C5 pattern of 37a0f05). The rule itself is unchanged.
+ALLOW_FILE="scripts/guards/commit-allowlist.txt"
+# allow subject <full-sha>: prints "<ROLE> <STEP>" when the sha is subject-allowlisted, else nothing.
+# allow path <full-sha> <rel-path>: exit 0 when that exact (sha, path) pair is listed.
+allow() {
+  [ -f "$ALLOW_FILE" ] || return 0
+  if [ "$1" = subject ]; then
+    awk -v s="$2" '$1==s && $2=="subject" {print $3" "$4; exit}' "$ALLOW_FILE"
+  else
+    grep -qF "$2 path $3" "$ALLOW_FILE"
+  fi
+}
 echo "check_contract_untouched: cloud mode, commits $CLOUD_BASE..HEAD"
 EMPTY_TREE="$(git hash-object -t tree /dev/null)"
 for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
@@ -219,11 +235,13 @@ for c in $(git rev-list --reverse "$CLOUD_BASE..HEAD"); do
   if [[ "$SUBJ" =~ ^(WIP\ )?(TEST|IMPL|REDTEAM)\ ($STEP_RE): ]]; then KIND="${BASH_REMATCH[2]}"; STEP="${BASH_REMATCH[3]}"
   elif [[ "$SUBJ" =~ ^ACCEPT\ ($STEP_RE): ]]; then KIND=ACCEPT; STEP="${BASH_REMATCH[1]}"
   elif [[ "$SUBJ" =~ ^LEAD: ]]; then KIND=LEAD
+  elif ALW="$(allow subject "$c")" && [ -n "$ALW" ]; then KIND="${ALW%% *}"; STEP="${ALW##* }" # allowlisted legacy "[skip ci]" subject (owner 2026-12-03)
   else fail "$TAG: subject has no allowed prefix (TEST/IMPL/REDTEAM <step>:, WIP TEST/WIP IMPL/WIP REDTEAM <step>:, ACCEPT <step>:, LEAD:; 60-cloud-run.md §4)"; continue
   fi
   PENDING_CHANGED=0
   for f in "${FILES[@]}"; do
     [ "$f" = tests/pending.txt ] && PENDING_CHANGED=1
+    if allow path "$c" "$f"; then continue; fi # one owner-named (sha, path) exception (allow file header)
     if [[ "$f" =~ $NEVER_RE ]]; then fail "$TAG: $f may not change in a cloud run (plans, design, decision log, AGENTS.md)"; continue; fi
     case "$KIND" in
       TEST)

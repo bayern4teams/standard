@@ -1,0 +1,26 @@
+# Per-commit exception list for check_contract_untouched.sh (owner decision 2026-12-03, relayed
+# via the verifier agent's prompt docs/implementation/local/EXECUTE-2026-12-03.md §3.3). This file
+# is a named-sha list, NOT a rule change: every commit not named here is checked by the full rule,
+# and a commit named here is still checked as the role and step its entry records.
+#
+# Format (one entry per line, `#` starts a comment; fields are blank-separated):
+#   <full-sha> subject <ROLE> <STEP>   the commit's subject deviates only by the extra
+#       "[skip ci]" marker; the guard treats the commit as `<ROLE> <STEP>` and checks every path
+#       it changed under that role's rules exactly as usual.
+#   <full-sha> path <rel-path>         the owner approved this one commit to change this one
+#       otherwise-forbidden path (the C5 exception pattern, cf. 37a0f05 in the guard itself);
+#       the commit's subject must still carry an allowed prefix.
+# Entries are never removed (append-only, like docs/decision-log.md).
+# reason: old cloud-run WIP commits carried "[skip ci]" inside the subject, which the #158 prefix
+# rule rejects; history may not be rewritten (B1). approved=owner, 2026-12-03; review=2027-03-03.
+5b0f37cb38f9ccbb621d5b3e675d360c991855f3 subject TEST P3-S08 # WIP TEST P3-S08 [skip ci]: contract tests of the nightly orphan check
+52dcaa843af7c61c8bc83743ed6562c38fe6d641 subject TEST P3-S09 # WIP TEST P3-S09 [skip ci]: contract tests of backups and restore test
+0bec62ef2128bfd42e52bb444fa7a36bf2bad72a subject IMPL P3-S09 # WIP IMPL P3-S09 [skip ci]: std ops backup and restore-test
+09cf03a821917508a4d7698706abff647a782c56 subject TEST P3-S10 # WIP TEST P3-S10 [skip ci]: contract tests of the phase-3 exit
+2373cb84543874b3e0b855bd5289c1459172661f subject TEST P3-S10 # WIP TEST P3-S10 [skip ci]: T03 names the statement that did not fail
+c8d1fbeca71acf4544713a2e94e5afb438495bff subject TEST P3-S10 # WIP TEST P3-S10 [skip ci]: progress after the server run
+f1be5f70d6fda62a1f23f683cd95182cf4ac5b41 subject TEST P3-S09 # WIP TEST P3-S09 [skip ci]: red team round 1 tests
+d16b4a1f87ac675a7b7ef1c42d114fda465f8a6e subject IMPL P3-S10 # WIP IMPL P3-S10 [skip ci]: stdwork 0017 TRUNCATE triggers
+0ce4c6f8ca8830b6fc7d745f5b9fac1f5bab8edf subject IMPL P3-S09 # WIP IMPL P3-S09 [skip ci]: red team round 1 fixes
+1a269085330256d7a69640dd547734a3514334f9 subject TEST P3-S09 # WIP TEST P3-S09: lint cleanup (owner: "Keep it", formatting-only touches to five locked tests; its subject already passes, the entry records the approval)
+d23f7a81fe3d1920ed4147d08e4c89486ea4ff57 subject IMPL P3-S09 # WIP IMPL P3-S09: mutmut also_copy (its subject already passes, the entry records the owner's exception note)
