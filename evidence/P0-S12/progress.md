@@ -189,3 +189,52 @@ Server run (clone ~/std-run/standard-c, `--runxfail tests/contract/p0_s12 tests/
 missing; its generated-list half passes first) and one of my new unit tests (a wrong expected
 order, fixed after). T01, T03, T04, T05, T07, T08, T09, T10 pass. `P0-S12` stays in
 tests/pending.txt (T02, T06 blocked on the owner). `verify.sh` not run (the lead does).
+
+## Implementer (owner #291: the vocabulary YAML, 2026-12-05)
+
+Graphs (#164): no indexed graph project for this cwd; `AGENTS.md` refused to load (injection
+guard) — the role card and this brief carried the rules. Raw files read: decision-log rows
+#291/#292, `docs/vocab/seniority-function-draft.md` (approved content), handoff 03,
+`p0_s12_refdata.py` (`gen_vocab`/`read_vocab`/`check_items_loaded`: the item keys are EXACTLY
+`{id, kind, label_en, definition, aliases, maps_to}`, `kind` in `VOCAB_KINDS = ("seniority",
+"job_function")`), `loaders/vocab.py`, `vocab.py::missing_targets` (#222) and `stage.py::classify`.
+
+Done:
+
+- `docs/vocab/seniority-function.yaml` (31 items): 13 `seniority` items (`sen_*`, ladder order
+  intern→executive; `maps_to: []` by design, Q7 authority=none) and 18 `job_function` items
+  (`fun_*`, draft order); ids/labels/definitions/English aliases are the approved draft's
+  (§2/§3 tables parsed, not retyped). T06 is green: `pytest tests/contract/p0_s12 -q` →
+  `1 failed, 9 passed`, the one failure is T02 `release wikidata/<date> missing`, byte-equal to
+  the pre-change baseline (owner #292 "forget Wikidata"; T01 passes).
+- Aliases: 139 English (31 seniority + 108 function; footnote markers and "(e.g. …)"/
+  "(execution)" annotations stripped; the `"{function}"`/`"chief {x} officer"` template
+  placeholders are matching rules, not aliases, so omitted; draft's duplicated "data science"
+  deduped). 1214 non-English aliases harvested ONLY from the local ESCO 1.2.1 files: 45 chosen
+  occupation concepts (exact EN preferredLabels inside each item's draft-mapped ISCO groups),
+  their `preferredLabel` copied verbatim from `occupations_<lang>.csv` for the 27 non-English
+  languages — per language 45 aliases each (ar bg cs da de el es et fi fr ga hr hu is it lt lv
+  mt nl no pl pt ro sk sl sv uk) except uk=44 ("Database developer" and "Database designer"
+  share one uk preferredLabel; deduped). `fun_product` (draft mapping `none`) and all seniority
+  items carry no non-English alias — ESCO has no seniority or product-manager concept to copy
+  from. Nothing translated, nothing invented; a label not found verbatim was omitted.
+- Q5 (ISCO-08 only): the locked `std vocab load` (#222, `vocab.py::missing_targets`) rejects any
+  `maps_to` target that is not a concept of an ALREADY-ACTIVE release, and T06 loads into a fresh
+  stdref with no releases, so every `maps_to` list is empty; the approved group codes are kept as
+  a per-item YAML comment (`isco08:25, isco08:2512, …`) for the crosswalk to be filled when an
+  `isco08` release exists in stdref. Fitting the file to the schema, not the reverse.
+- Q3 (employment type): the locked schema has no mechanism for a third kind — `read_vocab` and
+  `loaders/vocab.py::KINDS` both hard-fail any kind outside `seniority|job_function` — so the
+  `emp_*` items (full_time, part_time, contract, temporary, seasonal; internship stays the
+  seniority `sen_intern` with its draft E3 note) are NOT in this file. Question 16 below.
+- Guards (`scripts/guards/run_all.sh`, branch mode): 7/7 pass.
+
+Next: lead/red team; question 16.
+
+Open questions (lead/owner):
+
+16. **Q3 and Q5 need a schema/plan step, not this file.** A third axis needs a third `kind`
+    (locked `VOCAB_KINDS` and `KINDS`) or a second vocabulary file, and the `maps_to` crosswalk
+    rows need an `isco08` release in stdref (#222 refuses unloaded targets). Until then the
+    seniority/function file carries the codes in comments and no employment-type items; the
+    owner's #291 answers are otherwise fully honoured.

@@ -1,0 +1,2936 @@
+# Seniority and job-function vocabulary — owner-approved (decision-log #291, gate G-VOCAB).
+# Source: docs/vocab/seniority-function-draft.md (owner approval 2026-12-03, rows #291 and #292).
+# Items follow the P0-S12 YAML format {id, kind, label_en, definition, aliases, maps_to}.
+# Seniority items carry no authority mapping (Q7: authority=none, honesty rule). Function
+# items carry the ISCO-08 group codes the draft names and nothing else (Q5) as per-item
+# comments: the locked `std vocab load` (#222) rejects any maps_to target that is no concept
+# of a LOADED authority, and stdref has no isco08 release to load yet, so the machine-readable
+# crosswalk rows land empty until then (see the comment per item and progress.md).
+# Non-English aliases are ESCO 1.2.1 preferredLabels copied
+# verbatim from the local occupations_<lang>.csv files (Q2/Q6: no ESCO API key); English
+# aliases are the draft's; "{function}"-style template placeholders are matching rules, not
+# aliases, and are omitted. The employment-type axis (Q3) has no kind in the locked P0-S12
+# schema (seniority|job_function) and is NOT part of this file; see evidence/P0-S12/progress.md.
+# authority: none (Q7, honesty rule)
+- id: sen_intern
+  kind: seniority
+  label_en: Intern
+  definition: A temporary learning position inside a function; the person is typically still in education.
+  aliases:
+  - text: internship
+    lang: en
+  - text: trainee
+    lang: en
+  - text: co-op
+    lang: en
+  - text: apprentice
+    lang: en
+  - text: student
+    lang: en
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: sen_entry
+  kind: seniority
+  label_en: Entry level
+  definition: First professional role in the function; no or minimal prior professional experience.
+  aliases:
+  - text: entry-level
+    lang: en
+  - text: new grad
+    lang: en
+  - text: new graduate
+    lang: en
+  - text: graduate
+    lang: en
+  - text: graduate program
+    lang: en
+  - text: early career
+    lang: en
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: sen_junior
+  kind: seniority
+  label_en: Junior
+  definition: Below the function's independent-practice bar; works with supervision; more than entry in some orgs, equal to it in others (S9).
+  aliases:
+  - text: jr
+    lang: en
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: sen_mid
+  kind: seniority
+  label_en: Mid-level
+  definition: Independent practitioner; beyond junior, not yet senior; often left unnamed in titles (48% of ads name no level, S8).
+  aliases:
+  - text: intermediate
+    lang: en
+  - text: mid-level
+    lang: en
+  - text: grade II
+    lang: en
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: sen_senior
+  kind: seniority
+  label_en: Senior
+  definition: Deep experience in the function; fully autonomous; guides or reviews the work of others.
+  aliases:
+  - text: sr
+    lang: en
+  - text: grade III+
+    lang: en
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: sen_staff
+  kind: seniority
+  label_en: Staff
+  definition: High-level individual contributor above senior (tech-industry convention); scope beyond one team, no people management.
+  aliases: []
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: sen_principal
+  kind: seniority
+  label_en: Principal
+  definition: Top individual-contributor tier above staff/senior; organization-wide technical authority; see edge case E2.
+  aliases: []
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: sen_lead
+  kind: seniority
+  label_en: Lead
+  definition: Leads a team, project or workstream within a function; may or may not carry people management; see edge case E7.
+  aliases:
+  - text: team lead
+    lang: en
+  - text: tech lead
+    lang: en
+  - text: workstream lead
+    lang: en
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: sen_manager
+  kind: seniority
+  label_en: Manager
+  definition: Accountable for people and/or delivery; first people-management tier in most ladders; see edge case E9.
+  aliases:
+  - text: mgr
+    lang: en
+  - text: supervisor
+    lang: en
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: sen_head
+  kind: seniority
+  label_en: Head
+  definition: Leads one whole function or department ("Head of {function}"); see edge case E1.
+  aliases:
+  - text: department head
+    lang: en
+  - text: general manager
+    lang: en
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: sen_director
+  kind: seniority
+  label_en: Director
+  definition: Manages managers or a large function area; above manager, below VP in most corporate ladders; see edge case E6.
+  aliases:
+  - text: senior director
+    lang: en
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: sen_vp
+  kind: seniority
+  label_en: Vice President
+  definition: Senior corporate officer tier below the C-suite; exists mainly in large corporate structures; see edge case E5.
+  aliases:
+  - text: VP
+    lang: en
+  - text: SVP
+    lang: en
+  - text: EVP
+    lang: en
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: sen_executive
+  kind: seniority
+  label_en: Executive (C-level)
+  definition: Highest decision-making tier of an organization (CEO, CTO, CRO…); see edge cases E4 and E3.
+  aliases:
+  - text: CxO
+    lang: en
+  - text: C-level
+    lang: en
+  - text: executive
+    lang: en
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:25, isco08:2512, isco08:2513, isco08:2514 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_software_engineering
+  kind: job_function
+  label_en: Engineering (Software)
+  definition: Designing, building, testing, operating software systems and services.
+  aliases:
+  - text: software development
+    lang: en
+  - text: SWE
+    lang: en
+  - text: programming
+    lang: en
+  - text: dev
+    lang: en
+  - text: backend
+    lang: en
+  - text: frontend
+    lang: en
+  - text: full-stack
+    lang: en
+  - text: مطور برمجيات / مطورة برمجيات
+    lang: ar
+  - text: مطور ويب / مطورة ويب
+    lang: ar
+  - text: разработчик на софтуер
+    lang: bg
+  - text: уеб разработчик
+    lang: bg
+  - text: softwarový vývojář/softwarová vývojářka
+    lang: cs
+  - text: webový vývojář/webová vývojářka
+    lang: cs
+  - text: softwareudvikler
+    lang: da
+  - text: webudvikler
+    lang: da
+  - text: Softwareentwickler/Softwareentwicklerin
+    lang: de
+  - text: Web-Designer/Web-Designerin
+    lang: de
+  - text: μηχανικός ανάπτυξης λογισμικού
+    lang: el
+  - text: υπεύθυνος ανάπτυξης εφαρμογών διαδικτύου/υπεύθυνη ανάπτυξης εφαρμογών διαδικτύου
+    lang: el
+  - text: desarrollador de software/desarrolladora de software
+    lang: es
+  - text: desarrollador web/desarrolladora web
+    lang: es
+  - text: tarkvaraarendaja
+    lang: et
+  - text: veebirakenduste arendaja
+    lang: et
+  - text: ohjelmistokehittäjä
+    lang: fi
+  - text: verkkokehittäjä
+    lang: fi
+  - text: développeur de logiciels/développeuse de logiciels
+    lang: fr
+  - text: développeur web/développeuse web
+    lang: fr
+  - text: forbróir bogearraí
+    lang: ga
+  - text: forbróir gréasáin
+    lang: ga
+  - text: razvojni programer softvera / razvojna programerka softvera
+    lang: hr
+  - text: mrežni razvojni programer / mrežna razvojna programerka
+    lang: hr
+  - text: szoftverfejlesztő
+    lang: hu
+  - text: webfejlesztő
+    lang: hu
+  - text: hugbúnaðarsérfræðingur
+    lang: is
+  - text: vefhönnuður
+    lang: is
+  - text: sviluppatore di software/sviluppatrice di software
+    lang: it
+  - text: sviluppatore web/sviluppatrice web
+    lang: it
+  - text: programinės įrangos kūrėjas
+    lang: lt
+  - text: saityno kūrėjas
+    lang: lt
+  - text: programmatūras izstrādātājs
+    lang: lv
+  - text: tīmekļa izstrādātājs
+    lang: lv
+  - text: żviluppatur tas-softwer
+    lang: mt
+  - text: żviluppatur tal-web
+    lang: mt
+  - text: software ontwikkelaar
+    lang: nl
+  - text: web developer
+    lang: nl
+  - text: programvareutvikler
+    lang: 'no'
+  - text: webutvikler
+    lang: 'no'
+  - text: twórca oprogramowania
+    lang: pl
+  - text: twórca stron internetowych
+    lang: pl
+  - text: Programador de software/Programadora de software
+    lang: pt
+  - text: Programador web/Programadora web
+    lang: pt
+  - text: dezvoltator de software
+    lang: ro
+  - text: dezvoltator web/dezvoltatoare web
+    lang: ro
+  - text: softvérový vývojár/softvérová vývojárka
+    lang: sk
+  - text: webový dizajnér/webová dizajnérka
+    lang: sk
+  - text: razvijalec/razvijalka programske opreme
+    lang: sl
+  - text: spletni razvijalec/spletna razvijalka
+    lang: sl
+  - text: programvaruutvecklare
+    lang: sv
+  - text: webbutvecklare
+    lang: sv
+  - text: розробник програмного забезпечення/розробниця програмного забезпечення
+    lang: uk
+  - text: веброзробник/веброзробниця
+    lang: uk
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:25, isco08:2521 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_data_analytics
+  kind: job_function
+  label_en: Data & Analytics
+  definition: Collecting, modeling, analyzing data; ML, BI, statistics work.
+  aliases:
+  - text: data science
+    lang: en
+  - text: analytics
+    lang: en
+  - text: BI
+    lang: en
+  - text: business intelligence
+    lang: en
+  - text: machine learning
+    lang: en
+  - text: statistics
+    lang: en
+  - text: مسؤول قاعدة البيانات / مسؤولة قاعدة البيانات
+    lang: ar
+  - text: مطور قاعدة البيانات / مطورة قاعدة البيانات
+    lang: ar
+  - text: مصمم قاعدة البيانات / مصممة قاعدة البيانات
+    lang: ar
+  - text: عالم البيانات / عالمة البيانات
+    lang: ar
+  - text: администратор на база данни/администраторка на база данни
+    lang: bg
+  - text: разработчик на база данни
+    lang: bg
+  - text: дизайнер на бази данни/дизайнерка на бази данни
+    lang: bg
+  - text: изследовател на данни/изследователка на данни
+    lang: bg
+  - text: správce databází/správkyně databází
+    lang: cs
+  - text: vývojář databází/vývojářka databází
+    lang: cs
+  - text: databázový designér/databázová designérka
+    lang: cs
+  - text: datový vědec/datová vědkyně
+    lang: cs
+  - text: databaseadministrator
+    lang: da
+  - text: databaseudvikler
+    lang: da
+  - text: databasedesigner
+    lang: da
+  - text: datalog
+    lang: da
+  - text: Datenbankadministrator/Datenbankadministratorin
+    lang: de
+  - text: Datenbankentwickler/Datenbankentwicklerin
+    lang: de
+  - text: Datenbankdesigner/Datenbankdesignerin
+    lang: de
+  - text: Datenwissenschaftler/Datenwissenschaftlerin
+    lang: de
+  - text: διαχειριστής βάσης δεδομένων/διαχειρίστρια βάσης δεδομένων
+    lang: el
+  - text: τεχνικός ανάπτυξης βάσεων δεδομένων
+    lang: el
+  - text: σχεδιαστής βάσεων δεδομένων/σχεδιάστρια βάσεων δεδομένων
+    lang: el
+  - text: επιστήμονας δεδομένων
+    lang: el
+  - text: administrador de bases de datos/administradora de bases de datos
+    lang: es
+  - text: desarrollador de bases de datos/desarrolladora de bases de datos
+    lang: es
+  - text: diseñador de bases de datos/diseñadora de bases de datos
+    lang: es
+  - text: científico de datos/científica de datos
+    lang: es
+  - text: andmebaasi administraator
+    lang: et
+  - text: andmebaaside arendaja
+    lang: et
+  - text: andmebaaside projekteerija
+    lang: et
+  - text: andmeteadur
+    lang: et
+  - text: tietokannan ylläpitäjä
+    lang: fi
+  - text: tietokannan kehittäjä
+    lang: fi
+  - text: tietokantasuunnittelija
+    lang: fi
+  - text: datatutkija
+    lang: fi
+  - text: administrateur de base de données/administratrice de base de données
+    lang: fr
+  - text: développeur de base de données/développeuse de base de données
+    lang: fr
+  - text: concepteur de bases de données /conceptrice de bases de données
+    lang: fr
+  - text: scientifique des données
+    lang: fr
+  - text: riarthóir bunachar sonraí
+    lang: ga
+  - text: forbróir bunachar sonraí
+    lang: ga
+  - text: dearthóir bunachar sonraí
+    lang: ga
+  - text: eolaí sonraí
+    lang: ga
+  - text: administrator/administratorica baze podataka
+    lang: hr
+  - text: programer/programerka baza podataka
+    lang: hr
+  - text: projektant/projektantica baza podataka
+    lang: hr
+  - text: znanstvenik/znanstvenica za podatke
+    lang: hr
+  - text: adatbázis adminisztrátor
+    lang: hu
+  - text: adatbázis fejlesztő
+    lang: hu
+  - text: adatbázis-tervező
+    lang: hu
+  - text: adattudós
+    lang: hu
+  - text: gagnagrunnsstjóri
+    lang: is
+  - text: gagnagrunnsforritari
+    lang: is
+  - text: gagnagrunnshönnuður
+    lang: is
+  - text: gagnasérfræðingur
+    lang: is
+  - text: amministratore del database/amministratrice del database
+    lang: it
+  - text: sviluppatore di database/sviluppatrice di database
+    lang: it
+  - text: progettista di database
+    lang: it
+  - text: data scientist
+    lang: it
+  - text: duomenų bazių administratorius
+    lang: lt
+  - text: duomenų bazių kūrėjas
+    lang: lt
+  - text: duomenų bazių projektuotojas
+    lang: lt
+  - text: duomenų tyrėjas
+    lang: lt
+  - text: datubāzu administrators
+    lang: lv
+  - text: datubāzu izstrādātājs
+    lang: lv
+  - text: datubāzu projektētājs
+    lang: lv
+  - text: datu zinātnieks
+    lang: lv
+  - text: amministratur ta' database
+    lang: mt
+  - text: żviluppatur ta' database
+    lang: mt
+  - text: disinjatur ta' database
+    lang: mt
+  - text: xjentist tad-data/xjentista tad-data
+    lang: mt
+  - text: database administrator
+    lang: nl
+  - text: databaseontwikkelaar
+    lang: nl
+  - text: databaseontwerper
+    lang: nl
+  - text: data scientist
+    lang: nl
+  - text: databaseadministrator
+    lang: 'no'
+  - text: databaseutvikler
+    lang: 'no'
+  - text: databasedesigner
+    lang: 'no'
+  - text: forsker innen datavitenskap
+    lang: 'no'
+  - text: administrator baz danych
+    lang: pl
+  - text: twórca baz danych
+    lang: pl
+  - text: projektant baz danych
+    lang: pl
+  - text: specjalista ds. zarządzania danymi
+    lang: pl
+  - text: Administrador de bases de dados/Administradora de bases de dados
+    lang: pt
+  - text: Programador de bases de dados/Programadora de bases de dados
+    lang: pt
+  - text: Designer de bases de dados
+    lang: pt
+  - text: Cientista de dados
+    lang: pt
+  - text: administrator de baze de date/administratoare de baze de date
+    lang: ro
+  - text: dezvoltator de baze de date/dezvoltatoare de baze de date
+    lang: ro
+  - text: designer de baze de date
+    lang: ro
+  - text: expert în analiza informațiilor
+    lang: ro
+  - text: správca/správkyňa databázy
+    lang: sk
+  - text: databázový vývojár/databázová vývojárka
+    lang: sk
+  - text: databázový dizajnér/databázová dizajnérka
+    lang: sk
+  - text: dátový špecialista/dátová špecialistka
+    lang: sk
+  - text: skrbnik/skrbnica podatkovnih baz
+    lang: sl
+  - text: razvijalec/razvijalka podatkovnih baz
+    lang: sl
+  - text: oblikovalec/oblikovalka podatkovnih baz
+    lang: sl
+  - text: strokovnjak /strokovnjakinja za podatke
+    lang: sl
+  - text: databasadministratör
+    lang: sv
+  - text: databasutvecklare
+    lang: sv
+  - text: databasdesigner
+    lang: sv
+  - text: forskare inom datavetenskap
+    lang: sv
+  - text: адміністратор бази даних/адміністраторка бази даних
+    lang: uk
+  - text: розробник баз даних/розробниця баз даних
+    lang: uk
+  - text: дослідник з обробки й аналізу даних/дослідниця з обробки й аналізу даних
+    lang: uk
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:21, isco08:214, isco08:2141, isco08:2142, isco08:2144, isco08:2145, isco08:216, isco08:2165 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_engineering_physical
+  kind: job_function
+  label_en: Engineering (Physical)
+  definition: Design and build of physical systems, products, structures, processes.
+  aliases:
+  - text: civil
+    lang: en
+  - text: mechanical
+    lang: en
+  - text: electrical
+    lang: en
+  - text: industrial
+    lang: en
+  - text: chemical
+    lang: en
+  - text: production engineering
+    lang: en
+  - text: مهندس مدني / مهندسة مدنية
+    lang: ar
+  - text: مهندس ميكانيكي / مهندسة ميكانيكية
+    lang: ar
+  - text: مهندس كيميائي / مهندسة كيميائية
+    lang: ar
+  - text: مهندس صناعي / مهندسة صناعية
+    lang: ar
+  - text: مهندس كهرباء / مهندسة كهرباء
+    lang: ar
+  - text: инженер, строителен
+    lang: bg
+  - text: машинен инженер
+    lang: bg
+  - text: инженер, химик
+    lang: bg
+  - text: инженер, производство
+    lang: bg
+  - text: електроинженер
+    lang: bg
+  - text: stavební inženýr/stavební inženýrka
+    lang: cs
+  - text: strojní inženýr/strojní inženýrka
+    lang: cs
+  - text: inženýr chemie/inženýrka chemie
+    lang: cs
+  - text: specialista v oblasti průmyslového inženýrství/specialistka v oblasti průmyslového inženýrství
+    lang: cs
+  - text: elektroinženýr/elektroinženýrka
+    lang: cs
+  - text: civilingeniør
+    lang: da
+  - text: maskiningeniør
+    lang: da
+  - text: kemiingeniør
+    lang: da
+  - text: industriingeniør
+    lang: da
+  - text: elingeniør
+    lang: da
+  - text: Bauingenieur/Bauingenieurin
+    lang: de
+  - text: Maschinenbauingenieur/Maschinenbauingenieurin
+    lang: de
+  - text: Chemieingenieur/Chemieingenieurin
+    lang: de
+  - text: Wirtschaftsingenieur/Wirtschaftsingenieurin
+    lang: de
+  - text: Ingenieur Elektrotechnik/Ingenieurin Elektrotechnik
+    lang: de
+  - text: πολιτικός μηχανικός
+    lang: el
+  - text: μηχανολόγος μηχανικός
+    lang: el
+  - text: χημικός μηχανικός
+    lang: el
+  - text: μηχανολόγος μηχανικός βιομηχανίας
+    lang: el
+  - text: ηλεκτρολόγος μηχανικός
+    lang: el
+  - text: ingeniero civil/ingeniera civil
+    lang: es
+  - text: ingeniero mecánico/ingeniera mecánica
+    lang: es
+  - text: ingeniero químico/ingeniera química
+    lang: es
+  - text: ingeniero industrial/ingeniera industrial
+    lang: es
+  - text: ingeniero eléctrico/ingeniera eléctrica
+    lang: es
+  - text: ehitusinsener
+    lang: et
+  - text: mehaanikainsener
+    lang: et
+  - text: keemiainsener
+    lang: et
+  - text: tööstusinsener
+    lang: et
+  - text: elektriinsener
+    lang: et
+  - text: maa- ja vesirakennusinsinööri
+    lang: fi
+  - text: koneinsinööri
+    lang: fi
+  - text: kemian insinööri
+    lang: fi
+  - text: teollisuusinsinööri
+    lang: fi
+  - text: sähköinsinööri
+    lang: fi
+  - text: ingénieur génie civil/ingénieure génie civil
+    lang: fr
+  - text: ingénieur mécanicien/ingénieure mécanicienne
+    lang: fr
+  - text: ingénieur chimiste/ingénieure chimiste
+    lang: fr
+  - text: ingénieur industriel/ingénieure industrielle
+    lang: fr
+  - text: ingénieur électricien/ingénieure électricienne
+    lang: fr
+  - text: innealtóir sibhialta
+    lang: ga
+  - text: innealtóir meicniúil
+    lang: ga
+  - text: innealtóir ceimiceach
+    lang: ga
+  - text: innealtóir tionsclaíoch
+    lang: ga
+  - text: innealltóir leictreach
+    lang: ga
+  - text: inženjer/inženjerka građevinarstva
+    lang: hr
+  - text: inženjer/inženjerka strojarstva
+    lang: hr
+  - text: kemijski inženjer / kemijska inženjerka
+    lang: hr
+  - text: industrijski inženjer / industrijska inženjerka
+    lang: hr
+  - text: inženjer/inženjerka elektrotehnike
+    lang: hr
+  - text: építőmérnök
+    lang: hu
+  - text: gépészmérnök
+    lang: hu
+  - text: vegyészmérnök
+    lang: hu
+  - text: ipari mérnök
+    lang: hu
+  - text: villamosmérnök
+    lang: hu
+  - text: byggingatæknifræðingur
+    lang: is
+  - text: vélaverkfræðingur
+    lang: is
+  - text: efnaverkfræðingur
+    lang: is
+  - text: iðnaðarverkfræðingur
+    lang: is
+  - text: rafmagnsverkfræðingur
+    lang: is
+  - text: ingegnere civile
+    lang: it
+  - text: ingegnere meccanico
+    lang: it
+  - text: ingegnere chimico
+    lang: it
+  - text: ingegnere industriale
+    lang: it
+  - text: ingegnere elettrico
+    lang: it
+  - text: civilinės statybos inžinierius
+    lang: lt
+  - text: mechanikos inžinierius
+    lang: lt
+  - text: chemijos inžinierius
+    lang: lt
+  - text: pramonės inžinierius
+    lang: lt
+  - text: elektros inžinierius
+    lang: lt
+  - text: būvinženieris
+    lang: lv
+  - text: mehānikas inženieris
+    lang: lv
+  - text: ķīmijas inženieris
+    lang: lv
+  - text: rūpniecības projektēšanas inženieris
+    lang: lv
+  - text: elektroinženieris
+    lang: lv
+  - text: inġinier ċivili
+    lang: mt
+  - text: inġinier mekkaniku
+    lang: mt
+  - text: inġinier kimiku
+    lang: mt
+  - text: inġinier industrijali
+    lang: mt
+  - text: inġinier elettriku
+    lang: mt
+  - text: ingenieur civiele bouwkunde
+    lang: nl
+  - text: werktuigbouwkundig ingenieur
+    lang: nl
+  - text: chemisch ingenieur
+    lang: nl
+  - text: bedrijfsingenieur
+    lang: nl
+  - text: ingenieur elektriciteit
+    lang: nl
+  - text: byggingeniør
+    lang: 'no'
+  - text: maskiningeniør
+    lang: 'no'
+  - text: kjemiingeniør
+    lang: 'no'
+  - text: industriingeniør
+    lang: 'no'
+  - text: ingeniør, elektro
+    lang: 'no'
+  - text: inżynier budownictwa
+    lang: pl
+  - text: inżynier mechanik
+    lang: pl
+  - text: inżynier chemik
+    lang: pl
+  - text: inżynier przemysłowy
+    lang: pl
+  - text: inżynier elektryk
+    lang: pl
+  - text: Engenheiro de obras de engenharia civil/Engenheira de obras de engenharia civil
+    lang: pt
+  - text: Engenheiro mecânico/Engenheira mecânica
+    lang: pt
+  - text: Engenheiro químico/Engenheira química
+    lang: pt
+  - text: Engenheiro industrial/Engenheira industrial
+    lang: pt
+  - text: Engenheiro elétrico/Engenheira elétrica
+    lang: pt
+  - text: inginer construcții civile/ingineră construcții civile
+    lang: ro
+  - text: inginer mecanic
+    lang: ro
+  - text: inginer chimist
+    lang: ro
+  - text: inginer sisteme de producție industriale
+    lang: ro
+  - text: inginer electrician
+    lang: ro
+  - text: stavebný špecialista/stavebná špecialistka výstavby
+    lang: sk
+  - text: strojný inžinier/strojná inžinierka
+    lang: sk
+  - text: chemický inžinier/chemická inžinierka
+    lang: sk
+  - text: priemyselný inžinier/priemyselná inžinierka
+    lang: sk
+  - text: elektroinžinier/elektroinžinierka
+    lang: sk
+  - text: inženir/inženirka gradbeništva
+    lang: sl
+  - text: inženir/inženirka strojništva
+    lang: sl
+  - text: inženir/inženirka kemije
+    lang: sl
+  - text: industrijski inženir/industrijska inženirka
+    lang: sl
+  - text: inženir/inženirka elektrotehnike
+    lang: sl
+  - text: civilingenjör, väg- och vattenbyggnad
+    lang: sv
+  - text: civilingenjör, maskin
+    lang: sv
+  - text: civilingenjör, kemi
+    lang: sv
+  - text: civilingenjör, industri
+    lang: sv
+  - text: elektroingenjör
+    lang: sv
+  - text: інженер-будівельник/інженерка-будівельниця
+    lang: uk
+  - text: інженер-механік/інженерка-механік
+    lang: uk
+  - text: інженер-хімік/інженерка-хімік
+    lang: uk
+  - text: інженер промисловості/інженерка промисловості
+    lang: uk
+  - text: інженер-електрик/інженерка-електрикиня
+    lang: uk
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:35, isco08:351, isco08:252, isco08:2522, isco08:2523 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_it_operations
+  kind: job_function
+  label_en: IT Operations & Support
+  definition: Running infrastructure, networks, endpoints; internal IT help.
+  aliases:
+  - text: sysadmin
+    lang: en
+  - text: SRE
+    lang: en
+  - text: DevOps
+    lang: en
+  - text: IT support
+    lang: en
+  - text: helpdesk
+    lang: en
+  - text: network administration
+    lang: en
+  - text: desktop support
+    lang: en
+  - text: مدير نظم تكنولوجيا المعلومات والاتصالات / مديرة نظم تكنولوجيا المعلومات والاتصالات
+    lang: ar
+  - text: مدير شبكة تكنولوجيا المعلومات والاتصالات / مديرة شبكة تكنولوجيا المعلومات والاتصالات
+    lang: ar
+  - text: فني تكنولوجيا المعلومات والاتصالات
+    lang: ar
+  - text: администратор на ИКТ системи/администраторка на ИКТ системи
+    lang: bg
+  - text: мрежов администратор/мрежова администраторка
+    lang: bg
+  - text: техник на ИКТ/техничка на ИКТ
+    lang: bg
+  - text: správce systémů ICT/správkyně systémů ICT
+    lang: cs
+  - text: správce sítě ICT/správkyně sítě ICT
+    lang: cs
+  - text: technik IKT/technička IKT
+    lang: cs
+  - text: IKT-systemadministrator
+    lang: da
+  - text: IKT-netværksadministrator
+    lang: da
+  - text: IKT-tekniker
+    lang: da
+  - text: IT-Systemadministrator/IT-Systemadministratorin
+    lang: de
+  - text: IT-Netzwerk-Administrator/IT-Netzwerk-Administratorin
+    lang: de
+  - text: IKT-Techniker/IKT-Technikerin
+    lang: de
+  - text: διαχειριστής υπολογιστών και πληροφοριακών συστημάτων/ διαχειρίστρια υπολογιστών και πληροφοριακών συστημάτων
+    lang: el
+  - text: διαχειριστής δικτύου ΤΠΕ/διαχειρίστρια δικτύου ΤΠΕ
+    lang: el
+  - text: τεχνικός πληροφοριακών συστημάτων/δικτύων
+    lang: el
+  - text: administrador de sistemas de TIC/administradora de sistemas de TIC
+    lang: es
+  - text: administrador de redes de TIC/administradora de redes de TIC
+    lang: es
+  - text: técnico de TIC/técnica de TIC
+    lang: es
+  - text: IKT süsteemiadministraator
+    lang: et
+  - text: IKT võrguadministraator
+    lang: et
+  - text: IKT-tehnik
+    lang: et
+  - text: ICT-järjestelmän ylläpitäjä
+    lang: fi
+  - text: ICT-verkon pääkäyttäjä
+    lang: fi
+  - text: ICT-teknikko
+    lang: fi
+  - text: administrateur de systèmes informatiques/administratrice de systèmes informatiques
+    lang: fr
+  - text: administrateur de réseau informatique/administratrice de réseau informatique
+    lang: fr
+  - text: technicien informatique/technicienne informatique
+    lang: fr
+  - text: riarthóir córas TFC
+    lang: ga
+  - text: riarthóir líonraí TFC
+    lang: ga
+  - text: teicneoir TFC
+    lang: ga
+  - text: IKT administrator / administratorica sustava
+    lang: hr
+  - text: IKT mrežni administrator / IKT mrežna administratorica
+    lang: hr
+  - text: IKT tehničar / IKT tehničarka
+    lang: hr
+  - text: IKT rendszeradminisztrátor
+    lang: hu
+  - text: IKT hálózati adminisztrátor
+    lang: hu
+  - text: infokommunikációs technikus
+    lang: hu
+  - text: kerfisstjóri
+    lang: is
+  - text: netstjóri
+    lang: is
+  - text: UT kerfisfræðingur
+    lang: is
+  - text: amministratore di sistemi TIC/amministratrice di sistemi TIC
+    lang: it
+  - text: amministratore di rete informatica/amministratrice di rete informatica
+    lang: it
+  - text: tecnico informatico
+    lang: it
+  - text: informacinių ir ryšių technologijų sistemų administratorius
+    lang: lt
+  - text: informacinių ir ryšių technologijų tinklo administratorius
+    lang: lt
+  - text: informacinių ir ryšių technologijų technikas
+    lang: lt
+  - text: IKT sistēmu administrators
+    lang: lv
+  - text: IKT tīkla administrators
+    lang: lv
+  - text: IKT tehniķis
+    lang: lv
+  - text: amministratur tas-sistemi tal-ICT
+    lang: mt
+  - text: amministratur tan-netwerk tal-ICT
+    lang: mt
+  - text: tekniku tal-ICT
+    lang: mt
+  - text: ict systeembeheerder
+    lang: nl
+  - text: ict network administrator
+    lang: nl
+  - text: ICT-technicus
+    lang: nl
+  - text: IKT-systemadministrator
+    lang: 'no'
+  - text: IKT-nettverksadministrator
+    lang: 'no'
+  - text: IKT-tekniker
+    lang: 'no'
+  - text: administrator systemów informacyjno-telekomunikacyjnych
+    lang: pl
+  - text: administrator sieci informacyjno-telekomunikacyjnej
+    lang: pl
+  - text: technik technologii informacyjno-telekomunikacyjnych
+    lang: pl
+  - text: Administrador de sistemas informáticos/Administradora de sistemas informáticos
+    lang: pt
+  - text: Administrador de redes informáticas/Administradora de redes informáticas
+    lang: pt
+  - text: Técnico de informática/Técnica de informática
+    lang: pt
+  - text: administrator de sistem în domeniul TIC/administratoare de sistem în domeniul TIC
+    lang: ro
+  - text: administrator de rețea TIC
+    lang: ro
+  - text: tehnician TIC
+    lang: ro
+  - text: správca systému IT/správkyňa systému IT
+    lang: sk
+  - text: správca/správkyňa siete IKT
+    lang: sk
+  - text: technik IT/technička IT
+    lang: sk
+  - text: skrbnik sistema IKT/skrbnica sistema IKT
+    lang: sl
+  - text: skrbnik/skrbnica omrežja IKT
+    lang: sl
+  - text: tehnik /tehničarka za IKT
+    lang: sl
+  - text: IKT-systemadministratör
+    lang: sv
+  - text: nätverksadministratör
+    lang: sv
+  - text: it-tekniker
+    lang: sv
+  - text: системний адміністратор ІКТ/системна адміністраторка ІКТ
+    lang: uk
+  - text: адміністратор мережі ІКТ/адміністраторка мережі ІКТ
+    lang: uk
+  - text: технік з ІКТ
+    lang: uk
+  maps_to: []
+# authority: none (no ISCO/SOC concept for the role as such, draft §3)
+- id: fun_product
+  kind: job_function
+  label_en: Product Management
+  definition: Owning what a product does and why; discovery, roadmap, requirements.
+  aliases:
+  - text: product management
+    lang: en
+  - text: product owner
+    lang: en
+  - text: product manager
+    lang: en
+  - text: TPM
+    lang: en
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:2166, isco08:2163 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_design
+  kind: job_function
+  label_en: Design
+  definition: Shaping how products and communications look and work (UX/UI, graphic, industrial).
+  aliases:
+  - text: UX
+    lang: en
+  - text: UI
+    lang: en
+  - text: user experience
+    lang: en
+  - text: graphic design
+    lang: en
+  - text: product design
+    lang: en
+  - text: visual design
+    lang: en
+  - text: مصمم جرافيك / مصممة جرافيك
+    lang: ar
+  - text: مصمم الويب
+    lang: ar
+  - text: графичен дизайнер
+    lang: bg
+  - text: уеб дизайнер
+    lang: bg
+  - text: grafický designér/grafická designérka
+    lang: cs
+  - text: tvůrce internetových stránek/tvůrkyně internetových stránek
+    lang: cs
+  - text: grafisk kunstner
+    lang: da
+  - text: webdesigner
+    lang: da
+  - text: Grafikdesigner/Grafikdesignerin
+    lang: de
+  - text: Webdesigner/Webdesignerin
+    lang: de
+  - text: γραφίστας εντύπου και ηλεκτρονικών μέσων
+    lang: el
+  - text: σχεδιαστής ιστοσελίδων/σχεδιάστρια ιστοσελίδων
+    lang: el
+  - text: diseñador gráfico/diseñadora gráfica
+    lang: es
+  - text: diseñador web/diseñadora web
+    lang: es
+  - text: graafiline disainer
+    lang: et
+  - text: veebidisainer
+    lang: et
+  - text: graafinen suunnittelija
+    lang: fi
+  - text: web-suunnittelija
+    lang: fi
+  - text: graphiste
+    lang: fr
+  - text: concepteur de sites web/conceptrice de sites web
+    lang: fr
+  - text: dearthóir grafaicí
+    lang: ga
+  - text: dearthóir gréasáin
+    lang: ga
+  - text: grafički dizajner / grafička dizajnerica
+    lang: hr
+  - text: dizajner/dizajnerica internetskih stranica
+    lang: hr
+  - text: grafikus
+    lang: hu
+  - text: webdesigner
+    lang: hu
+  - text: grafískur hönnuður
+    lang: is
+  - text: vefhönnuður
+    lang: is
+  - text: designer grafico/designer grafica
+    lang: it
+  - text: web designer
+    lang: it
+  - text: grafikos dizaineris
+    lang: lt
+  - text: interneto svetainių dizaineris
+    lang: lt
+  - text: grafikas dizainers
+    lang: lv
+  - text: tīmekļvietņu dizainers
+    lang: lv
+  - text: disinjatur grafiku
+    lang: mt
+  - text: disinjatur tal-web/disinjatriċi tal-web
+    lang: mt
+  - text: grafisch ontwerper
+    lang: nl
+  - text: webdesigner
+    lang: nl
+  - text: grafisk designer
+    lang: 'no'
+  - text: webdesigner
+    lang: 'no'
+  - text: projektant grafiki
+    lang: pl
+  - text: projektant stron internetowych
+    lang: pl
+  - text: Designer gráfico/Designer gráfica
+    lang: pt
+  - text: criador de páginas Web/criadora de páginas Web
+    lang: pt
+  - text: designer grafică
+    lang: ro
+  - text: designer web
+    lang: ro
+  - text: grafický dizajnér/grafická dizajnérka
+    lang: sk
+  - text: webový dizajnér/webová dizajnérka
+    lang: sk
+  - text: grafični oblikovalec/grafična oblikovalka
+    lang: sl
+  - text: spletni oblikovalec/spletna oblikovalka
+    lang: sl
+  - text: grafisk formgivare
+    lang: sv
+  - text: webbdesigner
+    lang: sv
+  - text: графічний дизайнер/графічна дизайнерка
+    lang: uk
+  - text: вебдизайнер/вебдизайнерка
+    lang: uk
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:122 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_marketing
+  kind: job_function
+  label_en: Marketing
+  definition: 'Growing demand and brand: campaigns, growth, content marketing, market research.'
+  aliases:
+  - text: growth
+    lang: en
+  - text: brand
+    lang: en
+  - text: demand generation
+    lang: en
+  - text: performance marketing
+    lang: en
+  - text: market research
+    lang: en
+  - text: مدير التسويق / مديرة التسويق
+    lang: ar
+  - text: маркетинг мениджър
+    lang: bg
+  - text: marketingový manažer/marketingová manažerka
+    lang: cs
+  - text: markedsføringschef
+    lang: da
+  - text: Führungskraft für Marketing
+    lang: de
+  - text: διευθυντής μάρκετινγκ/διευθύντρια μάρκετινγκ
+    lang: el
+  - text: responsable de marketing
+    lang: es
+  - text: turundusjuht
+    lang: et
+  - text: markkinointipäällikkö
+    lang: fi
+  - text: responsable du marketing
+    lang: fr
+  - text: bainisteoir margaíochta
+    lang: ga
+  - text: direktor/direktorica marketinga
+    lang: hr
+  - text: marketingmenedzser
+    lang: hu
+  - text: markaðsstjóri
+    lang: is
+  - text: responsabile del marketing
+    lang: it
+  - text: rinkodaros vadovas
+    lang: lt
+  - text: tirgvedības vadītājs
+    lang: lv
+  - text: maniġer tar-riklamar
+    lang: mt
+  - text: marketingmanager
+    lang: nl
+  - text: markedsføringssjef
+    lang: 'no'
+  - text: kierownik ds. marketingu
+    lang: pl
+  - text: Gestor de marketing/Gestora de marketing
+    lang: pt
+  - text: manager marketing
+    lang: ro
+  - text: marketingový manažér/marketingová manažérka
+    lang: sk
+  - text: vodja trženja
+    lang: sl
+  - text: marknadsföringschef
+    lang: sv
+  - text: менеджер із маркетингу/менеджерка із маркетингу
+    lang: uk
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:33, isco08:332, isco08:3321, isco08:3322, isco08:52, isco08:522, isco08:5221, isco08:5222, isco08:5223, isco08:523 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_sales
+  kind: job_function
+  label_en: Sales
+  definition: Selling products or services; account ownership and closing.
+  aliases:
+  - text: account executive
+    lang: en
+  - text: account management
+    lang: en
+  - text: business development
+    lang: en
+  - text: retail sales
+    lang: en
+  - text: B2B
+    lang: en
+  - text: B2C
+    lang: en
+  - text: SDR
+    lang: en
+  - text: ممثل المبيعات التجارية / ممثلة المبيعات التجارية
+    lang: ar
+  - text: مساعد مبيعات / مساعدة مبيعات
+    lang: ar
+  - text: أمين الصندوق / أمينة الصندوق
+    lang: ar
+  - text: търговски представител
+    lang: bg
+  - text: продавач-консултант
+    lang: bg
+  - text: касиер
+    lang: bg
+  - text: obchodní zástupce/obchodní zástupkyně
+    lang: cs
+  - text: prodavač/prodavačka
+    lang: cs
+  - text: pokladník v prodejně/pokladnice v prodejně
+    lang: cs
+  - text: handelsagent
+    lang: da
+  - text: salgsassistent
+    lang: da
+  - text: kasseassistent
+    lang: da
+  - text: Handelsvertreter/Handelsvertreterin
+    lang: de
+  - text: Verkäufer/Verkäuferin
+    lang: de
+  - text: Kassierer/Kassiererin
+    lang: de
+  - text: εμπορικός αντιπρόσωπος/εμπορική αντιπρόσωπος
+    lang: el
+  - text: πωλητής/πωλήτρια
+    lang: el
+  - text: ταμίας
+    lang: el
+  - text: representante comercial
+    lang: es
+  - text: vendedor/vendedora
+    lang: es
+  - text: cajero/cajera
+    lang: es
+  - text: müügiesindaja
+    lang: et
+  - text: müügikonsultant
+    lang: et
+  - text: kassapidaja
+    lang: et
+  - text: myyntiedustaja
+    lang: fi
+  - text: myyjä
+    lang: fi
+  - text: kassanhoitaja
+    lang: fi
+  - text: délégué commercial/déléguée commerciale
+    lang: fr
+  - text: vendeur/vendeuse
+    lang: fr
+  - text: hôte de caisse/hôtesse de caisse
+    lang: fr
+  - text: ionadaí díolachán tráchtála
+    lang: ga
+  - text: cúntóir díolachán
+    lang: ga
+  - text: airgeadóir
+    lang: ga
+  - text: komercijalist/komercijalistica u prodaji
+    lang: hr
+  - text: pomoćnik/pomoćnica u trgovini
+    lang: hr
+  - text: blagajnik/blagajnica
+    lang: hr
+  - text: értékesítési ügyintéző
+    lang: hu
+  - text: értékesítési asszisztens
+    lang: hu
+  - text: pénztáros
+    lang: hu
+  - text: viðskiptasölufulltrúi
+    lang: is
+  - text: sölumaður
+    lang: is
+  - text: gjaldkeri við verslun/þjónustu
+    lang: is
+  - text: rappresentante di commercio
+    lang: it
+  - text: assistente di vendita
+    lang: it
+  - text: cassiere/cassiera
+    lang: it
+  - text: pardavimo atstovas
+    lang: lt
+  - text: pardavėjas
+    lang: lt
+  - text: kasininkas
+    lang: lt
+  - text: komercklientu tirdzniecības pārstāvis
+    lang: lv
+  - text: pārdevējs
+    lang: lv
+  - text: kasieris
+    lang: lv
+  - text: rappreżentant tal-bejgħ kummerċjali/rappreżentanta tal-bejgħ kummerċjali
+    lang: mt
+  - text: assistent tal-bejgħ/assistenta tal-bejgħ
+    lang: mt
+  - text: kaxxier/kaxxiera
+    lang: mt
+  - text: commercieel vertegenwoordiger
+    lang: nl
+  - text: verkoopmedewerker
+    lang: nl
+  - text: kassamedewerker
+    lang: nl
+  - text: salgsrepresentant
+    lang: 'no'
+  - text: salgsassistent
+    lang: 'no'
+  - text: kassemedarbeider
+    lang: 'no'
+  - text: przedstawiciel handlowy
+    lang: pl
+  - text: sprzedawca/sprzedawczyni
+    lang: pl
+  - text: kasjer/kasjerka
+    lang: pl
+  - text: Representante comercial
+    lang: pt
+  - text: Assistente de vendas
+    lang: pt
+  - text: Operador de caixa/Operadora de caixa
+    lang: pt
+  - text: reprezentant comercial
+    lang: ro
+  - text: asistent vânzări
+    lang: ro
+  - text: casier/casieră
+    lang: ro
+  - text: obchodný zástupca/obchodná zástupkyňa
+    lang: sk
+  - text: asistent predaja/asistentka predaja
+    lang: sk
+  - text: pokladník/pokladníčka
+    lang: sk
+  - text: zastopnik/zastopnica za trgovino
+    lang: sl
+  - text: prodajalec/prodajalka
+    lang: sl
+  - text: blagajnik/blagajničarka
+    lang: sl
+  - text: utesäljare
+    lang: sv
+  - text: försäljningsassistent
+    lang: sv
+  - text: butikskassör
+    lang: sv
+  - text: комерційний торговельний представник/комерційна торговельна представниця
+    lang: uk
+  - text: асистент із продажу/асистентка із продажу
+    lang: uk
+  - text: касир/касирка
+    lang: uk
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:241, isco08:2411, isco08:2412, isco08:2413, isco08:1211 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_finance_accounting
+  kind: job_function
+  label_en: Finance & Accounting
+  definition: 'Managing money: accounting, controlling, treasury, financial analysis, audit.'
+  aliases:
+  - text: accounting
+    lang: en
+  - text: controlling
+    lang: en
+  - text: treasury
+    lang: en
+  - text: FP&A
+    lang: en
+  - text: financial analysis
+    lang: en
+  - text: bookkeeping
+    lang: en
+  - text: محاسب / محاسبة
+    lang: ar
+  - text: محلل مالي / محللة مالية
+    lang: ar
+  - text: счетоводител
+    lang: bg
+  - text: финансов анализатор
+    lang: bg
+  - text: účetní revizor/účetní revizorka
+    lang: cs
+  - text: finanční analytik/finanční analytička
+    lang: cs
+  - text: regnskabsfører
+    lang: da
+  - text: finansanalytiker
+    lang: da
+  - text: Controller/Controllerin
+    lang: de
+  - text: Finanzanalyst/Finanzanalystin
+    lang: de
+  - text: λογιστής/λογίστρια
+    lang: el
+  - text: οικονομικός αναλυτής/οικονομική αναλύτρια
+    lang: el
+  - text: contable
+    lang: es
+  - text: analista financiero/analista financiera
+    lang: es
+  - text: pearaamatupidaja
+    lang: et
+  - text: finantsanalüütik
+    lang: et
+  - text: laskentatoimen erityisasiantuntija
+    lang: fi
+  - text: rahoitusanalyytikko
+    lang: fi
+  - text: comptable
+    lang: fr
+  - text: analyste financier/analyste financière
+    lang: fr
+  - text: cuntasóir
+    lang: ga
+  - text: anailísí airgeadais
+    lang: ga
+  - text: računovođa/računovotkinja
+    lang: hr
+  - text: financijski analitičar / financijska analitičarka
+    lang: hr
+  - text: könyvelő
+    lang: hu
+  - text: pénzügyi elemző
+    lang: hu
+  - text: endurskoðandi
+    lang: is
+  - text: fjármálasérfræðingur
+    lang: is
+  - text: esperto contabile/esperta contabile
+    lang: it
+  - text: analista finanziario/analista finanziaria
+    lang: it
+  - text: buhalteris
+    lang: lt
+  - text: finansų analitikas
+    lang: lt
+  - text: grāmatvedis
+    lang: lv
+  - text: finanšu analītiķis
+    lang: lv
+  - text: kontabilista
+    lang: mt
+  - text: analista finanzjarju/analista finanzjarja
+    lang: mt
+  - text: accountant
+    lang: nl
+  - text: financieel analist
+    lang: nl
+  - text: regnskapsfører
+    lang: 'no'
+  - text: finansanalytiker
+    lang: 'no'
+  - text: księgowy/księgowa
+    lang: pl
+  - text: analityk finansowy
+    lang: pl
+  - text: Contabilista
+    lang: pt
+  - text: Analista financeiro/Analista financeira
+    lang: pt
+  - text: contabil
+    lang: ro
+  - text: analist financiar
+    lang: ro
+  - text: účtovník špecialista/účtovníčka špecialistka
+    lang: sk
+  - text: finančný analytik/finančná analytička
+    lang: sk
+  - text: računovodja/računovodkinja
+    lang: sl
+  - text: finančni analitik/finančna analitičarka
+    lang: sl
+  - text: revisor
+    lang: sv
+  - text: finansanalytiker
+    lang: sv
+  - text: бухгалтер-експерт/бухгалтерка-експертка
+    lang: uk
+  - text: фінансовий аналітик/фінансова аналітикиня
+    lang: uk
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:242, isco08:2423, isco08:2424, isco08:1212 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_people_hr
+  kind: job_function
+  label_en: People / HR
+  definition: Hiring, employment, compensation, development of staff.
+  aliases:
+  - text: HR
+    lang: en
+  - text: human resources
+    lang: en
+  - text: recruiting
+    lang: en
+  - text: talent acquisition
+    lang: en
+  - text: people operations
+    lang: en
+  - text: payroll
+    lang: en
+  - text: مدير الموارد البشرية / مديرة الموارد البشرية
+    lang: ar
+  - text: управител, човешки ресурси
+    lang: bg
+  - text: manažer lidských zdrojů/manažerka lidských zdrojů
+    lang: cs
+  - text: HR-chef
+    lang: da
+  - text: Führungskraft im Personalwesen
+    lang: de
+  - text: διευθυντής ανθρώπινου δυναμικού/διευθύντρια ανθρώπινου δυναμικού
+    lang: el
+  - text: director de recursos humanos/directora de recursos humanos
+    lang: es
+  - text: personalijuht
+    lang: et
+  - text: henkilöstöjohtaja
+    lang: fi
+  - text: directeur des ressources humaines/directrice des ressources humaines
+    lang: fr
+  - text: bainisteoir acmhainní daonna
+    lang: ga
+  - text: direktor/direktorica ljudskih resursa
+    lang: hr
+  - text: humánerőforrás-vezető
+    lang: hu
+  - text: mannauðsstjóri
+    lang: is
+  - text: dirigente delle risorse umane
+    lang: it
+  - text: žmogiškųjų išteklių vadovas
+    lang: lt
+  - text: personāla struktūrvienības vadītājs
+    lang: lv
+  - text: maniġer tar-riżorsi umani
+    lang: mt
+  - text: hoofd personeelszaken
+    lang: nl
+  - text: personalsjef
+    lang: 'no'
+  - text: kierownik działu zarządzania zasobami ludzkimi
+    lang: pl
+  - text: Diretor de recursos humanos/Diretora de recursos humanos
+    lang: pt
+  - text: manager resurse umane
+    lang: ro
+  - text: riaditeľ/riaditeľka ľudských zdrojov
+    lang: sk
+  - text: vodja človeških virov
+    lang: sl
+  - text: personalchef
+    lang: sv
+  - text: менеджер відділу кадрів/менеджерка відділу кадрів
+    lang: uk
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:261, isco08:2611, isco08:2612 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_legal
+  kind: job_function
+  label_en: Legal
+  definition: Legal counsel, compliance, contracts, litigation.
+  aliases:
+  - text: counsel
+    lang: en
+  - text: lawyer
+    lang: en
+  - text: attorney
+    lang: en
+  - text: compliance
+    lang: en
+  - text: paralegal
+    lang: en
+  - text: محامي / محامية
+    lang: ar
+  - text: مستشار قانوني / مستشارة قانونية
+    lang: ar
+  - text: адвокат
+    lang: bg
+  - text: правен съветник
+    lang: bg
+  - text: právník/právnička
+    lang: cs
+  - text: právní poradce/právní poradkyně
+    lang: cs
+  - text: advokat
+    lang: da
+  - text: juridisk rådgiver
+    lang: da
+  - text: Rechtsanwalt/Rechtsanwältin
+    lang: de
+  - text: Rechtsberater/Rechtsberaterin
+    lang: de
+  - text: δικηγόρος
+    lang: el
+  - text: νομικός σύμβουλος/νομική σύμβουλος
+    lang: el
+  - text: abogado/abogada
+    lang: es
+  - text: asesor jurídico/asesora jurídica
+    lang: es
+  - text: jurist
+    lang: et
+  - text: õigusnõunik
+    lang: et
+  - text: asianajaja
+    lang: fi
+  - text: lakiasiainneuvoja
+    lang: fi
+  - text: avocat/avocate
+    lang: fr
+  - text: conseiller juridique/conseillère juridique
+    lang: fr
+  - text: dlíodóir
+    lang: ga
+  - text: comhairleoir dlí
+    lang: ga
+  - text: odvjetnik/odvjetnica
+    lang: hr
+  - text: pravni savjetnik / pravna savjetnica
+    lang: hr
+  - text: jogász
+    lang: hu
+  - text: jogtanácsos
+    lang: hu
+  - text: lögfræðingur
+    lang: is
+  - text: lagalegur ráðgjafi
+    lang: is
+  - text: avvocato/avvocata
+    lang: it
+  - text: consulente legale
+    lang: it
+  - text: advokatas
+    lang: lt
+  - text: teisės konsultantas
+    lang: lt
+  - text: jurists
+    lang: lv
+  - text: juridiskais konsultants
+    lang: lv
+  - text: avukat/avukata
+    lang: mt
+  - text: konsulent legali/konsulenta legali
+    lang: mt
+  - text: advocaat
+    lang: nl
+  - text: juridisch adviseur
+    lang: nl
+  - text: advokat
+    lang: 'no'
+  - text: juridisk konsulent
+    lang: 'no'
+  - text: prawnik
+    lang: pl
+  - text: doradca prawny
+    lang: pl
+  - text: Advogado/Advogada
+    lang: pt
+  - text: Conselheiro jurídico/Conselheira jurídica
+    lang: pt
+  - text: avocat/avocată
+    lang: ro
+  - text: consilier juridic
+    lang: ro
+  - text: právnik/právnička
+    lang: sk
+  - text: právny konzultant/právna konzultantka
+    lang: sk
+  - text: odvetnik/odvetnica
+    lang: sl
+  - text: pravni svetovalec/pravna svetovalka
+    lang: sl
+  - text: advokat
+    lang: sv
+  - text: juridisk rådgivare
+    lang: sv
+  - text: юрист/юристка
+    lang: uk
+  - text: консультант з юридичних питань/консультантка з юридичних питань
+    lang: uk
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:42, isco08:422, isco08:4222, isco08:4225, isco08:4226 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_customer_support
+  kind: job_function
+  label_en: Customer Service & Support
+  definition: 'Serving existing customers: help, tickets, success, field service.'
+  aliases:
+  - text: support
+    lang: en
+  - text: customer success
+    lang: en
+  - text: servicing
+    lang: en
+  - text: call centre
+    lang: en
+  - text: client services
+    lang: en
+  - text: ممثل خدمة العملاء / ممثلة خدمة العملاء
+    lang: ar
+  - text: الموظف المسؤول عن تقديم المعلومات للعملاء في مركز الاتصال / الموظفة المسؤولة عن تقديم المعلومات للعملاء في مركز الاتصال
+    lang: ar
+  - text: موظف الاستقبال / موظفة الاستقبال
+    lang: ar
+  - text: служител, запитвания от клиенти и информация
+    lang: bg
+  - text: оператор в контактен център
+    lang: bg
+  - text: рецепционист
+    lang: bg
+  - text: pracovník služeb pro zákazníky/pracovnice služeb pro zákazníky
+    lang: cs
+  - text: pracovník zákaznického kontaktního centra/pracovnice zákaznického kontaktního centra
+    lang: cs
+  - text: recepční
+    lang: cs
+  - text: kundeservicemedarbejder
+    lang: da
+  - text: kundeserviceassistent
+    lang: da
+  - text: receptionist
+    lang: da
+  - text: Kundenbetreuer/Kundenbetreuerin
+    lang: de
+  - text: Kundeninformationsfachkraft
+    lang: de
+  - text: Empfangssekretär/Empfangssekretärin
+    lang: de
+  - text: υπάλληλος εξυπηρέτησης πελατών
+    lang: el
+  - text: υπάλληλος τηλεφωνικού κέντρου εξυπηρέτησης πελατών
+    lang: el
+  - text: υπάλληλος υποδοχής
+    lang: el
+  - text: agente de servicio de atención al cliente
+    lang: es
+  - text: agente de centro de atención al cliente
+    lang: es
+  - text: recepcionista
+    lang: es
+  - text: kliendisuhete haldur
+    lang: et
+  - text: klienditoe teenindaja
+    lang: et
+  - text: administraator
+    lang: et
+  - text: asiakaspalveluneuvoja
+    lang: fi
+  - text: puhelinpalveluneuvoja
+    lang: fi
+  - text: vastaanottoavustaja
+    lang: fi
+  - text: représentant du service clients/représentante du service clients
+    lang: fr
+  - text: agent d’information de centre de contact clients/agente d’information de centre de contact clients
+    lang: fr
+  - text: réceptionniste
+    lang: fr
+  - text: ionadaí seirbhíse custaiméirí
+    lang: ga
+  - text: cléireach eolais in ionad teagmhála do chumstaiméirí
+    lang: ga
+  - text: fáilteoir
+    lang: ga
+  - text: djelatnik/djelatnica službe za korisnike
+    lang: hr
+  - text: službenik/službenica za pružanje informacija u kontakt centru
+    lang: hr
+  - text: recepcionar/recepcionarka
+    lang: hr
+  - text: ügyfélkapcsolati munkatárs
+    lang: hu
+  - text: ügyfélszolgálati központ tájékoztatója
+    lang: hu
+  - text: recepciós
+    lang: hu
+  - text: þjónustufulltrúi
+    lang: is
+  - text: starfsmaður við upplýsingaveitu þjónustuvers
+    lang: is
+  - text: móttökuritari
+    lang: is
+  - text: rappresentante del servizio clienti
+    lang: it
+  - text: addetto all’informazione e all’assistenza dei clienti/addetta all’informazione e all’assistenza dei clienti
+    lang: it
+  - text: addetto al ricevimento/addetta al ricevimento
+    lang: it
+  - text: klientų aptarnavimo atstovas
+    lang: lt
+  - text: klientų aptarnavimo centro tarnautojas
+    lang: lt
+  - text: priimamojo administratorius
+    lang: lt
+  - text: klientu apkalpotājs
+    lang: lv
+  - text: klientu informācijas dienesta konsultants
+    lang: lv
+  - text: klientu reģistrators
+    lang: lv
+  - text: rappreżentant tas-servizzi għall-klijenti
+    lang: mt
+  - text: uffiċjal tal-informazzjoni f'contact centre
+    lang: mt
+  - text: receptionist
+    lang: mt
+  - text: vertegenwoordiger klantenservice
+    lang: nl
+  - text: medewerker klantencontactcentrum
+    lang: nl
+  - text: receptionist
+    lang: nl
+  - text: kundeservicemedarbeider
+    lang: 'no'
+  - text: kundeservicemedarbeider ved kontaktsenter
+    lang: 'no'
+  - text: resepsjonist
+    lang: 'no'
+  - text: pracownik działu obsługi klienta
+    lang: pl
+  - text: pracownik centrum obsługi klienta
+    lang: pl
+  - text: recepcjonista/recepcjonistka
+    lang: pl
+  - text: Representante de serviço de apoio ao cliente
+    lang: pt
+  - text: Empregado de centro de informações ao cliente/Empregada de centro de informações ao cliente
+    lang: pt
+  - text: Rececionista
+    lang: pt
+  - text: reprezentant servicii clienți/reprezentantă servicii clienți
+    lang: ro
+  - text: funcționar centru informare clienți
+    lang: ro
+  - text: recepționer/recepționeră
+    lang: ro
+  - text: pracovník/pracovníčka služieb zákazníkom
+    lang: sk
+  - text: pracovník/pracovníčka kontaktného centra
+    lang: sk
+  - text: recepčný/recepčná
+    lang: sk
+  - text: referent/referentka za stike s strankami
+    lang: sl
+  - text: posredovalec/posredovalka informacij v kontaktnem centru
+    lang: sl
+  - text: receptor/receptorka
+    lang: sl
+  - text: kundtjänstrepresentant
+    lang: sv
+  - text: kundinformatör
+    lang: sv
+  - text: receptionist
+    lang: sv
+  - text: представник відділу обслуговування споживачів/представниця відділу обслуговування споживачів
+    lang: uk
+  - text: працівник контакт-центру з інформування споживачів/працівниця контакт-центру з інформування споживачів
+    lang: uk
+  - text: секретар приймальні/секретарка приймальні
+    lang: uk
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:13, isco08:1321, isco08:1420, isco08:3331, isco08:7, isco08:8 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_operations_logistics
+  kind: job_function
+  label_en: Operations, Manufacturing & Logistics
+  definition: Producing and moving goods; facilities, supply chain, warehousing.
+  aliases:
+  - text: manufacturing
+    lang: en
+  - text: production
+    lang: en
+  - text: supply chain
+    lang: en
+  - text: procurement
+    lang: en
+  - text: warehouse
+    lang: en
+  - text: facilities
+    lang: en
+  - text: مدير المستودع / مديرة المستودع
+    lang: ar
+  - text: مدير سلسلة التوريد / مديرة سلسلة التوريد
+    lang: ar
+  - text: управител, складово стопанство
+    lang: bg
+  - text: директор, верига на доставките
+    lang: bg
+  - text: vedoucí skladu
+    lang: cs
+  - text: manažer dodavatelského řetězce/manažerka dodavatelského řetězce
+    lang: cs
+  - text: lagerchef
+    lang: da
+  - text: forsyningskædeleder
+    lang: da
+  - text: Führungskraft in der Lagerwirtschaft
+    lang: de
+  - text: Supply-Chain-Manager/Supply-Chain-Managerin
+    lang: de
+  - text: υπεύθυνος αποθήκης/υπεύθυνη αποθήκης
+    lang: el
+  - text: διευθυντής αλυσίδας τροφοδοσίας/διευθύντρια αλυσίδας τροφοδοσίας
+    lang: el
+  - text: jefe de almacén/jefa de almacén
+    lang: es
+  - text: director de la cadena de suministro/directora de la cadena de suministro
+    lang: es
+  - text: laojuht
+    lang: et
+  - text: tarneahela juht
+    lang: et
+  - text: varaston johtaja
+    lang: fi
+  - text: toimitusketjujohtaja
+    lang: fi
+  - text: responsable d'entrepôt
+    lang: fr
+  - text: responsable de la logistique approvisionnement
+    lang: fr
+  - text: bainisteoir trádstórais
+    lang: ga
+  - text: bainisteoir slabhra soláthair
+    lang: ga
+  - text: direktor/direktorica skladišta
+    lang: hr
+  - text: direktor/direktorica lanca nabave
+    lang: hr
+  - text: raktárvezető
+    lang: hu
+  - text: ellátásilánc-vezető
+    lang: hu
+  - text: vöruhússtjóri
+    lang: is
+  - text: birgðastjóri
+    lang: is
+  - text: responsabile di deposito
+    lang: it
+  - text: responsabile della catena di fornitura
+    lang: it
+  - text: sandėlio vadovas
+    lang: lt
+  - text: tiekimo grandinės vadovas
+    lang: lt
+  - text: noliktavas vadītājs
+    lang: lv
+  - text: sagādes ķēdes vadītājs
+    lang: lv
+  - text: maniġer tal-imħażen
+    lang: mt
+  - text: maniġer tal-katina tal-provvista
+    lang: mt
+  - text: magazijnchef
+    lang: nl
+  - text: logistiek manager
+    lang: nl
+  - text: lagersjef
+    lang: 'no'
+  - text: leder, forsyningskjede
+    lang: 'no'
+  - text: kierownik magazynu
+    lang: pl
+  - text: kierownik ds. łańcucha dostaw
+    lang: pl
+  - text: Gestor de armazém/Gestora de armazém
+    lang: pt
+  - text: Gestor da cadeia logística/Gestora da cadeia logística
+    lang: pt
+  - text: manager depozit
+    lang: ro
+  - text: manager aprovizionare
+    lang: ro
+  - text: vedúci/vedúca skladu
+    lang: sk
+  - text: manažér/manažérka dodávateľského reťazca
+    lang: sk
+  - text: vodja skladišča
+    lang: sl
+  - text: vodja oskrbovalne verige
+    lang: sl
+  - text: lagerchef
+    lang: sv
+  - text: flödeschef
+    lang: sv
+  - text: завідувач складу/завідувачка складу
+    lang: uk
+  - text: менеджер ланцюга постачання/менеджерка ланцюга постачання
+    lang: uk
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:41, isco08:412, isco08:4120 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_office_admin
+  kind: job_function
+  label_en: Administration & Office Support
+  definition: Clerical and executive-office work.
+  aliases:
+  - text: admin
+    lang: en
+  - text: secretary
+    lang: en
+  - text: office manager
+    lang: en
+  - text: assistant
+    lang: en
+  - text: clerical
+    lang: en
+  - text: reception
+    lang: en
+  - text: سكرتير / سكرتيرة
+    lang: ar
+  - text: секретар/секретарка
+    lang: bg
+  - text: sekretář/sekretářka
+    lang: cs
+  - text: sekretær
+    lang: da
+  - text: Sekretär/Sekretärin
+    lang: de
+  - text: γραμματέας
+    lang: el
+  - text: secretario/secretaria
+    lang: es
+  - text: sekretär
+    lang: et
+  - text: sihteeri
+    lang: fi
+  - text: secrétaire
+    lang: fr
+  - text: rúnaí
+    lang: ga
+  - text: tajnik/tajnica
+    lang: hr
+  - text: titkár/titkárnő
+    lang: hu
+  - text: ritari
+    lang: is
+  - text: segretario/segretaria
+    lang: it
+  - text: sekretorius
+    lang: lt
+  - text: sekretārs
+    lang: lv
+  - text: segretarju/segretarja
+    lang: mt
+  - text: administratief medewerker secretariaat
+    lang: nl
+  - text: sekretær
+    lang: 'no'
+  - text: sekretarka
+    lang: pl
+  - text: Secretário/Secretária
+    lang: pt
+  - text: secretar/secretară
+    lang: ro
+  - text: sekretár/sekretárka
+    lang: sk
+  - text: tajnik/tajnica
+    lang: sl
+  - text: sekreterare
+    lang: sv
+  - text: cекретар/секретарка
+    lang: uk
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:264, isco08:2641, isco08:2642, isco08:265, isco08:2651, isco08:2655, isco08:2656 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_media_content
+  kind: job_function
+  label_en: Media, Content & Communication
+  definition: Creating written, audio, visual content; journalism, translation.
+  aliases:
+  - text: content
+    lang: en
+  - text: copywriting
+    lang: en
+  - text: journalism
+    lang: en
+  - text: communications
+    lang: en
+  - text: PR
+    lang: en
+  - text: translation
+    lang: en
+  - text: linguistics
+    lang: en
+  - text: صحفي / صحفية
+    lang: ar
+  - text: كاتب / كاتبة
+    lang: ar
+  - text: مترجم / مترجمة
+    lang: ar
+  - text: журналист
+    lang: bg
+  - text: писател
+    lang: bg
+  - text: писмен преводач
+    lang: bg
+  - text: novinář/novinářka
+    lang: cs
+  - text: spisovatel/spisovatelka
+    lang: cs
+  - text: překladatel/překladatelka
+    lang: cs
+  - text: journalist
+    lang: da
+  - text: skribent
+    lang: da
+  - text: oversætter
+    lang: da
+  - text: Journalist/Journalistin
+    lang: de
+  - text: Schriftsteller/Schriftstellerin
+    lang: de
+  - text: Übersetzer/Übersetzerin
+    lang: de
+  - text: δημοσιογράφος
+    lang: el
+  - text: συγγραφέας
+    lang: el
+  - text: μεταφραστής/μεταφράστρια
+    lang: el
+  - text: periodista
+    lang: es
+  - text: escritor/escritora
+    lang: es
+  - text: traductor/traductora
+    lang: es
+  - text: ajakirjanik
+    lang: et
+  - text: kirjanik
+    lang: et
+  - text: tõlkija
+    lang: et
+  - text: toimittaja
+    lang: fi
+  - text: kirjailija
+    lang: fi
+  - text: kääntäjä
+    lang: fi
+  - text: journaliste
+    lang: fr
+  - text: écrivain/écrivaine
+    lang: fr
+  - text: traducteur/traductrice
+    lang: fr
+  - text: iriseoir
+    lang: ga
+  - text: scríbhneoir
+    lang: ga
+  - text: aistritheoir
+    lang: ga
+  - text: novinar/novinarka
+    lang: hr
+  - text: pisac/spisateljica
+    lang: hr
+  - text: prevoditelj/prevoditeljica
+    lang: hr
+  - text: újságíró
+    lang: hu
+  - text: író
+    lang: hu
+  - text: fordító
+    lang: hu
+  - text: blaðamaður
+    lang: is
+  - text: rit- og textahöfundur
+    lang: is
+  - text: þýðandi
+    lang: is
+  - text: giornalista
+    lang: it
+  - text: scrittore/scrittrice
+    lang: it
+  - text: traduttore/traduttrice
+    lang: it
+  - text: žurnalistas
+    lang: lt
+  - text: rašytojas
+    lang: lt
+  - text: vertėjas raštu
+    lang: lt
+  - text: žurnālists
+    lang: lv
+  - text: rakstnieks
+    lang: lv
+  - text: tulkotājs
+    lang: lv
+  - text: ġurnalist / ġurnalista
+    lang: mt
+  - text: kittieb/kittieba
+    lang: mt
+  - text: traduttur/traduttriċi
+    lang: mt
+  - text: journalist
+    lang: nl
+  - text: schrijver
+    lang: nl
+  - text: vertaler
+    lang: nl
+  - text: journalist
+    lang: 'no'
+  - text: forfatter
+    lang: 'no'
+  - text: oversetter
+    lang: 'no'
+  - text: dziennikarz
+    lang: pl
+  - text: pisarz / pisarka
+    lang: pl
+  - text: tłumacz pisemny
+    lang: pl
+  - text: Jornalista
+    lang: pt
+  - text: Escritor/Escritora
+    lang: pt
+  - text: Tradutor/Tradutora
+    lang: pt
+  - text: jurnalist/jurnalistă
+    lang: ro
+  - text: scriitor/scriitoare
+    lang: ro
+  - text: traducător/traducătoare
+    lang: ro
+  - text: novinár/novinárka
+    lang: sk
+  - text: spisovateľ/spisovateľka
+    lang: sk
+  - text: prekladateľ/prekladateľka
+    lang: sk
+  - text: novinar/novinarka
+    lang: sl
+  - text: pisatelj/pisateljica
+    lang: sl
+  - text: prevajalec/prevajalka
+    lang: sl
+  - text: journalist
+    lang: sv
+  - text: författare
+    lang: sv
+  - text: översättare
+    lang: sv
+  - text: журналіст/журналістка
+    lang: uk
+  - text: письменник/письменниця
+    lang: uk
+  - text: перекладач (письмовий переклад)/перекладачка (письмовий переклад)
+    lang: uk
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:22, isco08:221, isco08:2211, isco08:2212, isco08:222, isco08:2221, isco08:2222 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_health_medicine
+  kind: job_function
+  label_en: Health & Medicine
+  definition: Clinical and health-professional work.
+  aliases:
+  - text: nursing
+    lang: en
+  - text: medicine
+    lang: en
+  - text: medical
+    lang: en
+  - text: care
+    lang: en
+  - text: clinical
+    lang: en
+  - text: pharmacy
+    lang: en
+  - text: طبيب عام / طبيبة عامة
+    lang: ar
+  - text: طبيب متخصص / طبيبة متخصصة
+    lang: ar
+  - text: ممرض مسؤول عن الرعاية العامة / ممرضة مسؤولة عن الرعاية العامة
+    lang: ar
+  - text: قابلة
+    lang: ar
+  - text: общопрактикуващ лекар
+    lang: bg
+  - text: лекар специалист
+    lang: bg
+  - text: медицинска сестра с общ профил
+    lang: bg
+  - text: акушерка
+    lang: bg
+  - text: praktický lékař/praktická lékařka
+    lang: cs
+  - text: odborný lékař/odborná lékařka
+    lang: cs
+  - text: všeobecná sestra
+    lang: cs
+  - text: porodní asistent/porodní asistentka
+    lang: cs
+  - text: praktiserende læge
+    lang: da
+  - text: speciallæge
+    lang: da
+  - text: sygeplejerske
+    lang: da
+  - text: jordemoder
+    lang: da
+  - text: Arzt für Allgemeinmedizin/Ärztin für Allgemeinmedizin
+    lang: de
+  - text: Facharzt/Fachärztin
+    lang: de
+  - text: Krankenpfleger Allgemeine Krankenpflege/Krankenschwester Allgemeine Krankenpflege
+    lang: de
+  - text: Hebamme/Entbindungspfleger
+    lang: de
+  - text: γενικός ιατρός/γενική ιατρός
+    lang: el
+  - text: ειδικευμένος ιατρός/ειδικευμένη ιατρός
+    lang: el
+  - text: νοσηλευτής γενικής περίθαλψης/νοσηλεύτρια γενικής περίθαλψης
+    lang: el
+  - text: μαιευτής/μαία
+    lang: el
+  - text: médico generalista/médica generalista
+    lang: es
+  - text: médico especialista/médica especialista
+    lang: es
+  - text: enfermero responsable de cuidados generales/enfermera responsable de cuidados generales
+    lang: es
+  - text: enfermero obstétrico-ginecológico/enfermera obstétrico-ginecológica
+    lang: es
+  - text: üldarst
+    lang: et
+  - text: eriarst
+    lang: et
+  - text: õde
+    lang: et
+  - text: ämmaemand
+    lang: et
+  - text: yleislääkäri
+    lang: fi
+  - text: erikoislääkäri
+    lang: fi
+  - text: sairaanhoitaja
+    lang: fi
+  - text: kätilö
+    lang: fi
+  - text: médecin généraliste
+    lang: fr
+  - text: médecin spécialiste
+    lang: fr
+  - text: infirmier de soins généraux/infirmière de soins généraux
+    lang: fr
+  - text: maïeuticien/sage-femme
+    lang: fr
+  - text: dochtúir teaghlaigh
+    lang: ga
+  - text: dochtúir is speisialtóir
+    lang: ga
+  - text: altra cúraim ginearálta
+    lang: ga
+  - text: cnáimhseach
+    lang: ga
+  - text: liječnik/liječnica opće prakse
+    lang: hr
+  - text: liječnik specijalist / liječnica specijalistica
+    lang: hr
+  - text: medicinski tehničar / medicinska sestra opće njege
+    lang: hr
+  - text: primalja
+    lang: hr
+  - text: háziorvos
+    lang: hu
+  - text: szakorvos
+    lang: hu
+  - text: betegápoló
+    lang: hu
+  - text: szülész/szülésznő
+    lang: hu
+  - text: heimilislæknir
+    lang: is
+  - text: sérgreinalæknir
+    lang: is
+  - text: hjúkrunarfræðingur
+    lang: is
+  - text: ljósmóðir
+    lang: is
+  - text: medico generico
+    lang: it
+  - text: medico specialista
+    lang: it
+  - text: infermiere generalista/infermiera generalista
+    lang: it
+  - text: ostetrico/ostetrica
+    lang: it
+  - text: bendrosios praktikos gydytojas
+    lang: lt
+  - text: gydytojas specialistas
+    lang: lt
+  - text: bendrosios praktikos slaugytojas
+    lang: lt
+  - text: akušeris
+    lang: lt
+  - text: ģimenes ārsts
+    lang: lv
+  - text: ārsts speciālists
+    lang: lv
+  - text: vispārējās aprūpes māsa
+    lang: lv
+  - text: vecmāte
+    lang: lv
+  - text: tabib tal-familja/tabiba tal-familja
+    lang: mt
+  - text: tabib speċjalizzat/tabiba speċjalizzata
+    lang: mt
+  - text: infermier responsabbli mill-kura ġenerali/infermiera responsabbli mill-kura ġenerali
+    lang: mt
+  - text: qabla
+    lang: mt
+  - text: huisarts
+    lang: nl
+  - text: medisch specialist
+    lang: nl
+  - text: algemeen verpleegkundige
+    lang: nl
+  - text: verloskundige
+    lang: nl
+  - text: allmennpraktiserende lege
+    lang: 'no'
+  - text: spesiallege
+    lang: 'no'
+  - text: sykepleier
+    lang: 'no'
+  - text: jordmor
+    lang: 'no'
+  - text: lekarz podstawowej opieki zdrowotnej
+    lang: pl
+  - text: lekarz – specjalista
+    lang: pl
+  - text: pielęgniarz/pielęgniarka praktyki ogólnej
+    lang: pl
+  - text: położny/położna
+    lang: pl
+  - text: Médico generalista/Médica generalista
+    lang: pt
+  - text: Médico especialista/Médica especialista
+    lang: pt
+  - text: Enfermeiro de cuidados gerais/Enfermeira de cuidados gerais
+    lang: pt
+  - text: Parteiro/Parteira
+    lang: pt
+  - text: medic medicină generală
+    lang: ro
+  - text: medic specialist
+    lang: ro
+  - text: asistent medical generalist/asistentă medicală generalistă
+    lang: ro
+  - text: moașă
+    lang: ro
+  - text: všeobecný lekár/všeobecná lekárka
+    lang: sk
+  - text: lekár špecialista/lekárka špecialistka
+    lang: sk
+  - text: zdravotný brat zodpovedný za všeobecnú starostlivosť/sestra zodpovedná za všeobecnú starostlivosť
+    lang: sk
+  - text: pôrodný asistent/pôrodná asistentka
+    lang: sk
+  - text: zdravnik specialist/zdravnica specialistka splošne medicine
+    lang: sl
+  - text: zdravnik specialist/zdravnica specialistka
+    lang: sl
+  - text: medicinska sestra/zdravstveni tehnik za splošno zdravstveno nego
+    lang: sl
+  - text: strokovnjak/strokovnjakinja za babiško nego
+    lang: sl
+  - text: läkare
+    lang: sv
+  - text: specialistläkare
+    lang: sv
+  - text: sjuksköterska, grundutbildad
+    lang: sv
+  - text: barnmorska
+    lang: sv
+  - text: лікар загальної практики/лікарка загальної практики
+    lang: uk
+  - text: спеціалізований лікар/спеціалізована лікарка
+    lang: uk
+  - text: брат медичний, відповідальний за загальний догляд/сестра медична, відповідальна за загальний догляд
+    lang: uk
+  - text: акушер/акушерка
+    lang: uk
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:23 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_education_training
+  kind: job_function
+  label_en: Education & Training
+  definition: Teaching and instructional work.
+  aliases:
+  - text: teaching
+    lang: en
+  - text: teacher
+    lang: en
+  - text: professor
+    lang: en
+  - text: lecturer
+    lang: en
+  - text: tutoring
+    lang: en
+  - text: training delivery
+    lang: en
+  - text: مدرس خاص / مدرسة خاصة
+    lang: ar
+  - text: възпитател
+    lang: bg
+  - text: soukromý učitel / soukromá učitelka
+    lang: cs
+  - text: privatlærer
+    lang: da
+  - text: Nachhilfelehrer/Nachhilfelehrerin
+    lang: de
+  - text: καθηγητής ιδιαίτερων μαθημάτων/καθηγήτρια ιδιαίτερων μαθημάτων
+    lang: el
+  - text: profesor particular/profesora particular
+    lang: es
+  - text: juhendaja
+    lang: et
+  - text: yksityisopettaja
+    lang: fi
+  - text: répétiteur/répétitrice
+    lang: fr
+  - text: teagascóir
+    lang: ga
+  - text: privatni instruktor / privatna instruktorica
+    lang: hr
+  - text: tutor
+    lang: hu
+  - text: einkakennari
+    lang: is
+  - text: insegnante privato/insegnante privata
+    lang: it
+  - text: privatus mokytojas
+    lang: lt
+  - text: privātskolotājs
+    lang: lv
+  - text: għalliem/għalliema
+    lang: mt
+  - text: privéleraar/privélerares
+    lang: nl
+  - text: privatlærer
+    lang: 'no'
+  - text: tutor/tutorka
+    lang: pl
+  - text: Explicador/Explicadora
+    lang: pt
+  - text: cadru didactic tutore
+    lang: ro
+  - text: súkromný učiteľ/súkromná učiteľka
+    lang: sk
+  - text: inštruktor/inštruktorica
+    lang: sl
+  - text: privatlärare
+    lang: sv
+  - text: репетитор/репетиторка
+    lang: uk
+  maps_to: []
+# ISCO-08 authority mapping (Q5): isco08:6, isco08:7, isco08:8, isco08:9 — kept as a comment only: `std vocab load` requires loaded maps_to targets (#222); fill maps_to when the isco08 release is in stdref
+- id: fun_construction_trades
+  kind: job_function
+  label_en: Construction & Skilled Trades
+  definition: Building, repairing, installing with hands or machines.
+  aliases:
+  - text: trades
+    lang: en
+  - text: carpentry
+    lang: en
+  - text: plumbing
+    lang: en
+  - text: electrical work
+    lang: en
+  - text: masonry
+    lang: en
+  - text: welding
+    lang: en
+  - text: driver
+    lang: en
+  - text: نجار / نجارة
+    lang: ar
+  - text: سباك / سباكة
+    lang: ar
+  - text: عامل لحام / عاملة لحام
+    lang: ar
+  - text: كهربائي / كهربائية
+    lang: ar
+  - text: نحات أحجار / نحاتة أحجار
+    lang: ar
+  - text: بنّاء القرميد / بنّاءة القرميد
+    lang: ar
+  - text: дърводелец
+    lang: bg
+  - text: водопроводчик
+    lang: bg
+  - text: заварчик
+    lang: bg
+  - text: електротехник
+    lang: bg
+  - text: каменоделец
+    lang: bg
+  - text: зидар
+    lang: bg
+  - text: tesař/tesařka
+    lang: cs
+  - text: instalatér/instalatérka
+    lang: cs
+  - text: svářeč
+    lang: cs
+  - text: elektrikář/elektrikářka
+    lang: cs
+  - text: kameník/kamenice
+    lang: cs
+  - text: zedník/zednice
+    lang: cs
+  - text: tømrer
+    lang: da
+  - text: vvs-installatør
+    lang: da
+  - text: svejser
+    lang: da
+  - text: elektriker
+    lang: da
+  - text: stenhugger
+    lang: da
+  - text: murer
+    lang: da
+  - text: Zimmerer/Zimmerin
+    lang: de
+  - text: Gas- und Sanitärinstallateur/Gas- und Sanitärinstallateurin
+    lang: de
+  - text: Schweißer/Schweißerin
+    lang: de
+  - text: Industrieelektriker – Geräte und Systeme/Industrieelektrikerin – Geräte und Systeme
+    lang: de
+  - text: Steinmetz/Steinmetzin
+    lang: de
+  - text: Maurer/Maurerin
+    lang: de
+  - text: ξυλουργός
+    lang: el
+  - text: υδραυλικός
+    lang: el
+  - text: τεχνικός θερμοσυγκολλήσεων
+    lang: el
+  - text: ηλεκτρολόγος
+    lang: el
+  - text: λιθοκτίστης/λιθοκτίστρια
+    lang: el
+  - text: κτίστης/κτίστρια
+    lang: el
+  - text: carpintero/carpintera
+    lang: es
+  - text: fontanero/fontanera
+    lang: es
+  - text: soldador/soldadora
+    lang: es
+  - text: electricista
+    lang: es
+  - text: cantero/cantera
+    lang: es
+  - text: albañil
+    lang: es
+  - text: puusepp
+    lang: et
+  - text: torulukksepp
+    lang: et
+  - text: keevitaja
+    lang: et
+  - text: elektrik
+    lang: et
+  - text: kiviraidur
+    lang: et
+  - text: müüriladuja
+    lang: et
+  - text: kirvesmies
+    lang: fi
+  - text: putkiasentaja
+    lang: fi
+  - text: hitsaaja
+    lang: fi
+  - text: sähköasentaja
+    lang: fi
+  - text: kivenhakkaaja
+    lang: fi
+  - text: muurari
+    lang: fi
+  - text: charpentier/charpentière
+    lang: fr
+  - text: plombier/plombière
+    lang: fr
+  - text: soudeur/soudeuse
+    lang: fr
+  - text: électricien/électricienne
+    lang: fr
+  - text: maçon pierre/maçonne pierre
+    lang: fr
+  - text: maçon/maçonne
+    lang: fr
+  - text: siúinéir
+    lang: ga
+  - text: pluiméir
+    lang: ga
+  - text: táthaire
+    lang: ga
+  - text: leictreoir
+    lang: ga
+  - text: saor cloiche
+    lang: ga
+  - text: bríceadóir
+    lang: ga
+  - text: tesar/tesarica
+    lang: hr
+  - text: vodoinstalater i plinoinstalater / vodoinstalaterka i plinoinstalaterka
+    lang: hr
+  - text: zavarivač/zavarivačica
+    lang: hr
+  - text: električar/električarka
+    lang: hr
+  - text: klesar/klesarica
+    lang: hr
+  - text: zidar/zidarka
+    lang: hr
+  - text: ács
+    lang: hu
+  - text: víz- és gázvezeték-szerelő
+    lang: hu
+  - text: hegesztő
+    lang: hu
+  - text: villanyszerelő
+    lang: hu
+  - text: épületszobrász
+    lang: hu
+  - text: épületfalazó kőműves
+    lang: hu
+  - text: trésmiður
+    lang: is
+  - text: pípulagningarmaður
+    lang: is
+  - text: logsuðumaður
+    lang: is
+  - text: rafvirki
+    lang: is
+  - text: steinsmiður
+    lang: is
+  - text: múr- og steinhleðslumaður
+    lang: is
+  - text: carpentiere/carpentiera
+    lang: it
+  - text: idraulico
+    lang: it
+  - text: saldatore/saldatrice
+    lang: it
+  - text: elettricista
+    lang: it
+  - text: muratore in pietrame
+    lang: it
+  - text: muratore in mattoni
+    lang: it
+  - text: dailidė
+    lang: lt
+  - text: vandentiekininkas
+    lang: lt
+  - text: suvirintojas
+    lang: lt
+  - text: elektrikas
+    lang: lt
+  - text: akmentašys
+    lang: lt
+  - text: mūrininkas
+    lang: lt
+  - text: namdaris
+    lang: lv
+  - text: santehniķis
+    lang: lv
+  - text: metinātājs
+    lang: lv
+  - text: elektriķis
+    lang: lv
+  - text: akmeņkalis
+    lang: lv
+  - text: ķieģeļu licējs
+    lang: lv
+  - text: mastrudaxxa
+    lang: mt
+  - text: plumber
+    lang: mt
+  - text: welder
+    lang: mt
+  - text: electrician
+    lang: mt
+  - text: naġġar/naġġara
+    lang: mt
+  - text: ħaddiem tat-tqegħid tal-briks
+    lang: mt
+  - text: timmerman
+    lang: nl
+  - text: loodgieter
+    lang: nl
+  - text: lasser
+    lang: nl
+  - text: monteur elektrische installaties
+    lang: nl
+  - text: steenhouwer
+    lang: nl
+  - text: metselaar
+    lang: nl
+  - text: tømrer
+    lang: 'no'
+  - text: rørlegger
+    lang: 'no'
+  - text: sveiser
+    lang: 'no'
+  - text: elektriker
+    lang: 'no'
+  - text: steinhogger
+    lang: 'no'
+  - text: murer
+    lang: 'no'
+  - text: cieśla
+    lang: pl
+  - text: hydraulik
+    lang: pl
+  - text: spawacz
+    lang: pl
+  - text: elektryk
+    lang: pl
+  - text: kamieniarz
+    lang: pl
+  - text: murarz
+    lang: pl
+  - text: Carpinteiro/Carpinteira
+    lang: pt
+  - text: Canalizador/Canalizadora
+    lang: pt
+  - text: Soldador/Soldadora
+    lang: pt
+  - text: Eletricista
+    lang: pt
+  - text: Canteiro/Canteira
+    lang: pt
+  - text: Pedreiro/Pedreira
+    lang: pt
+  - text: dulgher/dulgheriță
+    lang: ro
+  - text: instalator/instalatoare
+    lang: ro
+  - text: sudor/sudoare
+    lang: ro
+  - text: electrician/electriciană
+    lang: ro
+  - text: pietrar
+    lang: ro
+  - text: zidar
+    lang: ro
+  - text: tesár/tesárka
+    lang: sk
+  - text: inštalatér/inštalatérka
+    lang: sk
+  - text: zvárač/zváračka
+    lang: sk
+  - text: elektrikár/elektrikárka
+    lang: sk
+  - text: kamenár/kamenárka
+    lang: sk
+  - text: murár/murárka
+    lang: sk
+  - text: tesar/tesarka
+    lang: sl
+  - text: vodovodni inštalater/vodovodna inštalaterka
+    lang: sl
+  - text: varilec/varilka
+    lang: sl
+  - text: električar/električarka
+    lang: sl
+  - text: kamnosek/kamnosekinja
+    lang: sl
+  - text: zidar/zidarka za zidanje in ometavanje
+    lang: sl
+  - text: snickare
+    lang: sv
+  - text: rörmokare
+    lang: sv
+  - text: svetsare, manuell
+    lang: sv
+  - text: installationselektriker
+    lang: sv
+  - text: stenhuggare
+    lang: sv
+  - text: murare
+    lang: sv
+  - text: тесляр
+    lang: uk
+  - text: сантехнік
+    lang: uk
+  - text: зварник/зварниця
+    lang: uk
+  - text: електрик/електрикиня
+    lang: uk
+  - text: каменотес
+    lang: uk
+  - text: муляр/мулярка
+    lang: uk
+  maps_to: []
