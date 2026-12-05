@@ -29,4 +29,7 @@ def test_std_app_reads_the_tier_one_threshold_from_the_policy_view(work_db: Work
         rows = conn.execute(
             "SELECT entity_type, trgm_threshold FROM work.match_policy ORDER BY entity_type"
         ).fetchall()
-    assert len(rows) == 12 and all(threshold is None for _, threshold in rows)
+    assert len(rows) == 13 and all(threshold is None for _, threshold in rows)
+    # #291 owner 2026-12-03 Q3: employment_type added the 13th entity type; the stdwork migration
+    # must seed its policy row the way 0004 seeds the other twelve (p1_s01 T04 pins the same fact).
+    assert "employment_type" in {entity_type for entity_type, _ in rows}

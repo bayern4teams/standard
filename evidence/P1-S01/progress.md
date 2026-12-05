@@ -52,3 +52,25 @@ Next: implementer writes `stdwork/0018_*.sql`; then remove P1-S01 from pending.t
 green run.
 
 Open questions for the lead: none.
+
+## Test writer (P0-S12 question 18 follow-up, owner #291-Q3, 2026-12-05)
+
+Graphs: not used — two count pins + one membership pin, files read directly.
+
+Done:
+- `test_P1_S01_T04_policy_seed`: the two `== 12` pins widened to 13 (stdref/0011 added
+  employment_type as the 13th entity type, owner #291 Q3 2026-12-03). T04 was red BEFORE this
+  commit at `13 == 12` (~/std-logs/q3-emp-p1s01-t04-red.log); those two asserts go GREEN with the
+  pin change alone and no code change — legitimate test retarget per the owner decision, the
+  same-batch precedent is a1287bc (TEST commit touching only pins/docs) and fd3c817.
+- New policy-row proof: T04's set-equality vs `ref.entity_type` now demands the
+  employment_type row, and `tests/unit/test_match_policy_view.py` pins
+  `len(rows) == 13` plus `"employment_type" in {entity_type ...}` on `work.match_policy` —
+  mirroring how T04 pins 0004's seed (one row per type, own `policy.change` event).
+- L3 for the NEW assertion (pre-IMPL): both tests red on the missing stdwork policy row
+  (`employment_type` extra in the ref set; 12 != 13 on the view) —
+  ~/std-logs/q3-emp-followup-red.log. No pending.txt line (P1-S01 not pending; step stays
+  green-run-scoped).
+
+Next: implementer — stdwork migration seeding the employment_type policy row + event (0004
+pattern). No open questions.

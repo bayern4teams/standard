@@ -173,7 +173,7 @@ def test_P1_S01_T04_policy_seed(request: pytest.FixtureRequest) -> None:
     refdb: PgServer = request.getfixturevalue("refdb")
     with psycopg.connect(refdb.admin_url("stdref"), autocommit=True) as ref:
         types = {r[0] for r in ref.execute("SELECT code FROM ref.entity_type")}
-    assert len(types) == 12  # the plan: one policy row per entity type (12)
+    assert len(types) == 13  # #291 owner 2026-12-03 Q3: employment_type added the 13th entity type
 
     query = (
         "SELECT p.entity_type, p.version, p.error_target, p.audit_rate, p.enabled_tiers, "
@@ -185,7 +185,8 @@ def test_P1_S01_T04_policy_seed(request: pytest.FixtureRequest) -> None:
     save_sql("T04_match_policy_seed", query, [(r[0], r[1], r[6]) for r in rows])
 
     assert {r[0] for r in rows} == types
-    assert len(rows) == 12  # exactly one row per type: the view shows the highest version only
+    assert len(rows) == 13  # exactly one row per type: the view shows the highest version only
+    # #291 owner 2026-12-03 Q3: employment_type added the 13th entity type
     for (
         entity_type,
         version,
