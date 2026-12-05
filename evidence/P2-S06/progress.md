@@ -25,3 +25,27 @@
 - Done: probe script `evidence/P2-S06/redteam/test_rt_p2s06.py` run through `srv-test.sh`; `REDTEAM.md` with 31 pass, 2 fail (F1, F2 medium), 3 limit, 1 owner, 2 deferred; 3 real LLM requests; step tests 56 passed plus the known T04 failure; guards 8 of 8.
 - Next: the fix cycle for F1 (run row stays `running` for exceptions outside `ModelError`/`psycopg.Error`) and F2 (a NUL or `NaN` in a model output aborts the whole run); round 2 re-runs only the round-1 FAILs.
 - Open for the owner: F4 (tier 3 runs when not in `enabled_tiers`), F9 (no vector search in tier 3).
+
+## Round: #294 registry gate off — Test writer (2026-12-05)
+
+Graphs: not used (two world helpers and one gate read directly).
+
+- Done: `p2_s06_world.owner_run`/`register` retargeted — `std model register` is run with NO typed
+  confirmation (#294 owner 2026-12-03: registry gate disabled, see decision-log); world docstring
+  no longer pins "key equals served name". Added
+  `test_p2_s06/test_p2_s06_registry_off.py::test_P2_S06_T03_tier3_accepts_models_that_are_not_registered`:
+  tier-3 with policy models that have no `work.model` rows and `STD_LLM_MODEL` from .env — no
+  "not registered" / "STD_LLM_MODEL is" refusal, a `work.run` row is written, `work.model` stays
+  empty. `test_p2_s06_family.py` assertions unchanged (the D26 family rule is not a #294 gate).
+  No test deleted; `tests/pending.txt` untouched (accepted-step tests, red->green with the IMPL
+  commit of #294 in the same batch).
+- Proof (local): `~/std-logs/q1-registry-off-red.log` — `4 failed, 2 passed in 8.27s`; the two
+  failures here are the live confirmation gate and the live tier-3 "not registered" refusal
+  (rows in TESTS_FAIL.md), not fixture errors.
+- Note: `p2_s08/p2_s09` worlds import `register` from `p2_s06_world`: their setup registrations go
+  red on the current code too and turn green with the same IMPL commit. `p2_s10_world` has its own
+  auto-typing helper and pins no registry refusal, so it stays green in both states; the
+  `std policy approve` model_key check has no accepted refusal test (its approve tests register
+  first and stay green) — noted for the lead.
+- Next: IMPL comments out the three gates (models/__init__.py, policy.py MODELS_SQL check,
+  tier3.py served_name lookup), keeping the code as comments with a note naming #294.

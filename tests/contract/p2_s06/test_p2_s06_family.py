@@ -5,6 +5,10 @@ Tier 2 and tier 3 models registered with the same family: `std run --phase tier3
 suggestion. As a control in the same test, the tier-3 model of another family is not refused. The
 endpoints are a port nothing listens on, so no run reaches a model. `std run` and the surface are
 described in p2_s06_world.py.
+
+#294 owner 2026-12-03: registry gate disabled, see decision-log — the models are still registered
+through `std model register` (now without its typed confirmation); the family rule (D26) itself
+is not one of the disabled registry gates and stays in force.
 """
 
 from __future__ import annotations

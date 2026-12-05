@@ -21,8 +21,11 @@ the tests use is the smallest one (each choice is a question to the lead, see pr
   as `refdata/seed.py` writes it.
 - `std run --binding ID --phase tier3|tier2` (P2-S08 gives the options; P2-S06 names the phases).
   The family refusal prints "tier 3 must use a different model family than tier 2 (D26)" and exits
-  with a non-zero code. Policy keys are `work.match_policy_version.tier2_model/tier3_model`; the
-  models are rows of `work.model` (`std model register`); a model's key equals its served name.
+  with a non-zero code. Policy keys are `work.match_policy_version.tier2_model/tier3_model`.
+  #294 owner 2026-12-03: registry gate disabled, see decision-log — the tier-3 path no longer
+  consults `work.model` (the model_key check and the served_name lookup are commented out), so a
+  policy model needs no row and `STD_LLM_MODEL` comes straight from `.env`; the family rule still
+  guards models that ARE registered, and `std model register` and its table stay.
 - Evidence of a tier-3 suggestion: `evidence["transcript"]` is a list of
   `{"tool": str, "arguments": dict, "result": ...}` (calls and results as IDs).
 - Logs on stderr of `std run`, one JSON object per line: `{"event": "tool_call", "value_id": int,
@@ -71,6 +74,10 @@ ENDPOINT_DOWN = (
 CLOSED_PORT_URL = "http://127.0.0.1:9"  # nothing listens on the discard port
 ACTOR = "test-owner"
 OWNER_TIMEOUT_S = 600
+# #294 owner 2026-12-03: registry gate disabled, see decision-log — the tests never answer a
+# typed confirmation; EOT (Ctrl-D) closes stdin at the terminal so a command that still asks
+# fails at input() instead of hanging. TYPE_EXACTLY stays as the wire text of the disabled gate.
+EOT = b"\x04"
 TYPE_EXACTLY = re.compile(r"type exactly: (.*?)\r?\n")
 FAMILY_REFUSAL = "tier 3 must use a different model family than tier 2 (D26)"
 CAP_CHILDREN = 50  # get_children cap, 30-phase-2.md P2-S06
@@ -158,8 +165,10 @@ def register_args(key: str, role: str, family: str) -> list[str]:
 
 
 def owner_run(env: Path, args: list[str]) -> tuple[int, str]:
-    """Run `std <args>` under a pseudo-terminal (an owner-only command, 02 §4). When it prints
-    `type exactly: X`, type X and Enter. Returns (exit code, everything it printed)."""
+    """Run `std <args>` under a pseudo-terminal (an owner-only command, 02 §4) and type nothing:
+    while the command lives, its terminal gets EOT (#294 owner 2026-12-03: registry gate
+    disabled, see decision-log — `std model register` must NOT ask; a command that still asks
+    fails visibly on EOF). Returns (exit code, everything it printed)."""
     master, slave = pty.openpty()
     proc = subprocess.Popen(
         ["uv", "run", "--frozen", "--project", str(REPO), "std", *args],
@@ -173,11 +182,10 @@ def owner_run(env: Path, args: list[str]) -> tuple[int, str]:
     )
     os.close(slave)
     buf = b""
-    typed = False
     deadline = time.monotonic() + OWNER_TIMEOUT_S
     try:
         while time.monotonic() < deadline:
-            ready, _, _ = select.select([master], [], [], 0.5)
+            ready, _, _ = select.select([master], [], [], 0.1)
             if ready:
                 try:
                     chunk = os.read(master, 65536)
@@ -186,12 +194,11 @@ def owner_run(env: Path, args: list[str]) -> tuple[int, str]:
                 if not chunk:
                     break
                 buf += chunk
-                shown = TYPE_EXACTLY.findall(buf.decode("utf-8", "replace"))
-                if shown and not typed:
-                    os.write(master, (shown[0] + "\n").encode())
-                    typed = True
-            elif proc.poll() is not None:
-                break
+            if proc.poll() is None:
+                try:
+                    os.write(master, EOT)  # never type a confirmation back (#294)
+                except OSError:  # the command closed the terminal: it is exiting
+                    break
         else:
             proc.kill()
         code = proc.wait(timeout=60)
@@ -201,6 +208,8 @@ def owner_run(env: Path, args: list[str]) -> tuple[int, str]:
 
 
 def register(env: Path, key: str, role: str, family: str) -> None:
+    """`std model register` without any typed confirmation (#294 owner 2026-12-03: registry gate
+    disabled, see decision-log — the command inserts the row and records the event directly)."""
     code, printed = owner_run(env, register_args(key, role, family))
     assert code == 0, f"`std model register {key}` exited {code}:\n{printed[-2000:]}"
 

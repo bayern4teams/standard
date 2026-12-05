@@ -86,3 +86,12 @@ answer stays that value's `invalid_answer` (X02, Y01 to Y03 unchanged).
 | `Z01[json_nested_100000_deep]` | same, error `RecursionError: maximum recursion depth exceeded while decoding a JSON array` |
 | `Z02[gzip_bad_body]` | `endpoint garbage was stored as an invalid_answer for 3 value(s); the fingerprint skip would never retry them` (the healed rerun is only reached after the fix) |
 | `Z02[json_nested_100000_deep]` | same |
+
+## Round: #294 registry gate off (test writer, 2026-12-05)
+
+| Test | Failure |
+|---|---|
+| test_P2_S06_T03_same_family_for_tier_2_and_tier_3_is_refused | `AssertionError: \`std model register p2s06-decision\` exited 1` — `error: not registered: the confirmation was not 'register model p2s06-decision'` (setup registration now runs without the typed answer, #294; the family refusal itself is unchanged code) |
+| test_P2_S06_T03_tier3_accepts_models_that_are_not_registered | `tier 3 still demands registered models: error: the policy names models that are not registered: q1-registry-off-decision, q1-registry-off-llm` (the tier-3 model_key/served_name lookups still fire, #294) |
+
+Red run: `~/std-logs/q1-registry-off-red.log` — `4 failed, 2 passed in 8.27s` (with the P2-S01 rows).

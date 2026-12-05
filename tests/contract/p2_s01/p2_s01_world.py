@@ -1,9 +1,10 @@
 """Helpers of the P2-S01 contract tests (30-phase-2.md P2-S01, AI schema and `std model register`).
 
-`std model register` is owner-only (02 §4): it needs `--actor-type human` and a terminal. The plan
-does not name its typed confirmation, so `owner_run` types back whatever the command prints after
-`type exactly: `; a command that prints no prompt just ends. Nothing here imports `standard.*`
-(03 §2).
+`std model register` is owner-only (02 §4): it needs `--actor-type human` and a terminal.
+#294 owner 2026-12-03: registry gate disabled, see decision-log — the typed confirmation inside
+`std model register` is commented out, so `owner_run` types NO confirmation back: while the
+command lives its terminal gets EOT (Ctrl-D), so a command that still asked would fail visibly at
+`input()` instead of hanging. Nothing here imports `standard.*` (03 §2).
 """
 
 from __future__ import annotations
@@ -21,6 +22,10 @@ from support.containers import PgServer, WorkDb, write_env
 
 ACTOR = "test-owner"
 OWNER_TIMEOUT_S = 600
+# #294 owner 2026-12-03: registry gate disabled, see decision-log — the tests never answer a
+# typed confirmation; EOT (Ctrl-D) closes stdin at the terminal so a command that still asks
+# fails at input() instead of hanging. TYPE_EXACTLY stays as the wire text of the disabled gate.
+EOT = b"\x04"
 TYPE_EXACTLY = re.compile(r"type exactly: (.*?)\r?\n")
 # 02 §4: an owner-only command without a terminal.
 OWNER_ONLY = "owner-only command: run it yourself in a terminal"
@@ -51,8 +56,9 @@ def register_args(
 
 
 def owner_run(env: Path, args: list[str]) -> tuple[int, str]:
-    """Run `std <args>` under a pseudo-terminal and type the printed confirmation back.
-    Returns (exit code, everything it printed)."""
+    """Run `std <args>` under a pseudo-terminal and type nothing: while the command lives, its
+    terminal gets EOT (#294 owner 2026-12-03: registry gate disabled, see decision-log — the
+    command must NOT ask; if it still does, it fails visibly on EOF). Returns (code, output)."""
     master, slave = pty.openpty()
     proc = subprocess.Popen(
         ["uv", "run", "--frozen", "--project", str(REPO), "std", *args],
@@ -66,11 +72,10 @@ def owner_run(env: Path, args: list[str]) -> tuple[int, str]:
     )
     os.close(slave)
     buf = b""
-    typed = False
     deadline = time.monotonic() + OWNER_TIMEOUT_S
     try:
         while time.monotonic() < deadline:
-            ready, _, _ = select.select([master], [], [], 0.5)
+            ready, _, _ = select.select([master], [], [], 0.1)
             if ready:
                 try:
                     chunk = os.read(master, 65536)
@@ -79,12 +84,11 @@ def owner_run(env: Path, args: list[str]) -> tuple[int, str]:
                 if not chunk:
                     break
                 buf += chunk
-                shown = TYPE_EXACTLY.findall(buf.decode("utf-8", "replace"))
-                if shown and not typed:
-                    os.write(master, (shown[0] + "\n").encode())
-                    typed = True
-            elif proc.poll() is not None:
-                break
+            if proc.poll() is None:
+                try:
+                    os.write(master, EOT)  # never type a confirmation back (#294)
+                except OSError:  # the command closed the terminal: it is exiting
+                    break
         else:
             proc.kill()
         code = proc.wait(timeout=60)

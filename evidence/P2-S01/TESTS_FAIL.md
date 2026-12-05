@@ -23,3 +23,16 @@ item 11, not an import or fixture error (the `work_db` fixture migrated the DB c
 | Test | Failure |
 |---|---|
 | test_P2_S01_trgm_threshold_between_0_and_1 | `Failed: DID NOT RAISE CheckViolation` — INSERT of trgm_threshold 1.5 into work.match_policy_version succeeded (no CHECK yet) |
+
+## Round: #294 registry gate off (test writer, 2026-12-05)
+
+| Test | Failure |
+|---|---|
+| test_P2_S01_T02_register_stores_the_model_and_records_the_action | `AssertionError: \`std model register\` exited 1` — `error: not registered: the confirmation was not 'register model bge-m3'` (typed confirmation still demanded; the helper no longer answers it, #294) |
+| test_P2_S01_T02_same_model_key_twice_fails | same first-register failure (`confirmation was not 'register model bge-m3'`) |
+
+`test_P2_S01_T02_embedder_over_4000_dimensions_fails` and
+`test_P2_S01_T02_register_is_owner_only` pass in both states (the dims refusal and the 02 §4
+no-terminal exit 3 fire before the confirmation point; unchanged assertions).
+Red run: `~/std-logs/q1-registry-off-red.log` — `4 failed, 2 passed in 8.27s` (the 2 extra
+failures are P2-S06's, see `evidence/P2-S06/TESTS_FAIL.md`).

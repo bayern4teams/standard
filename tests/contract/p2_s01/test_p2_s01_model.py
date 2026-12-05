@@ -4,6 +4,10 @@ The command is owner-only (02 §4) and records `model.register`. Expected values
 plan: `model_key` is the primary key, and an embedder above 4,000 dimensions is refused with the
 pgvector limit (halfvec HNSW indexes). The plan names no exact text for the refusal: the test
 accepts any message that contains the number 4000 or 4,000. Failures never leave a model row.
+
+#294 owner 2026-12-03: registry gate disabled, see decision-log — the typed confirmation inside
+`std model register` is commented out: the command registers straight away, prints no
+`type exactly:` prompt and reads nothing (the p2_s01_world helper never types an answer).
 """
 
 from __future__ import annotations
@@ -39,6 +43,11 @@ def test_P2_S01_T02_register_stores_the_model_and_records_the_action(
     env = make_env(tmp_path, refdb, work_db)
     code, printed = owner_run(env, register_args("bge-m3", family="bge", dims=1024, licence="MIT"))
     assert code == 0, f"`std model register` exited {code}:\n{printed[-2000:]}"
+    # #294 owner 2026-12-03: registry gate disabled, see decision-log — the command registers
+    # without asking: no `type exactly:` prompt, no answer typed (the helper types nothing).
+    assert "type exactly" not in printed, (
+        f"`std model register` still demands a typed confirmation:\n{printed[-2000:]}"
+    )
     # 4,000 is the limit itself: it is allowed (only "more dimensions" are refused).
     code, printed = owner_run(env, register_args("wide", family="bge", dims=4000))
     assert code == 0, f"`std model register` with 4000 dims exited {code}:\n{printed[-2000:]}"
@@ -58,6 +67,8 @@ def test_P2_S01_T02_register_stores_the_model_and_records_the_action(
 def test_P2_S01_T02_same_model_key_twice_fails(
     refdb: PgServer, work_db: WorkDb, tmp_path: Path
 ) -> None:
+    # #294 owner 2026-12-03: registry gate disabled, see decision-log — both runs register with
+    # no typed confirmation; the primary key still refuses the second `model_key`.
     env = make_env(tmp_path, refdb, work_db)
     code, printed = owner_run(env, register_args("bge-m3", served_name="first", dims=1024))
     assert code == 0, f"`std model register` exited {code}:\n{printed[-2000:]}"
