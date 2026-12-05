@@ -43,3 +43,8 @@ d7c301258a1d1c03536f1515ffeca5643dfc168c path docs/backlog.md # #292 owner 2026-
 90ed4b88c6e8cb52d311d013080b04f1356e13e8 path +++++ # mutation rerun evidence (Q5, lead-authorized); owner option-1 allowlist authority
 90ed4b88c6e8cb52d311d013080b04f1356e13e8 path ++ # mutation rerun evidence (Q5, lead-authorized); owner option-1 allowlist authority
 90ed4b88c6e8cb52d311d013080b04f1356e13e8 path ++++++++ # mutation rerun evidence (Q5, lead-authorized); owner option-1 allowlist authority
+46cd0656b6d7d84649f8d06916846a02f2dacc03 subject TEST P0-S17 # Q4 live-evidence commit subject deviated WIP-prefix (lead-authorized Q4); role treated as TEST P0-S17
+46cd0656b6d7d84649f8d06916846a02f2dacc03 path evidence/P0-S17/sql/T01_active_releases.txt # Q4 live mode-R acceptance evidence (EXECUTE Q4, lead-authorized); owner option-1 allowlist authority
+46cd0656b6d7d84649f8d06916846a02f2dacc03 path evidence/P0-S17/t01_sources.json # Q4 live mode-R acceptance evidence (EXECUTE Q4, lead-authorized); owner option-1 allowlist authority
+46cd0656b6d7d84649f8d06916846a02f2dacc03 path evidence/acceptance-2026-12-05/diffbot.json # Q4 live mode-R acceptance evidence (EXECUTE Q4, lead-authorized); owner option-1 allowlist authority
+46cd0656b6d7d84649f8d06916846a02f2dacc03 path evidence/acceptance-2026-12-05/zoominfo.json # Q4 live mode-R acceptance evidence (EXECUTE Q4, lead-authorized); owner option-1 allowlist authority
