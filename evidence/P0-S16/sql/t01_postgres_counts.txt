@@ -1,0 +1,12 @@
+SELECT count(*), count(DISTINCT {c}::text), count(*) FILTER (WHERE {c} IS NULL), count(*) FILTER (WHERE {c} IS NOT NULL AND {c}::text ~ %s) FROM {s}.{t}
+
+-- rows (counts, IDs and statuses only; B6)
+[0, 139, 62, 15, 13]
+[1, 139, 59, 10, 0]
+[2, 1108, 267, 56, 0]
+[3, 1108, 271, 68, 4]
+[4, 1108, 452, 71, 0]
+[5, 1108, 486, 49, 0]
+[6, 1108, 442, 22, 22]
+[7, 1108, 353, 62, 55]
+[8, 1108, 273, 50, 0]

@@ -145,3 +145,21 @@ Choices the plan leaves open (A1: none changes a tested outcome; listed for the 
 6. Language detection: lingua `from_all_languages()` default accuracy (peak RSS stays far under
    500 MB); undecided values are not counted.
 7. A ClickHouse view has no parts, so its `row_count` is 0 (ponytail, plan: system.parts).
+
+## Q4 live acceptance run (live-acceptance unit, 2026-12-05, laptop)
+
+- `PYTEST_XDIST_AUTO_NUM_WORKERS=1 .venv/bin/python -m pytest tests/contract/p0_s16 -q`
+  (head 9b9edcb): **43 passed in 125.99s**, exit 0. Full log: `~/std-logs/q4-p0s16.log`.
+  The suite is self-contained (its own `TESTPG`/`TESTCH` fixture sources, per 03 §10); it does
+  not connect to the owner's 10.10.9.41 databases — that live half is P0-S17 T04.
+- Zero-write proofs run green: T03 PG (`t03_postgres_write_counters.txt`: `pg_stat_user_tables`
+  counters + `information_schema.columns` identical before/after) and T03 CH
+  (`t03_clickhouse_query_kinds.txt`: only `Select` in `system.query_log`, write kinds empty);
+  T04 proves the SELECT-only users and the denied-table error path for both kinds.
+- Evidence written by this run (all committed): `sql/` (6 files), `t04_testpg.json`,
+  `t04_testch.json`, `t07_postgres_languages.json`, `t07_clickhouse_languages.json`; rewritten
+  `t05_testpg_rss.json` (max RSS 112,664,576 B < 500 MB) and `t05_testch_rss.json`
+  (114,929,664 B < 500 MB).
+- Source probe for the shared run: `~/std-logs/q4-source-probe.log` — Postgres 5401 `SELECT 1`
+  OK (13 tables in schema diffbot), ClickHouse 8101 ping OK (7 tables); both read-only checks
+  only. Leftover containers purged after the run.

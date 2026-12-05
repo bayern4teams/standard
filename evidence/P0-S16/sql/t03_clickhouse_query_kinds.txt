@@ -1,0 +1,4 @@
+SELECT query_kind, count() FROM system.query_log WHERE user = {u:String} GROUP BY query_kind
+
+-- rows (counts, IDs and statuses only; B6)
+["Select", 28]

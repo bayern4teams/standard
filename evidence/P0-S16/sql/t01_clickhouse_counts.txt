@@ -1,0 +1,11 @@
+SELECT count(), uniqExact({c}), countIf(isNull({c})), countIf(isNotNull({c}) AND match(toString({c}), {{p:String}})) FROM {t}
+
+-- rows (counts, IDs and statuses only; B6)
+[0, 922, 216, 0, 0]
+[1, 922, 226, 0, 0]
+[2, 922, 20, 0, 48]
+[3, 922, 222, 48, 0]
+[4, 922, 302, 0, 57]
+[5, 922, 354, 33, 38]
+[6, 140, 65, 11, 17]
+[7, 140, 69, 0, 17]

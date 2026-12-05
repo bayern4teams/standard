@@ -1,0 +1,5 @@
+SELECT schemaname, relname, n_tup_ins, n_tup_upd, n_tup_del FROM pg_stat_user_tables ORDER BY schemaname, relname
+
+-- rows (counts, IDs and statuses only; B6)
+[0, 1242, 0, 0]
+[1, 115, 0, 0]
