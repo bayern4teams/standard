@@ -49,3 +49,7 @@ Graphs: not used (two world helpers and one gate read directly).
   first and stay green) — noted for the lead.
 - Next: IMPL comments out the three gates (models/__init__.py, policy.py MODELS_SQL check,
   tier3.py served_name lookup), keeping the code as comments with a note naming #294.
+
+Test-writer (lead, 2026-12-05): T03 retargeted from CLOSED_PORT to local /models stubs — the
+accepted P2-S08 T02 pin (closed endpoint => exit 5, no work.run row) made the closed-port
+variant unsatisfiable; preflight passes on the stub, no model is ever called. Gates still pinned.
