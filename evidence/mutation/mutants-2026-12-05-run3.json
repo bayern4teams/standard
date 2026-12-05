@@ -1,0 +1,83 @@
+{
+ "M42": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 4.2,
+  "file": "src/standard/match/tier0.py",
+  "note": "blank value not invalid",
+  "map": "p1s05",
+  "excl": null
+ },
+ "M43": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 1.9,
+  "file": "src/standard/match/tier0.py",
+  "note": "org context-missing path dropped",
+  "map": "p1s05",
+  "excl": null
+ },
+ "M44": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 1.9,
+  "file": "src/standard/match/tier0.py",
+  "note": "org disagreement path dropped",
+  "map": "p1s05",
+  "excl": null
+ },
+ "M45": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 2.0,
+  "file": "src/standard/match/tier0.py",
+  "note": "two candidates auto-approved",
+  "map": "p1s05",
+  "excl": null
+ },
+ "M46": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 6.7,
+  "file": "src/standard/bindings/confirm.py",
+  "note": "require_confirmed dropped (D8)",
+  "map": "s03c",
+  "excl": null
+ },
+ "M47": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 8.9,
+  "file": "src/standard/bindings/confirm.py",
+  "note": "typed confirmation dropped (02 4)",
+  "map": "s03c",
+  "excl": null
+ },
+ "M48": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 21.2,
+  "file": "src/standard/bindings/confirm.py",
+  "note": "reject without --reason allowed",
+  "map": "s10r",
+  "excl": null
+ },
+ "M49": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 8.6,
+  "file": "src/standard/vocab.py",
+  "note": "owner-only terminal check dropped (02 4)",
+  "map": "s03c",
+  "excl": null
+ },
+ "M50": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 14.2,
+  "file": "src/standard/bindings/confirm.py",
+  "note": "empty delimiter accepted",
+  "map": "s03c",
+  "excl": null
+ }
+}

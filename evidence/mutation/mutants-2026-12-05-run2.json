@@ -1,0 +1,83 @@
+{
+ "M19": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 6.1,
+  "file": "src/standard/db/lockwait.py",
+  "note": "lock-wait timeout exits 0 (#285-9)",
+  "map": "lockto",
+  "excl": null
+ },
+ "M20": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 6.4,
+  "file": "src/standard/db/lockwait.py",
+  "note": "timeout exception never caught",
+  "map": "lockto",
+  "excl": null
+ },
+ "M26": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 7.2,
+  "file": "src/standard/values/stream.py",
+  "note": "_storable NUL guard (RT-1)",
+  "map": "badval",
+  "excl": null
+ },
+ "M27": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 19.3,
+  "file": "src/standard/values/stream.py",
+  "note": "_escaped identity: unstorable text stored raw",
+  "map": "badval",
+  "excl": null
+ },
+ "M28": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 22.9,
+  "file": "src/standard/values/stream.py",
+  "note": "raw_cell state: failed context stored unclear",
+  "map": "badval",
+  "excl": null
+ },
+ "M29": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 10.6,
+  "file": "src/standard/values/stream.py",
+  "note": "raw_cell state: unstorable MULTI part no longer fails the cell",
+  "map": "badval",
+  "excl": null
+ },
+ "M30": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 18.8,
+  "file": "src/standard/values/stream.py",
+  "note": "failed save_status dropped for unstorable value (0018 FK)",
+  "map": "badval",
+  "excl": null
+ },
+ "M10": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 3.3,
+  "file": "src/standard/norm.py",
+  "note": "single-char tokens dropped",
+  "map": "p0s11",
+  "excl": null
+ },
+ "M11": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 3.4,
+  "file": "src/standard/norm.py",
+  "note": "oldest PSL release (#211)",
+  "map": "p0s11",
+  "excl": null
+ }
+}

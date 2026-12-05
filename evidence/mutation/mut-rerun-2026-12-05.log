@@ -1,0 +1,107 @@
+[15:07:17] BASELINE tests/contract/p0_s03: GREEN (25.4s)
+[15:07:17] BASELINE tests/contract/p0_s03/test_p0_s03_norm.py: GREEN (0.4s)
+[15:07:33] BASELINE tests/contract/p0_s12/test_p0_s12_vocab.py: GREEN (15.2s)
+[15:08:05] BASELINE tests/contract/p1_s02/test_p1_s02_stream.py: GREEN (32.8s)
+[15:08:09] BASELINE tests/contract/p2_s01/test_p2_s01_model.py: RED (4.0s)
+[15:08:24] BASELINE tests/contract/p3_s07/test_p3_s07_pit.py: GREEN (14.7s)
+[15:09:01] BASELINE tests/contract/p3_s07/test_p3_s07_propagate.py: RED (37.4s)
+[15:10:41] BASELINE tests/contract/p3_s07/test_p3_s07_redteam1.py: GREEN (99.9s)
+[15:10:42] BASELINE tests/unit/test_bindings_actions.py: GREEN (0.6s)
+[15:10:42] BASELINE tests/unit/test_config.py: GREEN (0.4s)
+[15:10:54] BASELINE tests/unit/test_events.py: GREEN (11.6s)
+[15:10:54] BASELINE tests/unit/test_ident.py: GREEN (0.4s)
+[15:10:55] BASELINE tests/unit/test_lock_wait.py: GREEN (0.4s)
+[15:11:00] BASELINE tests/unit/test_match_policy_view.py: GREEN (5.3s)
+[15:11:04] BASELINE tests/unit/test_match_tier0.py: RED (3.7s)
+[15:11:11] BASELINE tests/unit/test_migrate.py: GREEN (6.9s)
+[15:11:11] BASELINE tests/unit/test_norm.py: GREEN (0.3s)
+[15:11:12] BASELINE tests/unit/test_tier3.py: GREEN (1.2s)
+[15:11:28] BASELINE tests/unit/test_values_stream.py: GREEN (15.6s)
+[15:11:28] M01 [ident] KILLED 0.5s :: pg_ident NUL guard :: 1 failed, 5 passed in 0.15s
+[15:11:29] M02 [ident] KILLED 0.5s :: pg_ident percent guard (#240) :: 1 failed, 5 passed in 0.15s
+[15:11:29] M03 [ident] KILLED 0.5s :: 63-byte reject becomes 62 :: 1 failed, 1 passed in 0.15s
+[15:11:30] M04 [ident] KILLED 0.5s :: ch_ident NUL guard :: 1 failed, 2 passed in 0.15s
+[15:11:42] M05 [ident] KILLED 11.8s :: ch_ident backtick escape dropped (#178) :: 1 failed, 7 passed in 11.20s
+[15:12:08] M06 [ident] KILLED 25.7s :: ch_str quote escape dropped :: 1 failed, 16 passed in 25.06s
+[15:12:08] M07 [norm] KILLED 0.4s :: second NFKC dropped (#175 idempotence) :: 1 failed, 4 passed in 0.12s
+[15:12:09] M08 [norm] KILLED 0.5s :: strip dropped :: 1 failed, 5 passed in 0.18s
+[15:12:09] M09 [norm] KILLED 0.4s :: zero-width not blank :: 1 failed, 2 passed in 0.08s
+[15:12:10] M10 [norm] SURVIVED 0.5s :: single-char tokens dropped :: 7 passed in 0.17s
+[15:12:10] M11 [norm] SURVIVED 0.5s :: oldest PSL release (#211) :: 7 passed in 0.16s
+[15:12:12] M12 [config] KILLED 1.0s :: GPU concurrency >=1 :: 1 failed, 28 passed in 0.72s
+[15:12:12] M13 [config] KILLED 0.6s :: unknown source kind refused :: 1 failed, 6 passed in 0.11s
+[15:12:13] M14 [config] KILLED 0.7s :: .env mode 600 guard (02 3.1) :: 1 failed, 10 passed in 0.12s
+[15:12:14] M15 [migrate] KILLED 0.4s :: edited applied migration undetected :: 1 failed, 2 passed in 0.08s
+[15:12:14] M16 [migrate] KILLED 0.4s :: missing migrations folder :: 1 failed, 4 passed in 0.08s
+[15:12:15] M17 [migrate] KILLED 0.4s :: mis-named .sql silently skipped :: 1 failed, 4 passed in 0.08s
+[15:12:19] M18 [migrate] KILLED 4.0s :: no-transaction marker inverted :: 1 failed, 16 passed in 3.38s
+[15:12:19] M19 [lockwait] SURVIVED 0.4s :: lock-wait timeout exits 0 (#285-9) :: 3 passed in 0.07s
+[15:12:20] M20 [lockwait] SURVIVED 0.4s :: timeout exception never caught :: 3 passed in 0.07s
+[15:12:34] M21 [events] SURVIVED 14.4s :: duplicate work-handler guard :: 18 passed in 13.54s
+[15:12:35] M22 [events] KILLED 0.8s :: duplicate handler guard :: 1 failed in 0.31s
+[15:12:43] M23 [events] KILLED 8.3s :: already-applied check inverted :: 1 failed, 3 passed in 7.50s
+[15:12:51] M24 [events] KILLED 7.2s :: attempts never grows :: 1 failed, 4 passed in 5.74s
+[15:12:56] M25 [events] KILLED 5.2s :: stop-at-first-failure dropped (#185) :: 1 failed, 4 passed in 4.46s
+[15:13:37] M26 [stream] SURVIVED 40.7s :: _storable NUL guard (RT-1) :: 34 passed in 39.94s
+[15:14:21] M27 [stream] SURVIVED 43.7s :: _escaped identity: unstorable text stored raw :: 34 passed in 42.80s
+[15:15:02] M28 [stream] SURVIVED 40.7s :: raw_cell state: failed context stored unclear :: 34 passed in 39.56s
+[15:15:47] M29 [stream] SURVIVED 45.5s :: raw_cell state: unstorable MULTI part no longer fails the cell :: 34 passed in 44.94s
+[15:16:30] M30 [stream] SURVIVED 42.9s :: failed save_status dropped for unstorable value (0018 FK) :: 34 passed in 41.44s
+[15:16:38] M31 [stream] KILLED 7.9s :: vanished values keep old counts :: 1 failed, 8 passed in 6.60s
+[15:16:46] M32 [stream] KILLED 7.5s :: vanished variants keep old counts :: 1 failed, 8 passed in 6.89s
+[15:17:50] M33 [stream] KILLED 64.3s :: vanished cells keep old counts :: 1 failed, 32 passed in 62.61s (0:01:02)
+[15:18:16] M34 [pit] KILLED 26.2s :: naive --date accepted (owner 2026-11-18 item 10) :: 1 failed, 1 passed in 25.56s
+[15:20:22] M35 [pit] SURVIVED 125.4s :: valid_to boundary off-by-one :: 10 passed in 124.56s (0:02:04)
+[15:22:36] M36 [pit] SURVIVED 134.6s :: redirect at-boundary off-by-one :: 10 passed in 133.92s (0:02:13)
+[15:22:45] M37 [pit] KILLED 8.1s :: as-written entity from propagation only :: 1 failed in 7.49s
+[15:22:52] M38 [propagate] KILLED 7.6s :: unconfirmed binding written back too :: 1 failed in 7.01s
+[15:23:29] M39 [propagate] KILLED 37.0s :: killed command leaves no pending row (F3) :: 1 failed in 36.36s
+[15:24:17] M40 [propagate] KILLED 47.4s :: re-marked pending cleared anyway :: 1 failed in 46.80s
+[15:29:30] M41 [propagate] KILLED 313.2s :: run_pending retries nothing :: 1 failed in 312.55s (0:05:12)
+[15:29:34] M42 [tier0] KILLED 3.6s :: blank value not invalid :: 1 failed, 7 passed in 2.93s
+[15:29:38] M43 [tier0] KILLED 3.5s :: org context-missing path dropped :: 1 failed, 5 passed in 2.87s
+[15:29:41] M44 [tier0] KILLED 3.5s :: org disagreement path dropped :: 1 failed, 5 passed in 2.84s
+[15:29:45] M45 [tier0] KILLED 3.3s :: two candidates auto-approved :: 1 failed, 1 passed in 2.70s
+[15:29:46] M46 [confirm] SURVIVED 0.6s :: require_confirmed dropped (D8) :: 16 passed in 0.27s
+[15:29:46] M47 [confirm] SURVIVED 0.6s :: typed confirmation dropped (02 4) :: 16 passed in 0.26s
+[15:29:47] M48 [confirm] SURVIVED 0.6s :: reject without --reason allowed :: 16 passed in 0.27s
+[15:30:03] M49 [vocab] SURVIVED 15.5s :: owner-only terminal check dropped (02 4) :: 5 passed in 14.89s
+[15:30:03] M50 [confirm] SURVIVED 0.6s :: empty delimiter accepted :: 16 passed in 0.27s
+[15:30:08] X1 [p2s01] KILLED 4.3s :: #294 disabled code - excluded from kill-rate :: 1 failed in 3.61s
+[15:30:09] X2 [tier3] SURVIVED 1.2s :: #294 registry gate - excluded :: 3 passed in 0.80s
+[15:30:13] X3 [policy] SURVIVED 4.1s :: #294 D26 family check - excluded :: 2 passed in 3.52s
+[15:30:13] ALL MUTANTS DONE
+[15:36:07] BASELINE tests/contract/p0_s11: RED (0.4s)
+[15:36:33] BASELINE tests/contract/p1_s02/test_p1_s02_bad_value_failure.py: GREEN (26.7s)
+[15:36:45] BASELINE tests/contract/p0_s11: RED (2.7s)
+[15:37:04] BASELINE tests/contract/p1_s02/test_p1_s02_bad_value_failure.py: GREEN (18.8s)
+[15:37:20] BASELINE tests/contract/p3_s07/test_p3_s07_lock_timeout.py: GREEN (15.6s)
+[15:37:26] M19 [lockto] KILLED 6.1s :: lock-wait timeout exits 0 (#285-9) :: 1 failed in 5.46s
+[15:37:33] M20 [lockto] KILLED 6.4s :: timeout exception never caught :: 1 failed in 5.75s
+[15:37:40] M26 [badval] KILLED 7.2s :: _storable NUL guard (RT-1) :: 1 failed in 6.30s
+[15:37:59] M27 [badval] KILLED 19.3s :: _escaped identity: unstorable text stored raw :: 1 failed, 1 passed in 18.46s
+[15:38:22] M28 [badval] SURVIVED 22.9s :: raw_cell state: failed context stored unclear :: 9 passed in 21.53s
+[15:38:33] M29 [badval] KILLED 10.6s :: raw_cell state: unstorable MULTI part no longer fails the cell :: 1 failed in 8.85s
+[15:38:52] M30 [badval] KILLED 18.8s :: failed save_status dropped for unstorable value (0018 FK) :: 1 failed, 1 passed in 18.06s
+[15:38:55] M10 [p0s11] KILLED 3.3s :: single-char tokens dropped :: 1 failed in 2.37s
+[15:38:59] M11 [p0s11] KILLED 3.4s :: oldest PSL release (#211) :: 1 failed in 2.03s
+[15:38:59] ALL MUTANTS DONE
+[15:39:17] BASELINE tests/contract/p1_s03/test_p1_s03_confirm.py: GREEN (18.0s)
+[15:54:17] BASELINE tests/contract/p1_s05: EXIT124 (900.0s)
+[15:54:40] BASELINE tests/contract/p1_s10/test_p1_s10_refuse.py: GREEN (23.3s)
+[15:54:45] M42 [p1s05] KILLED 4.2s :: blank value not invalid :: 1 error in 3.62s
+[15:54:47] M43 [p1s05] KILLED 1.9s :: org context-missing path dropped :: 1 error in 1.27s
+[15:54:48] M44 [p1s05] KILLED 1.9s :: org disagreement path dropped :: 1 error in 1.32s
+[15:54:50] M45 [p1s05] KILLED 2.0s :: two candidates auto-approved :: 1 error in 1.37s
+[15:54:57] M46 [s03c] KILLED 6.7s :: require_confirmed dropped (D8) :: 1 failed in 6.16s
+[15:55:06] M47 [s03c] KILLED 8.9s :: typed confirmation dropped (02 4) :: 1 failed, 1 passed in 8.31s
+[15:55:27] M48 [s10r] SURVIVED 21.2s :: reject without --reason allowed :: 3 passed in 20.69s
+[15:55:36] M49 [s03c] KILLED 8.6s :: owner-only terminal check dropped (02 4) :: 1 failed, 1 passed in 7.99s
+[15:55:50] M50 [s03c] SURVIVED 14.2s :: empty delimiter accepted :: 5 passed in 13.61s
+[15:55:50] ALL MUTANTS DONE
+[15:58:30] BASELINE tests/unit/test_match_tier0.py: GREEN (3.7s)
+[15:58:34] M42 [tier0] KILLED 4.0s :: blank value not invalid :: 1 failed, 12 passed in 3.26s
+[15:58:39] M43 [tier0] KILLED 4.0s :: org context-missing path dropped :: 1 failed, 5 passed in 3.36s
+[15:58:42] M44 [tier0] KILLED 3.6s :: org disagreement path dropped :: 1 failed, 5 passed in 3.01s
+[15:58:46] M45 [tier0] KILLED 3.5s :: two candidates auto-approved :: 1 failed, 1 passed in 2.84s
+[15:58:46] ALL MUTANTS DONE

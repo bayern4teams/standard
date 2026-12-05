@@ -1,0 +1,38 @@
+{
+ "M42": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 4.0,
+  "file": "src/standard/match/tier0.py",
+  "note": "blank value not invalid",
+  "map": "tier0",
+  "excl": null
+ },
+ "M43": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 4.0,
+  "file": "src/standard/match/tier0.py",
+  "note": "org context-missing path dropped",
+  "map": "tier0",
+  "excl": null
+ },
+ "M44": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 3.6,
+  "file": "src/standard/match/tier0.py",
+  "note": "org disagreement path dropped",
+  "map": "tier0",
+  "excl": null
+ },
+ "M45": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 3.5,
+  "file": "src/standard/match/tier0.py",
+  "note": "two candidates auto-approved",
+  "map": "tier0",
+  "excl": null
+ }
+}

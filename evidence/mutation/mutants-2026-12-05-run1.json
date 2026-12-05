@@ -1,0 +1,479 @@
+{
+ "M01": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 0.5,
+  "file": "src/standard/db/ident.py",
+  "note": "pg_ident NUL guard",
+  "map": "ident",
+  "excl": null
+ },
+ "M02": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 0.5,
+  "file": "src/standard/db/ident.py",
+  "note": "pg_ident percent guard (#240)",
+  "map": "ident",
+  "excl": null
+ },
+ "M03": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 0.5,
+  "file": "src/standard/db/ident.py",
+  "note": "63-byte reject becomes 62",
+  "map": "ident",
+  "excl": null
+ },
+ "M04": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 0.5,
+  "file": "src/standard/db/ident.py",
+  "note": "ch_ident NUL guard",
+  "map": "ident",
+  "excl": null
+ },
+ "M05": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 11.8,
+  "file": "src/standard/db/ident.py",
+  "note": "ch_ident backtick escape dropped (#178)",
+  "map": "ident",
+  "excl": null
+ },
+ "M06": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 25.7,
+  "file": "src/standard/db/ident.py",
+  "note": "ch_str quote escape dropped",
+  "map": "ident",
+  "excl": null
+ },
+ "M07": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 0.4,
+  "file": "src/standard/norm.py",
+  "note": "second NFKC dropped (#175 idempotence)",
+  "map": "norm",
+  "excl": null
+ },
+ "M08": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 0.5,
+  "file": "src/standard/norm.py",
+  "note": "strip dropped",
+  "map": "norm",
+  "excl": null
+ },
+ "M09": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 0.4,
+  "file": "src/standard/norm.py",
+  "note": "zero-width not blank",
+  "map": "norm",
+  "excl": null
+ },
+ "M10": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 0.5,
+  "file": "src/standard/norm.py",
+  "note": "single-char tokens dropped",
+  "map": "norm",
+  "excl": null
+ },
+ "M11": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 0.5,
+  "file": "src/standard/norm.py",
+  "note": "oldest PSL release (#211)",
+  "map": "norm",
+  "excl": null
+ },
+ "M12": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 1.0,
+  "file": "src/standard/config.py",
+  "note": "GPU concurrency >=1",
+  "map": "config",
+  "excl": null
+ },
+ "M13": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 0.6,
+  "file": "src/standard/config.py",
+  "note": "unknown source kind refused",
+  "map": "config",
+  "excl": null
+ },
+ "M14": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 0.7,
+  "file": "src/standard/config.py",
+  "note": ".env mode 600 guard (02 3.1)",
+  "map": "config",
+  "excl": null
+ },
+ "M15": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 0.4,
+  "file": "src/standard/db/migrate.py",
+  "note": "edited applied migration undetected",
+  "map": "migrate",
+  "excl": null
+ },
+ "M16": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 0.4,
+  "file": "src/standard/db/migrate.py",
+  "note": "missing migrations folder",
+  "map": "migrate",
+  "excl": null
+ },
+ "M17": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 0.4,
+  "file": "src/standard/db/migrate.py",
+  "note": "mis-named .sql silently skipped",
+  "map": "migrate",
+  "excl": null
+ },
+ "M18": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 4.0,
+  "file": "src/standard/db/migrate.py",
+  "note": "no-transaction marker inverted",
+  "map": "migrate",
+  "excl": null
+ },
+ "M19": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 0.4,
+  "file": "src/standard/db/lockwait.py",
+  "note": "lock-wait timeout exits 0 (#285-9)",
+  "map": "lockwait",
+  "excl": null
+ },
+ "M20": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 0.4,
+  "file": "src/standard/db/lockwait.py",
+  "note": "timeout exception never caught",
+  "map": "lockwait",
+  "excl": null
+ },
+ "M21": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 14.4,
+  "file": "src/standard/events.py",
+  "note": "duplicate work-handler guard",
+  "map": "events",
+  "excl": null
+ },
+ "M22": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 0.8,
+  "file": "src/standard/events.py",
+  "note": "duplicate handler guard",
+  "map": "events",
+  "excl": null
+ },
+ "M23": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 8.3,
+  "file": "src/standard/events.py",
+  "note": "already-applied check inverted",
+  "map": "events",
+  "excl": null
+ },
+ "M24": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 7.2,
+  "file": "src/standard/events.py",
+  "note": "attempts never grows",
+  "map": "events",
+  "excl": null
+ },
+ "M25": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 5.2,
+  "file": "src/standard/events.py",
+  "note": "stop-at-first-failure dropped (#185)",
+  "map": "events",
+  "excl": null
+ },
+ "M26": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 40.7,
+  "file": "src/standard/values/stream.py",
+  "note": "_storable NUL guard (RT-1)",
+  "map": "stream",
+  "excl": null
+ },
+ "M27": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 43.7,
+  "file": "src/standard/values/stream.py",
+  "note": "_escaped identity: unstorable text stored raw",
+  "map": "stream",
+  "excl": null
+ },
+ "M28": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 40.7,
+  "file": "src/standard/values/stream.py",
+  "note": "raw_cell state: failed context stored unclear",
+  "map": "stream",
+  "excl": null
+ },
+ "M29": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 45.5,
+  "file": "src/standard/values/stream.py",
+  "note": "raw_cell state: unstorable MULTI part no longer fails the cell",
+  "map": "stream",
+  "excl": null
+ },
+ "M30": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 42.9,
+  "file": "src/standard/values/stream.py",
+  "note": "failed save_status dropped for unstorable value (0018 FK)",
+  "map": "stream",
+  "excl": null
+ },
+ "M31": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 7.9,
+  "file": "src/standard/values/stream.py",
+  "note": "vanished values keep old counts",
+  "map": "stream",
+  "excl": null
+ },
+ "M32": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 7.5,
+  "file": "src/standard/values/stream.py",
+  "note": "vanished variants keep old counts",
+  "map": "stream",
+  "excl": null
+ },
+ "M33": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 64.3,
+  "file": "src/standard/values/stream.py",
+  "note": "vanished cells keep old counts",
+  "map": "stream",
+  "excl": null
+ },
+ "M34": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 26.2,
+  "file": "src/standard/entities/pit.py",
+  "note": "naive --date accepted (owner 2026-11-18 item 10)",
+  "map": "pit",
+  "excl": null
+ },
+ "M35": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 125.4,
+  "file": "src/standard/entities/pit.py",
+  "note": "valid_to boundary off-by-one",
+  "map": "pit",
+  "excl": null
+ },
+ "M36": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 134.6,
+  "file": "src/standard/entities/pit.py",
+  "note": "redirect at-boundary off-by-one",
+  "map": "pit",
+  "excl": null
+ },
+ "M37": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 8.1,
+  "file": "src/standard/entities/pit.py",
+  "note": "as-written entity from propagation only",
+  "map": "pit",
+  "excl": null
+ },
+ "M38": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 7.6,
+  "file": "src/standard/writeback/propagate.py",
+  "note": "unconfirmed binding written back too",
+  "map": "propagate",
+  "excl": null
+ },
+ "M39": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 37.0,
+  "file": "src/standard/writeback/propagate.py",
+  "note": "killed command leaves no pending row (F3)",
+  "map": "propagate",
+  "excl": null
+ },
+ "M40": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 47.4,
+  "file": "src/standard/writeback/propagate.py",
+  "note": "re-marked pending cleared anyway",
+  "map": "propagate",
+  "excl": null
+ },
+ "M41": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 313.2,
+  "file": "src/standard/writeback/propagate.py",
+  "note": "run_pending retries nothing",
+  "map": "propagate",
+  "excl": null
+ },
+ "M42": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 3.6,
+  "file": "src/standard/match/tier0.py",
+  "note": "blank value not invalid",
+  "map": "tier0",
+  "excl": null
+ },
+ "M43": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 3.5,
+  "file": "src/standard/match/tier0.py",
+  "note": "org context-missing path dropped",
+  "map": "tier0",
+  "excl": null
+ },
+ "M44": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 3.5,
+  "file": "src/standard/match/tier0.py",
+  "note": "org disagreement path dropped",
+  "map": "tier0",
+  "excl": null
+ },
+ "M45": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 3.3,
+  "file": "src/standard/match/tier0.py",
+  "note": "two candidates auto-approved",
+  "map": "tier0",
+  "excl": null
+ },
+ "M46": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 0.6,
+  "file": "src/standard/bindings/confirm.py",
+  "note": "require_confirmed dropped (D8)",
+  "map": "confirm",
+  "excl": null
+ },
+ "M47": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 0.6,
+  "file": "src/standard/bindings/confirm.py",
+  "note": "typed confirmation dropped (02 4)",
+  "map": "confirm",
+  "excl": null
+ },
+ "M48": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 0.6,
+  "file": "src/standard/bindings/confirm.py",
+  "note": "reject without --reason allowed",
+  "map": "confirm",
+  "excl": null
+ },
+ "M49": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 15.5,
+  "file": "src/standard/vocab.py",
+  "note": "owner-only terminal check dropped (02 4)",
+  "map": "vocab",
+  "excl": null
+ },
+ "M50": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 0.6,
+  "file": "src/standard/bindings/confirm.py",
+  "note": "empty delimiter accepted",
+  "map": "confirm",
+  "excl": null
+ },
+ "X1": {
+  "status": "KILLED",
+  "rc": 1,
+  "secs": 4.3,
+  "file": "src/standard/models/__init__.py",
+  "note": "#294 disabled code - excluded from kill-rate",
+  "map": "p2s01",
+  "excl": "#294 registry gate commented per owner 2026-12-03"
+ },
+ "X2": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 1.2,
+  "file": "src/standard/match/tier3.py",
+  "note": "#294 registry gate - excluded",
+  "map": "tier3",
+  "excl": "#294 registry gate commented per owner 2026-12-03"
+ },
+ "X3": {
+  "status": "SURVIVED",
+  "rc": 0,
+  "secs": 4.1,
+  "file": "src/standard/match/policy.py",
+  "note": "#294 D26 family check - excluded",
+  "map": "policy",
+  "excl": "#294 registry gate commented per owner 2026-12-03"
+ }
+}
