@@ -34,6 +34,7 @@ ENTITY_TYPES = {
     "language": False,
     "seniority": False,
     "job_function": False,
+    "employment_type": False,  # #291 owner 2026-12-03 Q3: third axis (stdref/0011), 12 -> 13
 }
 
 # T08: every action design.md D35 names, as the codes of the P0-S04 migration comment. D35 names the

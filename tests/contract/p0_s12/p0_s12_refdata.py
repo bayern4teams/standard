@@ -359,7 +359,8 @@ def active_records(ref_url: str, authority: str) -> dict[str, dict[str, Any]]:
 VOCAB_AUTHORITY = "std_vocab"
 # 10-phase-0.md P0-S12 and 90-owner-actions.md §1: the owner-approved list (gate G-VOCAB).
 VOCAB_FILE = REPO / "docs" / "vocab" / "seniority-function.yaml"
-VOCAB_KINDS = ("seniority", "job_function")
+# #291 owner 2026-12-03 Q3: employment_type is the third axis (T11/T12); the set stays closed.
+VOCAB_KINDS = ("seniority", "job_function", "employment_type")
 # 10-phase-0.md P0-S12 T05.
 APPROVAL_MISSING = "owner approval missing"
 # 02 §4: owner-only commands print the confirmation to type, e.g. `approve policy 7`; for
