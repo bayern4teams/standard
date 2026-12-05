@@ -33,3 +33,6 @@ a8c4d1f1541de3c789c30454d4ffeaf37797689a path evidence/P1-S04/REDTEAM_round4.md 
 # VOID entry (wrong sha, corrected by the line below)
 147017f1dc588d41f7a99529990f9c2eb36b1f3c path docs/decision-log.md # CORRECTION of the previous line (wrong sha guessed): exact sha of the decisions 288-289 commit; same owner option-1 authority
 55843bc901e3d757554d87af6252c3c1dbdc1175 path docs/decision-log.md # owner decision rows 291-294 relayed from owner chat 2026-12-03; owner option-1 allowlist authority (standing practice); flagged in final report
+fd3c817e8615a9917fe6bdbcc1901067b4f16d41 path evidence/P2-S06/TESTS_FAIL.md # #294 owner 2026-12-03 registry-gate retarget touched sibling step P2-S06 evidence; owner option-1 allowlist authority
+fd3c817e8615a9917fe6bdbcc1901067b4f16d41 path evidence/P2-S06/progress.md # #294 owner 2026-12-03 registry-gate retarget touched sibling step P2-S06 evidence; owner option-1 allowlist authority
+d7c301258a1d1c03536f1515ffeca5643dfc168c path docs/backlog.md # #292 owner 2026-12-03 'forget Wikidata' backlog line promised in decision row; owner option-1 allowlist authority
