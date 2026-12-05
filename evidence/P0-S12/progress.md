@@ -238,3 +238,50 @@ Open questions (lead/owner):
     rows need an `isco08` release in stdref (#222 refuses unloaded targets). Until then the
     seniority/function file carries the codes in comments and no employment-type items; the
     owner's #291 answers are otherwise fully honoured.
+
+## Test writer (#291 Q3: employment_type third axis, 2026-12-05)
+
+Graphs (#164): no indexed codebase-memory project for this cwd (the router said so); worked from
+raw files: `refdata/loaders/vocab.py`, `refdata/seed.py`, `vocab.py`, `migrations/stdref/0001_core.sql`,
+`migrations/stdwork/0004_bindings_values.sql`, `review/queue.py`, the P0-S12 tests and helpers.
+
+Done:
+
+- T11 `test_P0_S12_T11_employment_type_items_load_as_concepts` (new file
+  `test_p0_s12_employment_type.py` + fixture `fixtures/three_kind_vocab.yaml`, 7 static items:
+  seniority=1, job_function=1, employment_type=5, ids `emp_*`): approve + `std vocab load` of the
+  three-kind file exit 0; concepts carry (external_id, kind) and the per-kind counts; names via
+  `check_items_loaded`. RED today: the load exits 1 — `item 'emp_full_time' has kind
+  'employment_type', not one of ('seniority', 'job_function')`.
+- T12 `test_P0_S12_T12_unknown_kind_still_refused`: `employment_types`, `Employment_type`,
+  `employment type` each still refused, naming kind and item, zero concepts (closed set stays
+  closed). GREEN today by design (guard regression: it must stay green after the widening).
+- `tests/unit/test_refdata_seed.py::test_seed_table_covers_the_vocabulary_kinds_...`: added the
+  closed-set pin `set(VOCAB_KINDS) == {seniority, job_function, employment_type}` with the
+  `#291 owner 2026-12-03 Q3` comment; RED today (constant still two kinds). It is the existing
+  `<= seed.SEED` invariant extended — whoever adds the kind must add the SEED row too.
+- RED proof: `~/std-logs/q1-thirdaxis-red.log` (2 failed: T11 + the unit pin; T12 and the other
+  5 unit tests pass). Whole dir: `~/std-logs/q1-thirdaxis-dir.log` — `2 failed, 10 passed`: the
+  pre-existing T02 (`release wikidata/<date> missing`) plus T11; **T06 unchanged and green**.
+  `ruff check/format`, `check_no_mocks`, `check_test_quality` pass.
+- T06 status: it does NOT hardcode 31 — it reads the owner YAML with `p0_s12_refdata.read_vocab`
+  and checks items dynamically. It stays green as-is; but when IMPL appends `emp_*` items to
+  `docs/vocab/seniority-function.yaml`, T06 fails on the TWO-KIND reader
+  `p0_s12_refdata.VOCAB_KINDS/read_vocab` until that constant is widened — a test-side change I
+  cannot land in this commit, because `gen_vocab` draws from the same constant and widening it now
+  turns T05-T10 red before IMPL exists.
+
+Next: IMPL commit in this batch must widen `loaders/vocab.py::KINDS` (+ its docstring line
+`kind: seniority|job_function`), add `employment_type` to `refdata/seed.py::SEED`, and land
+`p0_s12_refdata.VOCAB_KINDS`/`read_vocab` widened in the same commit; then the owner-YAML append
+lands the five `emp_*` items (IMPL child).
+
+Open questions (lead):
+
+17. **`ref.entity_type` has no `employment_type` row.** `ref.entity.entity_type` FKs it
+    (0001_core.sql INSERTs the 12 plan types), and `p0_s04` T07 pins exactly those 12 rows. If the
+    axis needs entities like seniority/job_function do (the SEED row I pinned implies a seed run
+    would FK-fail without the row), a new stdref migration + a `p0_s04` contract-test change are
+    needed — outside my allowed files, so it is the lead's call. Related surfaces the third kind
+    touches but no test of mine asserts: `stdwork/0004_bindings_values.sql` entity-kind list
+    (P1 bindings), `review/queue.py::VOCABULARY` (#114, P2).

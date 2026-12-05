@@ -1,0 +1,69 @@
+# Three-kind vocabulary fixture (#291 owner 2026-12-03 Q3: employment_type third axis).
+# A static, fixed-content file in the P0-S12 item format {id, kind, label_en, definition,
+# aliases, maps_to} carrying items of ALL THREE kinds: one seniority, one job_function and the
+# five approved employment-type items (full_time/part-time/contract/temporary/seasonal, ids
+# emp_*). counts by kind: seniority=1, job_function=1, employment_type=5 — the tests assert
+# these numbers, so this file is only correct if it stays at exactly these 7 items. maps_to is
+# empty everywhere (a target must be a concept of a loaded authority, #222).
+- id: sen_intern
+  kind: seniority
+  label_en: Intern
+  definition: A temporary learning position inside a function; the person is typically still in education.
+  aliases:
+  - text: trainee
+    lang: en
+  maps_to: []
+- id: fun_engineering
+  kind: job_function
+  label_en: Engineering
+  definition: The function that designs, builds and maintains software and systems.
+  aliases:
+  - text: software engineering
+    lang: en
+  - text: Entwickler
+    lang: de
+  maps_to: []
+- id: emp_full_time
+  kind: employment_type
+  label_en: Full-time
+  definition: Employment at the full weekly working time the role's contract defines.
+  aliases:
+  - text: full time
+    lang: en
+  - text: permanent full-time
+    lang: en
+  maps_to: []
+- id: emp_part_time
+  kind: employment_type
+  label_en: Part-time
+  definition: Employment at clearly less than the full weekly working time.
+  aliases:
+  - text: part time
+    lang: en
+  maps_to: []
+- id: emp_contract
+  kind: employment_type
+  label_en: Contract
+  definition: Employment for a fixed term through a contract, not an open-ended position.
+  aliases:
+  - text: contract work
+    lang: en
+  - text: fixed-term contract
+    lang: en
+  maps_to: []
+- id: emp_temporary
+  kind: employment_type
+  label_en: Temporary
+  definition: Employment for a limited period, often through an agency, without a fixed end task.
+  aliases:
+  - text: temp
+    lang: en
+  maps_to: []
+- id: emp_seasonal
+  kind: employment_type
+  label_en: Seasonal
+  definition: Employment tied to a season or period of the year with recurring demand.
+  aliases:
+  - text: seasonal work
+    lang: en
+  maps_to: []

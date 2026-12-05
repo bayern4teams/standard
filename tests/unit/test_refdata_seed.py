@@ -27,6 +27,10 @@ def test_every_trust_name_type_fits_the_entity_name_check() -> None:
 
 
 def test_seed_table_covers_the_vocabulary_kinds_and_orders_its_chains() -> None:
+    # #291 owner 2026-12-03 Q3: employment_type third axis — VOCAB_KINDS is a CLOSED set of
+    # exactly these three kinds (no fourth without an owner decision), and `seed.SEED` carries a
+    # row (entity type) for each of them.
+    assert set(VOCAB_KINDS) == {"seniority", "job_function", "employment_type"}
     assert set(VOCAB_KINDS) <= set(seed.SEED)
     for start, (types, codes) in seed.CHAINS.items():
         assert types[0] == start and types[-1] in seed.SEED and len(types) == len(codes) + 1
