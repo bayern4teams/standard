@@ -97,3 +97,31 @@ Done: T07's `ENTITY_TYPES` pin widened 12 -> 13 with the one added line `"employ
 in the P0-S12 IMPL commit (`pytest tests/contract/p0_s04 -q`: 8 passed). The forced p1_s01 T04
 fallout and the stdwork match_policy decision are recorded in `evidence/P0-S12/progress.md`
 (question 18). Open questions: none for P0-S04 itself.
+
+
+## Mutation gate rerun 2026-12-05 (RT-ALL-02-style refresh): BLOCKED, environment
+
+Gate runs for this step (`scripts/mutation_gate.py --step P0-S04`, sequential, gate lock respected):
+
+- Deep profile (the RT-ALL-02 mechanism is `pytest_add_cli_args = ["--hypothesis-profile=deep"]` in
+  `[tool.mutmut]`, applied temporarily and reverted; there is no env-based selection — the gate
+  deliberately strips `PYTEST_*`, P0-S01 harness): three attempts, each killed by the gate's own
+  300 s no-progress rule inside `mutmut run`'s `Running stats`. Cause: the `std-test-*` volumes were
+  purged after earlier steps and today's migrations (stdref 0011, stdwork 0020) changed
+  `refdb_cache_key`, so the `refdb_loaded` fixture reloaded every active release — 38 min of silent
+  `std refdata load` (warm probe afterwards: `1 passed in 2296 s`, `~/std-logs/q5-refdb-warm.log`).
+  After that the volume is loaded and reusable.
+- `ci` profile (pyproject as committed): stats reached `107 passed, 1 error in 67.37s` — error at
+  setup of `tests/contract/p1_s07/test_p1_s07_recovery.py::test_P1_S07_T03_1201_values_make_exactly_3_http_calls`:
+  `normalization-libpostal:latest: config digest missing is not 673d476e6c91: image changed, ask
+  owner (#104)`. The owner-local, never-pull libpostal image (#104) is absent from this machine's
+  docker store (last complete stats: `~/std-logs/impl-p3s07-gate.log`, 2026-12-03). `mutmut run`
+  exits 1, stats never completes, so no verdict for `db/migrate.py` can be produced here.
+  `evidence/P0-S04/mutation.json` was NOT rewritten (a failed run writes nothing); the previous
+  evidence stands.
+
+Owner items: restore the #104 libpostal image; after that, keep the loaded
+`std-test-refdb-<key>` volume in place (or pre-warm it) before any gate run — purging it makes the
+stats phase exceed the 300 s stall rule again. Logs: `~/std-logs/q5-gate-P0-S04*.log`,
+`~/std-logs/q5-sel-diag.log`.
+
