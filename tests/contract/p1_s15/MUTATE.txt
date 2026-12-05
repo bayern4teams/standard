@@ -1,0 +1,6 @@
+# Mutation gate input for P1-S15 (03-test-strategy.md §6). LOCKED.
+# The step's contract table (20-phase-1.md P1-S15) marks no test M: T01-T03 drive the CLI over
+# three sources and the servers' SQL, T04 runs verify.sh itself, T05 needs the owner's databases.
+# The step adds no module of its own (an exit gate certifies P1-S06, P1-S09, P1-S10 and P1-S12);
+# a module without an M test fails the gate (03 §6), so this follows P0-S17, P1-S10 and P3-S10.
+# No module, no M test.
