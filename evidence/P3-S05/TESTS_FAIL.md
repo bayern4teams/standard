@@ -36,3 +36,22 @@ The failure is injected with a trigger the test creates in its own `stdref` data
 | `test_P3_S05_RT1_F2_a_failed_apply_leaves_no_mappings_on_b_while_a_is_active` | `AssertionError: after the failed apply: A is 'active' with redirects [], the current mappings of its values point to {'a1': [8], 'a2': [8], 'a3': [8]}, expected [4]` |
 
 No test for the lows and owner items (F3 to F9), as instructed.
+
+## Round 2 — owner decisions 12 to 14 (decision-log #286; TEST commit for items 12, 13, 14)
+
+Run on this machine at the pre-commit tree (`PYTEST_XDIST_AUTO_NUM_WORKERS=1 .venv/bin/python -m pytest
+tests/contract/p3_s05/test_p3_s05_owner1214.py -q`, log `~/std-logs/q1-p3s05-red.log`): `3 failed in 10.16 s`; the whole folder:
+`3 failed, 13 passed in 60.99 s` (`~/std-logs/q1-p3s05-regression.log`) — the accepted T01 to X06 and RT1 tests are untouched and
+pass. In every test the world builds without error first (CIP or generated GLEIF release loads, the seed makes the entities, the
+suggestion rows and the reviewer decisions are planted with the test's own SQL in the shape `std review pull` leaves). Each test
+then stops at the missing behaviour, not at a fixture:
+
+| Test | Failure reason |
+|---|---|
+| `test_P3_S05_X07_the_survivor_of_an_accepted_suggestion_is_the_suggestions_target` | `AssertionError: the executor exited 2: std: error: unrecognized arguments: --accepted` (no executor command; the survivor rule cannot even be asked of the CLI) |
+| `test_P3_S05_X08_the_executor_performs_accepted_suggestions_and_only_those` | same (`std entity merge --accepted` does not exist) |
+| `test_P3_S05_X09_a_gleif_merged_record_creates_a_suggestion_and_never_merges` | `AssertionError: merge suggestions after the load: []` (the loader maps `MERGED` to a deprecated concept and drops `Entity.SuccessorEntity.1.SuccessorLEI`; nothing suggests the merge). The never-merge side (no redirect, no `merged`, no `entity.merge` event) already holds today and pins it against the implementation. |
+
+Not shown by the red run: everything after the executor exists (the survivor direction, the moved mappings, the open/rejected
+items staying unperformed). Owner items and the pinned surfaces (`--accepted`, the `into` payload key of `review.approve`):
+evidence/P3-S05/progress.md.

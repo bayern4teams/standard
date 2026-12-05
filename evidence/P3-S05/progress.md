@@ -75,3 +75,36 @@
 
 ## IMPL round 1 fixes
 F1: merge.check_pending refuses while an unapplied entity.merge names A or B. F2: mapping move is now events work handler (move_mappings), runs after ref commit with the outbox mark. Graphs not used (small, known files).
+
+## Test writer, round 2 — owner decisions 12 to 14 (2026-12-05, decision-log #286)
+
+- Graphs: not used (surface read from `cli.py`, `entities/merge.py`, `review/queue.py` (`_apply_suggestion`),
+  `refdata/merge_suggest.py`, `refdata/loaders/gleif.py`, `migrations/stdwork/0003_merge_suggestion.sql` and the accepted
+  p3_s05 / p0_s07 / p0_s09 / p3_s03 / p3_s04 helpers).
+- New files (the accepted 13 tests are untouched and still pass): `tests/contract/p3_s05/p3_s05_suggest.py` (plant a
+  `merge_suggestion` row and the reviewer's accept/reject with the test's own SQL, in the shape `std review pull` leaves:
+  status flip + one `review.approve`/`review.reject` event; the GLEIF release writer adds the real golden-copy successor
+  column `Entity.SuccessorEntity.1.SuccessorLEI`, LEI-CDF 3.1 CSV export) and `test_p3_s05_owner1214.py`
+  (`X07` survivor = the suggestion's target, two cases: the target is first the row's `entity_a`, then its `entity_b` —
+  the row's CHECK order carries no direction; `X08` the executor performs accepted items and only those, ending exactly
+  where `std entity merge --from A --into B` ends (same `entity.merge` payload, redirect, moved mappings — F5: no second
+  merge surface); `X09` a GLEIF `MERGED` record with a successor creates one open suggestion naming both LEIs and merges
+  nothing). Red: 3 failed (executor `--accepted` unknown; no suggestion after the load), regression 13 passed
+  (`~/std-logs/q1-p3s05-red.log`, `q1-p3s05-regression.log`).
+- Owner items (the plan and the decisions name no command/column; the tests make the smallest choice):
+  1. **Executor name.** `std entity merge --accepted --actor NAME --actor-type human` (owner-only, under a terminal, then
+     `std events apply`; the tests run `std events apply` after, so self-apply is open). Chosen as an option of the
+     existing `entity merge` leaf so the merge code stays one path (13).
+  2. **Direction.** The reviewer's choice at accept time is pinned as the payload key `into` = the surviving entity_id of
+     the `review.approve` event of the suggestion (`payload` also carries `suggestion_id`; `queue._apply_suggestion` today
+     records no payload). The accepted suggestion's target survives; the Argilla question that lets a reviewer say it is
+     the implementer's surface, not pinned here.
+  3. **Not pinned** (plan/decision silent): the suggestion's status after execution (the tests expect it to stay
+     `accepted` only when nothing else names it — X07 re-runs the executor and asserts only "no second merge"); a second
+     executor run's behaviour on a performed accepted item; exit code and text when an accepted item can no longer be
+     merged (already merged, type changed) — the plan names none; the merge-suggestion `reason` value a GLEIF suggestion
+     carries (the tests pin the entity pair and both LEIs in reason+evidence only); the entity status the MERGED record's
+     entity keeps (only `merged` is forbidden).
+  4. **X09 world**: generated GLEIF releases in the shape of `p0_s09_refdata.write_gleif_release` (own writer: the locked
+     one has no successor column), empty rr file, seed on v1; no other source, no network.
+- Next: the implementer builds 12 to 14 against these tests.
