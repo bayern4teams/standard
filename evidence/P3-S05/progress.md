@@ -108,3 +108,48 @@ F1: merge.check_pending refuses while an unapplied entity.merge names A or B. F2
   4. **X09 world**: generated GLEIF releases in the shape of `p0_s09_refdata.write_gleif_release` (own writer: the locked
      one has no successor column), empty rr file, seed on v1; no other source, no network.
 - Next: the implementer builds 12 to 14 against these tests.
+
+## Implementer, round 2 — owner decisions 12 to 14 (2026-12-05)
+
+- Graphs: not used (the five touched files were already known from round 1 and the round-2
+  test-writer notes; `merge.py`, `cli.py`, `merge_suggest.py`, `loaders/gleif.py` read directly).
+- Built (owner items 12, 13, 14):
+  - `entities/merge.py`: `merge_accepted(settings, actor, actor_type)` — the executor of
+    `std entity merge --accepted` (13). It lists the accepted `work.merge_suggestion` items with
+    the direction from the newest `review.approve` payload `into` (12: that entity survives, the
+    row's CHECK order carries no direction), skips items whose merged entity already redirects to
+    the target (a performed item of an earlier run; status stays `accepted`, unpinned), puts the
+    owner's typed confirmation once in front of the whole list, then performs each item through
+    the existing `merge()` function with `confirm=False` — F5: one merge path, an executed item
+    ends exactly where a typed `std entity merge --from A --into B` ends (same event, payload,
+    redirect, moved mappings, propagate).
+  - `cli.py`: `--accepted` is an option of the existing `entity merge` leaf (needs only
+    `--actor`, owner-only as before). `std refdata load --source gleif` additionally runs
+    `merge_suggest.gleif_merged(settings, version)` after the load and prints one line only when
+    it suggests something (other loads byte-identical).
+  - `loaders/gleif.py`: the LEI-CDF 3.1 successor column `Entity.SuccessorEntity.1.SuccessorLEI`
+    is optional; a non-empty value becomes the attribute `successor_lei`. Files without the
+    column (LEI-CDF 3.0, the locked P0-S09 releases) parse byte-identically.
+  - `refdata/merge_suggest.py`: `gleif_merged` (14) — every staged/active `MERGED` record with a
+    successor whose two LEIs have seeded entities gets one open `work.merge_suggestion`
+    (reason `gleif_merged_successor`, evidence names both LEIs, UNIQUE key so a rerun adds
+    nothing) and one `merge.suggest` event. Nothing merges: no redirect, no `merged`, no
+    `entity.merge` (decision 14).
+  - `migrations/stdwork/0021_merge_suggestion_gleif.sql`: the reason CHECK of `merge_suggestion`
+    (0003) gains `gleif_merged_successor`. 0020 is taken by the vocabulary step of this batch.
+- Plan-silent choices (test-writer owner items 3, "not pinned"): the merged-side entity of an
+  already-performed accepted item is detected by its redirect to the target and skipped; an
+  accepted item that cannot be merged for another reason fails the run with the `merge` message
+  (exit 1); the suggestion keeps its `accepted` status (the CHECK has no `executed` value); the
+  `merge.suggest` event of the load names subject `release <release_id>`; a GLEIF first load
+  gives no suggestion (entities arrive with `seed` — ponytail note, upgrade: rerun after seed).
+- Done: `tests/contract/p3_s05` 16 passed (13 accepted + X07/X08/X09) at this commit;
+  `tests/unit` 532 passed (excluding `test_refdata_stage.py`, whose 3 failures are pre-existing
+  and NACE-nace2/nace21-kind-related, not this step: `~/std-logs/q1-p3s05-stage.log`);
+  `ruff check src/ tests/` + `ruff format --check` clean; `mypy --strict src/` clean; all 8
+  guards pass (`run_all.sh --cloud $(git merge-base origin/main HEAD)`,
+  `~/std-logs/q1-p3s05-guards.log`). No `tests/pending.txt` line for this step (none left to
+  delete, same-batch precedent a1287bc).
+- Not verified here (left to verify.sh/CI): the full mutation gate and the P0-S04 schema-list
+  evidence files regenerate with any new migration (the batch's sibling migration 0020 already
+  dirties them in the working tree).

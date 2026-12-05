@@ -25,6 +25,10 @@ RR_STATUS = "Relationship.RelationshipStatus"
 RR_NODES = ("Relationship.StartNode.NodeID", "Relationship.EndNode.NodeID")  # child, parent
 PARENT_TYPE = "IS_DIRECTLY_CONSOLIDATED_BY"
 DEPRECATED = ("RETIRED", "ANNULLED", "DUPLICATE", "MERGED")
+# The successor column of the golden copy (LEI-CDF 3.1 CSV export, "GC Export Breaking
+# Changes"): an LEI-CDF 3.0 file has none, so it is optional (decision 14 reads it for the
+# `MERGED` suggestion, `refdata/merge_suggest.py::gleif_merged`).
+SUCCESSOR = "Entity.SuccessorEntity.1.SuccessorLEI"
 
 
 def csv_rows(folder: Path, part: str) -> Iterator[list[str]]:
@@ -120,6 +124,8 @@ def records(folder: Path, parsed: Parsed) -> Generator[ConceptRecord]:
             "lei2 has no OtherEntityName or TransliteratedOtherEntityName columns. Fix: stop and "
             "ask the owner; the file format changed"
         )
+    squashed = [" ".join(str(cell or "").split()) for cell in header]  # as `loaders.columns`
+    successor = squashed.index(SUCCESSOR) if SUCCESSOR in squashed else None
     count = 0
     for row in rows:
         count += 1
@@ -146,6 +152,8 @@ def records(folder: Path, parsed: Parsed) -> Generator[ConceptRecord]:
             )
             if row[i]
         }
+        if successor is not None and row[successor]:
+            attributes["successor_lei"] = row[successor]
         yield ConceptRecord.model_construct(
             authority=AUTHORITY,
             external_id=row[lei],

@@ -13,8 +13,10 @@ The rules are in `check`. `resolve(B) != A` needs no query of its own: B has no 
 `resolve(B) = B`. Existing redirects X -> A stay; `public_api.resolve` follows the chain.
 ponytail: needs_review and ambiguous mappings whose candidates name A are not changed (the plan
 names only mappings with `entity_id = A`); the merge reads the mappings in one statement, so a
-very large number of values is one long transaction. The trigger by an accepted merge suggestion
-or a GLEIF `MERGED` record is not part of this step. The command ends with `propagate` (P3-S07).
+very large number of values is one long transaction. `merge_accepted` is the executor of the
+accepted `std_merge_suggest` review items (decision 13 of 2026-11-18): one merge path, F5. The
+GLEIF `MERGED` record only suggests (decision 14: `refdata/merge_suggest.py::gleif_merged`). The
+command ends with `propagate` (P3-S07).
 """
 
 from __future__ import annotations
@@ -56,6 +58,19 @@ REOPEN_MAPPING_SQL = (
 
 
 MOVED_SQL = "SELECT count(*) FROM work.value_mapping WHERE event_id = %s AND method = 'propagation'"
+
+# The accepted `std_merge_suggest` items (decision 12): the reviewer's direction is the payload
+# `into` of the newest `review.approve` of the suggestion = the survivor. The suggestion row is
+# ordered by its CHECK (`entity_a < entity_b`), so the row order carries no direction.
+ACCEPTED_SQL = (
+    "SELECT DISTINCT ON (s.suggestion_id) s.suggestion_id, s.entity_a, s.entity_b, s.reason, "
+    "(e.payload->>'into')::bigint FROM work.merge_suggestion s "
+    "JOIN work.decision_event e ON e.subject_kind = 'merge_suggestion' "
+    "AND e.subject_id = s.suggestion_id::text AND e.action = 'review.approve' "
+    "AND jsonb_typeof(e.payload->'into') = 'number' "
+    "WHERE s.status = 'accepted' ORDER BY s.suggestion_id, e.event_id DESC"
+)
+DONE_SQL = "SELECT 1 FROM ref.entity_redirect WHERE old_entity_id = %s AND new_entity_id = %s"
 
 
 class MergeError(Exception):
@@ -126,10 +141,18 @@ def register() -> None:
 
 
 def merge(
-    settings: Settings, a: int, b: int, reason: str, actor: str, actor_type: str | None
+    settings: Settings,
+    a: int,
+    b: int,
+    reason: str,
+    actor: str,
+    actor_type: str | None,
+    confirm: bool = True,
 ) -> str:
     """The command. Returns the one-line summary; raises `vocab.OwnerOnlyError` (exit 3),
-    `MergeError` or `stage.LoadError` (exit 1)."""
+    `MergeError` or `stage.LoadError` (exit 1). `confirm=False` skips the typed confirmation:
+    `merge_accepted` puts it once in front of the whole list (decision 13), so one accepted
+    merge and one executed suggestion run through this one function (F5)."""
     vocab.require_owner(actor_type)
     stage.register()
     with (
@@ -141,15 +164,16 @@ def merge(
         check(ref, a, b)
         check_pending(work, a, b)
         expected = f"merge entity {a} into {b}"
-        print(f"To merge entity {a} into {b}, type exactly: {expected}", flush=True)
-        try:
-            answer = input("> ")
-        except EOFError:
-            answer = ""
-        if answer != expected:
-            raise MergeError(
-                f"not merged: the confirmation was not {expected!r}. Fix: run it again"
-            )
+        if confirm:
+            print(f"To merge entity {a} into {b}, type exactly: {expected}", flush=True)
+            try:
+                answer = input("> ")
+            except EOFError:
+                answer = ""
+            if answer != expected:
+                raise MergeError(
+                    f"not merged: the confirmation was not {expected!r}. Fix: run it again"
+                )
         event = events.record(
             work, events.Actor(actor, "human"), "entity.merge", "entity", str(a),
             reason=reason, payload={"from": a, "into": b},
@@ -162,3 +186,57 @@ def merge(
     written, _ = propagate.propagate(settings, changed)  # the merge stays when a write fails
     line = f"entity {a} merged into {b} (event {event}, {moved} mappings moved)"
     return f"{line}\n{written}" if written else line
+
+
+def merge_accepted(settings: Settings, actor: str, actor_type: str | None) -> str:
+    """`std entity merge --accepted` (decision 13 of 2026-11-18): perform every accepted
+    `std_merge_suggest` review item through `merge` — the one merge path, so an executed item
+    ends exactly where a typed `std entity merge --from A --into B` ends (F5). The survivor is
+    the suggestion's target, the reviewer's `into` (decision 12). Open and rejected items are
+    not touched. An item whose merged entity already redirects to its target was performed by
+    an earlier run and is skipped (the status stays `accepted`; the plan names no marker). The
+    owner confirms the whole list once, as the one-merge command confirms its one merge.
+    ponytail: an accepted item that can no longer be merged for another reason (types differ,
+    B redirects) fails the run with the `merge` message; the plan names no skip rule."""
+    vocab.require_owner(actor_type)
+    items: list[tuple[int, int, int, str]] = []
+    notes: list[str] = []
+    with (
+        psycopg.connect(settings.std_work_url.get_secret_value()) as work,
+        psycopg.connect(settings.std_ref_url.get_secret_value()) as ref,
+    ):
+        for sid, a, b, reason, into in work.execute(ACCEPTED_SQL).fetchall():
+            if into not in (a, b):
+                notes.append(f"suggestion {sid}: into {into} is neither entity {a} nor {b}")
+                continue
+            merged = b if into == a else a  # the survivor is the target (decision 12)
+            if ref.execute(DONE_SQL, [merged, into]).fetchone():
+                notes.append(f"suggestion {sid}: entity {merged} is already merged into {into}")
+                continue
+            items.append((int(sid), int(merged), int(into), str(reason)))
+        if not items:
+            return "nothing to perform" + "".join(f"; {n}" for n in notes)
+        listed = ", ".join(f"{merged} into {into}" for _, merged, into, _ in items)
+        expected = "merge accepted"
+        print(f"To merge {listed}, type exactly: {expected}", flush=True)
+        try:
+            answer = input("> ")
+        except EOFError:
+            answer = ""
+        if answer != expected:
+            raise MergeError(
+                f"not merged: the confirmation was not {expected!r}. Fix: run it again"
+            )
+    lines = [
+        merge(
+            settings,
+            merged,
+            into,
+            f"accepted merge suggestion {sid} ({reason})",
+            actor,
+            actor_type,
+            confirm=False,
+        )  # fmt: skip
+        for sid, merged, into, reason in items
+    ]
+    return "\n".join([*notes, *lines])

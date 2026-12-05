@@ -142,6 +142,11 @@ def build_parser() -> argparse.ArgumentParser:
                     leaf.add_argument("--from", dest="from_", type=int, help="entity_id to merge")
                     leaf.add_argument("--into", type=int, help="entity_id of the survivor")
                     leaf.add_argument("--reason", help="why the entities are the same")
+                    leaf.add_argument(
+                        "--accepted",
+                        action="store_true",
+                        help="perform the accepted std_merge_suggest review items (P3-S05)",
+                    )
                     leaf.add_argument("--actor", help="the owner's name")
                     leaf.add_argument("--actor-type", help="must be human (owner-only command)")
                 if (group, command) == ("entity", "at"):
@@ -423,6 +428,12 @@ def refdata_command(settings: Settings, args: argparse.Namespace) -> int:
         if args.command == "load":
             line = stage.load(settings, settings.std_data_dir, args.source, args.version)
             print(f"std refdata load: {line}")
+            if args.source == "gleif":  # decision 14 of 2026-11-18: MERGED suggests, never merges
+                from standard.refdata import merge_suggest
+
+                extra = merge_suggest.gleif_merged(settings, args.version)
+                if extra:
+                    print(f"std refdata load: {extra}")
         elif args.command == "fetch":
             print(fetch.fetch(args.source, settings.std_data_dir, args.version))
         elif args.command == "register-manual":
@@ -756,7 +767,8 @@ def review_command(settings: Settings, args: argparse.Namespace) -> int:
 
 
 def entity_command(settings: Settings, args: argparse.Namespace) -> int:
-    """`std entity merge --from A --into B --reason R` (P3-S05) and `std entity split --entity A
+    """`std entity merge --from A --into B --reason R` (P3-S05), `std entity merge --accepted`
+    (the accepted `std_merge_suggest` items, decision 13) and `std entity split --entity A
     --into-new N --reason R` (P3-S06): owner-only, exit 3 without a terminal. `std entity at
     --binding B --value V [--context JSON] --date D` (P3-S07) prints JSON."""
     from standard import vocab
@@ -789,6 +801,9 @@ def entity_command(settings: Settings, args: argparse.Namespace) -> int:
             "actor": "--actor",
         }
         failure: type[Exception] = split.SplitError
+    elif getattr(args, "accepted", False):  # `std entity merge --accepted` (decision 13)
+        names = {"actor": "--actor"}
+        failure = merge.MergeError
     else:
         names = {"from_": "--from", "into": "--into", "reason": "--reason", "actor": "--actor"}
         failure = merge.MergeError
@@ -800,6 +815,8 @@ def entity_command(settings: Settings, args: argparse.Namespace) -> int:
             line = split.split(
                 settings, args.entity, args.into_new, args.reason, args.actor, args.actor_type
             )
+        elif args.accepted:
+            line = merge.merge_accepted(settings, args.actor, args.actor_type)
         else:
             line = merge.merge(
                 settings, args.from_, args.into, args.reason, args.actor, args.actor_type

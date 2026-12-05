@@ -16,6 +16,10 @@ Rules, one function each:
 - `skill_technology`: a skill name without its trailing parenthetical equals the trusted name of
   exactly one technology (D7).
 
+`gleif_merged` is the one rule that does not run here: `std refdata load` runs it for a GLEIF
+release (decision 14 of 2026-11-18: a `MERGED` record with a successor suggests a merge, never
+merges).
+
 "Trusted name" means a current, global (no binding scope), trusted name that is not of type `code`:
 a code ("62") names a class inside one scheme, so equal codes of two schemes are no evidence.
 """
@@ -28,9 +32,11 @@ from collections import Counter
 from typing import Any
 
 import psycopg
+from psycopg import sql
 
 from standard import events
 from standard.config import Settings
+from standard.db.ident import pg_ident
 from standard.norm import norm_value
 
 ACTOR = events.Actor(name="std refdata suggest", type="system")
@@ -253,3 +259,99 @@ def run(settings: Settings) -> str:
                 )
         work.commit()
     return "\n".join(f"{reason}: {n} new" for reason, n in counts.items())
+
+
+# --------------------------------------------------------------------------- GLEIF MERGED (P3-S05)
+
+# The reason of a suggestion made by a GLEIF `MERGED` record (its CHECK value: stdwork 0020).
+GLEIF_REASON = "gleif_merged_successor"
+
+GLEIF_RELEASE_SQL = (
+    "SELECT r.release_id, r.status::text FROM ref.authority_release r "
+    "JOIN ref.authority a ON a.authority_id = r.authority_id "
+    "WHERE a.code = 'gleif' AND r.version = %s"
+)
+# The MERGED records with a successor of the loaded release: from its staging table (the rows of
+# a not-yet-active release live there; `external_concept_version` holds them only after
+# activation, when the staging table is dropped).
+GLEIF_STAGED_SQL = (
+    "SELECT external_id, record->'attributes'->>'successor_lei' FROM {stage} "
+    "WHERE authority = 'gleif' AND record->'attributes'->>'registration_status' = 'MERGED' "
+    "AND coalesce(record->'attributes'->>'successor_lei', '') <> ''"
+)
+GLEIF_VERSION_SQL = (
+    "SELECT c.external_id, cv.content->'attributes'->>'successor_lei' "
+    "FROM ref.external_concept_version cv "
+    "JOIN ref.external_concept c ON c.concept_id = cv.concept_id "
+    "JOIN ref.authority a ON a.authority_id = c.authority_id AND a.code = 'gleif' "
+    "WHERE cv.release_id = %s "
+    "AND cv.content->'attributes'->>'registration_status' = 'MERGED' "
+    "AND coalesce(cv.content->'attributes'->>'successor_lei', '') <> ''"
+)
+# The seeded entities of the merged LEI and of its successor: the pair the suggestion names.
+# ponytail: a concept with no entity yet (a first load, seeded later) gives no suggestion;
+# upgrade path: run this again after `std refdata seed`.
+GLEIF_PAIR_SQL = (
+    "SELECT m.lei, m.successor, ea.entity_id, eb.entity_id "
+    "FROM unnest(%s::text[], %s::text[]) AS m(lei, successor) "
+    "JOIN ref.authority g ON g.code = 'gleif' "
+    "JOIN ref.external_concept ca ON ca.authority_id = g.authority_id AND ca.external_id = m.lei "
+    "JOIN ref.external_concept cb ON cb.authority_id = g.authority_id "
+    "AND cb.external_id = m.successor "
+    "JOIN ref.entity ea ON ea.seed_concept_id = ca.concept_id "
+    "JOIN ref.entity eb ON eb.seed_concept_id = cb.concept_id "
+    "WHERE ea.entity_id <> eb.entity_id"
+)
+
+
+def gleif_merged(settings: Settings, version: str) -> str:
+    """The GLEIF part of `std refdata load` (decision 14 of 2026-11-18): every `MERGED` record
+    with a successor creates one open `work.merge_suggestion` for the two seeded entities and
+    one `merge.suggest` event, and nothing else: no redirect, no `merged`, no `entity.merge`
+    event — the merge path stays `entities/merge.py`, reached only when a reviewer accepts
+    (decision 12) and `std entity merge --accepted` executes (decision 13). Returns "" (and
+    says nothing) when the release names no such merge; a rerun adds nothing (the UNIQUE key)."""
+    with (
+        psycopg.connect(settings.std_ref_url.get_secret_value()) as ref,
+        psycopg.connect(settings.std_work_url.get_secret_value()) as work,
+    ):
+        found = ref.execute(GLEIF_RELEASE_SQL, [version]).fetchone()
+        if found is None:
+            return ""
+        release_id, status = found
+        stage = pg_ident("ref", f"stage_{release_id}")
+        staged = ref.execute("SELECT to_regclass(%s)", [f"ref.stage_{release_id}"]).fetchone()
+        if staged is not None and staged[0] is not None:
+            merged = ref.execute(sql.SQL(GLEIF_STAGED_SQL).format(stage=stage)).fetchall()
+        elif status == "active":
+            merged = ref.execute(GLEIF_VERSION_SQL, [release_id]).fetchall()
+        else:
+            return ""
+        if not merged:
+            return ""
+        rows = [
+            (
+                min(ea, eb),
+                max(ea, eb),
+                json.dumps(
+                    {
+                        "merged_lei": lei,
+                        "successor_lei": successor,
+                        "registration_status": "MERGED",
+                    }
+                ),
+            )
+            for lei, successor, ea, eb in ref.execute(
+                GLEIF_PAIR_SQL, [[r[0] for r in merged], [r[1] for r in merged]]
+            ).fetchall()
+        ]
+        if not rows:
+            return ""
+        a, b, evidence = zip(*rows, strict=True)
+        event = events.record(
+            work, ACTOR, "merge.suggest", "release", str(release_id),
+            payload={"counts": {GLEIF_REASON: len(rows)}},
+        )  # fmt: skip
+        work.execute(INSERT_MERGE_SQL, [GLEIF_REASON, event, list(a), list(b), list(evidence)])
+        work.commit()
+    return f"{GLEIF_REASON}: {len(rows)} new"
