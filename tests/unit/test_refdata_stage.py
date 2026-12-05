@@ -122,7 +122,9 @@ def test_blank_names_and_unknown_kinds_are_errors() -> None:
     ]
 
 
-# The kinds of the trust table in 10-phase-0.md P0-S13 (#115, #125), copied from the plan.
+# The kinds of the trust table in 10-phase-0.md P0-S13 (#115, #125), copied from the plan,
+# plus the SKOS loader kinds nace_code/nace_title the owner approved afterwards
+# (decision-log #290, seed 9003ddf: nace_title common/trusted, nace_code code/trusted).
 PLAN_KINDS_TEXT = """
 esco_preferred esco_alt esco_hidden isco_title isco_code isic_code cip_code naics_code iscedf_code
 isced_code iso639_code isic_title cip_title naics_title iscedf_name isced_name onet_title
@@ -132,7 +134,7 @@ ror_display ror_label ror_alias ror_acronym geonames_name geonames_ascii geoname
 geonames_alt_preferred geonames_alt_short geonames_code_iata geonames_code_icao geonames_code_unlc
 geonames_code_abbr iso3166_code geonames_colloquial geonames_historic cpe_derived_title
 cpe_derived_key linguist_name linguist_alias iso639_ref_name wikidata_label wikidata_alias
-vocab_label vocab_alias
+vocab_label vocab_alias nace_code nace_title
 """
 PLAN_KINDS = frozenset(re.findall(r"\w+", PLAN_KINDS_TEXT))
 
@@ -280,7 +282,7 @@ def test_parse_release_runs_the_loader_of_the_source(tmp_path: Path) -> None:
     assert set(stage.LOADER_MODULES) == {
         "isco08", "isic4", "isic5", "naics2022", "cip2020", "iscedf2013", "isced2011",
         "esco", "onet", "geonames", "cpe", "linguist", "iso639_3", "psl",
-        "gleif", "gleif_elf", "ror", "wikidata", "std_vocab",
+        "gleif", "gleif_elf", "ror", "wikidata", "std_vocab", "nace2", "nace21",
     }  # fmt: skip
 
 
@@ -522,7 +524,9 @@ def test_load_says_how_to_fix_a_bad_request(
     write_release(data, "cip2020", "2020", cip_files([]), sums=False)
     with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
         unknown = load(env, "nope", "1")
-        no_loader = load(env, "nace2", "1")
+        # soc_isco: the only SOURCES entry with no loader (the crosswalk is applied inside the
+        # isco08 loader); nace2 gained its SKOS loader in P0-S07, so it no longer fits here.
+        no_loader = load(env, "soc_isco", "1")
         no_sums = load(env, "cip2020", "2020")
         no_dir = load(env, "cip2020", "1999")
         with psycopg.connect(ref_url, autocommit=True) as conn:
@@ -533,9 +537,9 @@ def test_load_says_how_to_fix_a_bad_request(
     assert "error: unknown source 'nope'. Fix: use one of " in unknown.stderr
     assert no_loader.returncode == 1
     assert no_loader.stderr.endswith(
-        "error: no loader for nace2 in this version. Fix: use one of cip2020, cpe, esco, "
+        "error: no loader for soc_isco in this version. Fix: use one of cip2020, cpe, esco, "
         "geonames, gleif, gleif_elf, isced2011, iscedf2013, isco08, isic4, isic5, iso639_3, "
-        "linguist, naics2022, onet, psl, ror, wikidata\n"
+        "linguist, nace2, nace21, naics2022, onet, psl, ror, wikidata\n"
     )
     assert no_sums.returncode == 1
     release = data / "releases" / "cip2020"
