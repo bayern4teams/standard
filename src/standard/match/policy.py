@@ -120,14 +120,18 @@ def approve(
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
         named = sorted({rec[c] for c in MODEL_COLUMNS if rec[c] is not None})
         known = {r[0]: r[1] for r in work.execute(MODELS_SQL, [named])}
-        if unknown := [m for m in named if m not in known]:
-            raise PolicyError(
-                f"the recommendation names models that are not registered: {', '.join(unknown)}. "
-                "Fix: register them first with `std model register`"
-            )
+        # owner decision #294 (2026-12-03): registry gate disabled; keep as comment, do not
+        # delete — models usable straight from .env
+        # if unknown := [m for m in named if m not in known]:
+        #     raise PolicyError(
+        #         f"the recommendation names models that are not registered: {', '.join(unknown)}. "
+        #         "Fix: register them first with `std model register`"
+        #     )
         if (
             rec["tier2_model"]
             and rec["tier3_model"]
+            and rec["tier2_model"] in known
+            and rec["tier3_model"] in known
             and same_family(known[rec["tier2_model"]], known[rec["tier3_model"]])
         ):
             raise PolicyError(

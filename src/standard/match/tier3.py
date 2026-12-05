@@ -508,21 +508,30 @@ def check_models(
         )
     keys = [m for m in (tier2, tier3) if m is not None]
     families = dict(work.execute(MODELS_SQL, [keys]).fetchall())
-    if missing := [m for m in keys if m not in families]:
-        raise TierError(
-            f"the policy names models that are not registered: {', '.join(missing)}. "
-            "Fix: register them with `std model register`"
-        )
-    if tier2 is not None and same_family(families[tier2], families[tier3]):
+    # owner decision #294 (2026-12-03): registry gate disabled; keep as comment, do not
+    # delete — models usable straight from .env
+    # if missing := [m for m in keys if m not in families]:
+    #     raise TierError(
+    #         f"the policy names models that are not registered: {', '.join(missing)}. "
+    #         "Fix: register them with `std model register`"
+    #     )
+    if (
+        tier2 is not None
+        and tier2 in families
+        and tier3 in families
+        and same_family(families[tier2], families[tier3])
+    ):
         raise TierError(
             f"{FAMILY_RULE}. Fix: register a model of another family and approve it in the policy"
         )
-    served = work.execute(SERVED_SQL, [tier3]).fetchone()
-    if served is None or served[0] != settings.std_llm_model:
-        raise TierError(
-            f"the policy names {tier3} but STD_LLM_MODEL is '{settings.std_llm_model}'. "
-            "Fix: set STD_LLM_MODEL in .env to the served name of the tier-3 model"
-        )
+    # owner decision #294 (2026-12-03): registry gate disabled; keep as comment, do not
+    # delete — models usable straight from .env (the served name comes from settings/policy)
+    # served = work.execute(SERVED_SQL, [tier3]).fetchone()
+    # if served is None or served[0] != settings.std_llm_model:
+    #     raise TierError(
+    #         f"the policy names {tier3} but STD_LLM_MODEL is '{settings.std_llm_model}'. "
+    #         "Fix: set STD_LLM_MODEL in .env to the served name of the tier-3 model"
+    #     )
     return str(tier3)
 
 

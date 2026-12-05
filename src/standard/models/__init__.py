@@ -43,16 +43,18 @@ def register(
             f"{dims} dimensions are too many: pgvector halfvec HNSW indexes allow at most "
             f"{MAX_DIMS:,} dimensions. Fix: use at most {MAX_DIMS:,} dimensions"
         )
-    expected = f"register model {key}"
-    print(f"To register {key}, type exactly: {expected}", flush=True)
-    try:
-        answer = input("> ")
-    except EOFError:
-        answer = ""
-    if answer != expected:
-        raise ModelError(
-            f"not registered: the confirmation was not {expected!r}. Fix: run it again"
-        )
+    # owner decision #294 (2026-12-03): registry gate disabled; keep as comment, do not
+    # delete — models usable straight from .env
+    # expected = f"register model {key}"
+    # print(f"To register {key}, type exactly: {expected}", flush=True)
+    # try:
+    #     answer = input("> ")
+    # except EOFError:
+    #     answer = ""
+    # if answer != expected:
+    #     raise ModelError(
+    #         f"not registered: the confirmation was not {expected!r}. Fix: run it again"
+    #     )
     try:
         with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
             event_id = events.record(
