@@ -29,3 +29,4 @@ Everything that must still happen, who owns it and where its instructions are. U
 | L8 | Second GPU or smaller models | owner | `design.md` D28 | measured run times too slow |
 | L9 | Separate search engine (Meilisearch / OpenSearch) | dev / DBA | `search-architecture.md` §0 | measured recall or latency too low |
 | L10 | NAICS 2027 (Jan 2027), NACE 2.1 / ISIC 5 transitions, CIP 2030 | dev | `reference-data-setup.md` §6 | source releases |
+| L11 | Wikidata re-enable: P0-S12 T01/T02 fetch path + #214 WDQS-v2 endpoint migration (owner parked it 2026-12-03, decision #292 - 'for now forget Wikidata') | owner | `docs/decision-log.md` #291-#292 | owner lifts the park |
