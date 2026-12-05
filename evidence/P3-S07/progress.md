@@ -132,3 +132,33 @@
   guard table; all its inputs are locked tests/guards my commit does not touch) and `p0_s02 T06` (the
   `normalization-libpostal:latest` docker image is absent from this machine).
 - Next: nothing; the red team starts from here.
+
+## Test writer — owner decision 2026-11-18 item (10) (reject naive `--date`), 2026-12-05
+
+- Graphs: not used (no codebase-memory project indexed for this path; the parse path was located by
+  `grep -n "entity" src/standard/cli.py` and read directly: `--date` is `type=datetime.fromisoformat`
+  in `build_parser`, and `entity_command` hands the aware/naive datetime to `pit.at` — today a naive
+  timestamp or date only is ACCEPTED and read as UTC, the behavior the owner rejected).
+- Done: new ids only in `tests/contract/p3_s07/test_p3_s07_pit.py` (T04 renumbered untouched):
+  `test_P3_S07_T04D_naive_timestamp_without_an_offset_is_rejected`,
+  `test_P3_S07_T04E_date_only_without_an_offset_is_rejected` (exit nonzero, exactly one stderr line,
+  it contains "offset" and the decision's example `2026-11-18T10:00+01:00`, stdout empty, no
+  traceback), and the accepted-half pin `test_P3_S07_T04F_dates_with_an_explicit_offset_still_answer`
+  (`Z` and `+01:00` texts answer exactly what the aware `entity_at` helper answers — no such text-form
+  pin existed; T04/F4 only ever sent `+00:00`). Mechanism-loose: only the CLI contract is pinned, not
+  where the date is parsed. The two F4 red-team tests in `test_p3_s07_redteam1.py` pinned the
+  REJECTED behavior ("answers", plan silent); the decision supersedes the silence, so they are
+  flipped in place, ids renamed `..._answers` -> `..._is_rejected` (old ids noted in the docstrings),
+  and each additionally pins that the explicit-offset answer is unchanged.
+- Red: `pytest tests/contract/p3_s07/test_p3_s07_pit.py tests/contract/p3_s07/test_p3_s07_redteam1.py
+  -k "T04D or T04E or T04F or F4" -q -p no:randomly` at this commit -> `4 failed, 1 passed in 24.82 s`
+  (`~/std-logs/q1-entityat-red.log`). All four fail `assert (0 != 0)` — the naive forms exit 0 today,
+  the missing behavior, not a fixture or typo; T04F passes today as a pin (no XPASS risk).
+- pending.txt: NO new line — P3-S07 is an accepted/closed step (round-2 PASS 414f685; the b9e9165
+  round's own note: "the step stays out of tests/pending.txt (accepted step, the P1-S01 round-2
+  precedent a1287bc: pending is not reopened"). These four go red->green with the same batch's IMPL
+  commit, the a1287bc precedent.
+- Note for the implementer (smallest): rejecting in `entity_command` (or `pit.at`) BEFORE any DB
+  work keeps the error one line; an argparse `type=` hook prints argparse's usage block (multi-line)
+  and exits 2 — the one-line contract here does not fit argparse's error printer.
+- Next: nothing; the implementer starts from here.

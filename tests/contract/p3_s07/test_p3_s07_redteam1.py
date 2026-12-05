@@ -11,14 +11,15 @@ ends up written, or the row stays (retrying it must then write).
 F2: an open batch (an earlier failure) must not write its old snapshot for a newer mapping change
 and report success: the source rows show the current mapping, and the row is cleared only then.
 F3: a command killed during propagate leaves a pending row.
-F4: `std entity at --date` with no offset (a date only, or a timestamp) answers instead of raising.
-The plan names no time zone rule, so F4 only compares a date far in the future (the same calendar
-day in every zone, after every mapping) with the answer for an explicit offset.
+F4: `std entity at --date` with no offset (a date only, or a timestamp) is rejected. The plan
+named no time zone rule; the owner decision of 2026-11-18 item (10) made it: "Reject it" — a
+one-line error asking for an explicit offset, e.g. 2026-11-18T10:00+01:00 (the same decision the
+T04D/T04E/T04F tests of test_p3_s07_pit.py pin; these two keep the red-team F4 slot and additionally
+show that the answer for an explicit offset is unchanged).
 """
 
 from __future__ import annotations
 
-import json
 import os
 import signal
 import threading
@@ -300,37 +301,51 @@ def f4_world_answers(
     return text, code, out, err, explicit, e1, e2
 
 
-def test_P3_S07_RT1_F4_entity_at_with_a_date_only_answers(
+EXAMPLE_WITH_OFFSET = "2026-11-18T10:00+01:00"  # the example form the decision names
+
+
+def test_P3_S07_RT1_F4_entity_at_with_a_date_only_is_rejected(
     refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path
 ) -> None:
+    """Was `test_P3_S07_RT1_F4_entity_at_with_a_date_only_answers`, which pinned the behavior the
+    owner decision 2026-11-18 item (10) rejected."""
     text, code, out, err, explicit, e1, e2 = f4_world_answers(
         refdb, src_pg, work_db, tmp_path, naive=False
     )
-
-    assert code == 0 and "Traceback" not in err, (
-        f"`std entity at --date {text}` exited {code}:\n{(out + err)[-1500:]}"
+    assert code != 0 and "Traceback" not in err, (
+        f"`std entity at --date {text}` exited {code} (the owner decision 2026-11-18 item 10 "
+        f"rejects a date without an offset):\n{(out + err)[-1500:]}"
     )
-    doc = json.loads(out)
-    assert ints_in(doc) == ints_in(explicit), (
-        f"the answer for {text} differs from the answer for an explicit offset: "
-        f"{ints_in(doc)} vs {ints_in(explicit)}"
+    lines = [ln for ln in err.splitlines() if ln.strip()]
+    assert len(lines) == 1, f"expected ONE stderr line, got {len(lines)}: {lines}"
+    assert EXAMPLE_WITH_OFFSET in lines[0] and "offset" in lines[0].lower(), (
+        f"the error must ask for an explicit offset and show the example "
+        f"{EXAMPLE_WITH_OFFSET!r}: {lines[0]!r}"
     )
-    assert e2 in ints_in(doc) and e1 not in ints_in(doc), f"answer: {doc}"
+    assert not out.strip(), f"a rejected call must print no answer document: {out[:200]!r}"
+    assert e2 in ints_in(explicit) and e1 not in ints_in(explicit), (
+        f"the answer for the same instant with an explicit offset must not change: {explicit}"
+    )
 
 
-def test_P3_S07_RT1_F4_entity_at_with_a_timestamp_without_an_offset_answers(
+def test_P3_S07_RT1_F4_entity_at_with_a_timestamp_without_an_offset_is_rejected(
     refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path
 ) -> None:
+    """Was `..._without_an_offset_answers` (owner decision 2026-11-18 item (10))."""
     text, code, out, err, explicit, e1, e2 = f4_world_answers(
         refdb, src_pg, work_db, tmp_path, naive=True
     )
-
-    assert code == 0 and "Traceback" not in err, (
-        f"`std entity at --date {text}` exited {code}:\n{(out + err)[-1500:]}"
+    assert code != 0 and "Traceback" not in err, (
+        f"`std entity at --date {text}` exited {code} (the owner decision 2026-11-18 item 10 "
+        f"rejects a date without an offset):\n{(out + err)[-1500:]}"
     )
-    doc = json.loads(out)
-    assert ints_in(doc) == ints_in(explicit), (
-        f"the answer for {text} differs from the answer for an explicit offset: "
-        f"{ints_in(doc)} vs {ints_in(explicit)}"
+    lines = [ln for ln in err.splitlines() if ln.strip()]
+    assert len(lines) == 1, f"expected ONE stderr line, got {len(lines)}: {lines}"
+    assert EXAMPLE_WITH_OFFSET in lines[0] and "offset" in lines[0].lower(), (
+        f"the error must ask for an explicit offset and show the example "
+        f"{EXAMPLE_WITH_OFFSET!r}: {lines[0]!r}"
     )
-    assert e2 in ints_in(doc) and e1 not in ints_in(doc), f"answer: {doc}"
+    assert not out.strip(), f"a rejected call must print no answer document: {out[:200]!r}"
+    assert e2 in ints_in(explicit) and e1 not in ints_in(explicit), (
+        f"the answer for the same instant with an explicit offset must not change: {explicit}"
+    )
