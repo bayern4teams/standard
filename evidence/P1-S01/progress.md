@@ -74,3 +74,22 @@ Done:
 
 Next: implementer — stdwork migration seeding the employment_type policy row + event (0004
 pattern). No open questions.
+
+## Implementer (P0-S12 question 18 follow-up, owner #291-Q3, 2026-12-05)
+
+Graphs: not used — one seed migration mirroring 0004, read directly.
+
+Done: `stdwork/0020_employment_type_policy.sql` — one `policy.change` event (actor system,
+reason unchanged from 0004) + `match_policy_version` version 1 for employment_type, normal
+identity id per the SEED-EVENTS resolution; no grants (0004 granted the tables). Closes
+evidence/P0-S12/progress.md question 18. Green run (PYTEST_XDIST_AUTO_NUM_WORKERS=1):
+`tests/contract/p1_s01 tests/unit/test_match_policy_view.py tests/contract/p0_s12
+tests/contract/p0_s04` -> 1 failed, 29 passed; the failure is p0_s12 T02 Wikidata, parked per
+#292 with byte-equal `release wikidata/<date> missing` baseline. Safety units
+`test_migrate.py test_events.py` (event-id shift from the 13th seed event): 42 passed
+(~/std-logs/q3-emp-followup-{impl,units,guards}.log). No schema-version/migration-count pins
+broke: p0_s04/test_migrate compute expectations from the files on disk. Guard
+`run_all.sh --cloud $(git merge-base origin/main HEAD)`: all pass; repo `mypy --strict src/`
+has one pre-existing error in `cli.py` (gleif_merged) from the sibling P3-S05 work, not mine.
+
+Handoff: nothing left for this follow-up; step acceptance stays with the red team/lead.
