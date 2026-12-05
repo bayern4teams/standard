@@ -36,3 +36,10 @@ a8c4d1f1541de3c789c30454d4ffeaf37797689a path evidence/P1-S04/REDTEAM_round4.md 
 fd3c817e8615a9917fe6bdbcc1901067b4f16d41 path evidence/P2-S06/TESTS_FAIL.md # #294 owner 2026-12-03 registry-gate retarget touched sibling step P2-S06 evidence; owner option-1 allowlist authority
 fd3c817e8615a9917fe6bdbcc1901067b4f16d41 path evidence/P2-S06/progress.md # #294 owner 2026-12-03 registry-gate retarget touched sibling step P2-S06 evidence; owner option-1 allowlist authority
 d7c301258a1d1c03536f1515ffeca5643dfc168c path docs/backlog.md # #292 owner 2026-12-03 'forget Wikidata' backlog line promised in decision row; owner option-1 allowlist authority
+90ed4b88c6e8cb52d311d013080b04f1356e13e8 subject IMPL P0-S01 # MUT: rerun evidence commit (lead-authorized Q5, owner option-1 allowlist authority); role treated as IMPL P0-S01 for the allow
+90ed4b88c6e8cb52d311d013080b04f1356e13e8 path ++++++ # mutation rerun evidence (Q5, lead-authorized); owner option-1 allowlist authority
+90ed4b88c6e8cb52d311d013080b04f1356e13e8 path +++++++++++++++++++++++++ # mutation rerun evidence (Q5, lead-authorized); owner option-1 allowlist authority
+90ed4b88c6e8cb52d311d013080b04f1356e13e8 path +++++ # mutation rerun evidence (Q5, lead-authorized); owner option-1 allowlist authority
+90ed4b88c6e8cb52d311d013080b04f1356e13e8 path +++++ # mutation rerun evidence (Q5, lead-authorized); owner option-1 allowlist authority
+90ed4b88c6e8cb52d311d013080b04f1356e13e8 path ++ # mutation rerun evidence (Q5, lead-authorized); owner option-1 allowlist authority
+90ed4b88c6e8cb52d311d013080b04f1356e13e8 path ++++++++ # mutation rerun evidence (Q5, lead-authorized); owner option-1 allowlist authority
