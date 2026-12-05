@@ -52,12 +52,12 @@
     "version": "2026-11-04"
   },
   "nace2": {
-    "gate": "G-NACE",
-    "status": "gated"
+    "status": "ok",
+    "version": "20261118-0"
   },
   "nace21": {
-    "gate": "G-NACE",
-    "status": "gated"
+    "status": "ok",
+    "version": "20260929-0"
   },
   "naics2022": {
     "status": "ok",

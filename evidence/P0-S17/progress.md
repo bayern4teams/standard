@@ -90,3 +90,36 @@ Choices the plan leaves open (small, decided here; the lead may override):
 - `P0-S17` is removed from `tests/pending.txt`: with the line, T02 and the others would fail as
   XPASS(strict), while 60-cloud-run.md §5 expects T01 and T04 to fail and be deferred by ID.
 - `evidence/P0-S17/refdata.json`, `t01_sources.json` and `sql/` are the files written by these runs.
+
+## Q4 live acceptance run (live-acceptance unit, 2026-12-05, laptop, head 9b9edcb)
+
+Sources probed read-only first (`~/std-logs/q4-source-probe.log`): Postgres 16.15 @10.10.9.41:5401
+`SELECT 1` OK, ClickHouse 26.8.2.7 @10.10.9.41:8101 OK; nothing was written to either database by
+any probe or test (see the T04 proof below and `evidence/acceptance-2026-12-05/`).
+
+- **T04 green live** (`pytest tests/contract/p0_s17 -q -k T04`: 1 passed in 124.26s,
+  `~/std-logs/q4-p0s17-t04.log`). `std profile run` ran against both owner databases in mode R:
+  `evidence/acceptance-2026-12-05/diffbot.json` (postgres: 1 schema, 13 tables, 94 columns
+  profiled, status done, no-write proof `pg_stat_user_tables + information_schema.columns`
+  unchanged) and `zoominfo.json` (clickhouse: 1 schema, 7 tables, 35 columns, status done,
+  `system.query_log` write_queries = 0). The zero-write pinning is asserted at
+  `test_p0_s17_acceptance.py` lines 134-135/150/153; the read-only mechanisms are
+  `SET TRANSACTION READ ONLY` (profile.py:173) and ClickHouse `readonly=1`
+  (profile.py:220,228; discover.py:64).
+- **T01 red as the owner gate expects** (`-k T01`: 1 failed in 2342.60s / 39 min,
+  `~/std-logs/q4-p0s17-t01.log`) after a fresh full load of all 19 releases (volume
+  `std-test-refdb-357229ba`, cache key 357229ba). The failure text is only the open-gate line
+  `handoff-02 terms (#214): wikidata` — the sha256 problem list is empty: every source on disk
+  (incl. the new nace2/nace21) passed the active-release + sha256(SHA256SUMS) check. So G-NACE
+  and G-ESCO are met; only #214 keeps phase 0 from exiting. Evidence rewritten:
+  `t01_sources.json`, `sql/T01_active_releases.txt`.
+- **T02 NOT RUN here**: its `std refdata seed` of every entity type reached 46.5 GB stdref on
+  the server; this laptop has 31 GB free — the load fits, the seed would overflow the host disk.
+  Out of Q4's scope (EXECUTE §5 Q4 lists T01/T04). **T03 not run**: full verify.sh is the lead's
+  (this section's predecessor notes).
+- Mode R note: `detect_write_mode` never returns R (`actions.py:123-137`; only `std writemode
+  confirm` sets it); the `"write_mode": "R"` in the acceptance JSON is the run's declared
+  acceptance mode. `require_write_mode` refuses R for every write path (`actions.py:171-172`),
+  and the profile commands open no write path at all.
+- Cache volume `std-test-refdb-357229ba` purged after the run (Q4 resource rule); the older
+  `std-test-refdb-47c5c248` (pre-existing, B2) left for the owner.

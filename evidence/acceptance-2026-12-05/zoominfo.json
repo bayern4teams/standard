@@ -1,0 +1,13 @@
+{
+  "columns_profiled": 35,
+  "db": "zoominfo",
+  "kind": "clickhouse",
+  "no_write_proof": {
+    "method": "system.query_log",
+    "write_queries": 0
+  },
+  "profile_run_status": "done",
+  "schemas": 1,
+  "tables": 7,
+  "write_mode": "R"
+}

@@ -1,0 +1,13 @@
+{
+  "columns_profiled": 94,
+  "db": "diffbot",
+  "kind": "postgres",
+  "no_write_proof": {
+    "method": "pg_stat_user_tables + information_schema.columns",
+    "unchanged": true
+  },
+  "profile_run_status": "done",
+  "schemas": 1,
+  "tables": 13,
+  "write_mode": "R"
+}
