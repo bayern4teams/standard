@@ -1,8 +1,9 @@
-"""Vocabulary loader (10-phase-0.md P0-S12, gate G-VOCAB): the owner-approved list of seniority and
-job-function concepts, a YAML file with a top-level list of items
+"""Vocabulary loader (10-phase-0.md P0-S12, gate G-VOCAB): the owner-approved list of seniority,
+job-function and employment-type concepts (#291 owner 2026-12-03 Q3: third axis), a YAML file
+with a top-level list of items
 
-    {id, kind: seniority|job_function, label_en, definition, aliases: [{text, lang}],
-     maps_to: [{authority, external_id}]}
+    {id, kind: seniority|job_function|employment_type, label_en, definition,
+     aliases: [{text, lang}], maps_to: [{authority, external_id}]}
 
 `std vocab load` copies the approved file into a release folder (`vocab.py`) and this loader reads
 it. A concept's `external_id` is the item `id`, its `concept_type` the `kind`; names are
@@ -23,7 +24,8 @@ from standard.refdata.stage import ConceptRecord, Name, Parsed, XRow
 AUTHORITY = "std_vocab"
 FILE = "vocabulary.yaml"
 CROSSWALK = "std_vocab_maps_to"
-KINDS = ("seniority", "job_function")
+# Closed set (#291 owner 2026-12-03 Q3 + T12): no fourth kind without an owner decision.
+KINDS = ("seniority", "job_function", "employment_type")
 FIX = "Fix: correct the list and have the owner approve the new file with `std vocab approve`"
 
 

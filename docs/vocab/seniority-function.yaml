@@ -9,8 +9,12 @@
 # Non-English aliases are ESCO 1.2.1 preferredLabels copied
 # verbatim from the local occupations_<lang>.csv files (Q2/Q6: no ESCO API key); English
 # aliases are the draft's; "{function}"-style template placeholders are matching rules, not
-# aliases, and are omitted. The employment-type axis (Q3) has no kind in the locked P0-S12
-# schema (seniority|job_function) and is NOT part of this file; see evidence/P0-S12/progress.md.
+# aliases, and are omitted. The employment-type axis (#291 owner 2026-12-03 Q3, kind
+# employment_type, ids emp_*) is appended at the end of this file: each of the five types has
+# exactly one English wording in the draft (S6/Q3: full-time/part-time/contract/temporary/
+# seasonal), which is its only alias, and the local ESCO 1.2.1 files hold no employment-type
+# concept label in any of the 28 languages (0 verbatim hits), so no item carries a non-English
+# alias (see evidence/P0-S12/progress.md).
 # authority: none (Q7, honesty rule)
 - id: sen_intern
   kind: seniority
@@ -2933,4 +2937,49 @@
     lang: uk
   - text: муляр/мулярка
     lang: uk
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: emp_full_time
+  kind: employment_type
+  label_en: Full-time
+  definition: Employment at the full weekly working time the role's contract defines.
+  aliases:
+  - text: full-time
+    lang: en
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: emp_part_time
+  kind: employment_type
+  label_en: Part-time
+  definition: Employment at clearly less than the full weekly working time.
+  aliases:
+  - text: part-time
+    lang: en
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: emp_contract
+  kind: employment_type
+  label_en: Contract
+  definition: Employment for a fixed term through a contract, not an open-ended position.
+  aliases:
+  - text: contract
+    lang: en
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: emp_temporary
+  kind: employment_type
+  label_en: Temporary
+  definition: Employment for a limited period, often through an agency, without a fixed end task.
+  aliases:
+  - text: temporary
+    lang: en
+  maps_to: []
+# authority: none (Q7, honesty rule)
+- id: emp_seasonal
+  kind: employment_type
+  label_en: Seasonal
+  definition: Employment tied to a season or period of the year with recurring demand.
+  aliases:
+  - text: seasonal
+    lang: en
   maps_to: []

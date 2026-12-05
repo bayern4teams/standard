@@ -285,3 +285,64 @@ Open questions (lead):
     needed — outside my allowed files, so it is the lead's call. Related surfaces the third kind
     touches but no test of mine asserts: `stdwork/0004_bindings_values.sql` entity-kind list
     (P1 bindings), `review/queue.py::VOCABULARY` (#114, P2).
+
+## Implementer (#291 Q3: employment_type third axis, 2026-12-05)
+
+Graphs (#164): no indexed codebase-memory project for this cwd (router said so); worked from raw
+files: decision-log #291/#292, the e4d6fb7 tests + fixture, `loaders/vocab.py`, `seed.py`,
+`migrations/stdref/0001_core.sql` + `migrations/stdwork/0004_bindings_values.sql`, the p0_s04 and
+p0_s12 tests/helpers, the draft, and the local ESCO 1.2.1 `occupations_<lang>.csv` files.
+
+Done:
+
+- `loaders/vocab.py`: `KINDS = ("seniority", "job_function", "employment_type")` with the closed-set
+  comment + the widened docstring line (T12 stays green: every other kind string is still refused,
+  named, nothing loaded).
+- `seed.py`: `SEED` row `"employment_type" -> ("employment_type", None, None)` (the e4d6fb7 unit pin).
+- New migration `stdref/0011_employment_type_entity.sql`: `INSERT INTO ref.entity_type VALUES
+  ('employment_type', false)` — `ref.entity.entity_type` FKs it, so a seed run of the third axis
+  FK-fails without the row (writer open question 17); `uses_vectors` false like seniority/function
+  (D32/#89). The applied 0001 and stdwork/0004 are untouched (sha-pinned, 0001 keeps its 12-row INSERT).
+- `p0_s12_refdata.py`: `VOCAB_KINDS` widened to three kinds (`read_vocab` and `gen_vocab` draw from
+  the constant) — the widening e4d6fb7's writer note said rides this commit.
+- p0_s04 T07: `ENTITY_TYPES` gains the one line `"employment_type": False` citing
+  `#291 owner 2026-12-03 Q3` (12 -> 13); everything else in the file is byte-identical.
+- `docs/vocab/seniority-function.yaml`: the five approved items appended in the existing 31-item
+  shape (`emp_full_time`, `emp_part_time`, `emp_contract`, `emp_temporary`, `emp_seasonal`; kind
+  `employment_type`; `maps_to: []` everywhere; `# authority: none (Q7, honesty rule)` per item;
+  header note rewritten). Alias stats: 5 English aliases — exactly the draft's one wording per
+  type (S6/Q3/E3: full-time/part-time/contract/temporary/seasonal, verbatim, nothing invented;
+  "employment type" is the axis name, not an alias; internship stays the seniority `sen_intern`
+  per E3) — and 0 non-English aliases: all 28 local ESCO 1.2.1 `occupations_<lang>.csv` files were
+  scanned (preferredLabel + altLabels + hiddenLabels, exact match, 8 employment-type wordings):
+  0 hits, so no non-English alias exists to copy. Item count 31 -> 36. The five definitions mirror
+  e4d6fb7's fixture wording (the draft carries none for this axis).
+- Runs (file-scoped, one at a time, `PYTEST_XDIST_AUTO_NUM_WORKERS=1`, logs `~/std-logs/q3-emp-*`):
+  `tests/contract/p0_s12 -q` → `1 failed, 11 passed` — the only failure is the pre-existing T02
+  `release wikidata/<date> missing` (parked, #292), its failure text byte-equal to the e4d6fb7
+  baseline (checked programmatically); `tests/contract/p0_s04 -q` → 8 passed; `tests/unit/
+  test_refdata_seed.py -q` → 6 passed (green untouched, the pin e4d6fb7 widened).
+  `ruff check`+`ruff format --check` and `mypy --strict src/` pass; all `std-test-*` containers and
+  volumes from my runs purged (0 left).
+- Forced beyond the listed surfaces (NOT done — both fixes are outside my allowed files, A1): the
+  new stdref row turns the LOCKED p1_s01 T04 red, proven: `test_p1_s01_schema.py:176` fails
+  `assert 13 == 12` (`~/std-logs/q3-emp-p1s01-t04-red.log`). A complete fix needs (a) a TEST commit
+  re-pinning p1_s01 T04's two `== 12` to 13, and (b) a new stdwork migration seeding the
+  `work.match_policy_version` row for employment_type with its system `policy.change` event (the
+  stdwork/0004 pattern); `tests/unit/test_match_policy_view.py:32` pins that row count at 12 and
+  (b) forces it to 13 too. Question 18 below.
+- Surfaces the writer listed that no red test forces (untouched): the `stdwork/0004` VALUES seed
+  (applied, sha-pinned — widening it is a NEW stdwork migration, see (b) above) and
+  `review/queue.py::VOCABULARY` (the #114 review queue surfaces seniority/function only; the p2_s07
+  tests do not demand a third entry).
+
+Next: lead — the p1_s01 T04 TEST commit and the stdwork policy-seed decision (question 18).
+
+Open questions (lead/owner):
+
+18. **employment_type match policy + p1_s01 T04.** #291 Q3's stdref row makes the locked
+    p1_s01 T04 (`assert len(types) == 12`, `len(rows) == 12`, set-equality vs `work.match_policy`)
+    red; the IMPL child may not edit p1_s01 or add a stdwork migration. Lead: TEST commit 12 -> 13
+    + one stdwork migration seeding the policy row/event as stdwork/0004 does (and the 12-pin in
+    `tests/unit/test_match_policy_view.py`), or hold the stdref row back — the third axis then
+    cannot seed entities (question 17).

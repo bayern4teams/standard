@@ -147,6 +147,7 @@ SEED: dict[str, tuple[str, str | None, str | None]] = {
     "iso639_3_language": ("language", None, None),
     "seniority": ("seniority", None, None),
     "job_function": ("job_function", None, None),
+    "employment_type": ("employment_type", None, None),  # #291 owner 2026-12-03 Q3 (stdref/0011)
 }
 ENTITY_TYPES = sorted({row[0] for row in SEED.values()})
 

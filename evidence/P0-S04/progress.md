@@ -87,3 +87,13 @@ Done:
 - `pytest tests/contract/p0_s04 tests/contract/p0_s05 tests/unit`: 295 passed (T05 passes).
 
 Next: `verify.sh --cloud --step P0-S04` once with P0-S05 (see `.handoff/`). Open questions: none.
+
+## Implementer (#291 Q3 follow-up, 2026-12-05)
+
+Graphs (#164): none for this cwd; raw files (the P0-S12 brief carried the scope).
+
+Done: T07's `ENTITY_TYPES` pin widened 12 -> 13 with the one added line `"employment_type": False`
+(cites `#291 owner 2026-12-03 Q3`), alongside the new `stdref/0011_employment_type_entity.sql` row,
+in the P0-S12 IMPL commit (`pytest tests/contract/p0_s04 -q`: 8 passed). The forced p1_s01 T04
+fallout and the stdwork match_policy decision are recorded in `evidence/P0-S12/progress.md`
+(question 18). Open questions: none for P0-S04 itself.
