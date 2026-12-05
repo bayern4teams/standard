@@ -162,3 +162,28 @@
   work keeps the error one line; an argparse `type=` hook prints argparse's usage block (multi-line)
   and exits 2 — the one-line contract here does not fit argparse's error printer.
 - Next: nothing; the implementer starts from here.
+
+## Implementer — owner decision 2026-11-18 item (10) (reject naive `--date`), 2026-12-05
+
+- Graphs: not used (no codebase-memory project indexed for this path; the parse path was read
+  directly: `cli.py` `build_parser`/`entity_command`, `entities/pit.py`).
+- Done: rejection in `pit.at` BEFORE any DB work (the Test writer's note): a `--date` whose
+  datetime has no offset (`tzinfo is None` or `utcoffset() is None`) raises `PitError`, which
+  `entity_command` already prints as ONE `error: ...` stderr line and exits 1. argparse untouched
+  (`type=datetime.fromisoformat` stays; its hook would print the multi-line usage block). The
+  old F4 naive-as-UTC fallback is removed (the decision supersedes the plan-silence it pinned).
+  Error line: `error: --date <asked> has no offset. Fix: pass an explicit UTC offset or Z, e.g.
+  2026-11-18T10:00+01:00` (contains "offset" and the decision's example; `redact` only masks
+  secrets, cannot touch it).
+- Done: runs on the server at the final HEAD (this commit on top of d7c3012, after the mid-run
+  pull of fd3c817/2922246/d7c3012) — `tests/contract/p3_s07 -q`: **20 passed** (T04D/T04E/T04F
+  and the two flipped F4s green; logs `~/std-logs/q1-entityat-green.log`, rerun
+  `q1-entityat-green2.log`); `tests/unit/test_cli.py`: **39 passed** (`q1-cli2.log`); ruff +
+  format + `mypy --strict src/` clean. `tests/unit` (not slow): 568 passed, 3 failed —
+  `test_refdata_stage.py` only, proved pre-existing at clean 9dc5127 in a worktree.
+- Guards: `run_all.sh --cloud d7c3012` (this commit's own range): **8 pass**
+  (`q1-guards-onlymine.log`). The full merge-base range is 7/8: `check_contract_untouched`
+  fails ONLY on two already-pushed foreign commits — fd3c817 (TEST P2-S01 changed
+  evidence/P2-S06 paths) and d7c3012 (LEAD changed docs/backlog.md) — neither is this step's,
+  neither fixable from here.
+- Next: nothing; the red team starts from here.

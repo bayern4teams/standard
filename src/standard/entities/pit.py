@@ -17,7 +17,7 @@ names are not capped (a skill has some tens).
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
 import psycopg
@@ -60,8 +60,13 @@ def at(
     settings: Settings, binding_id: int, value: str, context: dict[str, Any], when: datetime
 ) -> dict[str, Any]:
     """The answer as a JSON-ready dict (the command prints it, the tests call the command)."""
-    if when.tzinfo is None:  # ponytail: no offset reads as UTC (plan-silent, owner item)
-        when = when.replace(tzinfo=UTC)
+    if when.tzinfo is None or when.utcoffset() is None:
+        # Owner decision 2026-11-18 item (10): a --date without an explicit offset is rejected,
+        # before any DB work, with the one-line error the CLI prints for a PitError.
+        raise PitError(
+            f"--date {when.isoformat()} has no offset. Fix: pass an explicit UTC offset or Z, "
+            "e.g. 2026-11-18T10:00+01:00"
+        )
     with (
         psycopg.connect(settings.std_work_url.get_secret_value(), row_factory=dict_row) as work,
         psycopg.connect(settings.std_ref_url.get_secret_value(), row_factory=dict_row) as ref,
