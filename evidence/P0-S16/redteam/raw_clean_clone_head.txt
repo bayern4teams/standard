@@ -1,0 +1,2 @@
+host: kali-laptop (this box); heads: contract + probes at ecafc1f; clean-clone (git clone + uv sync --frozen) at 1b7f913
+Using CPython 3.13.15

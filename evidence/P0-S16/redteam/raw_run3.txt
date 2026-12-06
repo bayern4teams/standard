@@ -1,0 +1,21 @@
+RT16-01 exit=1 status='failed'
+RT16-01 error='IdentifierError: percent sign (%) in PostgreSQL identifier (psycopg reads it as a placeholder): rename the column or table'
+RT16-01 stdout=''
+RT16-01 profiled=[]
+RT16-01 out='error: std profile run failed. Fix: run `std db migrate`, check that the input database is reachable and its SRC_* block in .env. Detail: IdentifierError: percent sign (%) in PostgreSQL identifier (psycopg reads it as a placeholder): rename the column or table\n'
+RT16-01 healthy_table_profiled=False
+.RT16-02 Selects by the app user: 18, with readonly=1: 15
+RT16-02 no-readonly Select: 'SELECT version(), timezone()'
+RT16-02 no-readonly Select: 'SELECT name, value, readonly FROM system.settings LIMIT 10000\n FORMAT Native'
+RT16-02 no-readonly Select: 'SELECT 1 AS check\n FORMAT Native'
+RT16-02 all four hostile CH name families profiled verbatim; readonly (18, 15)
+.RT16-02b PG curly/drop names verbatim: [('cu{rly}s', 'x"; DROP TABLE t2; --', 'v'), ('public', 't2{a}', 'v')]
+.RT16-03 exit=0 status='done' error='error: cannot execute INSERT in a read-only transaction: public.v_fire'
+RT16-03 audit rows before=0 after=0
+RT16-03 profiled=[('public', 'rt16_audit', 'msg'), ('public', 'rt16_base', 'name'), ('public', 'v_plain', 'name')]
+.RT16-04 uniqExact=(4, 4) status='done' error=None
+RT16-04 row={'row_count': 4, 'distinct_count': 4, 'length_max': 6, 'length_p50': 3, 'languages': {'cy': 1, 'lg': 1, 'so': 1, 'zu': 1}}
+.RT16-05 6 stored/output fields scanned, 0 sentinel hits
+.RT16-06 two concurrent runs field-equal over 3 columns; empty/null rows as expected
+.
+7 passed in 16.30s

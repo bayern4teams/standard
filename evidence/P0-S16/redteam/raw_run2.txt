@@ -1,0 +1,80 @@
+RT16-02 Selects by the app user: 18, with readonly=1: 15
+RT16-02 no-readonly Select: 'SELECT version(), timezone()'
+RT16-02 no-readonly Select: 'SELECT name, value, readonly FROM system.settings LIMIT 10000\n FORMAT Native'
+RT16-02 no-readonly Select: 'SELECT 1 AS check\n FORMAT Native'
+F
+=================================== FAILURES ===================================
+___________________ test_RT16_02_curly_percent_backslash_ch ____________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=33873)
+work_db = WorkDb(name='stdwork_3969d878ed0c', server=PgServer(role='refdb', host='127.0.0.1', port=33873))
+src_ch = ChServer(host='127.0.0.1', port=33874, user='src_admin', database='src')
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1232/test_RT16_02_curly_percent_bac0')
+
+    def test_RT16_02_curly_percent_backslash_ch(refdb: PgServer, work_db: WorkDb, src_ch: ChServer, tmp_path: Path) -> None:
+        """CH names with `{`, `}`, `%`, `\\` and a full SQL fragment; profiled verbatim, nothing else burns."""
+        names = ["cu{rly}x", "pct%sx", "back\\slash", 'x"; DROP TABLE t2; --']
+        with ch_database(src_ch) as db0, ch_user(
+            db0, ["GRANT SELECT ON {db}.* TO {user}", "GRANT SELECT ON system.parts TO {user}"]
+        ) as db:
+            admin = ch_client(db0)
+            try:
+                for n in names:
+                    admin.command(
+                        f"CREATE TABLE {chq(db.database)}.{chq(n)} (v String, {chq('d{b}%s')} String) "
+                        "ENGINE = MergeTree ORDER BY tuple()"
+                    )
+                    admin.command(
+                        f"INSERT INTO {chq(db.database)}.{chq(n)} VALUES ('a', 'p'), ('b', 'q'), ('a', 'r')"
+                    )
+                admin.command(
+                    f"CREATE TABLE {chq(db.database)}.t2 (v String) ENGINE = MergeTree ORDER BY tuple()"
+                )
+                admin.command(f"INSERT INTO {chq(db.database)}.t2 SELECT 'row' FROM numbers(7)")
+                cols_before = admin.query(
+                    "SELECT table, name FROM system.columns WHERE database = {db:String} ORDER BY 1,2",
+                    parameters={"db": db.database},
+                ).result_rows
+    
+                profile_ok(env_for(tmp_path / "env", refdb, work_db, ch=db), CH_NAME)
+                run = latest_run(work_db, CH_NAME)
+                got = profile_rows(work_db, run["run_id"])
+                cols_after = admin.query(
+                    "SELECT table, name FROM system.columns WHERE database = {db:String} ORDER BY 1,2",
+                    parameters={"db": db.database},
+                ).result_rows
+                t2 = admin.query(f"SELECT count() FROM {chq(db.database)}.t2").result_rows[0][0]
+                admin.command("SYSTEM FLUSH LOGS")
+                ro = admin.query(
+                    "SELECT count(*), countIf(Settings['readonly'] = '1') FROM system.query_log "
+                    "WHERE type = 'QueryFinish' AND user = {u:String} AND query_kind = 'Select'",
+                    parameters={"u": db.user},
+                ).result_rows[0]
+                no_ro = admin.query(
+                    "SELECT distinct query FROM system.query_log WHERE type = 'QueryFinish' "
+                    "AND user = {u:String} AND query_kind = 'Select' AND Settings['readonly'] <> '1'",
+                    parameters={"u": db.user},
+                ).result_rows
+            finally:
+                admin.close()
+        assert run["status"] == "done" and run["error"] is None, f"run: {run['status']} {run['error']!r}"
+        assert cols_after == cols_before, "system.columns changed during the run"
+        assert t2 == 7, f"t2 was touched: {t2} rows"
+        for n in names:
+            for c, (rows, distinct) in (("v", (3, 2)), ("d{b}%s", (3, 3))):
+                row = got.get((db.database, n, c))
+                assert row is not None, f"no profile row for table {n!r} column {c!r}: {sorted(got)}"
+                assert (row["row_count"], row["distinct_count"]) == (rows, distinct), (n, c, row)
+        assert ro[0] > 0, ro
+        print(f"RT16-02 Selects by the app user: {ro[0]}, with readonly=1: {ro[1]}")
+        for q, in no_ro:
+            print(f"RT16-02 no-readonly Select: {q[:90]!r}")
+        offenders = [q for q, in no_ro if db.database in q or "GROUP BY" in q or "system." in q]
+>       assert not offenders, f"data-reading Selects without readonly=1: {offenders}"
+E       AssertionError: data-reading Selects without readonly=1: ['SELECT name, value, readonly FROM system.settings LIMIT 10000\n FORMAT Native']
+E       assert not ['SELECT name, value, readonly FROM system.settings LIMIT 10000\n FORMAT Native']
+
+tests/contract/p0_s16/test_rt_p0s16.py:192: AssertionError
+=========================== short test summary info ============================
+FAILED tests/contract/p0_s16/test_rt_p0s16.py::test_RT16_02_curly_percent_backslash_ch
+1 failed in 9.59s

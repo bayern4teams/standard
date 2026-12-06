@@ -1,0 +1,80 @@
+RT16-01 exit=1 status='failed'
+RT16-01 error='IdentifierError: percent sign (%) in PostgreSQL identifier (psycopg reads it as a placeholder): rename the column or table'
+RT16-01 stdout=''
+RT16-01 profiled=[]
+RT16-01 out='error: std profile run failed. Fix: run `std db migrate`, check that the input database is reachable and its SRC_* block in .env. Detail: IdentifierError: percent sign (%) in PostgreSQL identifier (psycopg reads it as a placeholder): rename the column or table\n'
+RT16-01 healthy_table_profiled=False
+.FRT16-02b PG curly/drop names verbatim: [('cu{rly}s', 'x"; DROP TABLE t2; --', 'v'), ('public', 't2{a}', 'v')]
+.RT16-03 exit=0 status='done' error='error: cannot execute INSERT in a read-only transaction: public.v_fire'
+RT16-03 audit rows before=0 after=0
+RT16-03 profiled=[('public', 'rt16_audit', 'msg'), ('public', 'rt16_base', 'name'), ('public', 'v_plain', 'name')]
+.RT16-04 uniqExact=(4, 4) status='done' error=None
+RT16-04 row={'row_count': 4, 'distinct_count': 4, 'length_max': 6, 'length_p50': 3, 'languages': {'cy': 1, 'lg': 1, 'so': 1, 'zu': 1}}
+.RT16-05 6 stored/output fields scanned, 0 sentinel hits
+.RT16-06 two concurrent runs field-equal over 3 columns; empty/null rows as expected
+.
+=================================== FAILURES ===================================
+___________________ test_RT16_02_curly_percent_backslash_ch ____________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=33869)
+work_db = WorkDb(name='stdwork_17f64566cf1b', server=PgServer(role='refdb', host='127.0.0.1', port=33869))
+src_ch = ChServer(host='127.0.0.1', port=33871, user='src_admin', database='src')
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1231/test_RT16_02_curly_percent_bac0')
+
+    def test_RT16_02_curly_percent_backslash_ch(refdb: PgServer, work_db: WorkDb, src_ch: ChServer, tmp_path: Path) -> None:
+        """CH names with `{`, `}`, `%`, `\\` and a full SQL fragment; profiled verbatim, nothing else burns."""
+        names = ["cu{rly}x", "pct%sx", "back\\slash", 'x"; DROP TABLE t2; --']
+        with ch_database(src_ch) as db0, ch_user(
+            db0, ["GRANT SELECT ON {db}.* TO {user}", "GRANT SELECT ON system.parts TO {user}"]
+        ) as db:
+            admin = ch_client(db0)
+            try:
+                for n in names:
+                    admin.command(
+                        f"CREATE TABLE {chq(db.database)}.{chq(n)} (v String, {chq('d{b}%s')} String) "
+                        "ENGINE = MergeTree ORDER BY tuple()"
+                    )
+                    admin.command(
+                        f"INSERT INTO {chq(db.database)}.{chq(n)} VALUES ('a', 'p'), ('b', 'q'), ('a', 'r')"
+                    )
+                admin.command(
+                    f"CREATE TABLE {chq(db.database)}.t2 (v String) ENGINE = MergeTree ORDER BY tuple()"
+                )
+                admin.command(f"INSERT INTO {chq(db.database)}.t2 SELECT 'row' FROM numbers(7)")
+                cols_before = admin.query(
+                    "SELECT table, name FROM system.columns WHERE database = {db:String} ORDER BY 1,2",
+                    parameters={"db": db.database},
+                ).result_rows
+    
+                profile_ok(env_for(tmp_path / "env", refdb, work_db, ch=db), CH_NAME)
+                run = latest_run(work_db, CH_NAME)
+                got = profile_rows(work_db, run["run_id"])
+                cols_after = admin.query(
+                    "SELECT table, name FROM system.columns WHERE database = {db:String} ORDER BY 1,2",
+                    parameters={"db": db.database},
+                ).result_rows
+                t2 = admin.query(f"SELECT count() FROM {chq(db.database)}.t2").result_rows[0][0]
+                admin.command("SYSTEM FLUSH LOGS")
+                ro = admin.query(
+                    "SELECT count(*), countIf(Settings['readonly'] = '1') FROM system.query_log "
+                    "WHERE type = 'QueryFinish' AND user = {u:String} AND query_kind = 'Select'",
+                    parameters={"u": db.user},
+                ).result_rows[0]
+            finally:
+                admin.close()
+        assert run["status"] == "done" and run["error"] is None, f"run: {run['status']} {run['error']!r}"
+        assert cols_after == cols_before, "system.columns changed during the run"
+        assert t2 == 7, f"t2 was touched: {t2} rows"
+        for n in names:
+            for c, (rows, distinct) in (("v", (3, 2)), ("d{b}%s", (3, 3))):
+                row = got.get((db.database, n, c))
+                assert row is not None, f"no profile row for table {n!r} column {c!r}: {sorted(got)}"
+                assert (row["row_count"], row["distinct_count"]) == (rows, distinct), (n, c, row)
+>       assert ro[0] > 0 and ro[0] == ro[1], f"Select queries without readonly=1: {ro}"
+E       AssertionError: Select queries without readonly=1: (18, 15)
+E       assert (18 > 0 and 18 == 15)
+
+tests/contract/p0_s16/test_rt_p0s16.py:182: AssertionError
+=========================== short test summary info ============================
+FAILED tests/contract/p0_s16/test_rt_p0s16.py::test_RT16_02_curly_percent_backslash_ch
+1 failed, 6 passed in 16.42s

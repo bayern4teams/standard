@@ -163,3 +163,29 @@ Choices the plan leaves open (A1: none changes a tested outcome; listed for the 
 - Source probe for the shared run: `~/std-logs/q4-source-probe.log` — Postgres 5401 `SELECT 1`
   OK (13 tables in schema diffbot), ClickHouse 8101 ping OK (7 tables); both read-only checks
   only. Leftover containers purged after the run.
+
+## Red team (round 1, 2026-12-06)
+
+Graphs (#164): not used — three small new modules plus the cli wiring, read directly.
+
+Done:
+
+- re-ran the step's suite myself at `ecafc1f` (43 passed, 0 skipped) and from a clean clone with
+  `uv sync --frozen` at `1b7f913` (43 passed); guards re-run; RT-ALL-01 holds
+- 7 probes (`redteam/test_rt_p0s16.py`, run by a temporary copy under `tests/contract/p0_s16/`):
+  hostile `%`/`{}`/backslash/SQL-fragment names (PG + CH), a SECURITY DEFINER write fired from a
+  discovered view (blocked by the read-only transaction, audit table empty), non-UTF-8/NUL CH byte
+  values, sentinel scan for stored values (B6), two concurrent runs + empty + all-NULL tables;
+  all green — `REDTEAM.md` (15 PASS, 0 FAIL, 0 LIMIT, 0 OWNER, 3 DEFERRED)
+- found nothing that fails the step; two LOW findings (whole-run abort on a `%` identifier; stale
+  `verify.json` / missing `mutation.json`) and three notes in `REDTEAM.md`
+
+Next: nothing; the two DEFERRED commands (`mutation_gate.py --step P0-S16` deep, wide-schema
+timing) and the full `verify.sh --cloud --step P0-S16` are the lead's to schedule.
+
+Open questions (lead or owner):
+
+1. F1: on a `%` (or over-long) PostgreSQL identifier should the table be reported per table (the
+   run's own model) or may the whole run abort (current, matches the locked #240 message)?
+2. F4: views are profiled and PG views are force-scanned (`count(*)` + GROUP BY over the view
+   query); P0-S17 T04 will do that on the owner's databases — accept, or exclude views (plan rule)?
