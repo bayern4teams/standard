@@ -13,7 +13,7 @@ Everything here is implemented but **not proven**. The owner runs it on the loca
    - §3: `.env` files, including the `SRC_*` read-only blocks (G-SRC)
    - §5: start the GPU models one at a time as each check needs them (G-GPU)
    - §7: ground truth (G-GT)
-3. The libpostal image must still be `99103e2b82da`: `docker image inspect normalization-libpostal:latest --format '{{.Id}}'`. On 2026-10-25 neither that name nor that ID was in the local Docker (#169): decide here whether the normalization project rebuilds it and the plan takes the new ID.
+3. The libpostal image must still be `46bd74b69bcd` (owner decision #295, 2026-12-06: supersedes `99103e2b82da`): `docker image inspect normalization-libpostal:latest --format '{{.Id}}'`. On 2026-10-25 neither that name nor that ID was in the local Docker (#169); the owner decision closed it on 2026-12-06 — the image was restored from 10.10.9.41 (`docker save | docker load`), and the config digest still matches the LIBPOSTAL-2 acceptance `673d476e6c91`.
 
 ## 2. Always run (the cloud ran these only partly)
 
@@ -51,7 +51,7 @@ In dependency order: check the earliest first, because later steps build on it (
 
 - Deferred tests: P0-S02-T06 (class: marker `libpostal`, #169); red-team RT-NET-01d and RT-DEF-01 `DEFERRED (local)`
 - Why the cloud could not run them: the `normalization-libpostal:latest` image is local only (#104, #169)
-- Command: `docker image inspect normalization-libpostal --format '{{.Id}}'` (must start with `sha256:99103e2b82da`), then `uv run pytest tests/contract/p0_s02 -m libpostal`; RT-NET-01d and RT-DEF-01 commands in `evidence/P0-S02/REDTEAM.md`
+- Command: `docker image inspect normalization-libpostal --format '{{.Id}}'` (must start with `sha256:46bd74b69bcd`, owner #295), then `uv run pytest tests/contract/p0_s02 -m libpostal`; RT-NET-01d and RT-DEF-01 commands in `evidence/P0-S02/REDTEAM.md`
 - Independent check: `docker compose -p rt-libpostal --project-directory docker/libpostal up -d --wait` reports the container healthy; port 8090 refuses on every non-127 address of `hostname -I`; `/parse` returns the #168 shape (question 26)
 - Result (filled in locally):
 

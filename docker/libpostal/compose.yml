@@ -1,8 +1,9 @@
 # libpostal address parser. The image belongs to the normalization project and is local only
 # (#104): never `build:` here, never pull, never retag or delete it.
-# 02 section 1.2 pins it by image ID 99103e2b82da. A local image has no registry digest, so the
-# pin is the tag plus this start check; run it before `docker compose up`:
-#   docker image inspect normalization-libpostal --format '{{.Id}}' | grep -q '^sha256:99103e2b82da'
+# 02 section 1.2 pins it by image ID 46bd74b69bcd (owner #295, 2026-12-06: supersedes
+# 99103e2b82da; the config digest stays 673d476e6c91, LIBPOSTAL-2). A local image has no registry
+# digest, so the pin is the tag plus this start check; run it before `docker compose up`:
+#   docker image inspect normalization-libpostal --format '{{.Id}}' | grep -q '^sha256:46bd74b69bcd'
 # If it fails, the image changed: stop and ask the owner (#104).
 services:
   libpostal:

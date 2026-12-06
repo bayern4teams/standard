@@ -68,7 +68,7 @@ Checked on Docker Hub on 2026-10-20. Pin by **digest**: `image@sha256:...`.
 | Argilla internal DB | `postgres:14` (official compose) | resolve in P0-S02 and record |
 | Test container reaper (testcontainers' Ryuk, #142) | `testcontainers/ryuk:0.8.1` (the default of testcontainers 4.15.0) | `sha256:bf3f74a47dee0acda89aba4b2fc9c7fdcf994a084db02a2d06566f07baae022e` |
 | Argilla queue | `redis:7.4.6` | `sha256:a9cc41d6d01da2aa26c219e4f99ecbeead955a7b656c1c499cce8922311b2514` |
-| libpostal | `normalization-libpostal:latest` (local only, #104) | image ID `99103e2b82da` (the compose file pins it with `image: normalization-libpostal@sha256:<RepoDigest or ID>`, resolved in P0-S02) |
+| libpostal | `normalization-libpostal:latest` (local only, #104) | image ID `46bd74b69bcd` (owner decision #295, 2026-12-06: supersedes `99103e2b82da`; config digest unchanged `673d476e6c91`, LIBPOSTAL-2) — the compose file pins it with `image: normalization-libpostal@sha256:<RepoDigest or ID>`, resolved in P0-S02 |
 
 The official Argilla compose ([v2.8.0 file](https://raw.githubusercontent.com/argilla-io/argilla/v2.8.0/examples/deployments/docker/docker-compose.yaml)) uses `:latest` and unpinned `redis`. Our copy pins every image as above. Besides that, the only changes are moving credentials to `.env`, binding to 127.0.0.1 (#105), removing the Elasticsearch memory-lock limit (#133), and adding `-XX:+IgnoreUnrecognizedVMOptions` to `ES_JAVA_OPTS` and `CLI_JAVA_OPTS`, because the official file's ARM-only `-XX:UseSVE=0` stops the JVM on x86 (#170).
 

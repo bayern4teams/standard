@@ -64,9 +64,11 @@ IMAGES: dict[str, tuple[str, str]] = {
     ),
 }
 LIBPOSTAL_IMAGE = "normalization-libpostal:latest"
-# Owner accepted 2026-11-05 (docs/implementation/cloud/HANDOFF.md Next action item 0; was
-# 99103e2b82da per 02 §1.2, #104): local only, never rebuilt, retagged or deleted. The prefix of the
-# image's config digest (owner, LIBPOSTAL-2, 2026-11-07), compared by image_config_digest.
+# Owner accepted 2026-11-05 (docs/implementation/cloud/HANDOFF.md Next action item 0; the image ID
+# pin in 02 §1.2 is now 46bd74b69bcd per owner decision #295, 2026-12-06, superseding
+# 99103e2b82da — the config digest below is UNCHANGED, which is why this constant does not move):
+# local only, never rebuilt, retagged or deleted. The prefix of the image's config digest (owner,
+# LIBPOSTAL-2, 2026-11-07), compared by image_config_digest.
 LIBPOSTAL_IMAGE_ID = "673d476e6c91"
 
 # ponytail: memory limits are fixed starting values for the 15 GB cloud machine (60-cloud-run.md §1)
