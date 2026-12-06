@@ -3,9 +3,42 @@
 The platform maps input databases to one set of reference entities, then writes the result back.
 Phase 0 builds the reference data. Phase 1 builds matching and write-back for one tier. Phases 2 and 3 build the other matching tiers and the release-change handling.
 
-Updated 2026-11-18 21:16Z. Replaces the 2026-11-16 version. Sources: the newest HANDOFF.md "Next action" paragraphs (latest 2026-11-17 10:10Z) and the git log subjects.
+Updated 2026-12-06. Replaces the 2026-11-18 version. Sources: HANDOFF.md "Next action" entries of 2026-12-05/06, the git log subjects to head 146878d, and code/migration reads for the statements below. The 2026-11-18 sections below stay as history; this section states today.
 
-Reminder: "finalized" means "Green except my gates" (G-VOCAB, G-SRC, G-NACE, Wikidata terms #214, and the missing embedder, reranker and decision model).
+Reminder: "finalized" means "Green except my gates" (G-VOCAB closed by #291, G-SRC partly open, G-NACE closed by #287, Wikidata terms #214 parked by #292, and the missing embedder, reranker and decision model).
+
+## State on 2026-12-06 (batch 2026-12-05/06, decisions #291–#295)
+
+**Green:**
+- Unit suite: 571 tests green (lead run 2026-12-05, after the venv rebuild on uv CPython 3.13.15).
+- P2-S02 wire tests: 9/9 green.
+- P0-S16 profiling: contract suite 43 passed, clean-clone re-run green; red team round 1 (146878d): 15 pass, 0 fail, 0 limit, 0 owner, 3 deferred.
+- P0-S17 T04: live mode-R (read-only, zero-write proofs) green on the owner source databases (46cd065, evidence/acceptance-2026-12-05).
+- P1-S15 phase-1 exit suite: TEST ec95588; T01–T03 green-by-reuse.
+- libpostal: the pinned image restored per #295 (ID 46bd74b69bcd, config digest unchanged); the libpostal-marked container tests run green after the restore (lead runs; the P0-S04/P0-S09/P0-S12 gate reruns were unblocked by it).
+
+**Owner review:**
+- P0-S16: the earlier ACCEPT (0ff9279) was downgraded by owner ruling to owner-review pending red team; round 1 is now done (above) — ACCEPT is pending the owner.
+- P1-S15: pending ACCEPT after T04 (lead `verify.sh` run) and T05 (owner run against the owner stdwork database).
+
+**Deferred / pending (not bugs):**
+- P0-S17 T02 (seed): DEFERRED by the owner — needs 46.5 GB of disk the owner is adding; free nothing.
+- P0-S17 T03: lead verify pending.
+- Formal mutation-gate reruns P0-S04 / P0-S09 / P0-S12: running now (unblocked by #295; keep the warm refdb volume — purging it re-triggers the 300 s stats stall).
+- P2-S03 T01–T04 real-data rerun pending; the remaining red-team waves and the real MUTATE.txt module reruns are queued behind the gates (owner order of 2026-12-06: P0-S16 red team → libpostal gates → docs refresh + red-team waves).
+
+**Resolved by this batch:**
+- serve_flash `/v1/models`: fixed by owner infra 2026-12-06 — no owner restart ask any more. Permanent rule: the inference host is never modified by agents; inference calls only; the vela endpoint's missing `/v1/models` is handled app-side.
+- libpostal #104: superseded by #295 (image restored from the template host by the owner; pins moved in 02 §1.2, docker/libpostal compose, the containers.py comment and LOCAL_VERIFY).
+- Owner decisions #284–#288 items built: per-value failure markers (stdwork 0019, 210cb68), survivor=target + `std entity merge --accepted` executor + GLEIF MERGED→suggestion (a0ee0c4, stdwork 0021), naive `--date` rejected (d7952ad), 60 s lock-wait helper, trgm CHECK (0018), TRUNCATE guards (0017); three-axis vocabulary (stdref 0011, stdwork 0020, docs/vocab/seniority-function.yaml, #291); registry enforcement commented out per #294.
+- Docs named missing since P3-S10 (J13): `ARCHITECTURE.md` and `TECHNICAL_IMPLEMENTATION.md` now exist at the repo root (this batch, owner-ordered).
+- GitHub-only CI push (#289) and the guard sha allowlist (#280) are in force; the old-commit-subject guard blocker from 2026-11-18 is resolved.
+
+**Owner actions remaining:**
+- Owner stdwork database up (for P1-S15-T05).
+- Acceptance scenario dictation (the acceptance suite spec).
+- GitGuardian / repo-privacy items from #289 (the repo stays public; no internal network facts in commits).
+- Disk space for the P0-S17 T02 seed (46.5 GB).
 
 ## State on 2026-11-18, 11:50Z
 
@@ -48,12 +81,12 @@ Nothing from this branch is merged to `main`.
 | P0-S09 | Loaders for GLEIF, ELF and ROR | Not checked: built per verify, red team not in sources | Organization reference |
 | P0-S10 | GeoNames loader | Not checked: built per verify, red team not in sources | Place reference |
 | P0-S11 | Loaders for CPE, linguist, ISO 639-3 and PSL | Not checked: built per verify, red team not in sources | Software, language and domain reference |
-| P0-S12 | Wikidata extract and vocabulary loader | Blocked by owner gate: built; T02 waits on Wikidata terms (#214) and a release file, T06 waits on G-VOCAB | Wikidata-based reference and controlled vocabulary |
+| P0-S12 | Wikidata extract and vocabulary loader | Built; T06 (G-VOCAB) green with the #291 vocabulary (verify-c run 2026-12-06); T02 waits on Wikidata terms (#214, parked by #292) and a release file | Wikidata-based reference and controlled vocabulary |
 | P0-S13 | pass | r1 FAIL pending OWNER (ce9142f): medium isic4 seeded before isic5 loads gives 0 of 286 attached and no repair; medium superseded-release crosswalk rows count toward degree (simulated by SQL); low-medium 531 duplicate names per entity vs D22; low T02 deviates from the plan "16" | crosswalk 1.0 PASS | all four findings are OWNER (plan silent) |
 | P0-S14 | Merge suggestions (Wikidata, identical names) | Not checked: built per verify, red team not in sources | Clean-up of duplicate canonical entities |
 | P0-S15 | Read-only `public_api` views and the `stdref_reader` role | Done: built; red team round 3 PASS (645df35) | Read-only access to reference data for other programs |
-| P0-S16 | Discovery and profiling of input databases | Not checked: built per verify, red team not in sources | Profile of each input: counts, languages, invalid and multi-value columns |
-| P0-S17 | Phase-0 exit: full load, size report, read-only acceptance | Blocked by owner gate: built; T02 passes (db6138a); T01 waits on G-NACE and Wikidata terms (#214), T04 waits on G-SRC | Phase-0 exit check |
+| P0-S16 | Discovery and profiling of input databases | 2026-12-05/06: contract 43 pass (clean-clone re-run green), red team round 1 (146878d) 15 pass / 0 fail / 3 deferred; ACCEPT downgraded by owner ruling to owner-review — pending the owner | Profile of each input: counts, languages, invalid and multi-value columns |
+| P0-S17 | Phase-0 exit: full load, size report, read-only acceptance | 2026-12-05/06: T04 live mode-R zero-write GREEN on the owner source databases; T01 blocked only by Wikidata terms #214 (owner-parked #292; G-NACE closed by #287); T02 seed DEFERRED by owner (needs 46.5 GB, owner adds space); T03 lead verify pending | Phase-0 exit check |
 
 ## Phase 1: matching and write-back
 
@@ -73,7 +106,7 @@ Nothing from this branch is merged to `main`.
 | P1-S12 | ClickHouse map tables, dictionaries, ALIAS columns | Built, red team open: combined round 1 (e3ec9eb); no fix commit in sources | Write-back to ClickHouse |
 | P1-S13 | Argilla adapter, hardening, XSS attack test | Built, red team open: round 1 FAIL (8c3b818); fixes committed (cf220eb); round 2 not finished in sources | Human review tool connection |
 | P1-S14 | 5% audit sample, Clopper-Pearson bound, pause and resume | Built, red team open: round 1 FAIL (7276024); fixes committed; round 2 probes not finished | Quality check with a statistical bound |
-| P1-S15 | Phase-1 exit and read-only acceptance | Blocked by owner gate: G-SRC | Phase-1 exit; needs the input databases |
+| P1-S15 | Phase-1 exit and read-only acceptance | 2026-12-05: suite TEST ec95588; T01–T03 green-by-reuse; T04 = lead verify.sh (final); T05 = owner run on the owner stdwork database — pending ACCEPT after T04/T05 | Phase-1 exit; needs the input databases |
 
 ## Phase 2: matching tiers 1 to 3 and review
 
@@ -99,12 +132,12 @@ Nothing from this branch is merged to `main`.
 | P3-S02 | Release diff for full files and deltas | Done: red team round 2 PASS with no new medium or high (e1c1fb0; fixes IMPL 6720861, 48a6f36); regression p0_s07/09/10/13 on head bb9ecc8: 34 passed; owner items open (RO1, SEED1, crosswalk diff, RELOAD1, ORDER1, CIP/ISIC re-parent split differs from plan T02) | Shows what changed in a release |
 | P3-S03 | Impact analysis | Done: red team round 2 no medium or high (28d9e3f); round 1 FAIL fixed (TEST fd6aaae, IMPL b723ba2); 28 tests pass; owner items open (crosswalk row not built, report and event formats chosen by the implementer, lows) | Finds mappings a release change affects |
 | P3-S04 | Apply: safe changes automatic, the rest to review | Done: red team round 2 no medium or high (ee8f68c); round 1 FAIL fixed (TEST a8cc8ea, IMPL 5b72ae4, 91e58ec, ab2a344); 13 tests pass; owner items open (F4 second activate event after a crash, F5 open items of a superseded release, F6 seed-rule attach without review, automatic attribute case, decisions read back by re-running apply, Argilla layout) | Applies releases with review |
-| P3-S05 | Merges of canonical entities | Done: red team round 2 no medium or high (2aca05a); round 1 FAIL fixed (TEST 71c9bf4, IMPL 95f3ca3, 5d74d92); 11 + 2 tests pass; owner items open (who executes the merge for an accepted suggestion, GLEIF MERGED trigger, which entity survives, self-loop relation, candidates not moved, no mutation gate, misleading handler error message) | Entity merges |
+| P3-S05 | Merges of canonical entities | Done: red team round 2 no medium or high (2aca05a); round 1 FAIL fixed (TEST 71c9bf4, IMPL 95f3ca3, 5d74d92); 11 + 2 tests pass; owner items 12–14 of 2026-11-18 BUILT 2026-12-05 (a0ee0c4, #286: survivor = the suggestion's target, `std entity merge --accepted` executor, GLEIF MERGED → suggestion via stdwork 0021); remaining owner items open (self-loop relation, candidates not moved, no mutation gate, misleading handler error message) | Entity merges |
 | P3-S06 | Splits of canonical entities | Done: red team round 2 no medium or high (a051e74); round 1 FAIL fixed (TEST 0e76ce2, 6a81d75, IMPL 366abac, 00de45f); 11 tests pass; owner items open (prompt format locked by tests, new entity status, split does not push, release-impact reset keeps the empty fingerprint) | Entity splits |
 | P3-S07 | Propagation to source databases and point-in-time queries | Done: red team round 2 no medium or high (414f685); round 1 FAIL fixed (TEST 1297c3c, 2eac195, IMPL def4052, 6b02ab3); 13 tests pass, regression p3_s05/s06, p1_s09, p1_s12 pass; migration 0016; owner items open (naive date read as UTC, pending row written after the mapping commit, lock without timeout, when the source is read, JSON keys, T04 reading, migration number) | Pushes changes back and answers as-of queries |
 | P3-S08 | Nightly orphan check | Done with owner items: TEST 2707a15 (16 tests), IMPL e1aef22, 3e4968c, a2836b0; red team round 1 (757cf23): 2 medium the plan cannot decide (false orphan for an unapplied entity.propose; no lock timeout) are owner decisions, no fix cycle; lows open (refdata load without lock, non-numeric name_id) | Finds broken links |
 | P3-S09 | Backups and restore test | Done with owner items: red team rounds 1 to 3 fixed (IMPL 021068d, 739da02), round 4 (a0fbbf9) found no new high/medium; 53 pass + 1 known unit failure needing an owner-approved fixture edit (refused by the permission system). Owner items: F11 (killed backup folder never pruned when an older monthly is kept), damaged folder never deleted by prune, F16, F17, F18, F19, unlocked commands, retention boundary, labels, MANIFEST keys, rule for incomplete folders |
-| P3-S10 | Phase-3 exit | Done with owner items: TEST 9e75b91 (13 cases), IMPL d16b4a1 (migration 0017), a77cc80; 12 pass, T04 blocked by owner gate G-SRC (excluded from the cloud run like P0-S17 T04); red team round 1 (b7c519a): 1 medium (write_history_key has no TRUNCATE guard) is an owner decision; lows open (other record-like tables unguarded, T02 weak, docs ARCHITECTURE.md and TECHNICAL_IMPLEMENTATION.md missing) | Phase-3 exit check |
+| P3-S10 | Phase-3 exit | Done with owner items: TEST 9e75b91 (13 cases), IMPL d16b4a1 (migration 0017), a77cc80; 12 pass, T04 is the G-SRC check-only case (excluded from the cloud run like P0-S17 T04); red team round 1 (b7c519a) medium F1 (write_history_key has no TRUNCATE guard) BUILT in 0018 (`write_history_key_no_truncate`, #285-8); lows: other record-like tables unguarded, T02 weak; ARCHITECTURE.md and TECHNICAL_IMPLEMENTATION.md now exist (created 2026-12-06, owner-ordered) | Phase-3 exit check |
 
 ## What works today end to end
 
@@ -138,14 +171,14 @@ Tests: the last full pytest stage on head 51b7006 (no guard stage; the guard sta
 | P0-S09 | pass | r1 FAIL, fix TEST c0ae336 + WIP IMPL 66c5c29 (9c93c35 is mislabelled); r2 not verified (server lock busy, 693b8d0) | gleif 0.748 FAIL, ror 0.57 FAIL, elf 0.774 PASS | RT-09-01 fix unchecked by red team; T01/T03 ROR load OOM on a busy server (passed in the full run); lows: parent relations unvalidated, ROR memory comment, stale verify.json |
 | P0-S10 | pass | r1 FAIL (4 low fixed, not re-checked) | geonames 0.69 FAIL | weak tests, not fixed |
 | P0-S11 | pass | r1 PASS with findings (ab83222): 3 medium, 6 low, 4 owner (F1 CPE titles ending in a version, F2 registered_domain merges private-suffix tenants) | norm 1.0, cpe 0.948, linguist 0.951, psl 0.911 PASS | T01 rerun deferred (OOM); owner items |
-| P0-S12 | 2 gate failures (T02, T06) | none | wikidata 0.771, vocab 0.83 PASS | red team not run (budget); gates G-VOCAB, Wikidata terms |
+| P0-S12 | 1 gate failure (T02; T06/G-VOCAB green with the #291 vocabulary) | none | wikidata 0.771, vocab 0.83 PASS | red team not run (budget); T02 waits on Wikidata terms (#214, parked by #292) |
 | P0-S13 | pass | none | crosswalk 1.0 PASS | red team not run (budget) |
 | P0-S14 | pass | none | n/a | red team not run (budget) |
 | P0-S15 | pass | r3 PASS | n/a | none |
-| P0-S16 | pass | none | discover 1.0, profile 0.891, heuristics 1.0 PASS (after new tests T90-T98) | red team not run (budget) |
-| P0-S17 | 2 gate failures (T01, T04) | none | n/a | red team not run; gates G-SRC, G-NACE; acceptance run needs the source databases |
-| P1-S01 | pass | r1 PASS (61ddb32), 2 medium decided by the owner, not built | n/a | F1 CHECK valid_to >= valid_from, F2 raw_variant/part_value_ids check: decided, not built (budget) |
-| P1-S02 | pass | r1 FAIL (ed1aef6): high NUL/lone surrogate aborts the run, medium ClickHouse NUL | stream 0.971, split 0.952 PASS | owner decided "Fail only that value", not built (budget) |
+| P0-S16 | pass | r1 15 pass / 0 fail / 3 deferred (146878d); ACCEPT pending the owner | discover 1.0, profile 0.891, heuristics 1.0 PASS (after new tests T90-T98) | contract 43 pass + clean-clone re-run |
+| P0-S17 | T04 live mode-R green (46cd065); T01 open on #214 (parked #292) | none | n/a | T02 seed owner-deferred (46.5 GB); T03 lead verify pending; G-NACE closed (#287) |
+| P1-S01 | pass | r1 PASS (61ddb32), 2 medium BUILT 2026-12-05 (0018: value_mapping valid_to CHECK, raw_variant own-binding composite FK; #284 items 2–3) | n/a | none from r1 left |
+| P1-S02 | pass | r1 FAIL (ed1aef6): high NUL/lone surrogate aborts the run, medium ClickHouse NUL; per-value failure BUILT 2026-12-05 (TEST 044d78f, IMPL 210cb68, stdwork 0019; #284 item 1, #288) | stream 0.971, split 0.952 PASS | red team re-check of the fix pending |
 | P1-S03 | pass | none | not in the 42 (no MUTATE.txt) | red team not run (budget) |
 | P1-S04 | pass | r4 PASS (a8c4d1f), RT-11 fixed 7f46df6 | actions 0.237 -> 0.972 PASS (clone B, 3ee7fb8) | 7 equivalent survivors; low: race in `suggest` |
 | P1-S05 | pass | none | not assessed (test container missing in the gate run) | red team not run; gate rerun needed |
@@ -158,31 +191,31 @@ Tests: the last full pytest stage on head 51b7006 (no guard stage; the guard sta
 | P1-S12 | pass | PASS (combined file) | n/a | none |
 | P1-S13 | pass | r2 FAIL with 3 low, fixed, no round 3 | n/a | none (lows) |
 | P1-S14 | pass | r2 FAIL with 1 low, fixed, no round 3 | not assessed (300 s hang) | mutation rerun needed |
-| P1-S15 | blocked | none | n/a | blocked on G-SRC |
+| P1-S15 | T01–T03 green-by-reuse (ec95588) | none | n/a | T04 = lead verify.sh, T05 = owner run on the owner stdwork database; pending ACCEPT after both |
 | P2-S01 | pass | done (earlier rounds) | n/a | see per-step table above |
 | P2-S02, P2-S03 | pass | done with owner items | not assessed (300 s hang) | mutation rerun needed |
 | P2-S04, P2-S05, P2-S06 tier 2, P2-S11 | skipped | n/a | n/a | embedder, reranker, decision model not available (owner) |
 | P2-S06 to P2-S10 (other parts) | pass | done with owner items | n/a | owner items in HANDOFF |
 | P3-S01, P3-S02, P3-S03 | pass | done with owner items | not assessed (300 s hang) | mutation rerun needed |
-| P3-S04 to P3-S08, P3-S10 | pass (P3-S10 T04 is the G-SRC check-only case) | done with owner items | n/a | owner decisions 8 to 14 decided, not built (TRUNCATE guard, lock timeout 60 s, naive date rejected, trgm CHECK, P3-S05 survivor/executor/GLEIF MERGED) |
+| P3-S04 to P3-S08, P3-S10 | pass (P3-S10 T04 is the G-SRC check-only case) | done with owner items | n/a | owner decisions 8 to 14 BUILT 2026-12-05 (0017/0018 TRUNCATE guards + trgm CHECK, 60 s lock-wait helper, naive --date rejected d7952ad, P3-S05 survivor/executor/GLEIF MERGED a0ee0c4 + stdwork 0021) |
 | P3-S09 | pass | r4 PASS (a0fbbf9) | not assessed (300 s hang) | owner items F11, F16 to F19 |
 
-Not run at all: the guard stage of `verify.sh` (fails on the old commit subjects, owner decision pending), the acceptance run (`tests/acceptance` does not exist; owner spec and source databases needed), the full `verify.sh --step` runs.
+Not run at all (as of 2026-11-18): ~~the guard stage~~ — it runs now (the sha allowlist of #280 landed; the P0-S16 red-team run executed the guards green, rt16-runall.log); the acceptance run (`tests/acceptance` does not exist; owner scenario dictation still pending); the full `verify.sh --step` runs.
 Lint on head 51b7006: `ruff check` 1967 errors, all in `evidence/` (owner decided "Exclude evidence/"; the C5 config change waits for the owner's direct word); `mypy --strict src/`: 1 error, `argilla` has no `py.typed` marker even with the `review` extra installed, so the only fix is an `ignore_missing_imports` override (a C5 exception; owner said no ignore).
 
 ## Open items that need the owner
 
-- Gates: G-NACE (P0-S17 T01), G-VOCAB (P0-S12 T06), G-SRC (P0-S17 T04, P1-S15), Wikidata terms (#214) (P0-S12 T02, P0-S17 T01).
+- Gates (updated 2026-12-06): G-VOCAB closed by #291 (P0-S12 T06 green); G-NACE closed by #287/#290; Wikidata terms #214 parked by owner (#292; P0-S12 T02, P0-S17 T01); G-SRC partly open — P0-S17 T04 is live mode-R green on the owner acceptance databases, P1-S15 T05 still waits for the owner stdwork run.
 - Models: the embedder, reranker and decision model are not available. They cause the skips in P2-S04, P2-S05, P2-S06 tier 2 and P2-S11.
 - P2-S10 owner items (HANDOFF): F6 (SHA-256 only on approve, not on policy change), F8, F9, F11, unwritten policy rules, unicode lookalike families, pause of an unknown type.
-- P2-S03 owner items: "UK" blocks every match, plan says `0006_translit.sql` but the file is 0009, `trgm_threshold` has no CHECK (F5).
+- P2-S03 owner items: "UK" blocks every match, plan says `0006_translit.sql` but the file is 0009, `trgm_threshold` CHECK BUILT in stdwork 0018 (#285 item 11); T01–T04 real-data rerun still pending.
 - P2-S02 owner items: meaning of `work_queue.attempts`, the thread pool sentence in the plan, the `std model send` diagnostic, no batch size.
 - P2-S06: the plan names no surface for `call_tool`, transcript key or log formats. The test writer chose them.
 - Seed timeout: a cause was found and fixed in P2-S03 FIX1 (19c4108). P0-S17 T02 passes after it (db6138a). A cold seed on a new volume was about 1 h 50 min before the fix. Time after the fix: not checked.
 - Owner review: open for P0-S01 to P0-S08 (ACCEPT lines).
 - Guard blocker for the Phase 3 push (waits for the owner's direct approval in the lead's session): `check_contract_untouched` rejects 11 commit subjects with no allowed prefix: the nine `WIP TEST/IMPL <step> [skip ci]: ...` commits (5b0f37c, 52dcaa8, 0bec62e, 09cf03a, 2373cb8, c8d1fbe, f1be5f7, d16b4a1, 0ce4c6f), 1a26908 `WIP TEST P3-S09: lint cleanup`, and the prune fixture WIP commit (amended into 747218c if still in history: check). Recommendation (relayed, to be confirmed directly): a recorded SHA allowlist in the guard, each SHA with reason, the owner's words, date and review date (C5), plus a decision-log row. History stays unchanged. `verify.sh` stops at the guards until then.
 - Separate owner item: 1a26908 also changes five locked test files (lint only: import order, one operand order, one line wrap; behaviour unchanged; not reverted). The guard may flag it for touching locked tests; it is not covered by the subject decision.
-- Other owner items: GitLab runner missing (pipeline #179 stuck); gates G-SRC, G-VOCAB, G-NACE and Wikidata terms; embedder, reranker and decision model not running; mypy `argilla` import-not-found (needs the review extra or a C5 ignore); ruff errors in `evidence/` red-team probes (suggested `extend-exclude` with a C5 note, needs the owner's yes); ARCHITECTURE.md and TECHNICAL_IMPLEMENTATION.md missing (J13); per-step owner choices (P1-S01 to P3-S10 paragraphs in HANDOFF, for example P3-S09 F11, F16 to F19 and prune never deleting a damaged folder; P3-S08 F1 and F2; P3-S10 F1 TRUNCATE guard for `write_history_key`).
+- Other owner items (2026-12-06 update): CI is GitHub-only by owner decision #289 (GitLab pushes suspended, the runner question is moot); mypy `argilla` exception APPROVED (#293); ruff `evidence/**` exclusion APPROVED (#281); the guard allowlist for old commit subjects is in place (#280, owner option 1); ARCHITECTURE.md and TECHNICAL_IMPLEMENTATION.md created 2026-12-06 (#284 item 6, J13); remaining per-step owner choices (P1-S01 to P3-S10 paragraphs in HANDOFF, for example P3-S09 F11, F16 to F19 and prune never deleting a damaged folder; P3-S08 F1 and F2) plus the GitGuardian/private-repo items of #289, the acceptance-scenario dictation, the owner stdwork database for P1-S15-T05 and the 46.5 GB disk for P0-S17 T02.
 - Phase 3 test stage (pytest only, same plugins and markers as verify step 3, head 3b5ceaf, 2026-11-18): `5 failed, 1247 passed` in 1h56. The 5 failures are the known ones: P0-S12 T02 (Wikidata terms), P0-S12 T06 (G-VOCAB), P0-S17 T01 and T04 (G-SRC), and the prune unit test (fixture edit refused). Not run on the final head 739da02 (F15 fix: 53 passed + 1 known in the targeted run)
 - Stages run on 2026-11-18 on head f927382 without the guard stage (owner: "Yes, run them"; guards fail on nine old WIP subjects): (1) lint: FAIL. `ruff check`: 1973 errors, of which 1967 are in `evidence/**` red-team probe files and 6 were in locked tests (cleaned in 1a26908, a lint-only touch of five locked test files: imports, one comparison operand order, one line wrap; owner to decide, the guard flags it); `ruff format --check`: 44 files, all in `evidence/`; `mypy --strict src/`: 2 errors, `pg.py:267` fixed in ab1c8e8, `argilla_adapter.py` import-not-found stays (needs the review extra or a C5 ignore: owner). Suggested owner decision: `extend-exclude` for `evidence/**/redteam/**` with a C5 note. (2) Acceptance: `tests/acceptance` does not exist, pytest exit 4, 0 tests; real acceptance needs the source databases (G-SRC). (3) Mutation gate for all 42 steps with a MUTATE.txt: 17 pass (no modules listed), 25 FAIL, none assessed: 17 steps fail because mutmut's stats pass runs `tests/unit` and the known failing `test_prune_deletes_old_dailies_and_reports_size_and_sha` stops it (the refused fixture edit blocks every mutation run: owner action); 8 steps (P1-S04, P1-S07, P1-S11, P1-S14, P3-S01, P3-S02, P3-S03, P3-S09) also fail first on `pyproject.toml [tool.mutmut] pytest_add_cli_args_test_selection` not selecting their M tests (config gap, IMPL fix once the unit test passes). No kill rates exist yet. `--step` runs for the other stages were not run separately.
 - Push: nothing is merged to `main`. The owner merges. The plan is one push with CI per phase end.
