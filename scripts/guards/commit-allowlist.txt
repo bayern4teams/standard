@@ -48,3 +48,8 @@ d7c301258a1d1c03536f1515ffeca5643dfc168c path docs/backlog.md # #292 owner 2026-
 46cd0656b6d7d84649f8d06916846a02f2dacc03 path evidence/P0-S17/t01_sources.json # Q4 live mode-R acceptance evidence (EXECUTE Q4, lead-authorized); owner option-1 allowlist authority
 46cd0656b6d7d84649f8d06916846a02f2dacc03 path evidence/acceptance-2026-12-05/diffbot.json # Q4 live mode-R acceptance evidence (EXECUTE Q4, lead-authorized); owner option-1 allowlist authority
 46cd0656b6d7d84649f8d06916846a02f2dacc03 path evidence/acceptance-2026-12-05/zoominfo.json # Q4 live mode-R acceptance evidence (EXECUTE Q4, lead-authorized); owner option-1 allowlist authority
+e44b0bd07fa85e81a1e2b14e88283f74bf43f237 path docs/decision-log.md # owner 2026-12-06 #295 supersession names exactly these files; owner option-1 allowlist authority
+e44b0bd07fa85e81a1e2b14e88283f74bf43f237 path docs/implementation/02-stack-and-layout.md # owner 2026-12-06 #295 supersession names exactly these files; owner option-1 allowlist authority
+e44b0bd07fa85e81a1e2b14e88283f74bf43f237 path docker/libpostal/compose.yml # owner 2026-12-06 #295 supersession names exactly these files; owner option-1 allowlist authority
+e44b0bd07fa85e81a1e2b14e88283f74bf43f237 path tests/support/containers.py # owner 2026-12-06 #295 supersession names exactly these files; owner option-1 allowlist authority
+e44b0bd07fa85e81a1e2b14e88283f74bf43f237 path docs/implementation/cloud/LOCAL_VERIFY.md # owner 2026-12-06 #295 supersession names exactly these files; owner option-1 allowlist authority
