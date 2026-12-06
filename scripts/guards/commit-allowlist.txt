@@ -53,3 +53,6 @@ e44b0bd07fa85e81a1e2b14e88283f74bf43f237 path docs/implementation/02-stack-and-l
 e44b0bd07fa85e81a1e2b14e88283f74bf43f237 path docker/libpostal/compose.yml # owner 2026-12-06 #295 supersession names exactly these files; owner option-1 allowlist authority
 e44b0bd07fa85e81a1e2b14e88283f74bf43f237 path tests/support/containers.py # owner 2026-12-06 #295 supersession names exactly these files; owner option-1 allowlist authority
 e44b0bd07fa85e81a1e2b14e88283f74bf43f237 path docs/implementation/cloud/LOCAL_VERIFY.md # owner 2026-12-06 #295 supersession names exactly these files; owner option-1 allowlist authority
+4c3acbf34783d0413045f6bf62fb1114b054986e path ARCHITECTURE.md # owner-ordered docs refresh 2026-12-06; owner option-1 allowlist authority
+4c3acbf34783d0413045f6bf62fb1114b054986e path TECHNICAL_IMPLEMENTATION.md # owner-ordered docs refresh 2026-12-06; owner option-1 allowlist authority
+4c3acbf34783d0413045f6bf62fb1114b054986e path docs/implementation/cloud/STATUS_REPORT.md # owner-ordered docs refresh 2026-12-06; owner option-1 allowlist authority
