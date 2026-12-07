@@ -1,0 +1,284 @@
+RT3 RT3[1a] refuse dash_uppercase_escape: refused
+RT3 RT3[1a] refuse dash_in_dict_name: refused
+RT3 RT3[1a] refuse dash_in_dict_table: refused
+RT3 RT3[1a] refuse slash_star_only: refused
+RT3 RT3[1a] refuse star_slash_only: refused
+RT3 RT3[1b] store em_dash_and_star byte-exact: exit 0 {'join': 'LEFT JOIN "public"."sites_one" j ON j."company_id" = s."company_id"', 'columns': {'domain': 'j."website" || \'—\' || \'*\' || \'/\' || \'-\''}} text 1 6ea1cef5d5e05671a07fb658633a0c68559b6823548a413c0689b6ac509b692c
+std bindings set-context: binding 1: context stored (sha256 6ea1cef5d5e05671a07fb658633a0c68559b6823548a413c0689b6ac509b692c)
+
+RT3 RT3[1c] escaped --: a refused context was kept
+FRT3 RT3[2a] set-context refuses --: accepted
+RT3 RT3[2b] confirm of a stored -- context: exit 1 ['error: "join" contains a \'--\'. Fix: remove it; the context is one expression per key and one join, never a second statement and never a comment']
+RT3 RT3[2c] refused confirm changed state: status suggested events 0 marker 0
+RT3 RT3[2d] validator refuses key join_shadow: exit 1 error: unknown context key join. Fix: use only country, domain, lei, ror, admin1, city, full_address
+ a refused context was kept
+FFRT3 RT3[4] profile exit 0
+RT3 RT3[4a] valid (vote=True): exit 0 vote {'model': 'rt-model', 'confidence': 0.7, 'entity_type': 'skill', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] bool_true (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': True}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] bool_false (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': False}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] int_one (vote=True): exit 0 vote {'model': 'rt-model', 'confidence': 1, 'entity_type': 'skill', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] float_one (vote=True): exit 0 vote {'model': 'rt-model', 'confidence': 1.0, 'entity_type': 'skill', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] minus_zero (vote=True): exit 0 vote {'model': 'rt-model', 'confidence': 0.0, 'entity_type': 'skill', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] zero (vote=True): exit 0 vote {'model': 'rt-model', 'confidence': 0, 'entity_type': 'skill', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] over_one (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': 1.0000001}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] minus_one (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': -1}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] str_one (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': '1'}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] null (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': None}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] list (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': [0.5]}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] obj (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': {}}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] missing (vote=False): exit 0 vote {'error': "KeyError: 'confidence'", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 47778)
+Traceback (most recent call last):
+  File "/home/bayern/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/bayern/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/bayern/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/home/bayern/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/http/server.py", line 451, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/bayern/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/http/server.py", line 439, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/bayern/Projects/standard/evidence/P1-S03/redteam/test_rt_round3.py", line 285, in do_POST
+    body = json.dumps(modes[self.mode])
+                      ~~~~~^^^^^^^^^^^
+KeyError: 'nan'
+----------------------------------------
+RT3 RT3[4a] nan (vote=False): exit 0 vote {'error': 'RemoteProtocolError: Server disconnected without sending a response.', 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 47786)
+Traceback (most recent call last):
+  File "/home/bayern/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/bayern/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/bayern/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/home/bayern/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/http/server.py", line 451, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/bayern/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/http/server.py", line 439, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/bayern/Projects/standard/evidence/P1-S03/redteam/test_rt_round3.py", line 285, in do_POST
+    body = json.dumps(modes[self.mode])
+                      ~~~~~^^^^^^^^^^^
+KeyError: 'inf'
+----------------------------------------
+RT3 RT3[4a] inf (vote=False): exit 0 vote {'error': 'RemoteProtocolError: Server disconnected without sending a response.', 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+.
+=================================== FAILURES ===================================
+_______________ test_n1_comment_markers_and_overrefusal_boundary _______________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=35325)
+src_pg = PgServer(role='src_pg', host='127.0.0.1', port=35326)
+work_db = WorkDb(name='stdwork_fbedd4aca689', server=PgServer(role='refdb', host='127.0.0.1', port=35325))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-4337/test_n1_comment_markers_and_ov0')
+rng = <random.Random object at 0x36ca5920>
+
+    def test_n1_comment_markers_and_overrefusal_boundary(
+        refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path, rng: random.Random
+    ) -> None:
+        """The new COMMENT_MARKERS rule: every spelling of `--` refused (literal, uppercase-escaped
+        `\\u002D\\u002D`, in a dict text, in a dict `name`); `/*` alone and `*/` alone refused; the
+        controls that must STILL store: an em dash, single `/`/`*` (an expression with `*`), a lone
+        `-`, a lone `/` and a lone `*` inside dict texts."""
+        refusals = {
+            "dash_uppercase_escape": (
+                '{"join": "GROUP BY s.\\"skills\\" \\u002D\\u002d hide"}',
+                "join",
+            ),
+            "dash_in_dict_name": (json.dumps({"ch_context_dicts": [DICT | {"name": "x--y"}]}), "ch_context_dicts"),
+            "dash_in_dict_table": (json.dumps({"ch_context_dicts": [DICT | {"table": "p--ublic"}]}), "ch_context_dicts"),
+            "slash_star_only": (json.dumps({"columns": {"domain": "/* open"}}), "domain"),
+            "star_slash_only": (json.dumps({"columns": {"domain": "x */ close"}}), "domain"),
+        }  # fmt: skip
+        stores = {
+            "em_dash_and_star": {
+                "columns": {"domain": "j.\"website\" || '—' || '*' || '/' || '-'"},
+                "join": ONE_TO_ONE,
+            },
+        }
+        with world(refdb, src_pg, work_db, tmp_path, rng) as (env, binding_id, db):
+            for name, (raw, field) in refusals.items():
+                code, printed = set_context(env, binding_id, raw, name)
+                problem = refusal_problem(work_db, db, code, printed, field)
+                check(problem is None, f"RT3[1a] refuse {name}: {problem or 'refused'}")
+            for name, spec in stores.items():
+                code, printed = set_context(env, binding_id, json.dumps(spec), name)
+                check(
+                    code == 0 and binding(work_db, "people", "skills")["context"] == spec,
+                    f"RT3[1b] store {name} byte-exact: exit {code} "
+                    f"{binding(work_db, 'people', 'skills')['context']} {printed[-200:]}",
+                )
+            # the marker scan is on the DECODED text: an escaped `--` is the same comment
+            raw = json.dumps({"join": 'GROUP BY s."skills" -- '}).replace("--", "\\u002d\\u002d")
+            assert "--" not in raw
+            code, printed = set_context(env, binding_id, raw, "dash_lower_escape")
+            problem = refusal_problem(work_db, db, code, printed, "join")
+>           check(problem is None, f"RT3[1c] escaped --: {problem or 'refused'}")
+
+evidence/P1-S03/redteam/test_rt_round3.py:138: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+condition = False, what = 'RT3[1c] escaped --: a refused context was kept'
+
+    def check(condition: object, what: str) -> None:
+        print(f"RT3 {what}", flush=True)
+>       assert condition, what
+E       AssertionError: RT3[1c] escaped --: a refused context was kept
+E       assert False
+
+evidence/P1-S03/redteam/test_rt_round3.py:88: AssertionError
+_____________ test_n2_legacy_comment_context_and_validator_shadows _____________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=35325)
+src_pg = PgServer(role='src_pg', host='127.0.0.1', port=35326)
+work_db = WorkDb(name='stdwork_bd0f5ac5a269', server=PgServer(role='refdb', host='127.0.0.1', port=35325))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-4337/test_n2_legacy_comment_context0')
+rng = <random.Random object at 0x36cdadb0>
+
+    def test_n2_legacy_comment_context_and_validator_shadows(
+        refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path, rng: random.Random
+    ) -> None:
+        """A context with `--` stored BEFORE the fix (simulated: direct UPDATE, the round-2 N3 way)
+        must be refused when `std bindings confirm` re-validates it — clean one-line error naming the
+        field, status still `suggested`, no `binding.confirm` event, no write to the source. Same
+        payload refused at BOTH surfaces (set-context and confirm), and a `columns` key named `join`
+        or `ch_context_dicts` refused by the validator itself, never by the stream layer."""
+        payload = json.dumps({"join": 'GROUP BY s."skills" -- '})
+        with world(refdb, src_pg, work_db, tmp_path, rng) as (env, binding_id, db):
+            code, printed = set_context(env, binding_id, payload, "surface_set")
+            problem = refusal_problem(work_db, db, code, printed, "join")
+            check(problem is None, f"RT3[2a] set-context refuses --: {problem or 'accepted'}")
+    
+            with psycopg.connect(work_db.admin_url(), autocommit=True) as c:
+                c.execute(
+                    "UPDATE work.source_binding SET context = %s::jsonb WHERE binding_id = %s",
+                    [payload, binding_id],
+                )
+            args = confirm_args(binding_id, "skill", "atomic", "rt-owner")
+            code, printed2 = owner_run(env, args, confirm_text(binding_id, "skill", "atomic"))
+            lines = [ln for ln in printed2.splitlines() if ln.strip().startswith("error:")]
+            check(
+                code == 1
+                and len(lines) == 1
+                and "join" in lines[0]
+                and "Fix:" in lines[0]
+                and "Traceback" not in printed2,
+                f"RT3[2b] confirm of a stored -- context: exit {code} {lines}",
+            )
+            row = binding(work_db, "people", "skills")
+            check(
+                row["status"] == "suggested"
+                and not events(work_db, "binding.confirm")
+                and marker_rows(db) == 0,
+                f"RT3[2c] refused confirm changed state: status {row['status']} "
+                f"events {len(events(work_db, 'binding.confirm'))} marker {marker_rows(db)}",
+            )
+    
+            for name, spec in (
+                ("join_shadow", {"columns": {"join": "1"}}),
+                ("dicts_shadow", {"columns": {"ch_context_dicts": "x"}}),
+            ):
+                code, printed3 = set_context(env, binding_id, json.dumps(spec), name)
+                field = list(spec["columns"])[0]
+                problem = refusal_problem(work_db, db, code, printed3, field)
+>               check(
+                    problem is None and "refused by the database" not in printed3,
+                    f"RT3[2d] validator refuses key {name}: exit {code} {printed3[-200:]} {problem}",
+                )
+
+evidence/P1-S03/redteam/test_rt_round3.py:190: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+condition = False
+what = 'RT3[2d] validator refuses key join_shadow: exit 1 error: unknown context key join. Fix: use only country, domain, lei, ror, admin1, city, full_address\r\n a refused context was kept'
+
+    def check(condition: object, what: str) -> None:
+        print(f"RT3 {what}", flush=True)
+>       assert condition, what
+E       AssertionError: RT3[2d] validator refuses key join_shadow: exit 1 error: unknown context key join. Fix: use only country, domain, lei, ror, admin1, city, full_address
+E          a refused context was kept
+E       assert False
+
+evidence/P1-S03/redteam/test_rt_round3.py:88: AssertionError
+________________ test_n3_renderer_escapes_every_line_separator _________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=35325)
+src_pg = PgServer(role='src_pg', host='127.0.0.1', port=35326)
+work_db = WorkDb(name='stdwork_7e9308a5057a', server=PgServer(role='refdb', host='127.0.0.1', port=35325))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-4337/test_n3_renderer_escapes_every0')
+rng = <random.Random object at 0x36cf8790>
+
+    def test_n3_renderer_escapes_every_line_separator(
+        refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path, rng: random.Random
+    ) -> None:
+        """RT[2c]'s route with the full separator lattice (CR, VT, FF, NEL, LS, PS, DEL, ANSI ESC —
+        everything `splitlines` splits on plus the terminal-escape byte): `std bindings list` and the
+        `no type found:` lines print physical `\n` lines only, six fields each, no unsafe character
+        anywhere in stdout, every hostile name present exactly once as its quoted JSON spelling."""
+        with pg_source(src_pg) as db:
+            cols = ", ".join(q(n) for n in HOSTILE.values())
+>           pg_run(db, [f"CREATE TABLE public.people (id int PRIMARY KEY, skills text, {cols})"])
+
+evidence/P1-S03/redteam/test_rt_round3.py:223: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/contract/p1_s03/p1_s03_world.py:88: in pg_run
+    conn.execute(statement)  # type: ignore[arg-type]  # the test's own literal DDL
+    ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x7f8d4d7dc410>
+query = 'CREATE TABLE public.people (id int PRIMARY KEY, skills text, "r\rcarriage", "v\x0bvertical", "a\x1b[31mRED\x1b[0m", "n\x85nel", "l\u2028line-sep", "p\u2029para-sep", "d\x7fdel", "f\x0cform-feed")'
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.SyntaxError: syntax error at or near ","
+E           LINE 2: carriage", "vvertical", "a[31mRED[0m", "nnel", "l line-s...
+E                            ^
+
+.venv/lib/python3.13/site-packages/psycopg/connection.py:304: SyntaxError
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:885
+  /home/bayern/Projects/standard/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:885: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; support.containers
+    self.import_plugin(import_spec)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED evidence/P1-S03/redteam/test_rt_round3.py::test_n1_comment_markers_and_overrefusal_boundary
+FAILED evidence/P1-S03/redteam/test_rt_round3.py::test_n2_legacy_comment_context_and_validator_shadows
+FAILED evidence/P1-S03/redteam/test_rt_round3.py::test_n3_renderer_escapes_every_line_separator
+3 failed, 1 passed, 1 warning in 20.27s

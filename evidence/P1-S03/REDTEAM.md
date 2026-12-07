@@ -71,3 +71,41 @@ re-run myself (`contract-run-round2.log`, `model-run-round2.log`). The fix diff 
 Method note: the same repro/probe/contract files as round 1 (`redteam/test_rt_round1.py`,
 `redteam/test_rt_round2.py`); raw outputs committed next to them. Disk 31 GB free on `/` before
 and after every run (the 7.9 GB figure is the fixture's own check on its data path).
+
+---
+
+## Round 3 (fix-verification of the round-2 FAILs; attacks on the new validator, renderer and vote code)
+
+**Result: 8 PASS, 0 FAIL, 0 LIMIT, 2 OWNER (carried), 0 DEFERRED.**
+
+Head attacked: branch tip `d12f8bb` (`impl/phases-0-3`); the fix under test is `ab3f4b5`
+(comment markers in `_check_texts` + context-key enforcement, `render_field`, bool confidence in
+`detect.model_vote`) with the lead's test-inline follow-up `daf0f4e`. Method: the three round-2
+FAIL repros re-run byte-level as their pinned tests `tests/contract/p1_s03/test_p1_s03_redteam2.py`
+(`redteam/probe-run6-round3-repro.log`: `8 passed in 21.48s`); four new probes of mine in
+`redteam/test_rt_round3.py` (`redteam/probe-run8-round3-probes.log`: `4 passed in 20.29s`); fix
+diffs read directly (graphs not used, E1); everything run on this machine under
+`flock /tmp/std-heavy-2.lock` with `.venv/bin/python -m pytest -q -p no:randomly`. Docs: none.
+
+| # | Round-2 item / new attack | Result | Evidence |
+|---|---|---|---|
+| 0 | Repro of row 3 (`--` comment in the join, pinned T90/T90-esc/T91) | PASS — fixed | the pinned file passes: `--` and `/*`/`*/` refused per entry, `--` as `\u002d\u002d` refused (decoded scan), the `ch_context_dicts`-shadow key refused BY THE VALIDATOR (`refusal_problem` clean: exit 1, one line, nothing stored, no event, marker 0). Round 2 was `RT[1d] exit 0 stored {..."-- "}`. |
+| 1 | Repro of row 4 (newline in a column name forges a list/suggest row, pinned T93) | PASS — fixed | `list lines 9 for 9 bindings`-class check passes both nodes (one physical line per stored binding, six fields, the hostile name as one JSON-spelling line); round 2 was `10 lines, forged 99\tfake`. |
+| 2 | Repro of row 5 (`"confidence": true` as a vote, pinned T94) | PASS — fixed | `bool_true/bool_false` refused as outside the schema (recorded error + prompt SHA, nothing suggested); `0.7` and the int `1` still vote. |
+| 3 | New N1, comment-marker boundaries | PASS | refused: uppercase-escaped `\u002D\u002d` join, `--` inside a dict `name` and a dict `table`, a lone `/*`, a lone `*/`, and the lowercase-escape `--` join (`RT3[1a]/[1c]` — every `problem` is `None`: exit 1, one clean `error:` line naming the field, context `{}`, no event, marker 0). Over-refusal control stores byte-exact with one event: em dash, `'*'`, `'/'`, `'-'` in an expression + the 1:1 join (`RT3[1b] exit 0`). |
+| 4 | New N2, refuse-behavior consistency across the CLI surfaces | PASS | same `--` payload refused at `set-context` (`RT3[2a] None`); a LEGACY context with `--` stored by a direct `UPDATE work.source_binding` (pre-fix row) is refused at `confirm`'s re-validation: `error: "join" contains a '--'. Fix: ... never a comment`, status stays `suggested`, 0 `binding.confirm` events, marker 0 (`RT3[2b]/[2c]`); a `columns` key named `join` or `ch_context_dicts` is refused by the validator itself — `unknown context key join. Fix: use only country, domain, lei, ror, admin1, city, full_address`, never the stream layer's "refused by the database" (`RT3[2d]`). |
+| 5 | New N3, `render_field` against every line/record separator + ANSI | PASS | a source table with eight names holding CR, VT, FF, ESC(ANSI), NEL, U+2028, U+2029, DEL: `std bindings list` prints 9 physical `\n` lines for 9 bindings, each exactly 6 tab fields, zero raw control bytes in stdout, each hostile name present exactly once as its quoted JSON spelling, the plain name unquoted (`RT3[3d]–[3i]`); the `suggest` report keeps its two line shapes with no raw control byte (`RT3[3a]/[3b]`). PostgreSQL itself round-trips all eight names byte-exact (my own ALTER/information_schema probe). |
+| 6 | New N4, confidence shape lattice through the vote | PASS | stub endpoint, 16 shapes: votes accepted = `0.7`, `1`, `1.0`, `0`, `-0.0` (the stored vote shows `confidence 0.0` — the jsonb round-trip of `-0.0`, recorded as an observation, harmless); refused = `true`, `false`, `1.0000001`, `-1`, `"1"`, `null`, `[0.5]`, `{}`, a missing `confidence` key (`KeyError` recorded), and the JSON literals `NaN` and `Infinity` (the range rule's comparison is false for both). Every refusal is the same shape: exit 0, no traceback, vote keeps `model` + `prompt_sha256` + an `error`, no `entity_type`/`confidence` leak, `suggested none` (`RT3[4a]` 16/16). |
+| 7 | RT-ALL-04/06 on the fix diffs `ab3f4b5` + `daf0f4e` | PASS | only `confirm.py`, `detect.py`, the pinned test file and `progress.md`; no `pyproject`/hooks/CI/config touch, no silent `except` (both `except Exception` carry a `ponytail:` reason), no secrets; `render_field`/`_check_texts` raise only coded errors. |
+| 8 | OWNER rows 15 (confirm of a rejected binding) and 16 (deferrable unique as row key) | OWNER — still open | no code or decision change since round 1 (they are not part of this fix); carried for the owner. |
+
+Counts: 8 pass, 0 fail, 0 limit, 2 owner, 0 deferred. The round-2 N3 comma-join note stays
+under "Known guard limits" (not re-run, unchanged).
+
+Method note (honest): my first probe run showed 3 failures, all probe-side and re-run clean —
+N1/N2 mixed a deliberately stored control context into later refusal checks (the helper then
+reports "a refused context was kept"), N3's own CREATE TABLE dropped a type keyword, and the N4
+stub raised `KeyError` on the nan/inf modes (the vote then recorded the connection error — the
+CLI still refused cleanly, exit 0, no traceback). None is a finding against the code; both runs
+are committed (`probe-run7-round3-probes-first.log` = the buggy first run,
+`probe-run8-round3-probes.log` = the passing run of the fixed `test_rt_round3.py`).

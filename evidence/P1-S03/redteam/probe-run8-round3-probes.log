@@ -1,0 +1,65 @@
+RT3 RT3[1a] refuse dash_uppercase_escape: None
+RT3 RT3[1a] refuse dash_in_dict_name: None
+RT3 RT3[1a] refuse dash_in_dict_table: None
+RT3 RT3[1a] refuse slash_star_only: None
+RT3 RT3[1a] refuse star_slash_only: None
+RT3 RT3[1c] escaped --: None
+RT3 RT3[1b] store em_dash_and_star byte-exact: exit 0 {'join': 'LEFT JOIN "public"."sites_one" j ON j."company_id" = s."company_id"', 'columns': {'domain': 'j."website" || \'—\' || \'*\' || \'/\' || \'-\''}} text 1 6ea1cef5d5e05671a07fb658633a0c68559b6823548a413c0689b6ac509b692c
+std bindings set-context: binding 1: context stored (sha256 6ea1cef5d5e05671a07fb658633a0c68559b6823548a413c0689b6ac509b692c)
+
+.RT3 RT3[2a] set-context refuses --: None
+RT3 RT3[2b] confirm of a stored -- context: exit 1 ['error: "join" contains a \'--\'. Fix: remove it; the context is one expression per key and one join, never a second statement and never a comment']
+RT3 RT3[2c] refused confirm changed state: status suggested events 0 marker 0
+RT3 RT3[2d] validator refuses key join_shadow: exit 1 error: unknown context key join. Fix: use only country, domain, lei, ror, admin1, city, full_address
+ None
+RT3 RT3[2d] validator refuses key dicts_shadow: exit 1 error: unknown context key ch_context_dicts. Fix: use only country, domain, lei, ror, admin1, city, full_address
+ None
+.RT3 RT3[3] suggest exit 0: d: "public.people.d\u007fdel"
+no type found: "public.people.f\fform-feed"
+no type found: "public.people.l\u2028line-sep"
+no type found: "public.people.n\u0085nel"
+no type found: "public.people.p\u2029para-sep"
+no type found: "public.people.r\rcarriage"
+no type found: "public.people.v\u000bvertical"
+
+RT3 RT3[3a] forged suggest lines: []
+RT3 RT3[3b] raw control byte in suggest output
+RT3 RT3[3d] list exit 0
+RT3 RT3[3e] list lines 9 for 9 bindings:
+'binding_id\tdb\tcolumn\tentity_type\tvalue_format\tstatus\n1\ttestpg\t"public.people.a\\u001b[31mRED\\u001b[0m"\tnone\tatomic\tsuggested\n2\ttestpg\t"public.people.d\\u007fdel"\tnone\tatomic\tsuggested\n3\ttestpg\t"public.people.f\\fform-feed"\tnone\tatomic\tsuggested\n4\ttestpg\t"public.people.l\\u2028line-sep"\tnone\tatomic\tsuggested\n5\ttestpg\t"public.people.n\\u0085nel"\tnone\tatomic\tsuggested\n6\ttestpg\t"public.people.p\\u2029para-sep"\tnone\tatomic\tsuggested\n7\ttestpg\t"public.people.r\\rcarriage"\tnone\tatomic\tsuggested\n8\ttestpg\tpublic.people.skills\tskill\tatomic\tsuggested\n9\ttestpg\t"public.people.v\\u000bvertical"\tnone\tatomic\tsuggested\n'
+RT3 RT3[3f] raw control byte in list output
+RT3 RT3[3g] lines not 6 fields: []
+RT3 RT3[3h] list: 1 escaped lines for 'r\rcarriage'
+RT3 RT3[3h] list: 1 escaped lines for 'v\x0bvertical'
+RT3 RT3[3h] list: 1 escaped lines for 'a\x1b[31mRED\x1b[0m'
+RT3 RT3[3h] list: 1 escaped lines for 'n\x85nel'
+RT3 RT3[3h] list: 1 escaped lines for 'l\u2028line-sep'
+RT3 RT3[3h] list: 1 escaped lines for 'p\u2029para-sep'
+RT3 RT3[3h] list: 1 escaped lines for 'd\x7fdel'
+RT3 RT3[3h] list: 1 escaped lines for 'f\x0cform-feed'
+RT3 RT3[3i] plain names must print unquoted: ['8\ttestpg\tpublic.people.skills\tskill\tatomic\tsuggested']
+.RT3 RT3[4] profile exit 0
+RT3 RT3[4a] valid (vote=True): exit 0 vote {'model': 'rt-model', 'confidence': 0.7, 'entity_type': 'skill', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] bool_true (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': True}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] bool_false (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': False}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] int_one (vote=True): exit 0 vote {'model': 'rt-model', 'confidence': 1, 'entity_type': 'skill', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] float_one (vote=True): exit 0 vote {'model': 'rt-model', 'confidence': 1.0, 'entity_type': 'skill', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] minus_zero (vote=True): exit 0 vote {'model': 'rt-model', 'confidence': 0.0, 'entity_type': 'skill', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] zero (vote=True): exit 0 vote {'model': 'rt-model', 'confidence': 0, 'entity_type': 'skill', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] over_one (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': 1.0000001}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] minus_one (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': -1}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] str_one (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': '1'}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] null (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': None}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] list (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': [0.5]}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] obj (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': {}}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] missing (vote=False): exit 0 vote {'error': "KeyError: 'confidence'", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] nan (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': nan}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+RT3 RT3[4a] inf (vote=False): exit 0 vote {'error': "DetectError: the answer is outside the schema: {'entity_type': 'skill', 'confidence': inf}", 'model': 'rt-model', 'prompt_sha256': 'f8084eb87a059a2259c6829e3be404030c88e838f29fca401cf99dfd136b3b77'}
+.
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:885
+  /home/bayern/Projects/standard/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:885: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; support.containers
+    self.import_plugin(import_spec)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 passed, 1 warning in 20.29s

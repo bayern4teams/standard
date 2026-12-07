@@ -210,3 +210,24 @@ Done:
 Next / open: rows 15 and 16 stay OWNER (untouched); round-2 N3 (comma-join guard scope) stays
 a Known-guard-limit note, not code. Disk: the 5.9 GB data-path figure is the concurrent
 P0-S12 mutation gate's growth, above the 5 GB floor; nothing pruned.
+
+## Red team round 3 (fix-verification, 2026-12-08)
+
+### STATE
+
+- Done: the three round-2 FAIL repros re-run byte-level as their pinned tests
+  (`tests/contract/p1_s03/test_p1_s03_redteam2.py`: 8 passed, `redteam/probe-run6-round3-repro.log`);
+  four new probes on the new code (`redteam/test_rt_round3.py`, `redteam/probe-run8-round3-probes.log`:
+  4 passed) — N1 comment-marker boundaries + over-refusal control (all refused cleanly, em-dash/`*`/`/`/`-`
+  context stored byte-exact); N2 refuse-consistency (`set-context` refuses, a legacy stored `--` context is
+  refused by `confirm`'s re-validation, the `join`/`ch_context_dicts` shadow keys refused BY THE VALIDATOR);
+  N3 renderer vs CR/VT/FF/ESC/NEL/U+2028/U+2029/DEL (one physical line per binding, 6 fields, JSON spelling,
+  PG itself round-trips all eight names); N4 the 16-shape confidence lattice (bool/NaN/Infinity/null/string/
+  out-of-range refused with one uniform error shape; 0.7/1/1.0/0/-0.0 vote; `-0.0` stored as `0.0` — jsonb
+  round-trip, observation only). Diff review of `ab3f4b5`+`daf0f4e` clean (RT-ALL-04/06).
+  Report: `REDTEAM.md` section Round 3 — 8 pass, 0 fail, 0 limit, 2 owner (rows 15/16 carried).
+- Probe-side iterations (none a code finding): first probe run failed 3/4 on my own state pollution
+  (stored control contexts vs `refusal_problem`), a missing `text` keyword in my CREATE, a stub KeyError;
+  both runs committed (`probe-run7-round3-probes-first.log`, `probe-run8-round3-probes.log`).
+- Next: nothing for the red team; rows 15/16 stay OWNER for the owner. No src/tests edited, no push.
+- Graphs (E1): not used (three known regions read directly).
