@@ -1,0 +1,7 @@
+Using CPython 3.13.15
+Creating virtual environment at: .venv
+   Building standard @ file:///home/template/std-run/rt3-s10
+      Built standard @ file:///home/template/std-run/rt3-s10
+Installed 83 packages in 59ms
+.....................................                                    [100%]
+37 passed in 89.43s (0:01:29)

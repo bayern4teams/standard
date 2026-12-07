@@ -1,0 +1,167 @@
+PROBE PG A B u1 u2 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B u1 u2 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B u1 u2 u1: rows differing from latest done batch's table=774, from the table before batch 1 was applied=713
+PROBE PG A B u1 u2 u1: undone exit 0, reported (774, 713), expected-skipped~713, rows differing from model=0
+PROBE PG A B u1 u2 u2: REFUSED exit 1, state unchanged=True, batch done=True
+PROBE PG A B u1 u2 RESULT OK
+.PROBE PG A B u2 u1 u2: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B u2 u1 u2: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B u2 u1 u2: rows differing from latest done batch's table=0, from the table before batch 2 was applied=0
+PROBE PG A B u2 u1 u2: undone exit 0, reported (744, 0), expected-skipped~0, rows differing from model=0
+PROBE PG A B u2 u1 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B u2 u1 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B u2 u1 u1: rows differing from latest done batch's table=None, from the table before batch 1 was applied=0
+PROBE PG A B u2 u1 u1: undone exit 0, reported (1489, 0), expected-skipped~0, rows differing from model=0
+PROBE PG A B u2 u1 RESULT OK
+.PROBE PG A B C u2 u3 u1 u2: REFUSED exit 1, state unchanged=True, batch done=True
+PROBE PG A B C u2 u3 u1 u3: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B C u2 u3 u1 u3: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B C u2 u3 u1 u3: rows differing from latest done batch's table=0, from the table before batch 3 was applied=0
+PROBE PG A B C u2 u3 u1 u3: undone exit 0, reported (791, 0), expected-skipped~0, rows differing from model=0
+PROBE PG A B C u2 u3 u1 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B C u2 u3 u1 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B C u2 u3 u1 u1: rows differing from latest done batch's table=689, from the table before batch 1 was applied=791
+PROBE PG A B C u2 u3 u1 u1: undone exit 0, reported (689, 791), expected-skipped~791, rows differing from model=0
+PROBE PG A B C u2 u3 u1 RESULT OK
+.PROBE PG A B C u2 u1 u3 u2: REFUSED exit 1, state unchanged=True, batch done=True
+PROBE PG A B C u2 u1 u3 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B C u2 u1 u3 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B C u2 u1 u3 u1: rows differing from latest done batch's table=748, from the table before batch 1 was applied=740
+PROBE PG A B C u2 u1 u3 u1: undone exit 0, reported (748, 740), expected-skipped~740, rows differing from model=0
+PROBE PG A B C u2 u1 u3 u3: REFUSED exit 1, state unchanged=True, batch done=True
+PROBE PG A B C u2 u1 u3 RESULT OK
+.PROBE PG A B u1 C u3 u2 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B u1 C u3 u2 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B u1 C u3 u2 u1: rows differing from latest done batch's table=724, from the table before batch 1 was applied=758
+PROBE PG A B u1 C u3 u2 u1: undone exit 0, reported (724, 758), expected-skipped~758, rows differing from model=0
+PROBE PG A B u1 C u3 u2 u3: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B u1 C u3 u2 u3: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B u1 C u3 u2 u3: rows differing from latest done batch's table=0, from the table before batch 3 was applied=724
+PROBE PG A B u1 C u3 u2 u3: undone exit 0, reported (758, 0), expected-skipped~0, rows differing from model=724 first [(1, ('ralctndy 0021', 10001, 'resolved'), ('ralctndy 0021', None, None)), (4, ('DILECA 0016', None, 'needs_review'), ('DILECA 0016', None, None))]
+PROBE PG A B u1 C u3 u2 u2: REFUSED exit 1, state unchanged=True, batch done=True
+PROBE PG A B u1 C u3 u2 RESULT OK
+.PROBE PG A B u1 C u2 u3 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B u1 C u2 u3 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B u1 C u2 u3 u1: rows differing from latest done batch's table=758, from the table before batch 1 was applied=722
+PROBE PG A B u1 C u2 u3 u1: undone exit 0, reported (758, 722), expected-skipped~722, rows differing from model=0
+PROBE PG A B u1 C u2 u3 u2: REFUSED exit 1, state unchanged=True, batch done=True
+PROBE PG A B u1 C u2 u3 u3: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B u1 C u2 u3 u3: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B u1 C u2 u3 u3: rows differing from latest done batch's table=0, from the table before batch 3 was applied=758
+PROBE PG A B u1 C u2 u3 u3: undone exit 0, reported (722, 0), expected-skipped~0, rows differing from model=758 first [(1, ('DAPUY 0022', 10001, 'resolved'), ('DAPUY 0022', None, None)), (3, ('it\'s "quoted" 9001', None, 'needs_review'), ('it\'s "quoted" 9001', None, None))]
+PROBE PG A B u1 C u2 u3 RESULT OK
+.PROBE PG A B C u1 u3 u2 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B C u1 u3 u2 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B C u1 u3 u2 u1: rows differing from latest done batch's table=707, from the table before batch 1 was applied=779
+PROBE PG A B C u1 u3 u2 u1: undone exit 0, reported (707, 779), expected-skipped~779, rows differing from model=0
+PROBE PG A B C u1 u3 u2 u3: REFUSED exit 1, state unchanged=True, batch done=True
+PROBE PG A B C u1 u3 u2 u2: REFUSED exit 1, state unchanged=True, batch done=True
+PROBE PG A B C u1 u3 u2 RESULT OK
+.PROBE PG A u1 B C u2 u3 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A u1 B C u2 u3 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A u1 B C u2 u3 u1: rows differing from latest done batch's table=None, from the table before batch 1 was applied=0
+PROBE PG A u1 B C u2 u3 u1: undone exit 0, reported (1480, 0), expected-skipped~0, rows differing from model=0
+PROBE PG A u1 B C u2 u3 u2: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A u1 B C u2 u3 u2: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A u1 B C u2 u3 u2: rows differing from latest done batch's table=753, from the table before batch 2 was applied=727
+PROBE PG A u1 B C u2 u3 u2: undone exit 0, reported (753, 727), expected-skipped~727, rows differing from model=0
+PROBE PG A u1 B C u2 u3 u3: REFUSED exit 1, state unchanged=True, batch done=True
+PROBE PG A u1 B C u2 u3 RESULT OK
+.PROBE PG A B C u3 u1 u2 u3: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B C u3 u1 u2 u3: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B C u3 u1 u2 u3: rows differing from latest done batch's table=0, from the table before batch 3 was applied=0
+PROBE PG A B C u3 u1 u2 u3: undone exit 0, reported (733, 0), expected-skipped~0, rows differing from model=0
+PROBE PG A B C u3 u1 u2 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B C u3 u1 u2 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B C u3 u1 u2 u1: rows differing from latest done batch's table=746, from the table before batch 1 was applied=733
+PROBE PG A B C u3 u1 u2 u1: undone exit 0, reported (746, 733), expected-skipped~733, rows differing from model=0
+PROBE PG A B C u3 u1 u2 u2: REFUSED exit 1, state unchanged=True, batch done=True
+PROBE PG A B C u3 u1 u2 RESULT OK
+.PROBE PG A B C u3 u2 u1 u3: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B C u3 u2 u1 u3: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B C u3 u2 u1 u3: rows differing from latest done batch's table=0, from the table before batch 3 was applied=0
+PROBE PG A B C u3 u2 u1 u3: undone exit 0, reported (846, 0), expected-skipped~0, rows differing from model=0
+PROBE PG A B C u3 u2 u1 u2: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B C u3 u2 u1 u2: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B C u3 u2 u1 u2: rows differing from latest done batch's table=0, from the table before batch 2 was applied=0
+PROBE PG A B C u3 u2 u1 u2: undone exit 0, reported (846, 0), expected-skipped~0, rows differing from model=0
+PROBE PG A B C u3 u2 u1 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B C u3 u2 u1 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B C u3 u2 u1 u1: rows differing from latest done batch's table=None, from the table before batch 1 was applied=0
+PROBE PG A B C u3 u2 u1 u1: undone exit 0, reported (1479, 0), expected-skipped~0, rows differing from model=0
+PROBE PG A B C u3 u2 u1 RESULT OK
+.PROBE PG A B u2 a u1 u3 u2: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B u2 a u1 u3 u2: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B u2 a u1 u3 u2: rows differing from latest done batch's table=0, from the table before batch 2 was applied=0
+PROBE PG A B u2 a u1 u3 u2: undone exit 0, reported (773, 0), expected-skipped~0, rows differing from model=0
+PROBE PG A B u2 a u1 u3 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B u2 a u1 u3 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B u2 a u1 u3 u1: rows differing from latest done batch's table=712, from the table before batch 1 was applied=773
+PROBE PG A B u2 a u1 u3 u1: undone exit 0, reported (712, 773), expected-skipped~773, rows differing from model=0
+PROBE PG A B u2 a u1 u3 u3: REFUSED exit 1, state unchanged=True, batch done=True
+PROBE PG A B u2 a u1 u3 RESULT OK
+.PROBE PG A B C u1 u2 u3 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE PG A B C u1 u2 u3 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE PG A B C u1 u2 u3 u1: rows differing from latest done batch's table=710, from the table before batch 1 was applied=778
+PROBE PG A B C u1 u2 u3 u1: undone exit 0, reported (710, 778), expected-skipped~778, rows differing from model=0
+PROBE PG A B C u1 u2 u3 u2: REFUSED exit 1, state unchanged=True, batch done=True
+PROBE PG A B C u1 u2 u3 u3: REFUSED exit 1, state unchanged=True, batch done=True
+PROBE PG A B C u1 u2 u3 RESULT OK
+.PROBE IP A B u1 u2 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE IP A B u1 u2 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE IP A B u1 u2 u1: rows differing from latest done batch's table=540, from the table before batch 1 was applied=180
+PROBE IP A B u1 u2 u1: undone exit 0, reported (540, 180), expected-skipped~180, rows differing from model=0
+PROBE IP A B u1 u2 u2: REFUSED exit 1, state unchanged=True, batch done=True
+PROBE IP A B u1 u2 RESULT OK
+.PROBE IP A B u2 u1 u2: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE IP A B u2 u1 u2: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE IP A B u2 u1 u2: rows differing from latest done batch's table=0, from the table before batch 2 was applied=0
+PROBE IP A B u2 u1 u2: undone exit 0, reported (180, 0), expected-skipped~0, rows differing from model=0
+PROBE IP A B u2 u1 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE IP A B u2 u1 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE IP A B u2 u1 u1: rows differing from latest done batch's table=None, from the table before batch 1 was applied=0
+PROBE IP A B u2 u1 u1: undone exit 0, reported (720, 0), expected-skipped~0, rows differing from model=0
+PROBE IP A B u2 u1 RESULT OK
+.PROBE IP A N a u1 u2 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE IP A N a u1 u2 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE IP A N a u1 u2 u1: rows differing from latest done batch's table=732, from the table before batch 1 was applied=0
+PROBE IP A N a u1 u2 u1: undone exit 0, reported (732, 0), expected-skipped~0, rows differing from model=12 first [(733, ('pink one', None, None), ('pink one', 21, 'resolved')), (734, ('PINK ONE', None, None), ('PINK ONE', 21, 'resolved'))]
+PROBE IP A N a u1 u2 u2: REFUSED exit 1, state unchanged=True, batch done=True
+PROBE IP A N a u1 u2 RESULT OK
+.PROBE IP A N a u2 u1 u2: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE IP A N a u2 u1 u2: STALE rows (hold neither the loaded state nor any done batch's table)=24
+PROBE IP A N a u2 u1 u2: rows differing from latest done batch's table=24, from the table before batch 2 was applied=24
+PROBE IP A N a u2 u1 u2: undone exit 0, reported (12, 0), expected-skipped~0, rows differing from model=24 first [(721, ('red one', 25, 'resolved'), ('red one', None, None)), (722, ('RED ONE', 25, 'resolved'), ('RED ONE', None, None))]
+PROBE IP A N a u2 u1 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE IP A N a u2 u1 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE IP A N a u2 u1 u1: rows differing from latest done batch's table=None, from the table before batch 1 was applied=0
+PROBE IP A N a u2 u1 u1: undone exit 0, reported (744, 0), expected-skipped~0, rows differing from model=0
+PROBE IP A N a u2 u1 RESULT OK
+.PROBE IP A B N a u2 u1 u2: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE IP A B N a u2 u1 u2: STALE rows (hold neither the loaded state nor any done batch's table)=12
+PROBE IP A B N a u2 u1 u2: rows differing from latest done batch's table=192, from the table before batch 2 was applied=0
+PROBE IP A B N a u2 u1 u2: undone exit 0, reported (192, 0), expected-skipped~0, rows differing from model=12 first [(724, ('green one', 34, 'resolved'), ('green one', 500034, 'resolved')), (725, ('GREEN ONE', 34, 'resolved'), ('GREEN ONE', 500034, 'resolved'))]
+PROBE IP A B N a u2 u1 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE IP A B N a u2 u1 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE IP A B N a u2 u1 u1: rows differing from latest done batch's table=738, from the table before batch 1 was applied=0
+PROBE IP A B N a u2 u1 u1: undone exit 0, reported (738, 0), expected-skipped~0, rows differing from model=18 first [(724, ('green one', None, None), ('green one', 500034, 'resolved')), (725, ('GREEN ONE', None, None), ('GREEN ONE', 500034, 'resolved'))]
+PROBE IP A B N a u2 u1 RESULT OK
+.PROBE IP A B u1 N a u3 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE IP A B u1 N a u3 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE IP A B u1 N a u3 u1: rows differing from latest done batch's table=540, from the table before batch 1 was applied=180
+PROBE IP A B u1 N a u3 u1: undone exit 0, reported (540, 180), expected-skipped~180, rows differing from model=0
+PROBE IP A B u1 N a u3 u3: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE IP A B u1 N a u3 u3: STALE rows (hold neither the loaded state nor any done batch's table)=384
+PROBE IP A B u1 N a u3 u3: rows differing from latest done batch's table=384, from the table before batch 3 was applied=564
+PROBE IP A B u1 N a u3 u3: undone exit 0, reported (186, 0), expected-skipped~0, rows differing from model=564 first [(2, ('  green one ', 500042, 'resolved'), ('  green one ', None, None)), (3, ('green one', 500042, 'resolved'), ('green one', None, None))]
+PROBE IP A B u1 N a u3 RESULT OK
+.PROBE IP A B u1 B u3 u2 u1: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE IP A B u1 B u3 u2 u1: STALE rows (hold neither the loaded state nor any done batch's table)=0
+PROBE IP A B u1 B u3 u2 u1: rows differing from latest done batch's table=540, from the table before batch 1 was applied=180
+PROBE IP A B u1 B u3 u2 u1: undone exit 0, reported (540, 180), expected-skipped~180, rows differing from model=0
+PROBE IP A B u1 B u3 u2 u3: WRONG-ID rows (an ID that no done batch maps that raw value to)=0
+PROBE IP A B u1 B u3 u2 u3: STALE rows (hold neither the loaded state nor any done batch's table)=360
+PROBE IP A B u1 B u3 u2 u3: rows differing from latest done batch's table=360, from the table before batch 3 was applied=540
+PROBE IP A B u1 B u3 u2 u3: undone exit 0, reported (540, 0), expected-skipped~0, rows differing from model=540 first [(2, ('  green one ', 500050, 'resolved'), ('  green one ', None, None)), (3, ('  blue one ', 51, 'resolved'), ('  blue one ', None, None))]
+PROBE IP A B u1 B u3 u2 u2: REFUSED exit 1, state unchanged=True, batch done=True
+PROBE IP A B u1 B u3 u2 RESULT OK

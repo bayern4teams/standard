@@ -1,0 +1,5 @@
+PROBE N1 same3: history key shapes [('id',)]; undo exit 0 statuses ['undone', 'done'], rows holding a written name 400, restored True: std writeback undo: binding 2: batch 1 undone, 1200 rows put back, rows skipped: 0
+FPROBE N1 chain3: history key shapes [('id',)]; undo exit 0 statuses ['undone', 'done'], rows holding a written name 0, restored True: std writeback undo: binding 2: batch 1 undone, 1200 rows put back, rows skipped: 0
+.PROBE N2 crash apply exit 70: batch running, chunks_done 1/12
+PROBE N2 resumed: history key shapes {shape, rows} [(['id'], 148), (['id', 'note'], 1052)]
+PROBE N2 undo after mixed-shape batch: exit 0 statuses ['undone', 'done'], rows holding a written name 148, restored False: std writeback undo: binding 2: batch 1 undone, 1052 rows put back, rows skipped: 148

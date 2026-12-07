@@ -84,3 +84,26 @@ Graphs: not used.
 - Limit: if a key column of the batch was dropped since, the undo fails with a SQL error before it changes anything (no Fix text).
 - Graphs: not used.
 - Final run b-rt10-3: 3 failed (tests/unit/test_writeback_undo.py called keys_statement/rows_statement with the old signature), 559 passed; fixed by making the key names optional; rerun b-rt10-4.
+
+## Red team round 3 (2026-12-08): RT-14 found, all fixes hold
+
+### STATE
+
+- Done: re-ran the round-2 and round-3 probe files of P1-S09 plus my new file at the branch tip
+  (`83fd0cf`, server worktree `~/std-run/rt3-s10` from a bundle); contract + regression + unit
+  (`37 passed`, `redteam/raw/s10r3-contract.log`); RT-6 (19 sequences) and RT-7 re-run here (the
+  S09 round 3 left them NOT RUN) — both PASS. Report: `REDTEAM.md`, section Round 3.
+- New FAIL RT-14 (MEDIUM): a re-key landing between two chunks of one in-place batch (crash,
+  `UPDATE work.source_binding SET row_key`, resume) leaves the history with two key shapes;
+  `undo.py::load_undo` reads the names of the last history row only, so the undo exits 0 and marks
+  the batch `undone` with 148 of 1200 rows still holding the written name. Repro:
+  `redteam/probe_s10_r3_new.py::test_n2_rekey_between_chunks_of_one_batch`, raw
+  `redteam/raw/s10r3-new2.probe.txt`. Needs the implementer (or the lead as OWNER, #154).
+- Closed: RT-12 (the trigger `work.raw_cell_parts_exist()` refuses the dangling-part insert).
+  Carried: RT-4, RT-11, RT-13, renamed-key-column (all re-verified unchanged), RT-8 (S11).
+- Guards: run 1 7 of 8 (P1-S03's committed test file, not mine; both runs logged in `redteam/raw/`),
+  retry after `daf0f4e` 8 of 8 exit 0.
+- Next: nothing for the red team; RT-14 goes to the implementer/lead. If it is fixed, the exact
+  re-check command: `std-server run 'cd ~/std-run/rt3-s10 && flock /tmp/std-heavy-2.lock
+  uv run pytest -q -p no:randomly --runxfail -s tests/probe_s10r3/test_probe_s10_r3_new.py'`.
+- Graphs (E1): not used (the fix functions of `undo.py` read directly).

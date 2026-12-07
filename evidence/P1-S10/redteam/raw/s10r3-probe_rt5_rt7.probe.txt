@@ -1,0 +1,10 @@
+PROBE RT5 pg: apply holds lock while undo starts=True; undo of A exit 1: error: another `std writeback` command is running for binding 5. Fix: wait for it, then run undo again; apply B exit 0; batches {1: ('id_status', 'done'), 2: ('id_status', 'done')}
+PROBE RT5 pg: rows not equal to batch B's mapping after the race: 0
+PROBE RT5 pg: undo holds lock=True; apply during undo exit 1 (error: another `std writeback apply` is running for binding 5. Fix: wait for it, then run apply again); undo exit 0; apply batches 2; table == state after A: True
+PROBE RT5 pg: two undos of batch A at once: exit codes [0, 1]; undo batches 2; messages ['error: another `std writeback` command is running for binding 5. Fix: wait for it, then ru', 'std writeback undo: binding 5: batch 1 undone, 39606 rows put back, rows skipped: 0']
+.PROBE RT5 ch: lock held=True; undo exit 1: error: another `std writeback` command is running for binding 3. Fix: wait for it, then run undo again; map and rows unchanged=True
+PROBE RT5 ch: undo after the lock was released: exit 0: std writeback undo: binding 3: batch 1 undone, 0 map rows restored, rows skipped: 0
+.PROBE RT7 inplace: manual state: 50 already put back, 7 hand-changed, 4 deleted, 2 set back by hand (ID kept); undo exit 0: std writeback undo: binding 2: batch 1 undone, 419 rows put back, rows skipped: 11
+PROBE RT7 inplace: reported ('419', '11'); rows still holding a written name 0; hand-reset rows still holding a written ID 0 of 2
+PROBE RT7 inplace: rerun after a crash before the bookkeeping: exit 1: error: the undo of batch 1 put back no row and skipped 11, so the batch stays done. Fix: the rows no longer hold what the batch wrote (changed since, or by a newer batch); undo the newer batch first (work.write_batch, binding 2)
+.PROBE RT7 id_status: 100 already put back, 11 hand-changed; undo exit 0: std writeback undo: binding 5: batch 1 undone, 5828 rows put back, rows skipped: 11

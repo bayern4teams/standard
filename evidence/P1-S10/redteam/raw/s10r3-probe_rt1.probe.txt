@@ -1,0 +1,10 @@
+PROBE RT1 apply with 7 odd cells exit 0: std writeback apply: binding 1: batch 1 done, 1 chunks, 127 rows updated in this run
+PROBE RT1 cell '["half a", "half b"]': ids [None, None] statuses ['needs_review', 'needs_review']
+PROBE RT1 cell '["vvhdey 0006", "half c"]': ids [None, None] statuses ['invalid', 'needs_review']
+PROBE RT1 cell '["half d", "vvhdey 0006"]': ids [None, None] statuses ['needs_review', 'invalid']
+PROBE RT1 cell '["half a", "half a"]': ids [None, None] statuses ['needs_review', 'needs_review']
+PROBE RT1 cell '["half e"]': ids [None] statuses ['needs_review']
+PROBE RT1 cell '[]': ids [] statuses []
+PROBE RT1 cell '["half z", "half a"]': ids [] statuses ['needs_review']
+PROBE RT1 apply 2 after part 9990 got a mapping: exit 0; cell [half a, half b] -> ([88, None], ['resolved', 'needs_review'])
+PROBE RT1 undo of batch 2 exit 0: std writeback undo: binding 1: batch 2 undone, 2 rows put back, rows skipped: 0; undo of batch 1 exit 0: std writeback undo: binding 1: batch 1 undone, 127 rows put back, rows skipped: 0; table restored True

@@ -1,0 +1,52 @@
+PROBE N1 same3: history key shapes [('id',)]; undo exit 0 statuses ['undone', 'done'], rows differing from the loaded table 0, restored True: std writeback undo: binding 2: batch 1 undone, 1200 rows put back, rows skipped: 0
+.PROBE N1 chain3: history key shapes [('id',)]; undo exit 0 statuses ['undone', 'done'], rows differing from the loaded table 0, restored True: std writeback undo: binding 2: batch 1 undone, 1200 rows put back, rows skipped: 0
+.PROBE N2 crash apply exit 70: batch running, chunks_done 1/12
+PROBE N2 resumed: history key shapes {shape, rows} [(['id'], 148), (['id', 'note'], 1052)]
+PROBE N2 undo after mixed-shape batch: exit 0 statuses ['undone', 'done'], rows holding a written name 148, restored False: std writeback undo: binding 2: batch 1 undone, 1052 rows put back, rows skipped: 148
+FPROBE N3 RT-4 re-check: hand-set 3 IDs; undo exit 0, IDs surviving 0, restored True: std writeback undo: binding 2: batch 1 undone, 300 rows put back, rows skipped: 0
+.
+=================================== FAILURES ===================================
+__________________ test_n2_rekey_between_chunks_of_one_batch ___________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=32795)
+src_pg = PgServer(role='src_pg', host='127.0.0.1', port=32797)
+work_db = WorkDb(name='stdwork_42b5e30214ed', server=PgServer(role='refdb', host='127.0.0.1', port=32795))
+tmp_path = PosixPath('/tmp/pytest-of-template/pytest-8/test_n2_rekey_between_chunks_o0')
+rng = <random.Random object at 0xf1e6770>
+
+    def test_n2_rekey_between_chunks_of_one_batch(
+        refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path, rng: random.Random
+    ) -> None:
+        """Crash after chunk 1, a DBA re-keys the table (the profile stores it), resume, undo.
+        The batch history now holds rows of two key shapes. Safety assertion only: the undo must not
+        exit 0 with the table unrestored."""
+        with entities(refdb, "skill", [[english("canon a")], [english("canon b")]]) as ids:
+            units = [exact(spellings("red one"), ids[0]), exact(spellings("green one"), ids[1])]
+            with world(refdb, src_pg, work_db, tmp_path, rng, units, entity_type="skill", per_raw=200) as w:
+                before = table_hash(w.db)
+                crashed = w.apply(chunk_rows=100, extra_env={CRASH: "1"})
+                [b] = w.batches()
+                say(f"N2 crash apply exit {crashed.returncode}: batch {b['status']}, chunks_done {b['chunks_total'] and b['chunks_done']}/{b['chunks_total']}")
+                set_key(w.work, w.binding_id, ["id", "note"])
+                w.apply_ok(chunk_rows=100)  # the same batch resumes with the new key shape
+                shapes = work_rows(
+                    w.work,
+                    "SELECT (SELECT array_agg(k) FROM jsonb_object_keys(row_key) k) AS ks, count(*) "
+                    "FROM work.write_history WHERE batch_id=%s GROUP BY 1", [b["batch_id"]])
+                say(f"N2 resumed: history key shapes {{shape, rows}} {[(r['ks'], r['count']) for r in shapes]}")
+                code, printed = undo(w.env, w.binding_id, b["batch_id"])
+                st = [x["status"] for x in batches(w.work, w.binding_id)]
+                written = {r["new_value"] for r in work_rows(
+                    w.work, "SELECT DISTINCT new_value FROM work.write_history WHERE batch_id=%s", [b["batch_id"]])}
+                left = sum(1 for v in source_rows(w.db).values() if v[0] in written)
+                restored = table_hash(w.db) == before
+                say(f"N2 undo after mixed-shape batch: exit {code} statuses {st}, rows holding a written "
+                    f"name {left}, restored {restored}: {last(printed)}")
+>               assert not (code == 0 and not restored), "undo exits 0 and marks the batch undone, table not restored"
+E               AssertionError: undo exits 0 and marks the batch undone, table not restored
+E               assert not (0 == 0 and not False)
+
+tests/probe_s10r3/test_probe_s10_r3_new.py:102: AssertionError
+=========================== short test summary info ============================
+FAILED tests/probe_s10r3/test_probe_s10_r3_new.py::test_n2_rekey_between_chunks_of_one_batch
+1 failed, 3 passed in 19.65s
