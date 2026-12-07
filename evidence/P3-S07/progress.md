@@ -187,3 +187,16 @@
   evidence/P2-S06 paths) and d7c3012 (LEAD changed docs/backlog.md) — neither is this step's,
   neither fixable from here.
 - Next: nothing; the red team starts from here.
+
+## Q5 mutation gate deep rerun (2026-12-08, lead-directed)
+
+Graphs (#164): not used. Deep rerun attempted; the gate trivial-passes: MUTATE.txt (locked)
+lists NO module and NO M test (03 §6 #167; marking a test M changes the plan — owner
+question MUT-M, 8e1446e), so mutation.json is regenerated as {modules: [], reason:
+"no modules"} without running mutmut. trivial pass (locked MUTATE.txt) — the honest
+outcome for this step despite writeback/propagate.py and entities/pit.py (both core)
+having moved since (6bfa97d, c474122 lock-wait, d7952ad naive --date). Log: direct run,
+gate exit 0. No SURVIVORS.md: mutmut did not run, so there are no named survivors.
+
+Next: owner item (MUT-M) decides whether T01-T05 get an M; until then this step has no
+mutation coverage of its core modules.
