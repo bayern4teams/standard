@@ -437,3 +437,42 @@ Done:
 
 Next: lead triage of findings 1-3 (all small, in `wikidata.py::term` and `vocab.py::pairs`);
 finding 1 must land before the P0-S17 QLever fetch.
+
+## Implementer — red team round-1 fixes (2026-12-07, head e962c0c)
+
+Findings 1-3 fixed via PROCESS-1 (tests first, RED shown, then impl). Graphs not used (#164): no
+indexed graph project for this cwd; the two loaders and the new test file were read directly.
+
+- TEST `7d30d41` (before any src change): `tests/contract/p0_s12/test_p0_s12_redteam1.py`, 15 tests
+  calling `parse()` directly (the probes' pure shape, no containers). RED: `8 failed, 7 passed`
+  (`~/std-logs/s12-rt1-red.log`; the failure set is exactly F1 + F2 + the falsy class of F3 —
+  `aliases/maps_to: 0`, `""`, `{}` loaded silently; the wrong-typed non-falsy values
+  `5 hello true` were already rejected).
+- F1 `wikidata.py::decode_escapes` (was `re.sub(r"\\(.)", …)` dropping the backslash of every
+  unknown escape): the Turtle escape set the cited W3C TSV §4.1.2 binds is now decoded —
+  `\t \n \r \b \f \" \' \\` plus `\uXXXX`/`\UXXXXXXXX` — and anything outside it keeps its
+  backslash verbatim (no silent corruption; also `\uD800`-class and >U+10FFFF code points, which
+  name no character). The plan text is silent on these inputs (checked 10-phase-0.md P0-S12 and
+  reference-data-setup §4.11): keep-the-backslash is the documented choice, in the function's
+  docstring. Re-run of `redteam/probe1_w3c_tsv_escapes.py`: escapes decode (`café`,
+  `😀 emoji`, tab, newline, quote; `"a\xb"` stays `a\xb`). The probe's own café line still
+  prints FAIL from its bug, not the loader: its `row()` hard-codes `?lang='"en"'` while its
+  assertion filters `l == "fr"` — its raw round-1 output shows the same (`cafu00e9` stored under
+  `'en'`); the contract test pins the decode with a correct `?lang` column.
+- F2 `vocab.py::UniqueKeySafeLoader` (a `yaml.SafeLoader` whose `construct_mapping` refuses a
+  duplicate key) + `parse` uses `yaml.load(..., Loader=UniqueKeySafeLoader)` and turns
+  `DuplicateMappingKey` into the coded `LoaderError` naming the key (`vocabulary.yaml has a
+  mapping with the duplicate key 'id'; …`). Item-level `id` duplication (T07) is unchanged.
+- F3 `vocab.py::pairs`: `item.get(key) or []` replaced by an explicit type check — missing/null
+  means no entries, any other non-list is the coded schema error naming item and key (finding 3's
+  suggested `is list or None` rule).
+- GREEN: new file `15 passed` (`~/std-logs/s12-rt1-green-new.log`); step suite
+  `1 failed, 26 passed` (`~/std-logs/s12-rt1-green-suite.log` — the one failure is T02
+  `release wikidata/<date> missing`, the parked owner release, unchanged);
+  `tests/unit/test_refdata_wikidata_vocab.py test_refdata_stage.py` `48 passed`,
+  `tests/unit/test_refdata_loaders.py test_refdata_seed.py` `47 passed`
+  (`s12-rt1-green-unit.log`, `-unit2.log`). Probe 2 re-run: duplicate keys and falsy aliases
+  rejected naming the key, `aliases: null` still loads.
+- Open questions: none new. The mutation gate was NOT re-run (hours; OOM-box rule — the lead's
+  2026-12-07 gate covers the old bytes; these changes add kill surface, they do not remove
+  tests; the new file is not in the MUTATE/pyproject selection, a lead decision).

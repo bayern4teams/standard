@@ -13,6 +13,7 @@ it. A concept's `external_id` is the item `id`, its `concept_type` the `kind`; n
 
 from __future__ import annotations
 
+import collections.abc
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +30,31 @@ KINDS = ("seniority", "job_function", "employment_type")
 FIX = "Fix: correct the list and have the owner approve the new file with `std vocab approve`"
 
 
+class DuplicateMappingKey(Exception):
+    """One mapping of the document has this key twice (raised by `UniqueKeySafeLoader`)."""
+
+    def __init__(self, key: object) -> None:
+        super().__init__(str(key))
+        self.key = key
+
+
+class UniqueKeySafeLoader(yaml.SafeLoader):
+    """`yaml.SafeLoader` that refuses duplicate mapping keys: YAML 1.2 requires them unique,
+    but the plain loader is last-key-wins and collapses a duplicate before validation sees it,
+    which silently loses an item inside an approved file (red team P0-S12 round 1, F2)."""
+
+    def construct_mapping(self, node: yaml.nodes.MappingNode, deep: bool = False) -> Any:
+        self.flatten_mapping(node)
+        seen: set[Any] = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            if isinstance(key, collections.abc.Hashable):  # unhashable keys: the loader's error
+                if key in seen:
+                    raise DuplicateMappingKey(key)
+                seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
 def text(item: dict[str, Any], key: str, where: str) -> str:
     value = item.get(key)
     if not isinstance(value, str) or not value.strip():
@@ -39,12 +65,19 @@ def text(item: dict[str, Any], key: str, where: str) -> str:
 def pairs(
     item: dict[str, Any], key: str, fields: tuple[str, str], where: str
 ) -> list[tuple[str, str]]:
-    """The entries of `aliases` or `maps_to` as (first field, second field)."""
-    entries = item.get(key) or []
-    if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+    """The entries of `aliases` or `maps_to` as (first field, second field). A missing or null
+    value means no entries; any other value must be a list of mappings — a falsy non-list
+    (`aliases: 0`, `aliases: ""`) is the wrong type, not an empty list (red team P0-S12 round 1,
+    F3)."""
+    value = item.get(key)
+    if value is None:
+        entries: list[Any] = []
+    elif not isinstance(value, list) or not all(isinstance(e, dict) for e in value):
         raise LoaderError(
             f"{where} has {key!r} that is not a list of {{{', '.join(fields)}}}. {FIX}"
         )
+    else:
+        entries = value
     return [
         (text(e, fields[0], f"{where} {key}"), text(e, fields[1], f"{where} {key}"))
         for e in entries
@@ -59,7 +92,12 @@ def parse(folder: Path) -> Parsed:
             "list with `std vocab load --file F`"
         )
     try:
-        items = yaml.safe_load(files[0].read_text(encoding="utf-8"))
+        items = yaml.load(files[0].read_text(encoding="utf-8"), Loader=UniqueKeySafeLoader)
+    except DuplicateMappingKey as exc:
+        raise LoaderError(
+            f"{FILE} has a mapping with the duplicate key {exc.key!r}; YAML requires unique "
+            f"keys. {FIX}"
+        ) from exc
     except yaml.YAMLError as exc:
         raise LoaderError(f"{FILE} is not valid YAML ({exc}). {FIX}") from exc
     if not isinstance(items, list) or not items:

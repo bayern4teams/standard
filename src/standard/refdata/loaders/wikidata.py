@@ -39,11 +39,34 @@ ATTRIBUTES = {
 KINDS = {"label": "wikidata_label", "alias": "wikidata_alias"}
 ESCAPES = {"t": "\t", "n": "\n", "r": "\r", "b": "\b", "f": "\f", '"': '"', "'": "'", "\\": "\\"}
 LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"(?:@[A-Za-z0-9-]+|\^\^<[^>]*>)?')
+# Turtle's full escape set (W3C TSV §4.1.2 serializes literals "in the format specified by
+# Turtle"): one-char escapes plus \uXXXX and \UXXXXXXXX (lower-case u, upper-case U).
+_TURTLE_ESCAPE = re.compile(r"\\(u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|.)")
+
+
+def decode_escapes(text: str) -> str:
+    """Decode one Turtle string body (W3C TSV §4.1.2). `\\t` `\\n` `\\r` `\\b` `\\f` `\\"`
+    `\\'` `\\\\` and `\\uXXXX` / `\\UXXXXXXXX` decode; anything else keeps its backslash. The plan
+    is silent on escapes outside Turtle's set, and a value that is not a character at all (a
+    surrogate or a code point above U+10FFFF): silently dropping the backslash corrupts a
+    round-trippable byte sequence into different text (red team P0-S12 round 1, F1), so the
+    bytes survive verbatim and stay detectable."""
+
+    def one(match: re.Match[str]) -> str:
+        escape = match[1]
+        if len(escape) == 1:
+            return ESCAPES.get(escape, "\\" + escape)
+        code_point = int(escape[1:], 16)
+        if code_point > 0x10FFFF or 0xD800 <= code_point <= 0xDFFF:
+            return "\\" + escape
+        return chr(code_point)
+
+    return _TURTLE_ESCAPE.sub(one, text)
 
 
 def term(raw: str, file: str) -> str:
-    """The value of one TSV term: `<iri>` gives the IRI, `"text"@lang` the text, anything else
-    (a number, a boolean) itself."""
+    """The value of one TSV term: `<iri>` gives the IRI, `"text"@lang` the decoded text
+    (`decode_escapes`), anything else (a number, a boolean) itself."""
     if raw.startswith("<") and raw.endswith(">"):
         return raw[1:-1]
     if raw.startswith('"'):
@@ -53,7 +76,7 @@ def term(raw: str, file: str) -> str:
                 f"{file} has a literal that is not W3C TSV: {raw[:80]!r}. Fix: stop and ask the "
                 "owner; the query result format changed"
             )
-        return re.sub(r"\\(.)", lambda e: ESCAPES.get(e[1], e[1]), m[1])
+        return decode_escapes(m[1])
     return raw
 
 
