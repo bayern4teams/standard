@@ -273,3 +273,23 @@ history); the guard is OK on this step's range (`806c14d..HEAD`) and this commit
 `src/standard/`, `tests/pending.txt` and this file.
 
 Not verified: the mutation gate (`verify.sh --step` not run, by instruction).
+
+## Q5 mutation gate deep rerun (2026-12-08, lead-directed)
+
+Graphs (#164): not used (gate rerun only). Warm refdb volume (key 357229ba matches the
+current migration bytes including 0019; no re-seed). Deep profile applied temporarily in
+pyproject [tool.mutmut] per RT-ALL-02, reverted, not committed. Log:
+~/std-logs/q5-gate-P1-S02.log, gate exit 1.
+
+- src/standard/values/stream.py: kill_rate 0.7355 (467 killed + 3 timeout, 164 survived,
+  5 no tests), threshold 0.75 => FAIL. Recorded per Q5 instruction: no code or test change.
+  M module moved since the last (never-run-here) green: 210cb68 (0019 markers + per-value
+  failure). Survivors named in evidence/P1-S02/SURVIVORS.md with draft reasons; the
+  survivor mass is on the _merge/_load/_pg_rows/_ch_rows failure-marker paths the M tests
+  (T03/T06) do not reach.
+- src/standard/values/split.py: kill_rate 0.9524 (20 killed, 1 survived), threshold 0.75
+  => PASS.
+- unreached_tests: none (T03 and T06 reach stream/split functions in mutmut stats).
+
+Next: lead decides per survivor CLASS (selection-first vs in-process rule tests) per
+03 §6; rerun this gate after that.
