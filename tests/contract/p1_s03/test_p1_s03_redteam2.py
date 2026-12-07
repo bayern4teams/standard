@@ -128,7 +128,8 @@ def test_P1_S03_T90_line_comment_in_join_is_refused(
             ("hidden_limit", f"{ONE_TO_ONE} -- "),
         ):
             code, printed = set_context(env, binding_id, json.dumps({"join": join}), name)
-            refusal(work_db, db, code, printed, "join", name)
+            problem = refusal_problem(work_db, db, code, printed, "join")
+            assert problem is None, f"{name}: {problem}"
 
 
 def test_P1_S03_T90_line_comment_written_as_json_escapes_is_refused(
@@ -158,7 +159,8 @@ def test_P1_S03_T91_block_comment_markers_are_refused_everywhere(
     with world(refdb, src_pg, work_db, tmp_path, rng) as (env, binding_id, db):
         for name, spec in cases.items():
             code, printed = set_context(env, binding_id, json.dumps(spec), name)
-            refusal(work_db, db, code, printed, fields[name], name)
+            problem = refusal_problem(work_db, db, code, printed, fields[name])
+            assert problem is None, f"{name}: {problem}"
 
 
 def test_P1_S03_T91_context_key_outside_the_plan_is_refused_by_the_validator(
@@ -174,12 +176,16 @@ def test_P1_S03_T91_context_key_outside_the_plan_is_refused_by_the_validator(
             "columns": {"ch_context_dicts": "1"},
         }
         code, printed = set_context(env, binding_id, escaped(shadowed), "shadow")
-        validator_refusal(work_db, db, code, printed, "ch_context_dicts", "shadowed ;")
+        problem = refusal_problem(work_db, db, code, printed, "ch_context_dicts")
+        assert problem is None, f"shadowed ;: {problem}"
+        assert "refused by the database" not in printed, f"shadowed ;: {printed}"
 
         code, printed = set_context(
             env, binding_id, json.dumps({"columns": {"ch_context_dicts": 5}}), "shadow_int"
         )
-        validator_refusal(work_db, db, code, printed, "ch_context_dicts", "shadow int")
+        problem = refusal_problem(work_db, db, code, printed, "ch_context_dicts")
+        assert problem is None, f"shadow int: {problem}"
+        assert "refused by the database" not in printed, f"shadow int: {printed}"
 
         code, printed = set_context(
             env, binding_id, json.dumps({"columns": {"wizard": "1"}}), "unknown_key"
