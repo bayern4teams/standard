@@ -267,3 +267,53 @@ survivors, so no SURVIVORS.md is required. `TESTS_FAIL.md` untouched (pre-impl R
 completed stats and mutmut cleanly, the verdict is a kill-rate result). Stats' evidence sql side
 effects reverted before commit; no orphan mutmut children (swept).
 
+
+## 2026-12-07 test-writer follow-up: gleif/ror record-builder survivors (RT-ALL-02)
+
+Graphs (#164): not used; raw files (`loaders/ror.py`, `loaders/gleif.py`,
+`loaders/__init__.py::columns`, the T01-T06 tests, `p0_s09_refdata.py`) plus the rerun
+note above and the survivor names in `mutation.json`.
+
+Selection-first, as ordered — result: selection alone cannot close the gap.
+- T01-T05 DO exercise parts of the record rules (statuses, name kinds, MSFT pair, ELF rows),
+  but they load the REAL releases: every LoaderError arm (missing record keys, status/name
+  type outside the plan, zip/csv layout errors, wrong field count, missing `.type` column,
+  empty files) never executes there, and per-record attributes (country/domain/lei/wikidata,
+  one-name-per-type order, parent-vs-kept rr rules, dedup, successor column) are not compared
+  per record at all — exactly where the 79 gleif + 83 ror survivors sit.
+- They also cannot enter `[tool.mutmut]` selection: the gate's stats phase dies at its 300 s
+  no-progress rule on any node that long (the T06 case, resolved by the ca3eb7f pin), and the
+  scratch run of the committed selection under the real releases took T02+T03+T05
+  `3 passed in 751.39 s` (`~/std-logs/q9-p0s09-scratch-selection.log`) — 4-6 min per node, and
+  mutmut reruns the covering nodes per mutant. (T01 duplicates T03's full GLEIF load; T04 is
+  the RSS-limit test, no coverage value — both were left out of the scratch run.)
+So the fix is new targeted tests, matching the note above that T01-T05 "deliberately" stay out
+of the gate selection.
+
+Done:
+- `tests/contract/p0_s09/test_p0_s09_mutants.py` (T90-T95; house pattern of the p0_s03/p0_s16/
+  p1_s04 `*_mutants.py`): drive `ror.record/read_json/parse` and `gleif.records/relationships/
+  csv_rows/parse/name` IN-PROCESS on releases this file writes itself in the sources' real
+  formats (no mocks, 03 §4; no containers, no refdata marker), asserting every per-record rule
+  exactly: full `_view` equality per record (names as an ORDERED list, relations, attributes),
+  the status arms (active/inactive/withdrawn; ISSUED/RETIRED/MERGED), name-group order (column
+  .10 before .2 in the file, names by NUMBER), lang-empty->None, empty-valued/empty-cell skips,
+  first-website PSL domain, preferred-vs-first-of-all external ids, parent/child/related,
+  ACTIVE-parent vs INACTIVE/other-type rr (kept once per key), successor column present/absent,
+  rows/expected counts, BOM, blank lines, directory entries, and every LoaderError text
+  (missing key per key, unknown status/name type, one-zip/one-member/one-v2 layout, dict root,
+  field count, 0-columns-headed, empty lei2/rr).
+- `pytest tests/contract/p0_s09/test_p0_s09_mutants.py -q`: 6 passed in 0.22 s
+  (`~/std-logs/q9-p0s09-mutants2.log`).
+- Selection: the 6 node ids added to `[tool.mutmut]` in a separate
+  `IMPL P0-S09: mutmut selection for the new M tests` commit (a TEST commit may not change
+  pyproject; pattern 244944e).
+- Scratch selection run of T02/T03/T05 under the real releases: 3 passed; its `save_sql`
+  rewrote no tracked evidence (the P0-S09 sql folder files are the pre-existing untracked set).
+
+Not covered by choice: the `norm.PslError` arm of `ror.record` (needs a STD_DATA_DIR without a
+psl release — an env state the harness cannot set in-process without monkeypatching) and
+`parse_delta` (P3-S02's consumer, has its own tests). Named here so a residual survivor in
+those lines is not a surprise.
+
+Next: the P0-S09 deep gate rerun (lead's schedule).
