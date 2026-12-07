@@ -2,28 +2,35 @@
   "modules": {
     "src/standard/db/migrate.py": {
       "core": true,
-      "kill_rate": 0.94,
-      "pass": true,
-      "problems": [],
+      "kill_rate": 0.8542713567839196,
+      "pass": false,
+      "problems": [
+        "kill rate 0.854 below 0.9",
+        "core survivors missing from evidence/P0-S04/SURVIVORS.md: standard.db.migrate.x_migrate__mutmut_53, standard.db.migrate.x_migrate__mutmut_56, standard.db.migrate.x_migrate__mutmut_69, standard.db.migrate.x_migrate__mutmut_70, standard.db.migrate.x_migrate__mutmut_71, standard.db.migrate.x_migrate__mutmut_72, standard.db.migrate.x_migrate__mutmut_73, standard.db.migrate.x_migrate__mutmut_74"
+      ],
       "survivors": [
-        "standard.db.migrate.x_applied__mutmut_10",
-        "standard.db.migrate.x_applied__mutmut_3",
-        "standard.db.migrate.x_applied__mutmut_4",
-        "standard.db.migrate.x_applied__mutmut_9",
-        "standard.db.migrate.x_migrate__mutmut_27",
         "standard.db.migrate.x_migrate__mutmut_30",
+        "standard.db.migrate.x_migrate__mutmut_53",
+        "standard.db.migrate.x_migrate__mutmut_56",
+        "standard.db.migrate.x_migrate__mutmut_69",
+        "standard.db.migrate.x_migrate__mutmut_70",
+        "standard.db.migrate.x_migrate__mutmut_71",
+        "standard.db.migrate.x_migrate__mutmut_72",
+        "standard.db.migrate.x_migrate__mutmut_73",
+        "standard.db.migrate.x_migrate__mutmut_74",
         "standard.db.migrate.x_status__mutmut_10",
         "standard.db.migrate.x_status__mutmut_7",
         "standard.db.migrate.x_status__mutmut_9"
       ],
       "threshold": 0.9,
       "totals": {
-        "killed": 141,
-        "survived": 9
+        "killed": 170,
+        "no tests": 17,
+        "survived": 12
       }
     }
   },
-  "pass": true,
+  "pass": false,
   "step": "P0-S04",
   "unreached_tests": []
 }

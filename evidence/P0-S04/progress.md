@@ -160,3 +160,24 @@ stands (`db/migrate.py` kill_rate 0.94 PASS, core threshold 0.90, 9 equivalent s
 SURVIVORS.md). Logs: `~/std-logs/q7-gate-P0-S04*.log`, `q7-sel-deep-diag.log`, `q7-cov-diag.log`,
 `q7-refdb-warm.log`, `q7-pyspy-T06-evidence.txt`.
 
+
+## 2026-12-07 deep rerun (RT-ALL-02, lead decision: T06 pin, commit ca3eb7f) — GATE RAN, BELOW THRESHOLD
+
+The T06 deep-hang root cause is fixed (inner `@given` pinned to `@settings(max_examples=200,
+deadline=None)`, ci-equivalent; `evidence/P0-S04/progress.md` Owner/lead items above are resolved).
+Deep was injected as the RT-ALL-02 `pytest_add_cli_args = ["--hypothesis-profile=deep"]` in
+`[tool.mutmut]` (temporary, reverted, never committed). refdb volume `std-test-refdb-357229ba`
+pre-warmed and kept. Full log: `~/std-logs/q8-gate-P0-S04.log` (~23 min total).
+
+Result (`mutation.json` rewritten by the gate): `src/standard/db/migrate.py` core,
+**kill_rate 0.854 below 0.90 => FAIL** — totals killed 170, survived 12, no-tests 17.
+12 survivors named with draft reasons in `SURVIVORS.md` (numbers renumbered vs the 0.94 run;
+the four old `x_applied` keyword-case survivors are now killed under the wider deep selection).
+Root of the shortfall is one untested path: the 17 no-test mutants are all
+`x__lock_timeout_error__mutmut_1..17` and six survivors are its call-site mutations — no accepted
+test drives `LockNotAvailable`, so the helper and its raise never execute. 170/182 (killed+killed-
+or-survived only) = 0.934; covering the lock-timeout path is a test-writer follow-up, after which
+the gate is expected back above 0.90. `TESTS_FAIL.md` untouched (that file records the pre-impl RED
+phase; this run completed stats and mutmut cleanly — the failure is a kill-rate verdict, captured by
+`mutation.json` + this note per the rerun convention). Gate process left no orphan mutmut children
+(swept); stats' evidence sql side effects reverted before commit.
