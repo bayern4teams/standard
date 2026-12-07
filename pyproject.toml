@@ -124,6 +124,7 @@ pytest_add_cli_args_test_selection = [
   "tests/contract/p0_s04/test_p0_s04_mutants.py::test_P0_S04_T90_lock_timeout_error_names_holder_and_timeout",
   "tests/contract/p0_s04/test_p0_s04_mutants.py::test_P0_S04_T91_advisory_lock_wait_gives_up_after_the_bound",
   "tests/contract/p0_s04/test_p0_s04_mutants.py::test_P0_S04_T92_cli_lock_timeout_exits_1_with_the_coded_message",
+  "tests/contract/p0_s04/test_p0_s04_mutants.py::test_P0_S04_T93_lock_timeout_names_none_found_when_no_relation_lock_holder",
   "tests/contract/p0_s05/test_p0_s05_events.py::test_P0_S05_T01_record_writes_outbox_row_only_for_ref_actions",
   "tests/contract/p0_s05/test_p0_s05_events.py::test_P0_S05_T02_apply_pending_applies_once",
   "tests/contract/p0_s05/test_p0_s05_events.py::test_P0_S05_T04_failing_handler_stops_processing",
