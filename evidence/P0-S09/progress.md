@@ -317,3 +317,20 @@ psl release — an env state the harness cannot set in-process without monkeypat
 those lines is not a surprise.
 
 Next: the P0-S09 deep gate rerun (lead's schedule).
+
+## 2026-12-07 — RT-ALL-02 deep rerun: PASS after the record-builder tests (test-writer + lead)
+
+- Gate (`scripts/mutation_gate.py --step P0-S09`, deep profile, `~/std-logs/q9-gate-P0-S09.log`):
+  all three listed loaders pass the step's 0.75 floor — `loaders/ror.py` 0.917 (was 0.570),
+  `loaders/gleif.py` 0.864 (was 0.728), `loaders/elf.py` 0.774 (unchanged, already passing).
+  `evidence/P0-S09/mutation.json`. The class the previous rerun named — the `x_record`/`x_records`
+  per-field rules — is what P0-S09-T90..T95 (test commit e3e9356/6aa2545, selection 47fa76d)
+  killed; the six in-process tests run in 0.22 s (`~/std-logs/q9-p0s09-mutants3.log`), inside the
+  per-mutant budget, no stall risk (selection-first was tried and recorded above as insufficient).
+- Residual survivors (peripheral files: no SURVIVORS.md duty, 03 §6; draft classes): ror keeps
+  16 (`x_record` 9, `x_read_json` 7 — string-variant and order-permutation equivalents of the
+  mapping rules the T90-T93 tables already pin), gleif keeps 34 + 11 no-tests (`x_records` 20,
+  `x_csv_rows`/`x_parse`/`x_relationships` — format-literal variants; the no-tests sit in the
+  zip-reading helpers whose real coverage runs through the subprocess release tests of the
+  pre-#143 style), elf keeps its 19 `x_parse` equivalents from the first rerun. None reaches the
+  floor.
