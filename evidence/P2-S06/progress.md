@@ -53,3 +53,19 @@ Graphs: not used (two world helpers and one gate read directly).
 Test-writer (lead, 2026-12-05): T03 retargeted from CLOSED_PORT to local /models stubs — the
 accepted P2-S08 T02 pin (closed endpoint => exit 5, no work.run row) made the closed-port
 variant unsatisfiable; preflight passes on the stub, no model is ever called. Gates still pinned.
+
+## Q5 mutation gate deep rerun (2026-12-08, lead-directed)
+
+Graphs (#164): not used. Gate rerun attempted; the gate cannot start:
+`tests/contract/p2_s06/MUTATE.txt` does not exist (never existed on this branch;
+`git log --all --` finds no such path). mutation_gate.py exits 1 with
+"MUTATE.txt missing: the test writer adds it with the step's contract tests" before
+running mutmut, so no mutation.json is produced (none existed for this step before
+either) and there are no survivors to name. FAIL recorded per Q5 (blocked, not fixed:
+MUTATE.txt is test-writer territory, locked to the implementer role). Note for the
+lead: the moved code touching this area (`review/` via the shared lock-wait helper,
+c474122) includes `review/queue.py`, a core module (02 §2, 0.90 threshold) that has no
+M-test/MUTATE input anywhere, so this step has zero mutation coverage.
+
+Next: test writer adds tests/contract/p2_s06/MUTATE.txt (modules + M tests, 03 §6 #167)
+or the lead records an owner item; then rerun this gate.
