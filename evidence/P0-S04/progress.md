@@ -229,3 +229,22 @@ next to the existing objid arm) in `lockwait.key_holder`.
 
 Next: the P0-S04 deep gate rerun (lead's schedule); the split-limit (53, 56) and x_status
 autocommit (7, 9, 10) equivalences and mutter 30 remain the named survivors.
+
+## 2026-12-07 — RT-ALL-02 deep rerun: PASS after T90-T93 (test-writer + lead)
+
+- Gate (`scripts/mutation_gate.py --step P0-S04`, deep profile, `~/std-logs/q9-gate-P0-S04-d.log`):
+  `src/standard/db/migrate.py: kill_rate=0.955 threshold=0.9 PASS` — 190 killed, 9 survived,
+  `evidence/P0-S04/mutation.json`. The previous 0.854 shortfall (17 no-test mutants of
+  `_lock_timeout_error` + the six call-site survivors) is closed: T90-T92 (test commit b6b20ad)
+  drive the real table-lock timeout, the bounded advisory wait and the CLI exit path, and T93
+  (5504afe) drives the `none found (they may have just ended)` arm through a pure advisory
+  blocker that `_HOLDERS` cannot see. `pytest tests/contract/p0_s04/test_p0_s04_mutants.py -q`:
+  4 passed in 16.3 s (`~/std-logs/q9-p0s04-mutants4.log`).
+- Gate note for the owner: three back-to-back reruns of the SAME inputs listed different survivor
+  NAMES (`x_migrate__mutmut_29` vs `30`, `x_applied__mutmut_9` in/out) while the rate stayed
+  0.955 — mutmut 3.8's string-variant enumeration is not run-stable. SURVIVORS.md therefore lists
+  every variant seen across the reruns, which the one-directional gate check accepts.
+- Residual survivors (all listed and justified in SURVIVORS.md): the informational key/url
+  arguments of the advisory wait (19, 28-30 — pinned by T91/T92 as the holder is unnameable until
+  the `key_holder` predicate lead above lands), the lowercased SQL keyword (36, plus 9 in the
+  first rerun), the `split("\n", 1)` limits (53/56) and the `status` autocommit arms (7/9/10).
