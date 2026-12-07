@@ -26,6 +26,7 @@ from psycopg import sql
 from psycopg.types.json import Jsonb
 
 from standard import events
+from standard.bindings.confirm import render_field
 from standard.bindings.heuristics import NAME_PATTERNS, name_entity_types
 from standard.config import Settings, SourceDbSettings
 from standard.db.ident import ch_ident, pg_ident
@@ -238,7 +239,14 @@ def model_vote(
         response.raise_for_status()
         answer = json.loads(response.json()["choices"][0]["message"]["content"])
         confidence = answer["confidence"]
-        if answer["entity_type"] not in enum or not 0 <= confidence <= 1:
+        # red team round 1, RT[5]: bool is a subclass of int and `0 <= True <= 1` holds; the
+        # schema says number, so a boolean is refused like any other wrong type.
+        if (
+            answer["entity_type"] not in enum
+            or isinstance(confidence, bool)
+            or not isinstance(confidence, (int, float))
+            or not 0 <= confidence <= 1
+        ):
             raise DetectError(f"the answer is outside the schema: {answer}")
         result |= {"entity_type": answer["entity_type"], "confidence": confidence}
     except Exception as exc:  # ponytail: any failure is recorded, none blocks the suggestion
@@ -369,7 +377,8 @@ def run(settings: Settings, name: str) -> str:
                 if suggested == "none":
                     none.append(f"{col.schema}.{col.table}.{col.column}")
     lines = [f"std bindings suggest: {name.lower()}: {done} suggested, {kept} already decided"]
-    lines += [f"no type found: {c}" for c in none]
+    # RT[2c]: the names come from the source database and may hold control characters.
+    lines += [f"no type found: {render_field(c)}" for c in none]
     return "\n".join(lines)
 
 

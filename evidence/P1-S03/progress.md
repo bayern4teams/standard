@@ -166,3 +166,47 @@ Logs: `~/std-logs/rt-p1s03-r2-{repro,probes,contract,model}.log` (copies committ
 Next / open: rows 3, 5, 10 stay FAIL for the implementer (all lows, none was claimed fixed);
 round 3 re-runs exactly these. T01/T02 re-run needs ≥ 8 GB free on the data path. No src/tests
 edited; no push (guard run logged after the commit).
+
+## Round-2 fixes (implementer, 2026-12-08; red-team round-2 rows 3, 5, 10)
+
+Graphs: not used (three known regions read directly: `validate_context`/`_check_texts`/
+`list_bindings` in `bindings/confirm.py`, `model_vote` and the suggest report in
+`bindings/detect.py`; the three repros lifted byte-level from `redteam/test_rt_round1.py`).
+
+Done:
+- TEST `f2bdda7` — `tests/contract/p1_s03/test_p1_s03_redteam2.py` (T90-T94, 8 tests) pins the
+  three items: a `--` join refused on RT[1d]'s `same=True` world (all `skills` equal, so the
+  count check cannot hide the finding — a noise-skills world refuses for the wrong reason and
+  the pin would pass unfixed); `/*`, `*/` refused in expressions and in the `ch_context_dicts`
+  texts; a `--` written as `\\u002d\\u002d` refused (decoded-value scan, the round-1 `\\u003b`
+  lesson); the `ch_context_dicts` shadow key and any `columns` key outside the plan's context
+  keys refused BY THE VALIDATOR (one clean line, never "refused by the database" — round-2 N1);
+  RT[2c]'s newline-and-tabs column name: `std bindings list` and the `no type found:` lines
+  print one line per row, six fields, hostile names as their quoted JSON spelling; RT[5]'s
+  `{"confidence": true}` refused as outside the schema, `false` too, `0.7` and the int `1`
+  still votes, `"0.5"` still not. Controls: single hyphen/en dash/`\\u0077` context stored
+  byte-exact. RED: 7 failed, 1 passed (`~/std-logs/p1s03-r2fix-red.log`).
+- IMPL (this commit) — `_check_texts`: refuses `--`, `/*`, `*/` beside `;` in every decoded
+  context text, checks each entry under its own name (no merged map a `columns` key can
+  shadow) and enforces the plan's context keys itself (the stream `CONTEXT_KEYS` whitelist
+  stays defense-in-depth, 02 §Context). `render_field` (new, confirm.py; used by `list_bindings`
+  and by the `no type found:` lines): a field holding a control character (or `\\x7f`, `\\u0085`,
+  `\\u2028`, `\\u2029` — everything `splitlines` can split on) prints as its quoted JSON
+  spelling, the `values.stream._escaped` pattern: one-to-one, never stripped, plain names
+  unchanged. `detect.model_vote`: `isinstance(confidence, bool)` refused before the range rule;
+  int/float and the range itself unchanged (wrong type takes the coded
+  "the answer is outside the schema" error already used for out-of-range).
+- GREEN: the new file 8 passed; `tests/contract/p1_s03 tests/unit` = **604 passed, 2 errors**
+  (`~/std-logs/p1s03-r2fix-green.log`) — the two errors are the `refdb_loaded` fixture's own
+  refusal (free disk 5.9 GB below the needed 8.0 GB, 03 §3 G2), the disk-bound case round 2
+  row 0 recorded as LIMIT; not code. `tests/unit` alone: 571 tests, all in the green 604.
+- The three round-1 repro nodes re-run byte-level from a scratch copy of `test_rt_round1.py`
+  (mechanical `REPO`-path fix only; `~/std-logs/p1s03-r2fix-probes.log`, 3 passed): RT[1d]
+  `--` in join: exit 1 stored {} (was exit 0 stored); RT[2c] list lines 9 forged row lines: []
+  (was 10 lines, 1 forged) with RT[2b] names still byte-exact; RT[5] conf_bool exit 0
+  suggested none vote {"error": "... outside the schema: {'entity_type': 'skill', 'confidence': True}"}
+  (was suggested skill, vote without error).
+
+Next / open: rows 15 and 16 stay OWNER (untouched); round-2 N3 (comma-join guard scope) stays
+a Known-guard-limit note, not code. Disk: the 5.9 GB data-path figure is the concurrent
+P0-S12 mutation gate's growth, above the 5 GB floor; nothing pruned.

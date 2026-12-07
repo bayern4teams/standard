@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -23,12 +24,15 @@ from psycopg.types.json import Jsonb
 from standard import events
 from standard.config import Settings, SourceDbSettings
 from standard.db.ident import ch_ident, pg_ident
-from standard.values.stream import Binding, ch_query, pg_query
+from standard.values.stream import CONTEXT_KEYS, Binding, ch_query, pg_query
 from standard.vocab import require_owner
 
 FORMATS = ("atomic", "json_array", "native_array")
 CONTEXT_PARTS = ("columns", "join", "ch_context_dicts")
 DICT_KEYS = {"name", "table", "key", "attr", "source_key"}
+# Text that hides the rest of a generated query (red team round 1, RT[1d]): `--` to the end of
+# the line, `/*` ... `*/` across lines. Together with `;` these are refused in every context text.
+COMMENT_MARKERS = ("--", "/*", "*/")
 SELECT_SQL = sql.SQL(
     "SELECT b.binding_id, b.schema_name, b.table_name, b.column_name, b.entity_type, "
     "b.value_format, b.delimiter, b.context, b.status, d.name AS db_name, "
@@ -78,12 +82,34 @@ def require_confirmed(settings: Settings, binding_id: int) -> None:
         )
 
 
+_UNSAFE_RENDER = re.compile(r"[\x00-\x1f\x7f\u0085\u2028\u2029]")
+
+
+def render_field(text: str) -> str:
+    """One rendered field of `std bindings list` (and of the suggest report) on one line (red
+    team round 1, RT[2c]): a source name holding a control character (a newline forges a row, a
+    tab forges a column) prints as its quoted JSON spelling — pure ASCII, one-to-one, still
+    recognisable, the pattern of `values.stream._escaped` for unstorable texts. A plain name
+    prints as written."""
+    return json.dumps(text, ensure_ascii=True) if _UNSAFE_RENDER.search(text) else text
+
+
 def list_bindings(settings: Settings, status: str | None) -> str:
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
         rows = work.execute(LIST_SQL, [status, status]).fetchall()
     head = "binding_id\tdb\tcolumn\tentity_type\tvalue_format\tstatus"
     lines = [
-        f"{r[0]}\t{r[9]}\t{r[1]}.{r[2]}.{r[3]}\t{r[4] or 'none'}\t{r[5]}\t{r[8]}" for r in rows
+        "\t".join(
+            (
+                str(r[0]),
+                render_field(r[9]),
+                render_field(f"{r[1]}.{r[2]}.{r[3]}"),
+                render_field(r[4] or "none"),
+                render_field(r[5]),
+                render_field(r[8]),
+            )
+        )
+        for r in rows
     ]
     return "\n".join([head, *lines])
 
@@ -308,22 +334,34 @@ def validate_context(
 
 
 def _check_texts(context: dict[str, Any], dicts: list[Any]) -> None:
-    """Every string that becomes SQL is text and holds no `;`, checked on the decoded JSON (a `;`
-    written as the escape `\\u003b` is a `;` too); the plan: any text with `;` is refused."""
+    """Every string that becomes SQL is text, holds no `;` and no SQL comment (`--`, `/*`, `*/`:
+    a comment hides the `LIMIT 0` of the check and the runtime WHERE of the stream query),
+    checked on the decoded JSON (a `;` written as the escape `\\u003b` is a `;` too, a `--` as
+    `\\u002d\\u002d` is a comment too); the plan: any text with `;` is refused. Each entry is
+    checked under its own name and the plan's context keys are enforced here (red team round 2,
+    N1: the merged `texts` map let a `columns` key named `ch_context_dicts` shadow the dicts
+    scan; the refusal must not depend on the stream layer running later)."""
     columns = context.get("columns", {})
     if not isinstance(columns, dict):
         raise BindingError('"columns" must be an object of text expressions. Fix: correct it')
-    texts: dict[str, Any] = {"ch_context_dicts": dicts, **columns}
+    unknown = sorted(set(columns) - set(CONTEXT_KEYS))
+    if unknown:
+        raise BindingError(
+            f"unknown context key {', '.join(unknown)}. Fix: use only {', '.join(CONTEXT_KEYS)}"
+        )
+    texts: list[tuple[str, Any]] = [("ch_context_dicts", dicts), *sorted(columns.items())]
     if "join" in context:
-        texts["join"] = context["join"]
-    for field, value in texts.items():
+        texts.append(("join", context["join"]))
+    for field, value in texts:
         if field != "ch_context_dicts" and not isinstance(value, str):
             raise BindingError(f'"{field}" must be text. Fix: write it as a JSON string')
-    for field, value in texts.items():
-        if ";" in json.dumps(value) or ";" in field:
+    for field, value in texts:
+        blob = json.dumps(value)
+        marker = next((m for m in (";", *COMMENT_MARKERS) if m in blob or m in field), None)
+        if marker is not None:
             raise BindingError(
-                f"\"{field}\" contains a ';'. Fix: remove it; the context is one expression per "
-                "key and one join, never a second statement"
+                f'"{field}" contains a {marker!r}. Fix: remove it; the context is one expression '
+                "per key and one join, never a second statement and never a comment"
             )
 
 
