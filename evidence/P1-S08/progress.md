@@ -171,3 +171,27 @@ to 60 encoded characters (`CH_ENCODED_MAX`); Unicode, spaces and the fixed hosti
 The bound 60 is the test writer's choice (database + table + margin inside the 255-byte file name limit); see the server log below.
 Proof: `tests/contract/p1_s08/test_p1_s08_hostile.py` on the server, three runs at `771cdde` (logs `b-s09-test-A1`, `-A2`, `-A3`),
 all exit 0: `9 passed in 34.36s`, `9 passed in 34.31s`, `9 passed in 35.78s`.
+
+## Red team, round 1 (2026-12-08)
+
+Graphs: not used (#164): no indexed graph project for this cwd; `writeback/ddl.py`, `cli.py`,
+`config.py`, `db/ident.py`, `bindings/confirm.py`, all five contract files, `p1_s08_world.py` and
+`p1_s04_world.py` were read directly.
+
+Done: contract suite re-run at `099fcc8` (`20 passed in 81.38s`, 0 skipped, solo session,
+`~/std-logs/rt-s08-suite-1.log`); clean-clone re-run (`git clone` + `uv sync --frozen`,
+`20 passed in 76.23s`, scratch removed); mutation gate for the step (vacuous-pass per #167, fresh
+`evidence/P1-S08/mutation.json`); 5 own probes (`redteam/test_rt_p1s08.py`, run by copying into
+`tests/contract/p1_s08/` and removing — P0-S16 pattern); RT-ALL-03/04/05/06 and the test-quality
+read; `REDTEAM.md` written. Result: 12 PASS, 0 FAIL, 0 LIMIT, 1 OWNER (OWNER-1: mode W ClickHouse
+never creates `std_dict`, so its dictionary can never load — design question), 1 DEFERRED (the
+full `verify.sh --cloud --step P1-S08`, hours on this box with sibling children running).
+
+Next: nothing for this role until round 2 — re-check OWNER-1 only if the lead routes it back,
+and re-run the probes if `ddl.py` changes; `redteam/test_rt_p1s08.py` RT08-03 must be updated
+when the mode-W design lands.
+
+Open questions seen by red team: OWNER-1 (mode-W `std_dict` creation and the mode-W privilege
+story, 26.8 has no grantable `EXCHANGE TABLES`); test-writer open questions 3 and 4 are still
+unresolved and bound into the gate pass and OWNER-1; a `.env` block literally named `<x>_dict`
+cannot use `PASSWORD` (lazy `_SRC_KEY` regex, ponytail note) — owner-docs line.

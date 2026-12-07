@@ -1,0 +1,19 @@
+# raw outputs, P1-S08 red team round 1 (2026-12-08, 099fcc8)
+
+## suite re-run (rt-s08-suite-1.log)
+20 passed in 81.38s (0:01:21)
+EXIT=0
+
+## clean clone (rt-s08-cleanclone.log, clone + uv sync --frozen at 099fcc8)
+....................                                                     [100%]
+20 passed in 76.23s (0:01:16)
+
+## probes, final run (rt-s08-probes-4.log: 5 probes)
+.....                                                                    [100%]
+5 passed in 29.68s
+
+## OWNER-1 excerpt (rt-s08-probes-3.log)
+E                 error: the dictionary of binding 1 did not load: Received ClickHouse exception, code: 516, server response: Code: 516. DB::Exception: std_dict: Authentication failed: password is incorrect, or there is no user with such name. (AUTHENTICATION_FAILED) (for url http://127.0.0.1:35065) | Code: 516. DB::Exception: std_dict: Authentication failed: password is incorrect, or there is no user with such name. (AUTHENTICATION_FAILED) (version 26.8.2.7 (official build)). The previous map i
+
+## mutation gate
+mutation_gate: OK, no modules in tests/contract/p1_s08/MUTATE.txt (evidence/P1-S08/mutation.json)
