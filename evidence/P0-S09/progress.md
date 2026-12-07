@@ -245,3 +245,25 @@ the 300 s rule; outside the gate the same selection hard-fails the same test wit
 stands (`{"modules": [], "reason": "no modules"}` — predates this MUTATE.txt; no verdict for
 gleif/elf/ror is producible on the current harness until the owner items land).
 
+
+## Mutation gate rerun 2026-12-07 (deep profile; T06 pin ca3eb7f): GATE RAN — BELOW THRESHOLD on 2 of 3 modules
+
+The T06 root cause above is fixed (inner `@given` pinned to `@settings(max_examples=200,
+deadline=None)`, ci-equivalent; lead decision 2026-12-07). Deep injected as the RT-ALL-02
+`pytest_add_cli_args = ["--hypothesis-profile=deep"]` (temporary, reverted, never committed);
+`std-test-refdb-357229ba` warm. Full log `~/std-logs/q8-gate-P0-S09.log` (~16 min). First completed
+run of this step — `mutation.json` rewritten.
+
+All three modules are non-core (threshold 0.75, #205): `elf.py` kill_rate **0.774 PASS**
+(65 killed / 19 survived); `gleif.py` **0.728 FAIL** (241 killed, 79 survived, 11 no-test);
+`ror.py` **0.570 FAIL** (110 killed, 83 survived). Survivors concentrate in the record builders:
+`x_record` 66/83 of ror, `x_records` 53/79 of gleif (field-mapping rules), `csv_rows` 11 and
+`relationships` 8 in gleif, `x_parse` 19 in elf. The M test T06 checks a representative subset of
+the field rules; full coverage of the per-record rules lives in the real-release tests T01-T05,
+which `MUTATE.txt` deliberately keeps out of the gate selection. Closing the gap is a
+test-writer/owner call (widen T06's generated releases, or admit more tests to `MUTATE.txt` — both
+LOCKED territory; test-writer open question 1 anticipated exactly this for `elf.py`). No core
+survivors, so no SURVIVORS.md is required. `TESTS_FAIL.md` untouched (pre-impl RED record; this run
+completed stats and mutmut cleanly, the verdict is a kill-rate result). Stats' evidence sql side
+effects reverted before commit; no orphan mutmut children (swept).
+
