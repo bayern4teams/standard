@@ -394,3 +394,17 @@ the 300 s rule; outside the gate the same selection hard-fails the same test wit
 `evidence/P0-S12/mutation.json` was never written by a completed run (a failed run writes nothing);
 no verdict for wikidata/vocab is producible on the current harness until the owner items land.
 
+
+## Mutation gate rerun 2026-12-07 (deep profile; T06 pin ca3eb7f): GATE RAN — PASS
+
+The T06 root cause above is fixed (inner `@given` pinned to `@settings(max_examples=200,
+deadline=None)`, ci-equivalent; lead decision 2026-12-07, TEST commit ca3eb7f). Deep injected as
+the RT-ALL-02 `pytest_add_cli_args = ["--hypothesis-profile=deep"]` (temporary, reverted, never
+committed); `std-test-refdb-357229ba` warm. Full log `~/std-logs/q8-gate-P0-S12.log` (~11 min).
+First completed run of this step — `mutation.json` now written.
+
+Both modules are non-core (threshold 0.75): `wikidata.py` kill_rate **0.771 PASS** (138 killed,
+41 survived); `vocab.py` **0.845 PASS** (164 killed, 30 survived). Gate verdict OK; no core
+survivors, so no SURVIVORS.md required. `TESTS_FAIL.md` untouched (pre-impl RED record). Stats'
+evidence sql side effects reverted before commit; no orphan mutmut children (swept).
+
