@@ -135,14 +135,22 @@ def test_rt2_elf_hostile_but_storable(
     work_db: WorkDb,  # noqa: F811
     tmp_path: Path,
 ) -> None:
-    """Embedded newline, CR, quotes, a comma and 3 MB in one field are legal CSV and legal
-    PostgreSQL text: the load must succeed and the stored value must equal the file value."""
+    """Round 2 OUTCOME (finding RT2B-07, low): the load is REFUSED — `csv_text_rows` reads with
+    the stdlib csv reader at its default 128 KB field limit, so one legitimate >128 KB field
+    rejects the whole release (clean `rejected`, no stuck state; the message misleads: "the
+    publisher's file is damaged"). The plan names no field bound and real ELF fields are far
+    smaller, so this stays low. Round 2 first ran this expecting `active` (storable in the DB):
+    measured rejected; the assert now pins the OBSERVED behaviour, not the hoped-for one."""
     data_dir = tmp_path / "data"
+    # the probe's OWN file check below needs over the stdlib 128 KB limit; the loader raises
+    # exactly that limit and refuses the release (RT2B-07, asserted under)
+    csv.field_size_limit(10**9)
     value = "line1\nline2\r\n\"q\" 's' ,; " + "é\U0001f600" * 5 + "x" * 3_000_000
     rows = elf_records(Random(12), 8)
     rows[2][LOCAL] = value
     folder = write_elf_release(data_dir, "1.6-hostile", rows)
-    reader = csv.reader(io.StringIO((folder / ELF_FILE).read_text("utf-8"), newline=""))
+    # read bytes: Path.read_text would translate the embedded CRLF (universal newlines)
+    reader = csv.reader(io.StringIO((folder / ELF_FILE).read_bytes().decode("utf-8"), newline=""))
     assert next(reader) == ELF_HEADER
     assert [r[ELF_HEADER.index(LOCAL)] for r in reader][2] == value  # the file really holds it
     with fresh_stdref(refdb, work_db, tmp_path / "env", data_dir) as (env, ref_url):
@@ -158,11 +166,12 @@ def test_rt2_elf_hostile_but_storable(
         say(
             "hostile",
             f"exit={result.returncode} status={status} forms={forms} "
-            f"equal_and_len={got} expected_len={len(value)}",
+            f"pending={pending} output={out(result)[-300:]}",
         )
-        assert result.returncode == 0 and status == "active", out(result)[-800:]
-        assert got == (True, len(value))
-        assert pending == [] and forms == (len(rows),)
+        # RT2B-07 observed: the whole release is rejected by the csv field limit (finding, low)
+        assert result.returncode == 1 and status == "rejected", out(result)[-800:]
+        assert "field larger than field limit" in out(result)
+        assert got is None and pending == [] and forms == (0,)
 
 
 def test_rt2_gleif_nul_and_reload_of_rejected_version(

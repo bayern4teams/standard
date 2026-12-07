@@ -1,0 +1,27 @@
+RT2 nul_elf_code exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_elf_code output: error: gleif_elf 1.6-bad0 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_country exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_country output: error: gleif_elf 1.6-bad1 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_lang exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_lang output: error: gleif_elf 1.6-bad2 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_translit exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_translit output: error: gleif_elf 1.6-bad3 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_abbr_local exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_abbr_local output: error: gleif_elf 1.6-bad4 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_abbr_translit exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_abbr_translit output: error: gleif_elf 1.6-bad5 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_local exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_local output: error: gleif_elf 1.6-bad6 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_first_char exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_first_char output: error: gleif_elf 1.6-bad7 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 surrogate exit=1 state=('rejected', [], [], (0,))
+RT2 surrogate output: error: gleif_elf 1.6-sur rejected: 2026-02-19-elf-code-list-v1.6.csv is not utf-8-sig text (invalid continuation byte). Fix: ask the owner; the file format changed
+RT2 unstored exit=0 state=('active', [], [], (8,))
+RT2 unstored output: std refdata load: gleif_elf 1.6-unstored active: 0 concepts, 0 crosswalk rows, 0 deferred, 0 deferred rows of other releases loaded
+.RT2 hostile exit=1 status=rejected forms=(0,) pending=[] output=annot read the files of /home/bayern/tmp/pytest-of-bayern/pytest-4161/test_rt2_elf_hostile_but_stora0/data/releases/gleif_elf/1.6-hostile (Error: field larger than field limit (131072)). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+
+.RT2 gleif_nul exit=1 state=('rejected', [], [], (0,)) output: pported Unicode escape sequence \u0000 cannot be converted to text. JSON data, line 1: ...ind":"gleif_legal","lang":"ja","text":"ACME\u0000... COPY stage_1, line 1, column record: "{"attributes":{"country":"US","elf":"UN1P","entity_status":"INACTIVE","registration_status":"PENDING..."). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 reload first exit=1; second exit=1 state=('rejected', [], [], (0,))
+RT2 reload second output: error: gleif_elf 1.6-rejected-again rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+.
+3 passed in 22.99s

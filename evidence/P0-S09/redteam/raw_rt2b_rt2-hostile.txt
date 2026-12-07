@@ -1,0 +1,53 @@
+RT2 hostile exit=1 status=rejected forms=(0,) equal_and_len=None expected_len=3000034
+F
+=================================== FAILURES ===================================
+______________________ test_rt2_elf_hostile_but_storable _______________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=35191)
+work_db = WorkDb(name='stdwork_a98abff035cb', server=PgServer(role='refdb', host='127.0.0.1', port=35191))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-4085/test_rt2_elf_hostile_but_stora0')
+
+    def test_rt2_elf_hostile_but_storable(
+        refdb: PgServer,  # noqa: F811
+        work_db: WorkDb,  # noqa: F811
+        tmp_path: Path,
+    ) -> None:
+        """Embedded newline, CR, quotes, a comma and 3 MB in one field are legal CSV and legal
+        PostgreSQL text: the load must succeed and the stored value must equal the file value."""
+        data_dir = tmp_path / "data"
+        # the 3 MB field is over the stdlib csv reader's default 128 KB limit; the loader does not
+        # read with csv (elf.py splits by hand), so this is only the probe's own file check (round 2)
+        csv.field_size_limit(10**9)
+        value = "line1\nline2\r\n\"q\" 's' ,; " + "é\U0001f600" * 5 + "x" * 3_000_000
+        rows = elf_records(Random(12), 8)
+        rows[2][LOCAL] = value
+        folder = write_elf_release(data_dir, "1.6-hostile", rows)
+        # read bytes: Path.read_text would translate the embedded CRLF (universal newlines)
+        reader = csv.reader(io.StringIO((folder / ELF_FILE).read_bytes().decode("utf-8"), newline=""))
+        assert next(reader) == ELF_HEADER
+        assert [r[ELF_HEADER.index(LOCAL)] for r in reader][2] == value  # the file really holds it
+        with fresh_stdref(refdb, work_db, tmp_path / "env", data_dir) as (env, ref_url):
+            result = load(env, "gleif_elf", "1.6-hostile")
+            status, pending, staging, forms = state(
+                work_db.admin_url(), ref_url, "gleif_elf", "1.6-hostile"
+            )
+            with psycopg.connect(ref_url, autocommit=True) as conn:
+                got = conn.execute(
+                    "SELECT local_name = %s, length(local_name) FROM ref.legal_form WHERE row_no = 2",
+                    [value],
+                ).fetchone()
+            say(
+                "hostile",
+                f"exit={result.returncode} status={status} forms={forms} "
+                f"equal_and_len={got} expected_len={len(value)}",
+            )
+>           assert result.returncode == 0 and status == "active", out(result)[-800:]
+E           AssertionError: error: gleif_elf 1.6-hostile rejected: cannot read the files of /home/bayern/tmp/pytest-of-bayern/pytest-4085/test_rt2_elf_hostile_but_stora0/data/releases/gleif_elf/1.6-hostile (Error: field larger than field limit (131072)). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+E             
+E           assert (1 == 0)
+E            +  where 1 = CompletedProcess(args=['uv', 'run', '--frozen', '--project', '/home/bayern/Projects/standard', 'std', 'refdata', 'load...). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner\n").returncode
+
+evidence/P0-S09/redteam/test_rt2_p0s09.py:167: AssertionError
+=========================== short test summary info ============================
+FAILED evidence/P0-S09/redteam/test_rt2_p0s09.py::test_rt2_elf_hostile_but_storable
+1 failed in 13.78s

@@ -1,0 +1,10 @@
+RT RT-09-01 gleif_elf 1.6-rt-nul: exit=1 status=rejected
+RT RT-09-01   output: error: gleif_elf 1.6-rt-nul rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT RT-09-01 pending outbox after the ELF load: []
+RT RT-09-01 ror 2.14-rt-after: exit=0 status=active
+RT RT-09-01   output: std refdata load: ror 2.14-rt-after active: 9 concepts, 0 crosswalk rows, 0 deferred, 0 deferred rows of other releases loaded
+RT RT-09-01 pending outbox after a clean ROR load: []
+RT RT-09-01 ref.legal_form rows: (0,)
+RT RT-09-01 {"elf_rows_in_file": 8}
+.
+1 passed, 6 deselected in 4.73s

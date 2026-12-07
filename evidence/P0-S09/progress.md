@@ -334,3 +334,40 @@ Next: the P0-S09 deep gate rerun (lead's schedule).
   zip-reading helpers whose real coverage runs through the subprocess release tests of the
   pre-#143 style), elf keeps its 19 `x_parse` equivalents from the first rerun. None reaches the
   floor.
+
+
+## 2026-12-08 red team round 2 (confirmation): T90-T95 attacked, round-1 items closed (RT)
+
+Graphs (#164): not used — the three loaders, `test_p0_s09_mutants.py` and the `mutants/*.spans`
++ mutated sources of the a90d732 gate run were read directly; the mutated file let me decode
+every surviving mutant id to its exact semantics (difflib vs `__mutmut_orig`).
+
+Done:
+- `tests/contract/p0_s09` + `tests/unit/test_refdata_{stage,loaders}.py` re-run by me (`-n 2`):
+  `95 passed in 1509.99s`, 0 skipped — T01/T03 (real ROR) pass now, the round-1 SIGKILL note is
+  gone (`~/std-logs/rt2b-P0S09-suite.log`).
+- RT-09-01 FIX confirmed live (reproducer + the deferred `test_rt2_p0s09.py`: 3 passed; NUL in
+  every stored ELF column and the lone surrogate are `rejected`, outbox stays empty, later loads
+  succeed). Its two probe-file artifacts found and fixed IN MY PROBES only: the 3 MB field needs
+  `csv.field_size_limit`, and the file re-read must use `read_bytes` (Path.read_text translates
+  CRLF) — not loader bugs (`loaders/__init__::read_text` is bytes+decode, faithful).
+- `evidence/P0-S09/redteam/test_rt2b_p0s09.py` (6 in-process probes, 12 passed with T90-T95 in
+  0.25 s): hand-executed mutant copies of the loader sources prove 3 survivor classes are NOT
+  mutation-equivalent: gleif `x_records#92` (and/or guard, a format break parses green),
+  `x_csv_rows#28/#31` (newline fidelity: embedded CRLF -> LF in stored values), ror
+  `x_record#49/#51` (`locations[0]` without `geonames_details`: AttributeError where the original
+  returns the record); ror `#4-#6` lose the record id in the missing-keys message. Each dies to a
+  one-line assert in the locked T90-T95 file -> OWNER/lead decision, verdict stays PASS (non-core
+  files above floor; kill numbers verified as claims, gate itself DEFERRED — the P0-S12 chain owns
+  the box). New low RT2B-07: 128 KB stdlib csv field cap makes a legitimate bigger field unloadable
+  (clean `rejected`; misleading "publisher's file is damaged" message).
+- `guards`: `scripts/guards/run_all.sh --cloud $(git merge-base origin/main HEAD)` = 8/8 pass
+  (`~/std-logs/rt2b-P0S09-guards.log`), disk never below 6.5 G.
+- `## Round 2` appended to REDTEAM.md (round 1 kept above it; the `check_evidence` latest-round
+  rule only binds at ACCEPT, where the lead must keep the `## Round 2` text the last section... it
+  reads the text BEFORE the first `## Round` heading as the latest round — a house problem,
+  P1-S03 has the same shape).
+
+Round-1 status: RT-09-01 FIXED; parents-check open (low, unchanged); verify.json STILL stale
+(808e65c); ror memory comment unchanged. Nothing further pending for the red team; the
+T90-T95 pinning round (4 asserts) is the lead's/test-writer's call.

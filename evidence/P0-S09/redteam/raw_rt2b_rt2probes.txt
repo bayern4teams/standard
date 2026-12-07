@@ -1,0 +1,117 @@
+RT2 nul_elf_code exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_elf_code output: error: gleif_elf 1.6-bad0 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_country exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_country output: error: gleif_elf 1.6-bad1 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_lang exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_lang output: error: gleif_elf 1.6-bad2 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_translit exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_translit output: error: gleif_elf 1.6-bad3 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_abbr_local exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_abbr_local output: error: gleif_elf 1.6-bad4 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_abbr_translit exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_abbr_translit output: error: gleif_elf 1.6-bad5 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_local exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_local output: error: gleif_elf 1.6-bad6 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_first_char exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_first_char output: error: gleif_elf 1.6-bad7 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 surrogate exit=1 state=('rejected', [], [], (0,))
+RT2 surrogate output: error: gleif_elf 1.6-sur rejected: 2026-02-19-elf-code-list-v1.6.csv is not utf-8-sig text (invalid continuation byte). Fix: ask the owner; the file format changed
+RT2 unstored exit=0 state=('active', [], [], (8,))
+RT2 unstored output: std refdata load: gleif_elf 1.6-unstored active: 0 concepts, 0 crosswalk rows, 0 deferred, 0 deferred rows of other releases loaded
+.FRT2 gleif_nul exit=1 state=('rejected', [], [], (0,)) output: pported Unicode escape sequence \u0000 cannot be converted to text. JSON data, line 1: ...ind":"gleif_legal","lang":"ja","text":"ACME\u0000... COPY stage_1, line 1, column record: "{"attributes":{"country":"US","elf":"UN1P","entity_status":"INACTIVE","registration_status":"PENDING..."). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 reload first exit=1; second exit=1 state=('rejected', [], [], (0,))
+RT2 reload second output: error: gleif_elf 1.6-rejected-again rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+.
+=================================== FAILURES ===================================
+______________________ test_rt2_elf_hostile_but_storable _______________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=35137)
+work_db = WorkDb(name='stdwork_ba9aa7a4da82', server=PgServer(role='refdb', host='127.0.0.1', port=35137))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-3910/test_rt2_elf_hostile_but_stora0')
+
+    def test_rt2_elf_hostile_but_storable(
+        refdb: PgServer,  # noqa: F811
+        work_db: WorkDb,  # noqa: F811
+        tmp_path: Path,
+    ) -> None:
+        """Embedded newline, CR, quotes, a comma and 3 MB in one field are legal CSV and legal
+        PostgreSQL text: the load must succeed and the stored value must equal the file value."""
+        data_dir = tmp_path / "data"
+        value = "line1\nline2\r\n\"q\" 's' ,; " + "é\U0001f600" * 5 + "x" * 3_000_000
+        rows = elf_records(Random(12), 8)
+        rows[2][LOCAL] = value
+        folder = write_elf_release(data_dir, "1.6-hostile", rows)
+        reader = csv.reader(io.StringIO((folder / ELF_FILE).read_text("utf-8"), newline=""))
+        assert next(reader) == ELF_HEADER
+>       assert [r[ELF_HEADER.index(LOCAL)] for r in reader][2] == value  # the file really holds it
+                                                    ^^^^^^
+E       _csv.Error: field larger than field limit (131072)
+
+evidence/P0-S09/redteam/test_rt2_p0s09.py:147: Error
+=========================== short test summary info ============================
+FAILED evidence/P0-S09/redteam/test_rt2_p0s09.py::test_rt2_elf_hostile_but_storable
+1 failed, 2 passed in 10.55s
+RT2 nul_elf_code exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_elf_code output: error: gleif_elf 1.6-bad0 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_country exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_country output: error: gleif_elf 1.6-bad1 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_lang exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_lang output: error: gleif_elf 1.6-bad2 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_translit exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_translit output: error: gleif_elf 1.6-bad3 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_abbr_local exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_abbr_local output: error: gleif_elf 1.6-bad4 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_abbr_translit exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_abbr_translit output: error: gleif_elf 1.6-bad5 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_local exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_local output: error: gleif_elf 1.6-bad6 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 nul_first_char exit=1 status=rejected pending=[] staging=[] forms=(0,)
+RT2 nul_first_char output: error: gleif_elf 1.6-bad7 rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 surrogate exit=1 state=('rejected', [], [], (0,))
+RT2 surrogate output: error: gleif_elf 1.6-sur rejected: 2026-02-19-elf-code-list-v1.6.csv is not utf-8-sig text (invalid continuation byte). Fix: ask the owner; the file format changed
+RT2 unstored exit=0 state=('active', [], [], (8,))
+RT2 unstored output: std refdata load: gleif_elf 1.6-unstored active: 0 concepts, 0 crosswalk rows, 0 deferred, 0 deferred rows of other releases loaded
+.FRT2 gleif_nul exit=1 state=('rejected', [], [], (0,)) output: pported Unicode escape sequence \u0000 cannot be converted to text. JSON data, line 1: ...ind":"gleif_legal","lang":"ja","text":"ACME\u0000... COPY stage_1, line 1, column record: "{"attributes":{"country":"US","elf":"UN1P","entity_status":"INACTIVE","registration_status":"PENDING..."). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+RT2 reload first exit=1; second exit=1 state=('rejected', [], [], (0,))
+RT2 reload second output: error: gleif_elf 1.6-rejected-again rejected: the database cannot store a value of the release files 2026-02-19-elf-code-list-v1.6.csv (PostgreSQL text fields cannot contain NUL (0x00) bytes). Fix: fetch the release again as a new version; if it fails again, the publisher's file is damaged: ask the owner
+.
+=================================== FAILURES ===================================
+______________________ test_rt2_elf_hostile_but_storable _______________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=35142)
+work_db = WorkDb(name='stdwork_f2249407349d', server=PgServer(role='refdb', host='127.0.0.1', port=35142))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-3912/test_rt2_elf_hostile_but_stora0')
+
+    def test_rt2_elf_hostile_but_storable(
+        refdb: PgServer,  # noqa: F811
+        work_db: WorkDb,  # noqa: F811
+        tmp_path: Path,
+    ) -> None:
+        """Embedded newline, CR, quotes, a comma and 3 MB in one field are legal CSV and legal
+        PostgreSQL text: the load must succeed and the stored value must equal the file value."""
+        data_dir = tmp_path / "data"
+        # the 3 MB field is over the stdlib csv reader's default 128 KB limit; the loader does not
+        # read with csv (elf.py splits by hand), so this is only the probe's own file check (round 2)
+        csv.field_size_limit(10**9)
+        value = "line1\nline2\r\n\"q\" 's' ,; " + "é\U0001f600" * 5 + "x" * 3_000_000
+        rows = elf_records(Random(12), 8)
+        rows[2][LOCAL] = value
+        folder = write_elf_release(data_dir, "1.6-hostile", rows)
+        reader = csv.reader(io.StringIO((folder / ELF_FILE).read_text("utf-8"), newline=""))
+        assert next(reader) == ELF_HEADER
+>       assert [r[ELF_HEADER.index(LOCAL)] for r in reader][2] == value  # the file really holds it
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert 'line1\nline2...xxxxxxxxxxxxx' == 'line1\nline2...xxxxxxxxxxxxx'
+E         
+E           line1
+E         - line2
+E         ?      -
+E         + line2
+E           "q" 's' ,; é😀é😀é😀é😀é😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...
+E         
+E         ...Full output truncated (1 line hidden), use '-vv' to show
+
+evidence/P0-S09/redteam/test_rt2_p0s09.py:150: AssertionError
+=========================== short test summary info ============================
+FAILED evidence/P0-S09/redteam/test_rt2_p0s09.py::test_rt2_elf_hostile_but_storable
+1 failed, 2 passed in 12.64s
