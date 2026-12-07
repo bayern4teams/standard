@@ -107,3 +107,30 @@ Graphs: not used.
   re-check command: `std-server run 'cd ~/std-run/rt3-s10 && flock /tmp/std-heavy-2.lock
   uv run pytest -q -p no:randomly --runxfail -s tests/probe_s10r3/test_probe_s10_r3_new.py'`.
 - Graphs (E1): not used (the fix functions of `undo.py` read directly).
+
+## Implementer, red-team round 3 (2026-12-08): RT-14 fix
+
+### STATE
+
+- Done: tests (commit 471e10b): `tests/contract/p1_s10/test_p1_s10_redteam3.py` T90/T91 pin the
+  repro of `redteam/probe_s10_r3_new.py::test_n2_rekey_between_chunks_of_one_batch` with full
+  fidelity assertions (every row back, honest counts, inert retry). RED at 1138107
+  (`~/std-logs/s10-rt14-red.log`): the undo exits 0 with 148 of 1200 rows still holding the
+  written name and the retry refused — the red team's exact numbers.
+- Fix (`src/standard/writeback/undo.py`): `load_undo` now carries every key shape present in the
+  batch's history in first-seen order (the history rows stay append-only and byte-identical, D35:
+  each row's `row_key` already records the shape of its own chunk); a new `row_key_join` builds
+  one parenthesized OR-group over the shapes and `keys_statement` (its not-history guard),
+  `rows_statement` and both `held_statement` counts join each history row under the key
+  expression of its own shape — a jsonb row key equals only the expression over its own key
+  columns. Pitfall hit while fixing: an unparenthesized OR-group silently changes the join
+  (AND binds tighter) — the RT-14 refusal then fired on an already-restored table; the
+  parenthesis is part of the fix (locked by T90 and the unit statement tests).
+- GREEN: `~/std-logs/s10-rt14-green2.log`: 583 passed = the full p1_s10 contract suite (12,
+  incl. T90/T91) + full `tests/unit` (571) at the fix (unit run with the machine's exported
+  `STD_*` un-set: hermetic config tests; unrelated to this step, see the same 11 in
+  `s10-rt14-green.log` on a dirty env). Red-team probe node re-run from a scratch copy at the
+  fix tip (never in `tests/`): passes — exit 0, 1200/1200 rows put back, hash restored
+  (`~/std-logs/s10-rt14-probe.log`).
+- Next: nothing for the implementer; the red team re-checks with its own command.
+- Graphs (E1): not used (no indexed project for this workdir); `undo.py` read directly.

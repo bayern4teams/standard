@@ -25,6 +25,8 @@ from standard.vocab import require_owner
 from standard.writeback import ch, ddl, pg
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from standard.config import Settings
 
 BATCH_SQL = (
@@ -67,19 +69,34 @@ UNDONE_SQL = "UPDATE work.write_batch SET status = 'undone' WHERE batch_id = %s 
 IN_PLACE = "in_place"
 
 
-def keys_statement(case: ddl.Case, key_names: list[str] | None = None) -> sql.Composed:
+def row_key_join(case: ddl.Case, key_shapes: Sequence[Sequence[str]]) -> sql.Composed:
+    """`h.row_key` equals the row key expression of the shape it was recorded with. A batch whose
+    row key changed between its chunks holds several key shapes in its history (RT-9, RT-14), and
+    a jsonb object equals only the expression built over its own key columns, so this OR-group
+    over the shapes of the batch joins every history row under the key shape of its own chunk."""
+    group = sql.SQL(" OR ").join(
+        sql.SQL("{k} = h.row_key").format(k=pg.row_key_expression(case, list(names)))
+        for names in key_shapes
+    )
+    return sql.SQL("({group})").format(group=group)  # one parenthesized group (AND binds tighter)
+
+
+def keys_statement(
+    case: ddl.Case, key_shapes: Sequence[Sequence[str]] | None = None
+) -> sql.Composed:
     """One chunk, by key: the rows of a block range whose ID and status still equal what the batch
     wrote go back to the old value (NULL if the key had none). Returns (rows put back, rows of a
     key of the batch that hold neither the new nor the old value: changed since, skipped).
-    In place (`key_names` set) a row of the history is left to `rows_statement`: its written name
-    can be a spelling of a key of the batch, and a row put back by both statements in one chunk
-    moves to another block range, where a later chunk would not see it (RT-10)."""
+    In place (`key_shapes` set, the key shapes of the batch's history) a row of the history is
+    left to `rows_statement`: its written name can be a spelling of a key of the batch, and a row
+    put back by both statements in one chunk moves to another block range, where a later chunk
+    would not see it (RT-10)."""
     not_history = (
         sql.SQL(
             " AND NOT EXISTS (SELECT 1 FROM pg_temp.std_rows h "
-            "WHERE h.row_key = {key} AND h.new_value = t.{c}::text)"
-        ).format(key=pg.row_key_expression(case, key_names), c=pg_ident(case.row["column_name"]))
-        if key_names
+            "WHERE {join} AND h.new_value = t.{c}::text)"
+        ).format(join=row_key_join(case, key_shapes), c=pg_ident(case.row["column_name"]))
+        if key_shapes
         else sql.SQL("")
     )
     ids, status = pg_ident(case.id_column), pg_ident(case.status_column)
@@ -117,14 +134,18 @@ def keys_statement(case: ddl.Case, key_names: list[str] | None = None) -> sql.Co
     )
 
 
-def rows_statement(case: ddl.Case, key_names: list[str] | None = None) -> sql.Composed:
+def rows_statement(
+    case: ddl.Case, key_shapes: Sequence[Sequence[str]] | None = None
+) -> sql.Composed:
     """One chunk, by row (in place): a row of the history whose bound column still holds the value
     the batch wrote gets its old value back, and its ID and status the old value of the key it had
-    (NULL if none). Returns the number of rows put back."""
+    (NULL if none), each history row joined under the key shape of its own chunk (`key_shapes`:
+    the shapes of the batch's history, or the binding's current key as the default). Returns the
+    number of rows put back."""
     col = pg_ident(case.row["column_name"])
     return sql.SQL(
         "WITH hist AS (SELECT t.ctid AS tid, h.old_value AS ov, h.new_value AS nv, {ctx} AS cx "
-        "FROM {t} AS t JOIN pg_temp.std_rows h ON {key} = h.row_key AND t.{c}::text = h.new_value "
+        "FROM {t} AS t JOIN pg_temp.std_rows h ON {join} AND t.{c}::text = h.new_value "
         "WHERE t.ctid >= %s::tid AND t.ctid < %s::tid), "
         "u AS (UPDATE {t} AS t SET {c} = hist.ov, {i} = m.old_id, {s} = m.old_status "
         "FROM hist LEFT JOIN pg_temp.std_undo m ON m.raw_value = hist.ov AND m.context = hist.cx "
@@ -133,23 +154,26 @@ def rows_statement(case: ddl.Case, key_names: list[str] | None = None) -> sql.Co
     ).format(
         ctx=pg.context_expression(case),
         t=pg.table_name(case),
-        key=pg.row_key_expression(case, key_names),
+        join=row_key_join(case, key_shapes if key_shapes else [case.row["row_key"]]),
         c=col,
         i=pg_ident(case.id_column),
         s=pg_ident(case.status_column),
     )
 
 
-def held_statement(case: ddl.Case, key_names: list[str], value: str) -> sql.Composed:
+def held_statement(
+    case: ddl.Case, key_shapes: Sequence[Sequence[str]], value: str
+) -> sql.Composed:
     """The rows of the history that hold `value` (`old_value`: put back by an interrupted undo, or
     never written, so not skipped; `new_value`: not put back). Counted once before the first chunk
-    and once after the last, because a chunk moves the rows it puts back into other block ranges."""
+    and once after the last, because a chunk moves the rows it puts back into other block ranges.
+    Each history row is joined under the key shape of its own chunk (RT-14)."""
     return sql.SQL(
         "SELECT count(*) FROM {t} AS t JOIN pg_temp.std_rows h "
-        "ON {key} = h.row_key AND t.{c}::text = h.{v}"
+        "ON {join} AND t.{c}::text = h.{v}"
     ).format(
         t=pg.table_name(case),
-        key=pg.row_key_expression(case, key_names),
+        join=row_key_join(case, key_shapes),
         c=pg_ident(case.row["column_name"]),
         v=sql.Identifier(value),
     )
@@ -157,10 +181,13 @@ def held_statement(case: ddl.Case, key_names: list[str], value: str) -> sql.Comp
 
 def load_undo(
     work: psycopg.Connection[Any], src: psycopg.Connection[Any], batch_id: int
-) -> tuple[int, list[str]]:
+) -> tuple[int, list[list[str]]]:
     """The keys of the batch (old and new value) into `std_undo`, and for an in-place batch its
     rows into `std_rows`, in the source session. Returns the number of history rows and the key
-    columns the batch was written with (the binding's `row_key` may have changed since, RT-9).
+    shapes the batch was written with: the key columns of every shape present in its history, in
+    first-seen order (the binding's `row_key` may have changed since the apply, RT-9, even
+    between two chunks of the batch, RT-14 — the history rows are append-only, D35, so each shape
+    is carried, never rewritten).
     ponytail: the whole history of the batch is held in the source session, as apply holds the
     mapping."""
     src.execute(CREATE_UNDO_SQL)
@@ -183,13 +210,16 @@ def load_undo(
             )
     src.execute("ANALYZE std_undo")
     src.execute(CREATE_ROWS_SQL)
-    n, names = 0, []
+    n, shapes = 0, []
     with src.cursor() as cur, cur.copy(COPY_ROWS_SQL) as copy:
         for key, old_value, new_value in work.execute(ROWS_SQL, [batch_id]).fetchall():
             copy.write_row((Jsonb(key), old_value, new_value))
-            n, names = n + 1, list(key)
+            n += 1
+            names = list(key)
+            if names not in shapes:  # the shape this row's chunk was written with (RT-14)
+                shapes.append(names)
     src.execute("ANALYZE std_rows")
-    return n, names
+    return n, shapes
 
 
 def undo_pg(
@@ -206,13 +236,13 @@ def undo_pg(
             src.execute(sql.SQL("ANALYZE {t}").format(t=table))
         [(blocks, relpages, reltuples)] = src.execute(pg.SIZE_SQL, [name]).fetchall()
         per_chunk, total = pg.plan_chunks(blocks, relpages, reltuples, n)
-        history_rows, key_names = load_undo(work, src, batch_id)
+        history_rows, key_shapes = load_undo(work, src, batch_id)
         in_place = in_place and history_rows > 0
-        keys = keys_statement(case, key_names if in_place else None)
-        rows = rows_statement(case, key_names) if in_place else None
+        keys = keys_statement(case, key_shapes if in_place else None)
+        rows = rows_statement(case, key_shapes) if in_place else None
         restored = skipped = restored_rows = held_old = 0
         if rows is not None:
-            [(held_old,)] = src.execute(held_statement(case, key_names, "old_value")).fetchall()
+            [(held_old,)] = src.execute(held_statement(case, key_shapes, "old_value")).fetchall()
         for i in range(total):
             b0, b1 = pg.chunk_range(i, per_chunk, total, blocks)
             with src.transaction():
@@ -229,7 +259,7 @@ def undo_pg(
                     f"writeback plan --binding {binding_id}`), then run the undo again"
                 )
         if rows is not None:  # a row still holding the written name was missed, not skipped
-            [(left,)] = src.execute(held_statement(case, key_names, "new_value")).fetchall()
+            [(left,)] = src.execute(held_statement(case, key_shapes, "new_value")).fetchall()
             if left:
                 raise pg.WritebackError(
                     f"the undo of batch {batch_id} left {left} rows holding the name the batch "
