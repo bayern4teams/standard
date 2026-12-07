@@ -1,0 +1,94 @@
+FF.......                                                                [100%]
+=================================== FAILURES ===================================
+_____________ test_RT07_01_rerun_makes_no_calls_and_no_duplicates ______________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=35039)
+src_pg = PgServer(role='src_pg', host='127.0.0.1', port=35040)
+work_db = WorkDb(name='stdwork_1139b02d5949', server=PgServer(role='refdb', host='127.0.0.1', port=35039))
+libpostal = HttpService(url='http://127.0.0.1:38851', count_log=PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-3878/libpostal-proxy0/parse_calls.log'))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-3878/test_RT07_01_rerun_makes_no_ca0')
+
+    @pytest.mark.libpostal
+    def test_RT07_01_rerun_makes_no_calls_and_no_duplicates(
+        refdb: PgServer, src_pg: PgServer, work_db: WorkDb, libpostal: HttpService, tmp_path: Path
+    ) -> None:
+        with world(refdb, src_pg, work_db, tmp_path, unique_rows(3, "rt01"), libpostal=libpostal) as w:
+            r1 = run_checked(w)
+            assert parse_lines(run_text(r1)) == 1, out(r1)
+            before2 = server_parse_calls(libpostal)
+            r2 = run_checked(w)  # progress.md choice 2: "a re-run does not repeat calls"
+            assert parse_lines(run_text(r2)) == 0, out(r2)
+            assert server_parse_calls(libpostal) == before2, "the re-run called libpostal again"
+            assert len(recovered(w)) == 3 and len(suggestions(w)) == 6, suggestions(w)
+            assert dup_rows(w) == 0
+            # choice 8: the grant to std_app is SELECT/INSERT/UPDATE, no DELETE.
+            grants = {
+>               g[0]
+                for g in w.rows(
+                    "SELECT privilege_type FROM information_schema.role_table_grants "
+                    "WHERE table_name = 'recovery_suggestion' AND grantee = 'std_app'"
+                )
+            }
+E           KeyError: 0
+
+tests/contract/p1_s07/test_rt_p1s07.py:172: KeyError
+____ test_RT07_02_second_batch_fails_then_the_run_resumes_where_it_stopped _____
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=35039)
+src_pg = PgServer(role='src_pg', host='127.0.0.1', port=35040)
+work_db = WorkDb(name='stdwork_ac6b99c1a902', server=PgServer(role='refdb', host='127.0.0.1', port=35039))
+libpostal = HttpService(url='http://127.0.0.1:38851', count_log=PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-3878/libpostal-proxy0/parse_calls.log'))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-3878/test_RT07_02_second_batch_fail0')
+
+    @pytest.mark.libpostal
+    def test_RT07_02_second_batch_fails_then_the_run_resumes_where_it_stopped(
+        refdb: PgServer, src_pg: PgServer, work_db: WorkDb, libpostal: HttpService, tmp_path: Path
+    ) -> None:
+        n = 600  # two batches; only the first must survive the relay's 502
+        with world(refdb, src_pg, work_db, tmp_path, unique_rows(n, "rt02"), libpostal=libpostal) as w:
+            sha = model_sha256(libpostal)
+            with relay_server(libpostal.url, fail_after=1) as relay:
+                point_env(w, relay.url)
+                before = server_parse_calls(libpostal)
+                r = run_checked(w)  # exit 0, run done (choice 5) although batch 2 was refused
+                text = run_text(r)
+>               assert parse_lines(text) == 2, out(r)  # both calls logged before being sent (choice 6)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               AssertionError: std run: binding 1: 600 values evaluated, 600 new; {'unresolved': 600}
+E                 POST http://127.0.0.1:34745/parse (500 addresses)
+E                 
+E               assert 1 == 2
+E                +  where 1 = parse_lines("std run: binding 1: 600 values evaluated, 600 new; {'unresolved': 600}\nPOST http://127.0.0.1:34745/parse (500 addresses)\n")
+
+tests/contract/p1_s07/test_rt_p1s07.py:196: AssertionError
+----------------------------- Captured stderr call -----------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 53330)
+Traceback (most recent call last):
+  File "/home/bayern/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/bayern/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/bayern/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/home/bayern/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/http/server.py", line 451, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/bayern/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/http/server.py", line 439, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/bayern/Projects/standard/tests/contract/p1_s07/test_rt_p1s07.py", line 81, in do_POST
+    status, payload = outer.parse(body)
+                      ~~~~~~~~~~~^^^^^^
+  File "/home/bayern/Projects/standard/tests/contract/p1_s07/test_rt_p1s07.py", line 125, in parse
+    n = _relay_n["parse"] + 1
+        ~~~~~~~~^^^^^^^^^
+KeyError: 'parse'
+----------------------------------------
+=========================== short test summary info ============================
+FAILED tests/contract/p1_s07/test_rt_p1s07.py::test_RT07_01_rerun_makes_no_calls_and_no_duplicates
+FAILED tests/contract/p1_s07/test_rt_p1s07.py::test_RT07_02_second_batch_fails_then_the_run_resumes_where_it_stopped
+2 failed, 7 passed in 19.90s

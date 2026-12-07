@@ -1,0 +1,28 @@
+== guard check_no_mocks
+check_no_mocks: OK
+== guard check_contract_untouched
+check_contract_untouched: cloud mode, commits 3bd0067d38b0d01edc3860b732e2d8a78fe61ae0..HEAD
+  working tree: tests/contract/p1_s06/test_rt_p1s06.py has an uncommitted change (commit it under its prefix, or revert it)
+  working tree: tests/contract/p1_s08/test_rt_p1s08.py has an uncommitted change (commit it under its prefix, or revert it)
+check_contract_untouched: FAIL. Fix: split the commit so each prefix changes only its paths (60-cloud-run.md §4); a plan change is an owner question.
+== guard check_evidence
+check_evidence: OK
+== guard check_no_secrets
+check_no_secrets: OK (base 3bd0067d38b0d01edc3860b732e2d8a78fe61ae0)
+== guard check_new_todos
+check_new_todos: OK — no new TODO/FIXME added vs 3bd0067d38b0d01edc3860b732e2d8a78fe61ae0
+== guard check_test_quality
+check_test_quality: OK
+== guard check_skips
+check_skips: OK
+== guard check_sql_building
+check_sql_building: OK
+== guard summary
+  check_no_mocks: pass
+  check_contract_untouched: fail
+  check_evidence: pass
+  check_no_secrets: pass
+  check_new_todos: pass
+  check_test_quality: pass
+  check_skips: pass
+  check_sql_building: pass

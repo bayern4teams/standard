@@ -110,3 +110,20 @@ libpostal: the image `normalization-libpostal:latest` exists on the test server 
 2. **Libpostal on the server:** present (see above); nothing to build.
 3. **Module name** for the mutation gate (choice 2) and the log-line contract (last point above).
 4. The event of T02 (choice 5) is a loose text match; fix a shape if the lead wants a tighter test.
+
+## Red team (round 1)
+
+Graphs (E1): not used — one new module + one migration + ten wiring lines, read directly
+(`recovery.py`, `pipeline.py`, `0008_recovery.sql`, the locked tests).
+
+- Done: re-ran the step suite myself at `099fcc8` (15 passed, remote #296 libpostal, pin
+  `736a2541…11558` checked at `/health`); clean-clone re-run `git clone` + `uv sync --frozen`
+  (15 passed); 9 probes of my own (cap 5 attacks: re-run-no-repeat, relay-killed batch 2 +
+  resume, hostile addresses and label edges vs the real service, four bad service shapes +
+  duplicate labels on my own socket servers, concurrent runs of one binding) — all pass after
+  two probe bugs of mine were fixed (run 1 raw log kept); guards run; REDTEAM.md written.
+- Result: 12 PASS, 0 FAIL, 0 LIMIT, 0 OWNER, 2 DEFERRED (mutation gate `deep`, full
+  `verify.sh --cloud --step P1-S07` — commands in REDTEAM.md).
+- Next: nothing for round 1; round 2 only if the lead sends fixes (none needed).
+- Open questions for the lead: none new — the test-phase questions (T01 plan conflict, T02
+  event text, X03 tightening note in REDTEAM.md findings 4) stay yours.
