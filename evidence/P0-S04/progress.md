@@ -125,3 +125,38 @@ Owner items: restore the #104 libpostal image; after that, keep the loaded
 stats phase exceed the 300 s stall rule again. Logs: `~/std-logs/q5-gate-P0-S04*.log`,
 `~/std-logs/q5-sel-diag.log`.
 
+
+## Mutation gate rerun 2026-12-07 (deep profile; remote libpostal #296): BLOCKED, harness — the stats selection does not pass under deep
+
+Both Dec-05/-06 blockers are cleared: libpostal now runs REMOTE (decision #296, `STD_LIBPOSTAL_URL`;
+the local #104 image is deleted by owner order and any fallback path fails by design), and
+`std-test-refdb-357229ba` survived the reboot warm and reusable (reuse probe `1 passed in 1.53 s`,
+`~/std-logs/q7-refdb-warm.log`).
+
+Gate runs with the deep profile (RT-ALL-02 mechanism, `pytest_add_cli_args = ["--hypothesis-profile=deep"]`
+applied temporarily in pyproject, reverted, never committed): two clean attempts
+(`~/std-logs/q7-gate-P0-S04.log`, `~/std-logs/q7-gate-P0-S04-retry1.log`), each killed by the 300 s
+no-progress rule inside `Running stats`.
+
+Root cause, py-spy stacks taken mid-hang (`~/std-logs/q7-pyspy-T06-evidence.txt`): mutmut's stats
+pytest sits in `tests/contract/p0_s16/test_p0_s16_profile.py::test_P0_S16_T06_json_array_and_delimiter_shares`
+— since 4de9882 T06 is an inner Hypothesis function that runs the DB-backed `std profile run`
+(`run_std`) once per example, and deep raises `max_examples` to 5000 — under the gate's trampoline it
+never finishes inside 300 s. The deadline that stops it in plain pytest does not help either, because
+`deep` is registered without `deadline=None` (unlike `ci`): the deep selection already fails outside
+the gate — `1 failed, 713 passed in 495 s`, T06 DeadlineExceeded (`~/std-logs/q7-sel-deep-diag.log`).
+With T06 failing fast, the rest of the selection is healthy even under coverage.py
+(`1 failed, 713 passed in 588 s`, slowest node 81 s, `~/std-logs/q7-cov-diag.log`), so stats would
+otherwise complete. The same hang was reproduced for P0-S09 and P0-S12 (shared stats selection).
+
+Owner/lead items (every fix touches a locked file): in `tests/conftest.py` register `deep` with
+`deadline=None` (mirroring `ci`) or pin T06 with `@settings(deadline=None, max_examples=...)`; or drop
+T06 from `[tool.mutmut] pytest_add_cli_args_test_selection`; or raise `STALL_S` in the LOCKED
+`scripts/mutation_gate.py`. Until then no real-module gate run can complete stats under deep and no
+verdict is producible on this harness.
+
+`evidence/P0-S04/mutation.json` NOT rewritten (a failed run writes nothing); the previous evidence
+stands (`db/migrate.py` kill_rate 0.94 PASS, core threshold 0.90, 9 equivalent survivors named in
+SURVIVORS.md). Logs: `~/std-logs/q7-gate-P0-S04*.log`, `q7-sel-deep-diag.log`, `q7-cov-diag.log`,
+`q7-refdb-warm.log`, `q7-pyspy-T06-evidence.txt`.
+
