@@ -1,0 +1,43 @@
+RT2 n1_k_yes exit=1 traceback=False folders+0 :: error: k_values is [True], not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest candid
+RT2 n1_k_no exit=1 traceback=False folders+0 :: error: k_values is [False], not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest candi
+RT2 n1_k_on exit=1 traceback=False folders+0 :: error: k_values is [True], not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest candid
+RT2 n1_k_off exit=1 traceback=False folders+0 :: error: k_values is [False], not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest candi
+RT2 n1_pool_on exit=1 traceback=False folders+0 :: error: tier1 pool is True, not a whole number of 1 or more. Fix: set pool to an integer of 1 or more
+RT2 n2_e3 exit=1 traceback=False folders+0 :: error: k_values is ['1.0e3'], not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest can
+RT2 n2_dot5 exit=1 traceback=False folders+0 :: error: k_values is [0.5], not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest candida
+RT2 n2_trail exit=1 traceback=False folders+0 :: error: k_values is [3.0], not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest candida
+RT2 n2_nan exit=1 traceback=False folders+0 :: error: k_values is [nan], not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest candida
+RT2 n2_pool_e1 exit=1 traceback=False folders+0 :: error: tier1 pool is '1.0e1', not a whole number of 1 or more. Fix: set pool to an integer of 1 or more
+RT2 n3_ks_map exit=1 traceback=False folders+0 :: error: k_values is {'a': 1}, not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest cand
+RT2 n3_ks_nested exit=1 traceback=False folders+0 :: error: k_values is [[1, 2]], not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest cand
+RT2 n3_ks_str exit=1 traceback=False folders+0 :: error: k_values is '1,5', not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest candida
+RT2 n3_pool_str exit=1 traceback=False folders+0 :: error: tier1 pool is 'abc', not a whole number of 1 or more. Fix: set pool to an integer of 1 or more
+RT2 n3_pool_map exit=1 traceback=False folders+0 :: error: tier1 pool is {'a': 1}, not a whole number of 1 or more. Fix: set pool to an integer of 1 or more
+RT2 n4_k_hex exit=0 traceback=False folders+1 ::  | recall={'2': 0.75} smallest=None cap={'k': 2, 'recall': 0.75} rec_k=2
+RT2 n4_pool_bin exit=0 traceback=False folders+1 ::  | recall={'1': 0.75} smallest=None cap={'k': 1, 'recall': 0.75} rec_k=1
+RT2 n4_pool_oct exit=0 traceback=False folders+1 ::  | recall={'1': 0.75} smallest=None cap={'k': 1, 'recall': 0.75} rec_k=1
+RT2 n4_k_underscore exit=0 traceback=False folders+1 ::  | recall={'10': 1.0} smallest=10 cap=None rec_k=10
+RT2 n4_pool_under exit=0 traceback=False folders+1 ::  | recall={'1': 0.75} smallest=None cap={'k': 1, 'recall': 0.75} rec_k=1
+.RT2 n5_k_1e9 exit=1 traceback=False folders+0 :: error: k_values is [1000000000], not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest 
+F
+=================================== FAILURES ===================================
+____________________ test_rt2_no_upper_bound_and_pool_lt_k _____________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=35376)
+work_db = WorkDb(name='stdwork_2fbb97bcf29b', server=PgServer(role='refdb', host='127.0.0.1', port=35376))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-4352/test_rt2_no_upper_bound_and_po0')
+
+    def test_rt2_no_upper_bound_and_pool_lt_k(refdb: PgServer, work_db: WorkDb, tmp_path: Path) -> None:
+        with bench_world(refdb, work_db, tmp_path) as w:
+            base = w.name[-8:]
+            seen: list[Path] = []
+            # N5: no upper bound — a huge k and a huge pool run and flow into the approvable report.
+            i = run_cfg(w, work_db, seen, "n5_k_1e9", std_cfg(f"n5a-{base}", ks="[1000000000]"))
+>           assert i["exit"] == 0, f"huge k refused (not today): {i}"
+E           AssertionError: huge k refused (not today): {'exit': 1, 'tb': False, 'folders': [], 'err_line': 'error: k_values is [1000000000], not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest candidate list the benchmark supports), for exampl'}
+E           assert 1 == 0
+
+evidence/P2-S09/redteam/test_rt2_p2s09.py:118: AssertionError
+=========================== short test summary info ============================
+FAILED evidence/P2-S09/redteam/test_rt2_p2s09.py::test_rt2_no_upper_bound_and_pool_lt_k
+1 failed, 1 passed in 14.01s

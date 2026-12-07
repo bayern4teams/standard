@@ -1,0 +1,47 @@
+RT3 a_top_on_key exit=1 traceback=False fix=True folders+0 events+0 :: error: the config has unknown config key(s) True. Fix: the config keys are name, entity_types, split, tier1, tier2, tier3, k_values
+RT3 a_top_off_key exit=1 traceback=False fix=True folders+0 events+0 :: error: the config has unknown config key(s) False. Fix: the config keys are name, entity_types, split, tier1, tier2, tier3, k_values
+RT3 a_top_null_key exit=1 traceback=False fix=True folders+0 events+0 :: error: the config has unknown config key(s) None. Fix: the config keys are name, entity_types, split, tier1, tier2, tier3, k_values
+RT3 a_top_int_key exit=1 traceback=False fix=True folders+0 events+0 :: error: the config has unknown config key(s) 7. Fix: the config keys are name, entity_types, split, tier1, tier2, tier3, k_values
+RT3 a_name_case exit=1 traceback=False fix=True folders+0 events+0 :: error: the config has unknown config key(s) Name. Fix: the config keys are name, entity_types, split, tier1, tier2, tier3, k_values
+RT3 a_tier1_bool_key exit=1 traceback=False fix=True folders+0 events+0 :: error: the config has unknown tier1 key(s) False. Fix: the tier1 keys are embedders, rerankers, pool
+RT3 a_tier2_extra exit=1 traceback=False fix=True folders+0 events+0 :: error: the config has unknown tier2 key(s) pool. Fix: the tier2 keys are models
+RT3 a_tier3_typo exit=1 traceback=False fix=True folders+0 events+0 :: error: the config has unknown tier3 key(s) modelz. Fix: the tier3 keys are models, max_tool_calls
+RT3 a_scalar_yaml exit=1 traceback=False fix=True folders+0 events+0 :: error: the config is not valid (TypeError: string indices must be integers, not 'str'). Fix: it needs name, entity_types, split, tier1 {embedders, rerankers, pool}, tier2 {models},
+RT3 a_tier1_is_list exit=1 traceback=False fix=True folders+0 events+0 :: error: the config is not valid (TypeError: list indices must be integers or slices, not str). Fix: it needs name, entity_types, split, tier1 {embedders, rerankers, pool}, tier2 {mo
+RT3 a_types_scalar exit=1 traceback=False fix=True folders+0 events+0 :: error: the config is not valid (TypeError: 'int' object is not iterable). Fix: it needs name, entity_types, split, tier1 {embedders, rerankers, pool}, tier2 {models}, tier3 {models
+RT3 a_k_item_map exit=1 traceback=False fix=True folders+0 events+0 :: error: k_values is [{'a': 1}], not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest candidate list the benchmark sup
+RT3 b_k_1000 exit=0 traceback=False fix=False folders+1 events+1 ::  | recall={'1000': 1.0} rec_k=1000
+RT3 b_k_1001 exit=1 traceback=False fix=True folders+0 events+0 :: error: k_values is [1001], not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest candidate list the benchmark support
+RT3 b_k_2000 exit=1 traceback=False fix=True folders+0 events+0 :: error: k_values is [2000], not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest candidate list the benchmark support
+RT3 b_k_mixed exit=1 traceback=False fix=True folders+0 events+0 :: error: k_values is [5, 1001], not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest candidate list the benchmark supp
+RT3 b_k_1000_float exit=1 traceback=False fix=True folders+0 events+0 :: error: k_values is [1000.0], not a list of whole numbers of 1 or more and at most 1000. Fix: set k_values to integers from 1 to 1000 (the largest candidate list the benchmark suppo
+RT3 b_pool_1001_no_bound exit=0 traceback=False fix=False folders+1 events+1 ::  | recall={'1': 0.75} rec_k=1
+RT3 b_name_120 exit=0 traceback=False fix=False folders+1 events+1 ::  | recall={'1': 0.75} rec_k=1
+RT3 b_name_121 exit=1 traceback=False fix=True folders+0 events+0 :: error: the name of the config is 121 characters. Fix: a name of at most 120 characters (the report folder adds its 12-character stamp inside the 255-byte file-name limit)
+RT3 a_dup_name_key exit=0 traceback=False fix=False folders+1 events+1 ::  | recall={'1': 0.75} rec_k=1
+RT3 a_dup_name_key.note YAML last-wins: run folder named by the SECOND key: ['20261207-2257-dup2-78d56f1d']
+.RT3 c_bom_value exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4872/test_rt3_label_validator_shape0/ground-truth/benchmark/20261207-2257-l1-11ff8229
+RT3 c_bom_context exit=1 traceback=False fix=True :: error: labels/organization.parquet line 1: context of value 'p2s09-11ff8229-0' is not valid JSON. Fix: repair the label file: value and status are text, context is a JSON object and candidates a JSON list of objects with authority and id, none holding a NUL character
+RT3 c_surrogate_in_context exit=1 traceback=True fix=False ::                           ~~~~~~~~~~~^^ | UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 9: surrogates not allowed
+RT3 c_surrogate_candidate_id exit=1 traceback=True fix=False ::   File "psycopg_binary/types/string.pyx", line 55, in psycopg_binary._psycopg._BaseStrDumper.cdump | UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 1: surrogates not allowed
+RT3 c_empty_value exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4872/test_rt3_label_validator_shape0/ground-truth/benchmark/20261207-2257-l5-11ff8229
+RT3 c_empty_authority_id exit=1 traceback=False fix=True :: error: the label of p2s09-11ff8229-0 is labelled 'labeled' with no authority_id: its gold entity is unknown. Fix: label the value against an external id, or mark it ambiguous or invalid
+RT3 c_empty_candidates_list exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4872/test_rt3_label_validator_shape0/ground-truth/benchmark/20261207-2257-l7-11ff8229
+RT3 c_status_capital_L exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4872/test_rt3_label_validator_shape0/ground-truth/benchmark/20261207-2257-l8-11ff8229
+RT3 c_status_typo exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4872/test_rt3_label_validator_shape0/ground-truth/benchmark/20261207-2257-l9-11ff8229
+RT3 c_dup_mixed_status exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4872/test_rt3_label_validator_shape0/ground-truth/benchmark/20261207-2257-l10-11ff8229
+RT3 c_dup_mixed_status.detail gold of the labeled+ambiguous duplicate = [-1259522001] (own: the ambiguous candidate maps to the decoy; the C0 label of the same value_id is dropped by the status priority)
+RT3 c_empty_candidates_metrics exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4872/test_rt3_label_validator_shape0/ground-truth/benchmark/20261207-2257-l11-11ff8229
+RT3 c_empty_candidates_metrics.detail items=5 rows=5 with_gold=3 recall={'1': 0.6666666666666666, '10': 1.0, '5': 1.0} (own: the empty-candidates item is dropped from the recall denominator silently: F5-family)
+.RT3 d_benchmark_dangling_link exit=1 traceback=False fix=True folders+0 events+0 :: error: cannot create the report folder /home/bayern/tmp/pytest-of-bayern/pytest-4872/test_rt3_output_folder_attacks0/ground-truth/benchmark (File exists). Fix: make the ground-trut
+RT3 d_benchmark_dangling_link.msg first line: error: cannot create the report folder /home/bayern/tmp/pytest-of-bayern/pytest-4872/test_rt3_output_folder_attacks0/ground-truth/benchmark (File exists). Fix: make the ground-truth folder writable
+RT3 d_gt_readonly exit=1 traceback=False fix=True folders+0 events+0 :: error: cannot create the report folder /home/bayern/tmp/pytest-of-bayern/pytest-4872/test_rt3_output_folder_attacks0/ground-truth/benchmark (Permission denied). Fix: make the groun
+RT3 d_midrun_permission_flip in-process; exit=1 traceback=True fix=False ::     ~~~~~~~~^^^^^^^^^^^^ | PermissionError: [Errno 13] Permission denied: '/home/bayern/tmp/pytest-of-bayern/pytest-4872/test_rt3_output_folder_attacks0/ground-truth/benchmark/20261207-2257-d3-212a192f'
+RT3 d_all_stamps_taken exit=1 traceback=False fix=True folders+0 events+0 :: error: every minute stamp of the next 24 hours is taken under /home/bayern/tmp/pytest-of-bayern/pytest-4872/test_rt3_output_folder_attacks0/ground-truth/benchmark. Fix: remove old 
+.RT3 e_tier0_type file={'coverage': 0.6, 'precision': 0.6666666666666666} own=(0.6666666666666666, 0.6)
+RT3 e_by_lang group='en' file={'accuracy': 0.0, 'confusion': {'exact': {'abstain': 1}}, 'coverage': 0.0, 'ece': None, 'flip_rate': None, 'precision': None} own=(precision=None, coverage=0.0) accuracy=0.0
+RT3 e_by_lang group='it' file={'accuracy': 0.5, 'confusion': {'exact': {'exact': 3}, 'invalid': {'abstain': 1}}, 'coverage': 0.75, 'ece': None, 'flip_rate': None, 'precision': 0.6666666666666666} own=(precision=0.6666666666666666, coverage=0.75) accuracy=0.5
+RT3 e_by_db group='p2s09' file={'accuracy': 0.4, 'confusion': {'exact': {'abstain': 1, 'exact': 3}, 'invalid': {'abstain': 1}}, 'coverage': 0.6, 'ece': None, 'flip_rate': None, 'precision': 0.6666666666666666} own=(precision=0.6666666666666666, coverage=0.6) accuracy=0.4
+RT3 e_tier0_groups disagreements=[]
+.
+4 passed in 23.88s
