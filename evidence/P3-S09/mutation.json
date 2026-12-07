@@ -1,0 +1,40 @@
+{
+  "modules": {
+    "src/standard/ops/backup.py": {
+      "core": false,
+      "kill_rate": 0.13108108108108107,
+      "pass": false,
+      "problems": [
+        "kill rate 0.131 below 0.75"
+      ],
+      "survivors": [
+        "standard.ops.backup.x_made_by_tool__mutmut_1",
+        "standard.ops.backup.x_prune__mutmut_16",
+        "standard.ops.backup.x_prune__mutmut_17",
+        "standard.ops.backup.x_prune__mutmut_19",
+        "standard.ops.backup.x_prune__mutmut_20",
+        "standard.ops.backup.x_prune__mutmut_3",
+        "standard.ops.backup.x_prune__mutmut_30",
+        "standard.ops.backup.x_prune__mutmut_35",
+        "standard.ops.backup.x_prune__mutmut_36",
+        "standard.ops.backup.x_prune__mutmut_5",
+        "standard.ops.backup.x_prune__mutmut_52",
+        "standard.ops.backup.x_prune__mutmut_53",
+        "standard.ops.backup.x_prune__mutmut_54",
+        "standard.ops.backup.x_retention__mutmut_15",
+        "standard.ops.backup.x_sha256_of__mutmut_9",
+        "standard.ops.backup.x_sums__mutmut_2",
+        "standard.ops.backup.x_sums__mutmut_7"
+      ],
+      "threshold": 0.75,
+      "totals": {
+        "killed": 97,
+        "no tests": 626,
+        "survived": 17
+      }
+    }
+  },
+  "pass": false,
+  "step": "P3-S09",
+  "unreached_tests": []
+}

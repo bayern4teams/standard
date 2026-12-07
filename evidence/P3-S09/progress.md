@@ -116,3 +116,22 @@ and renamed; marker removed after SHA256SUMS; `prune` removes marked folders old
 event is written first, then `ops.backup_prune` with `error`, then exit 1. Graphs: not used. Server clone B: redteam2 4 passed;
 p3_s09 + test_ops_backup + test_cli 62 passed, 1 known failure (test_ops_backup prune fixture); p3_s05 13 passed. Guards: 6 pass;
 check_contract_untouched (old subject) and check_test_quality (locked redteam2 test line 131 `contextlib.suppress`) fail.
+
+## Q5 mutation gate deep rerun (2026-12-08, lead-directed)
+
+Graphs (#164): not used (gate rerun only). Warm refdb volume kept (key 357229ba). Deep
+profile applied temporarily in pyproject [tool.mutmut] (RT-ALL-02), reverted, not
+committed. Log: ~/std-logs/q5-gate-P3-S09.log, gate exit 1.
+
+- src/standard/ops/backup.py: kill_rate 0.1311 (97 killed, 17 survived, 626 no tests),
+  threshold 0.75 => FAIL. Recorded per Q5: no code or test change by this rerun.
+  unreached_tests: none (T03 reaches retention in stats). The 626 no-tests mutants are
+  the compose/container command paths (std ops backup / restore-test, tests T01/T02/T04
+  run whole-store subprocesses, not in the mutmut selection per MUTATE.txt) plus the
+  known-failing prune unit test; survivors are mostly `_prune` — the folder-pruning path
+  moved with round 3 fixes (739da02). Killed/survived-only rate: 0.851.
+- First mutation.json ever for this step (none existed before; earlier verifies recorded
+  the gate only in progress.md prose).
+
+Next: lead triage per survivor CLASS (skill: 626 no-tests on shipped code = coverage hole,
+report to owner; do not explain away). Rerun gate after selection/test fixes.
