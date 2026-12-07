@@ -1,0 +1,10 @@
+## run 1 (in-place rerun) — the 6 full-data errors: seed exited 143 (external SIGTERM, ~24 min)
+        r = seed(env, *args)
+>       assert r.returncode == 0, (
+               ^^^^^^^^^^^^^^^^^
+            f"`std refdata seed {' '.join(args)}` exited {r.returncode}:\n{out(r)[-3000:]}"
+        )
+E       AssertionError: `std refdata seed --type technology` exited 143:
+
+tests/contract/p0_s13/p0_s13_refdata.py:371: AssertionError
+7 passed, 6 errors in 1567.55s (0:26:07)

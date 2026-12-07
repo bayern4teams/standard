@@ -1,0 +1,61 @@
+## run 1 (in-place rerun) — seed SIGTERM (exit 143) after ~24 min
+EEEEEE.......                                                            [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_P0_S14_T01_python_of_linguist_and_onet_are_suggested_and_cpe_is_not _
+
+refdb_loaded = PgServer(role='refdb', host='127.0.0.1', port=34988)
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7f05d3f32fd0>, _basetemp=PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-3858'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def full(refdb_loaded: PgServer, tmp_path_factory: pytest.TempPathFactory) -> Full:
+        env = write_env(tmp_path_factory.mktemp("s14-full"), refdb=refdb_loaded)
+        migrated = run_std(["db", "migrate", "--target", "stdwork"], env)
+        assert migrated.returncode == 0, (
+            f"`std db migrate --target stdwork`:\n{migrated.stderr[-2000:]}"
+        )
+        for entity_type in ("technology", "skill", "field_of_study"):
+>           seed_ok(env, "--type", entity_type)
+
+tests/contract/p0_s14/test_p0_s14_full.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-3858/s14-full0/.env')
+args = ('--type', 'technology')
+
+    def seed_ok(env: Path, *args: str) -> subprocess.CompletedProcess[str]:
+        r = seed(env, *args)
+>       assert r.returncode == 0, (
+               ^^^^^^^^^^^^^^^^^
+            f"`std refdata seed {' '.join(args)}` exited {r.returncode}:\n{out(r)[-3000:]}"
+        )
+E       AssertionError: `std refdata seed --type technology` exited 143:
+
+tests/contract/p0_s13/p0_s13_refdata.py:371: AssertionError
+7 passed, 6 errors in 1567.55s (0:26:07)
+
+## run 3 (rerun + probes) — cached volume WAL error
+        for entity_type in ("technology", "skill", "field_of_study"):
+>           seed_ok(env, "--type", entity_type)
+
+tests/contract/p0_s14/test_p0_s14_full.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-3869/s14-full0/.env')
+args = ('--type', 'technology')
+
+    def seed_ok(env: Path, *args: str) -> subprocess.CompletedProcess[str]:
+        r = seed(env, *args)
+>       assert r.returncode == 0, (
+               ^^^^^^^^^^^^^^^^^
+            f"`std refdata seed {' '.join(args)}` exited {r.returncode}:\n{out(r)[-3000:]}"
+        )
+E       AssertionError: `std refdata seed --type technology` exited 1:
+E       error: std refdata seed failed. Fix: start docker/refdb, run `std db migrate`, and check STD_REF_URL, STD_WORK_URL and STD_ADMIN_URL in .env. Detail: xlog flush request 5/8C6A4FD0 is not satisfied --- flushed only to 5/7A44A118
+ERROR tests/contract/p0_s14/test_rt_p0s14.py::test_RT14_05_full_data_claims_with_own_sql
+1 failed, 10 passed, 7 errors in 9.60s
+EXIT=1
+
+## run 4 (retry) — deterministic WAL error, 4 probes passed, full side blocked again
+E       error: std refdata seed failed. Fix: start docker/refdb, run `std db migrate`, and check STD_REF_URL, STD_WORK_URL and STD_ADMIN_URL in .env. Detail: xlog flush request 5/8C677BF0 is not satisfied --- flushed only to 5/7A44BF20
+4 passed, 7 errors in 7.24s
+EXIT=1

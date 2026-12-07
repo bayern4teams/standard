@@ -1,0 +1,1 @@
+mutation_gate: OK, no modules in tests/contract/p0_s14/MUTATE.txt (evidence/P0-S14/mutation.json)

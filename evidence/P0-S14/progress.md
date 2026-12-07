@@ -56,3 +56,18 @@ nothing was removed or loosened). No plan test (T01-T06) changed.
 - `scripts/verify.sh` was not run (the lead's brief).
 - Docs: TECHNICAL_IMPLEMENTATION.md, ARCHITECTURE.md do not exist yet; `docs/implementation/02`
   (locked) lacks the `std refdata suggest` row.
+
+## red team round 1 (2026-12-07)
+
+Done: step suite re-run three times (planted 7 green twice by me; unit 27 green; full-data 6
+blocked), 5 own probes (`redteam/test_rt_p0s14.py`, copy-run pattern, copy removed), mutation gate
+(`redteam/raw_mutation_gate.txt`, vacuous by design), the scipy C5 pyproject probe, guards.
+Report: `REDTEAM.md` (11 pass, 0 fail, 1 limit, 2 owner, 2 deferred). Graphs used: none (#164 —
+one step file + one migration, read directly).
+Next / open questions (for the lead): (1) OWNER — cached volume `std-test-refdb-357229ba` is
+WAL-damaged (external SIGTERM killed run 1's seed mid-write at ~24 min, exit 143; WAL writes fail
+deterministically after); restore per B2 (`docker volume rm`, ~35 min reload) then re-run
+`pytest tests/contract/p0_s14 -q` and `verify.sh --cloud --step P0-S14`; every `refdb_loaded`
+step errors until then — freeze/remove the volume, do not reuse. (2) F1: the scipy.stats C5
+exception belongs to P1-S14, not to this step (see REDTEAM.md). (3) N2: the `std_app` UPDATE
+grant on the suggestion tables vs RT-DATA-03 — owner triage.

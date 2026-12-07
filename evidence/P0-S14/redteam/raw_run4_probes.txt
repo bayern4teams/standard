@@ -1,0 +1,9 @@
+## run 4 (probes green, full side blocked again)
+ERROR tests/contract/p0_s14/test_p0_s14_full.py::test_P0_S14_T01_python_of_linguist_and_onet_are_suggested_and_cpe_is_not
+ERROR tests/contract/p0_s14/test_p0_s14_full.py::test_P0_S14_T03_no_redirect_row_exists
+ERROR tests/contract/p0_s14/test_p0_s14_full.py::test_P0_S14_T04_a_second_run_adds_no_suggestion
+ERROR tests/contract/p0_s14/test_p0_s14_full.py::test_P0_S14_T05_cip_proposals_trace_to_statcan_or_are_the_top_name_similarity
+ERROR tests/contract/p0_s14/test_p0_s14_full.py::test_P0_S14_T06_esco_python_skill_is_proposed_iff_one_technology_is_named_python
+ERROR tests/contract/p0_s14/test_p0_s14_full.py::test_identical_trusted_name_suggestions_equal_the_independent_pair_query
+ERROR tests/contract/p0_s14/test_rt_p0s14.py::test_RT14_05_full_data_claims_with_own_sql
+4 passed, 7 errors in 7.24s
