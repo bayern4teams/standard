@@ -21,9 +21,9 @@ from __future__ import annotations
 import contextlib
 import json
 import re
+import socket
 import subprocess
 import urllib.request
-import uuid
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -31,8 +31,7 @@ from typing import Any
 import psycopg
 from p1_s06_world import World, out, source_database
 from support.containers import (
-    DOCKER_IP,
-    LIBPOSTAL_IMAGE,
+    LOOPBACK,
     SRC_PG_NAME,
     HttpService,
     PgServer,
@@ -208,8 +207,12 @@ def _container_of(service: HttpService) -> str:
 
 
 def server_parse_calls(service: HttpService) -> int:
-    """`POST /parse` requests the running libpostal container has served since it started, read from
-    the container's own access log: a count that does not depend on `std`'s log."""
+    """`POST /parse` requests the running libpostal service has served since it started: the
+    counting proxy's log on the #296 remote-service path (`count_log`, set by the fixture), the
+    container's own access log on the local fallback — a count that does not depend on `std`'s
+    log."""
+    if service.count_log is not None:
+        return parse_lines(service.count_log.read_text(encoding="utf-8"))
     r = subprocess.run(
         ["docker", "logs", _container_of(service)],
         capture_output=True,
@@ -230,21 +233,14 @@ def model_sha256(service: HttpService) -> str:
 
 @contextlib.contextmanager
 def stopped_libpostal() -> Iterator[HttpService]:
-    """A libpostal container (the image of the fixture, label `std.test=1`, bound to the test
-    address) that is stopped: its URL has no server behind it. Removed at the end."""
-    name = f"std-test-libpostal-stopped-{uuid.uuid4().hex[:8]}"
-    _docker(
-        "run", "-d", "--name", name, "--label", "std.test=1",
-        "-p", f"{DOCKER_IP}::8081", "--memory", "3g", LIBPOSTAL_IMAGE,
-    )  # fmt: skip
-    try:
-        port = _docker("port", name, "8081/tcp").splitlines()[0].rsplit(":", 1)[1]
-        _docker("stop", "-t", "2", name)
-        state = _docker("inspect", "-f", "{{.State.Running}}", name).strip()
-        assert state == "false", f"the container is still running: {state}"
-        yield HttpService(url=f"http://{DOCKER_IP}:{port}")
-    finally:
-        subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=120, check=False)
+    """A libpostal URL with no server behind it: a port on the test address that was bound once
+    and released, so every connection to it is refused — the semantics of a stopped container,
+    without starting one."""
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    probe.bind((LOOPBACK, 0))
+    port = probe.getsockname()[1]
+    probe.close()
+    yield HttpService(url=f"http://{LOOPBACK}:{port}")
 
 
 def run_text(r: subprocess.CompletedProcess[str]) -> str:

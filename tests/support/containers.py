@@ -27,12 +27,14 @@ import shutil
 import socket
 import subprocess
 import tarfile
+import threading
 import time
 import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol, cast
 from urllib.parse import quote, urlsplit
 
 import pytest
@@ -203,6 +205,9 @@ class HttpService:
     url: str
     api_key: str = field(default="", repr=False)
     env: dict[str, str] = field(default_factory=dict, repr=False)
+    # Set on the #296 remote-libpostal path: the per-fixture counting-proxy log, one
+    # `POST /parse` line per forwarded request (tests read the count from here). None elsewhere.
+    count_log: Path | None = None
 
 
 # --------------------------------------------------------------------------- container start
@@ -868,14 +873,100 @@ def _libpostal_health(url: str) -> tuple[int, str]:
         conn.close()
 
 
+_HOP_BY_HOP = frozenset(
+    {
+        "connection",
+        "keep-alive",
+        "proxy-connection",
+        "te",
+        "trailer",
+        "transfer-encoding",
+        "upgrade",
+    }
+)
+
+
+class _ProxyUpstream(Protocol):
+    """What the handler reads off its server: the real service and the counting log."""
+
+    upstream: tuple[str, int, bool]
+    count_log: Path
+
+    def log_parse_call(self, line: str) -> None: ...
+
+
+class _CountingProxyHandler(BaseHTTPRequestHandler):
+    """Forwards one request verbatim to the real libpostal service (same method, path, body
+    bytes; same status and response bytes back) and logs each forwarded `POST /parse`."""
+
+    def _forward(self) -> None:
+        proxy = cast(_ProxyUpstream, self.server)
+        length = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(length) if length else b""
+        host, port, secure = proxy.upstream
+        conn_cls = http.client.HTTPSConnection if secure else http.client.HTTPConnection
+        conn = conn_cls(host, port, timeout=60)
+        try:
+            headers = {k: v for k, v in self.headers.items() if k.lower() not in _HOP_BY_HOP}
+            headers["Host"] = f"{host}:{port}"
+            conn.request(self.command, self.path, body=body, headers=headers)
+            resp = conn.getresponse()
+            payload = resp.read()  # reads to EOF (dechunks); bytes stay as the service sent them
+        finally:
+            conn.close()
+        if self.command == "POST" and urlsplit(self.path).path == "/parse":
+            proxy.log_parse_call("POST /parse")
+        self.send_response(resp.status)
+        for k, v in resp.getheaders():
+            if k.lower() not in _HOP_BY_HOP and k.lower() != "content-length":
+                self.send_header(k, v)
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    do_GET = do_POST = do_PUT = do_DELETE = do_HEAD = do_PATCH = _forward
+
+    def log_message(self, format: str, *args: Any) -> None:  # no stderr access log
+        pass
+
+
+class _CountingProxy(ThreadingHTTPServer):
+    """Stdlib counting proxy in front of the #296 service: bound to 127.0.0.1 on an ephemeral
+    port, one thread per request (daemon), one `POST /parse` log line per forwarded parse."""
+
+    daemon_threads = True
+
+    def __init__(self, upstream_url: str, count_log: Path) -> None:
+        parts = urlsplit(upstream_url)
+        secure = parts.scheme == "https"
+        host = parts.hostname or LOOPBACK
+        self.upstream = (host, parts.port or (443 if secure else 80), secure)
+        self.count_log = count_log
+        self._log_lock = threading.Lock()
+        super().__init__((LOOPBACK, 0), _CountingProxyHandler)
+
+    @property
+    def url(self) -> str:
+        return f"http://{LOOPBACK}:{self.server_address[1]}"
+
+    def log_parse_call(self, line: str) -> None:
+        with self._log_lock, self.count_log.open("a", encoding="utf-8") as f:
+            f.write(line + "\n")
+
+
 @pytest.fixture(scope="session")
-def libpostal() -> Iterator[HttpService]:
+def libpostal(tmp_path_factory: pytest.TempPathFactory) -> Iterator[HttpService]:
     """normalization-libpostal; marker `libpostal`. #296 primary path: the long-running libpostal
     service on the benchmark box, configured by STD_LIBPOSTAL_URL (.env only, never committed) and
     pinned by /health model_sha256 == LIBPOSTAL_MODEL_SHA — accepted => zero containers started.
     URL set but service not usable => fail, never a silent fallback (explicit over implicit).
     URL unset => the documented fallback for machines without the service: a local container of
     the pinned image (#104, #295), checked by config digest.
+
+    On the primary path the fixture yields a counting proxy in front of the service: it keeps the
+    server-side count property (#296 harness-side, independent of std's own log) — every request
+    is forwarded unchanged and every forwarded `POST /parse` is one line of `count_log`, so
+    helpers can count parses without `docker logs`, which a remote service does not have.
     """
     url = os.environ.get("STD_LIBPOSTAL_URL") or repo_env().get("STD_LIBPOSTAL_URL", "")
     if url:
@@ -887,7 +978,15 @@ def libpostal() -> Iterator[HttpService]:
                 "fix the service or unset the var (#296)",
                 pytrace=False,
             )
-        yield HttpService(url=url)
+        count_log = tmp_path_factory.mktemp("libpostal-proxy") / "parse_calls.log"
+        count_log.touch()
+        proxy = _CountingProxy(url, count_log)
+        threading.Thread(target=proxy.serve_forever, daemon=True).start()
+        try:
+            yield HttpService(url=proxy.url, count_log=count_log)
+        finally:
+            proxy.shutdown()
+            proxy.server_close()
         return
     r = subprocess.run(
         ["docker", "image", "inspect", LIBPOSTAL_IMAGE, "--format", "{{.Id}}"],
@@ -913,6 +1012,6 @@ def libpostal() -> Iterator[HttpService]:
             if time.monotonic() > deadline:
                 pytest.fail(f"libpostal: /health not 200 within 300 s; logs:\n{_logs_tail(c)}")
             time.sleep(2)
-        yield HttpService(url=url)
+        yield HttpService(url=url, count_log=None)
     finally:
         c.stop()
