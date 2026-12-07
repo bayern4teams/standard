@@ -57,3 +57,6 @@ e44b0bd07fa85e81a1e2b14e88283f74bf43f237 path docs/implementation/cloud/LOCAL_VE
 4c3acbf34783d0413045f6bf62fb1114b054986e path TECHNICAL_IMPLEMENTATION.md # owner-ordered docs refresh 2026-12-06; owner option-1 allowlist authority
 4c3acbf34783d0413045f6bf62fb1114b054986e path docs/implementation/cloud/STATUS_REPORT.md # owner-ordered docs refresh 2026-12-06; owner option-1 allowlist authority
 0e6efca493d009511f94bed55f13c7ac019a878a path docs/decision-log.md # owner ruling 2026-12-06 #296 libpostal-to-box; owner option-1 allowlist authority
+33908280e8255eee72caf9bbfba99b24d3ab55e1 path tests/support/containers.py # owner ruling #296 libpostal-to-box; owner option-1 allowlist authority
+33908280e8255eee72caf9bbfba99b24d3ab55e1 path docs/implementation/02-stack-and-layout.md # owner ruling #296 libpostal-to-box; owner option-1 allowlist authority
+33908280e8255eee72caf9bbfba99b24d3ab55e1 path docs/implementation/cloud/LOCAL_VERIFY.md # owner ruling #296 libpostal-to-box; owner option-1 allowlist authority
