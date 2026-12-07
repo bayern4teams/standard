@@ -1,0 +1,77 @@
+....F                                                                    [100%]
+=================================== FAILURES ===================================
+_____________ test_RT06_05_entity_split_value_is_never_reevaluated _____________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=35083)
+src_pg = PgServer(role='src_pg', host='127.0.0.1', port=35084)
+work_db = WorkDb(name='stdwork_93e5e790ed97', server=PgServer(role='refdb', host='127.0.0.1', port=35083))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-3891/test_RT06_05_entity_split_valu0')
+
+    def test_RT06_05_entity_split_value_is_never_reevaluated(
+        refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path
+    ) -> None:
+        with world(refdb, src_pg, work_db, tmp_path) as w:
+            w.run_ok()
+            target = f"{w.prefix} a0"
+            row = w.rows(
+                "SELECT m.mapping_id, m.value_id, m.ref_fingerprint FROM work.value_mapping m "
+                "JOIN work.observed_value o USING (value_id) WHERE o.binding_id = %s "
+                "AND o.norm_value = %s AND m.valid_to IS NULL",
+                [w.binding_id, target],
+            )[0]
+            # the state a P3-S06 split review leaves behind. value_mapping is close-only updatable
+            # (trigger in 0004, even for std_admin): close the ambiguous row, insert the split one.
+            ev = w.rows(
+                "INSERT INTO work.decision_event (actor, actor_type, action, subject_kind, "
+                "subject_id, reason) VALUES ('rt-p1s06', 'human', 'review.edit', 'value', %s, "
+                "'probe: planted split') RETURNING event_id",
+                [str(row["value_id"])],
+            )[0]
+>           w.rows(
+                "UPDATE work.value_mapping SET valid_to = now() WHERE mapping_id = %s",
+                [row["mapping_id"]],
+            )
+
+tests/contract/p1_s06/test_rt_p1s06.py:314: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/contract/p1_s06/p1_s06_world.py:126: in rows
+    return conn.execute(query, params).fetchall()  # type: ignore[arg-type]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/psycopg/cursor.py:281: in fetchall
+    res = self._check_result_for_fetch()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Cursor [COMMAND_OK] [BAD] at 0x7f51049af110>
+
+    def _check_result_for_fetch(self) -> PGresult:
+        if self.closed:
+            raise e.InterfaceError("the cursor is closed")
+    
+        if not (res := self.pgresult):
+            raise e.ProgrammingError("no result available")
+    
+        if (status := res.status) == TUPLES_OK:
+            return res
+        elif status == FATAL_ERROR:
+            raise e.error_from_result(res, encoding=self._encoding)
+        elif status == PIPELINE_ABORTED:
+            raise e.PipelineAborted("pipeline aborted")
+        else:
+            if res.command_status:
+                detail = f" (command status: {res.command_status.decode()})"
+            else:
+                try:
+                    status_name = pq.ExecStatus(status).name
+                except ValueError:
+                    status_name = f"{status} - unknown"
+                detail = f" (result status: {status_name})"
+>           raise e.ProgrammingError(
+                f"the last operation didn't produce records{detail}"
+            )
+E           psycopg.ProgrammingError: the last operation didn't produce records (command status: UPDATE 1)
+
+.venv/lib/python3.13/site-packages/psycopg/_cursor_base.py:628: ProgrammingError
+=========================== short test summary info ============================
+FAILED tests/contract/p1_s06/test_rt_p1s06.py::test_RT06_05_entity_split_value_is_never_reevaluated
+1 failed, 4 passed in 35.66s

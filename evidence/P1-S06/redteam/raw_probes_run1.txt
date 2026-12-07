@@ -1,0 +1,97 @@
+.F..F
+=================================== FAILURES ===================================
+__________________ test_RT06_02_hostile_raw_values_round_trip __________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=35058)
+src_pg = PgServer(role='src_pg', host='127.0.0.1', port=35059)
+work_db = WorkDb(name='stdwork_53f0e0a74270', server=PgServer(role='refdb', host='127.0.0.1', port=35058))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-3884/test_RT06_02_hostile_raw_value0')
+
+    def test_RT06_02_hostile_raw_values_round_trip(
+        refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path
+    ) -> None:
+        with world(refdb, src_pg, work_db, tmp_path) as w:
+            before = src_state(w.src)
+            with w.source() as conn, conn.cursor() as cur:
+                cur.executemany("INSERT INTO public.t (v) VALUES (%s)", [(v,) for v in HOSTILE])
+            run = w.run_ok()
+            assert run["status"] == "done"
+>           assert src_state(w.src) == before, "source catalog/data changed (injection)"
+E           AssertionError: source catalog/data changed (injection)
+E           assert ('5f1e01d65f2...c0', 47, True) == ('5f1e01d65f2...c0', 38, True)
+E             
+E             At index 1 diff: 47 != 38
+E             Use -v to get more diff
+
+tests/contract/p1_s06/test_rt_p1s06.py:138: AssertionError
+_____________ test_RT06_05_entity_split_value_is_never_reevaluated _____________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=35058)
+src_pg = PgServer(role='src_pg', host='127.0.0.1', port=35059)
+work_db = WorkDb(name='stdwork_ac3830d0c8c6', server=PgServer(role='refdb', host='127.0.0.1', port=35058))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-3884/test_RT06_05_entity_split_valu0')
+
+    def test_RT06_05_entity_split_value_is_never_reevaluated(
+        refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path
+    ) -> None:
+        with world(refdb, src_pg, work_db, tmp_path) as w:
+            w.run_ok()
+            target = f"{w.prefix} a0"
+            row = w.rows(
+                "SELECT m.mapping_id, m.value_id, m.ref_fingerprint FROM work.value_mapping m "
+                "JOIN work.observed_value o USING (value_id) WHERE o.binding_id = %s "
+                "AND o.norm_value = %s AND m.valid_to IS NULL",
+                [w.binding_id, target],
+            )[0]
+            # the state a P3-S06 split review leaves behind. value_mapping is close-only updatable
+            # (trigger in 0004, even for std_admin): close the ambiguous row, insert the split one.
+>           ev = w.rows(
+                "INSERT INTO work.decision_event (actor, actor_type, action, subject_kind, "
+                "subject_id, reason) VALUES ('rt-p1s06', 'human', 'review.decide', 'value', %s, "
+                "'probe: planted split') RETURNING event_id",
+                [str(row["value_id"])],
+            )[0]
+
+tests/contract/p1_s06/test_rt_p1s06.py:308: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/contract/p1_s06/p1_s06_world.py:126: in rows
+    return conn.execute(query, params).fetchall()  # type: ignore[arg-type]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x7fbed9ff5040>
+query = "INSERT INTO work.decision_event (actor, actor_type, action, subject_kind, subject_id, reason) VALUES ('rt-p1s06', 'human', 'review.decide', 'value', %s, 'probe: planted split') RETURNING event_id"
+params = ['2'], prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.errors.ForeignKeyViolation: insert or update on table "decision_event" violates foreign key constraint "decision_event_action_fkey"
+E           DETAIL:  Key (action)=(review.decide) is not present in table "action_type".
+
+.venv/lib/python3.13/site-packages/psycopg/connection.py:304: ForeignKeyViolation
+=========================== short test summary info ============================
+FAILED tests/contract/p1_s06/test_rt_p1s06.py::test_RT06_02_hostile_raw_values_round_trip
+FAILED tests/contract/p1_s06/test_rt_p1s06.py::test_RT06_05_entity_split_value_is_never_reevaluated
+2 failed, 3 passed in 38.00s

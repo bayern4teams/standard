@@ -108,3 +108,22 @@ P1-S06, the stdwork migrations `0001` and `0004`, `events.py`, `cli.py`, `profil
 2. Event action of an `invalid` mapping: the plan says `suggestion.record` for every state other than
    `resolved`; the tests follow it.
 3. Does a run write a run-level event (subject_kind `run`)? The tests say no (choice 5).
+
+## Red team (round 1)
+
+Graphs (E1): not used (no indexed graph project for this cwd); `pipeline.py`, `cli.py`,
+`confirm.py`, both contract files, `p1_s06_world.py`, `support/cli.py`, migrations 0001/0004 and
+the plan section read directly.
+
+- Done: contract suite re-run solo (`10 passed in 179.42s`, `redteam/raw_contract_rerun.txt`);
+  5 own probes written and green (`redteam/test_rt_p1s06.py`, `raw_probes_run4.txt`): RT06-01
+  unconfirmed-binding/tier edges (D8/RULE-05), RT06-02 hostile raw values (SQLI-02, byte-exact),
+  RT06-03 SIGKILL between committed batches (atomic batches, X1.1 after crash: run2 15018, run3
+  0 calls), RT06-04 final-reuse + counts + event/state SQL, RT06-05 the `entity_split` skip of
+  the current head; gate run by me (vacuous, `mutation.json` added); RT-ALL-03..06 checked;
+  `REDTEAM.md` written: 12 PASS, 0 FAIL, 0 LIMIT, 0 OWNER, 3 DEFERRED.
+- Next (round 2 if asked): the 3 DEFERREDs (clean clone + full verify.sh on freed disk;
+  run-vs-review-pull with the review stack); re-check of my own findings 1-2 if the lead acts.
+- Open questions for the lead: finding 3 (M-marking of T01/T03 for `pipeline.py`, unanswered
+  since the TEST round) and finding 2 (a lead `verify.sh --cloud --step P1-S06` run to write
+  `verify.json`).

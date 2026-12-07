@@ -1,0 +1,7 @@
+RT06-01 pending-binding refusal: exit=1 msg=error: binding not confirmed: binding 2 is suggested. Fix: the owner confirms it in a terminal with `std bindings confir
+.RT06-02 hostile values: total=27 calls={'tier0': 27}
+.RT06-03 SIGKILL mid-run: killed_status=running decided=5000 total=20018 run2_calls=15018 run3_calls=0
+.RT06-04 final reuse: run2_calls=9 run3_calls=9 rows_after=18 states={'invalid': 1, 'resolved': 8, 'ambiguous': 3, 'unresolved': 6}
+.RT06-05 entity_split skip: run_calls=8 (non-final 9, split one skipped)
+.
+5 passed in 38.28s
