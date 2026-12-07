@@ -1,0 +1,12 @@
+invalid indexes: []
+ref.entity: rows=1593 dup_ids=782
+ref.entity_name: rows=21622 dup_ids=251
+ref.entity_attribute: rows=0 dup_ids=0
+ref.entity_redirect: scan failed: column "entity_id" does not exist
+LINE 1: SELECT count(*) FROM (SELECT entity_id FROM ref.entity_redir...
+                                     ^
+ref.entity_external_map: rows=1518 dup_ids=749
+applied events: (102, 20)
+stdwork invalid indexes: []
+stdwork outbox pending/errored: (21, 1)
+damage report done

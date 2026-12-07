@@ -1,0 +1,40 @@
+...........EEEEEEEE..................................................... [ 12%]
+........................................................................ [ 24%]
+........................................................................ [ 36%]
+........................................................................ [ 48%]
+........................................................................ [ 61%]
+................................
+==================================== ERRORS ====================================
+_ ERROR at setup of test_P1_S05_T01_software_developer_resolves_to_the_esco_entity_by_alias _
+
+refdb_loaded = PgServer(role='refdb', host='127.0.0.1', port=34992)
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7fcd33932fd0>, _basetemp=PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-3860'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def world(refdb_loaded: PgServer, tmp_path_factory: pytest.TempPathFactory) -> World:
+>       return world_for(refdb_loaded, tmp_path_factory)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/contract/p1_s05/test_p1_s05_world.py:42: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+refdb_loaded = PgServer(role='refdb', host='127.0.0.1', port=34992)
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7fcd33932fd0>, _basetemp=PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-3860'), _retention_count=3, _retention_policy='all')
+
+    def world_for(refdb_loaded: PgServer, tmp_path_factory: pytest.TempPathFactory) -> World:
+        """Seed every entity type once per test session (idempotent; slow only on a new volume)."""
+        if refdb_loaded.port not in _WORLDS:
+            env = write_env(tmp_path_factory.mktemp("p1s05-world"), refdb=refdb_loaded)
+            seeded = run_std(["refdata", "seed"], env)
+>           assert seeded.returncode == 0, (
+                   ^^^^^^^^^^^^^^^^^^^^^^
+                f"`std refdata seed` exited {seeded.returncode}:\n"
+                f"{(seeded.stdout + seeded.stderr)[-3000:]}"
+            )
+E           AssertionError: `std refdata seed` exited 1:
+E           error: std refdata seed: event 135 failed: IndexCorrupted: right sibling's left-link doesn't match: block 4594 links to 4592 instead of expected 6522 in index "entity_name_tier0"
+E           CONTEXT:  COPY entity_name, line 570. Fix the cause, then run `std events apply` again
+
+tests/contract/p1_s05/p1_s05_world.py:72: AssertionError
+_ ERROR at setup of test_P1_S05_T02_software_engineer_is_ambiguous_between_esco_and_onet _
+

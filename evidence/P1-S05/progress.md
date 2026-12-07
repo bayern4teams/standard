@@ -108,3 +108,21 @@ Command: `uv run pytest -q -p no:randomly --runxfail "tests/contract/p1_s05/test
 `At index 1 diff: 17442 != 2937`. So T01 checks the entity. `git diff --stat -- tests` showed only
 that file, 1 insertion; then `git checkout -- tests/contract/p1_s05/test_p1_s05_world.py` restored
 it (diff is empty). The edit is no longer in the server clone.
+
+## Red team, round 1 (2026-12-07, Sonnet)
+
+Graphs (E1): not used (#164) — no indexed graph project for this cwd; `tier0.py`, the contract
+files, the unit file, `p1_s05_world.py`, `heuristics.py`, `norm.py` read directly.
+
+Done: `REDTEAM.md` round 1 (13 pass, 0 fail, 2 limit, 2 owner, 2 deferred). Re-ran `tests/unit`
+solo green (571); wrote and ran five probes on the fresh `refdb` fixture (all pass: RT-RULE-11
+over 1,000 planted org names, hostile values inert, zero write-counter movement across an
+11-branch battery, blank guard = `is_blank` exactly, hostile sandbox round-trip). Incident
+section in REDTEAM.md: a sibling session and mine double-mounted `std-test-refdb-357229ba`
+(no volume lock in the locked fixture — OWNER-1); heap damage found with my own SQL; volume
+rebuilt with the lead's authorization (39:20); the world seed was stopped at 4 GB free to spare
+the box (OWNER-2, disk headroom).
+Next (round 2 or a lead run): free ~15 GB on /home, resume the volume seed, run
+`tests/contract/p1_s05` (T01-T05/T11/T12 + planted = LIMIT-1/2), then
+`redteam/test_rt_p1s05.py` (world variant of the five probes), then the deep mutation gate.
+Open questions: none for P1-S05 code (no FAIL); OWNER-1/OWNER-2 are harness/ops for the lead.

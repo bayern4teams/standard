@@ -1,0 +1,10 @@
+{
+  "\u0000nul prefix": "refused:DataError",
+  "$$; DELETE FROM ref.entity; ": "unresolved",
+  "50% off', NULL, ''": "unresolved",
+  "a`b": "unresolved",
+  "robert'); DROP SCHEMA ref;--": "unresolved",
+  "x\"; DROP TABLE t; --": "unresolved",
+  "xxxxxxxxxxxxxxxxxxxxxxxxxxxx": "unresolved",
+  "\u0430\u043e\u0441oft ware": "unresolved"
+}

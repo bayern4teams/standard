@@ -1,0 +1,4 @@
+ERROR tests/contract/p1_s05/test_p1_s05_planted.py::test_P1_S05_a_flagged_value_that_tier_zero_resolves_exactly_stays_resolved
+11 errors in 0.13s
+PLANTED EXIT=1
+== warm: 1 passed in 2360.66s (volume rebuilt after lead authorization); seed-abort run: "129 passed, 8 errors in 1130.88s" (8 = world seed CLI stopped for ENOSPC protection)
