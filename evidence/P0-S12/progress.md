@@ -374,3 +374,23 @@ Owner items: restore the #104 libpostal image; after that, keep the loaded
 stats phase exceed the 300 s stall rule again. Logs: `~/std-logs/q5-gate-P0-S12*.log`,
 `~/std-logs/q5-sel-diag.log`.
 
+
+## Mutation gate rerun 2026-12-07 (deep profile; remote libpostal #296): BLOCKED, harness — shared stats selection fails under deep
+
+libpostal REMOTE (#296) and the warm `std-test-refdb-357229ba` volume cleared both Dec blockers
+(reuse probe `1 passed in 1.53 s`, `~/std-logs/q7-refdb-warm.log`). One gate run with the deep profile
+(RT-ALL-02 `pytest_add_cli_args`, applied temporarily, reverted, never committed),
+`~/std-logs/q7-gate-P0-S12.log`: killed by the 300 s no-progress rule inside `Running stats` before
+any verdict for `refdata/loaders/wikidata.py` (run aborts at the first module).
+
+Root cause is the shared `[tool.mutmut] pytest_add_cli_args_test_selection`, not this step: under deep,
+stats sits in `tests/contract/p0_s16/test_p0_s16_profile.py::test_P0_S16_T06_json_array_and_delimiter_shares`
+(inner Hypothesis function running DB-backed `std profile run` per example, 5000 examples) and fails
+the 300 s rule; outside the gate the same selection hard-fails the same test with DeadlineExceeded
+(`1 failed, 713 passed in 495 s`, `~/std-logs/q7-sel-deep-diag.log`). Full analysis and owner items:
+`evidence/P0-S04/progress.md`, section "Mutation gate rerun 2026-12-07"; stacks in
+`~/std-logs/q7-pyspy-T06-evidence.txt`.
+
+`evidence/P0-S12/mutation.json` was never written by a completed run (a failed run writes nothing);
+no verdict for wikidata/vocab is producible on the current harness until the owner items land.
+
