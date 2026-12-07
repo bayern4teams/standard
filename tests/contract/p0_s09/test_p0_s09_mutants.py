@@ -21,11 +21,14 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 import zipfile
 from pathlib import Path
 from typing import Any
 
 import pytest
+from contract.p0_s09.p0_s09_refdata import write_psl_release
+from support.cli import REPO
 
 # Column texts of the golden copy (10-phase-0.md P0-S09; names copied from the plan, not the code).
 OTHER = "Entity.OtherEntityNames.OtherEntityName"
@@ -153,45 +156,86 @@ def ror_folder(folder: Path, records: list[dict[str, Any]], name: str = "v2-2026
     return folder
 
 
+# --------------------------------------------------------------------------- PSL seam (T90)
+
+
+def _psl_env(tmp_path: Path) -> Path:
+    """The app's `.env` seam of P0-S11 T04 (the M-test precedent, 02 §3.1): folder/.env (mode 600)
+    made from the repository's `.env.example` with STD_DATA_DIR = the test's data folder, whose
+    `releases/psl/` is a generated PSL release (03 §9) holding the ICANN rules `org` and `de`.
+    `norm.registered_domain` reads the settings from the `.env` of the WORKING directory, so the
+    record call runs with this folder as cwd — the only way a test may provide settings (no
+    monkeypatching, and the gate's mutmut copy has no repository `.env`)."""
+    data_dir = tmp_path / "data"
+    folder = data_dir / "env"
+    template = (REPO / ".env.example").read_text(encoding="utf-8").splitlines()
+    lines = [
+        f"STD_DATA_DIR={data_dir}" if ln.startswith("STD_DATA_DIR=") else ln for ln in template
+    ]
+    folder.mkdir(parents=True)
+    env = folder / ".env"
+    env.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    env.chmod(0o600)
+    return folder
+
+
+def _from_env(env_dir: Path, make):
+    """Call `make()` with env_dir as the working directory (02 §3.1), restoring the cwd."""
+    old = Path.cwd()
+    os.chdir(env_dir)
+    try:
+        return make()
+    finally:
+        os.chdir(old)
+
+
 # --------------------------------------------------------------------------- T90 ror.record
 
 
-def test_P0_S09_T90_ror_record_maps_every_field_by_the_plan_rules() -> None:
+def test_P0_S09_T90_ror_record_maps_every_field_by_the_plan_rules(tmp_path: Path) -> None:
     from standard.refdata.loaders.ror import record
 
-    rec = record(
-        {
-            "id": "https://ror.org/0abcd1234",
-            "names": [
-                {"value": "Acme Central", "types": ["ror_display", "label"], "lang": "en"},
-                {"value": "ACME", "types": ["acronym"]},
-                {"value": "", "types": ["alias"], "lang": "de"},
-                {"value": "Akme", "types": ["alias"], "lang": "tr"},
-            ],
-            "status": "inactive",
-            "locations": [
-                {"geonames_details": {"country_code": "DE", "country_name": "Germany"}},
-                {"geonames_details": {}},
-            ],
-            "links": [
-                {"type": "wikipedia", "value": "https://de.wikipedia.org/wiki/Acme"},
-                {"type": "website", "value": "https://www.acme.de/a/b"},
-                {"type": "website", "value": "https://other.example.org"},
-            ],
-            "external_ids": [
-                {"type": "fundref", "all": ["FUND1"], "preferred": ""},
-                {"type": "lei", "all": ["LEI1", "LEI2"], "preferred": ""},
-                {"type": "wikidata", "all": ["WD-A"], "preferred": "WD-P"},
-                {"type": "isni", "all": [], "preferred": ""},
-            ],
-            "relationships": [
-                {"type": "child", "id": "https://ror.org/0child000"},
-                {"type": "parent", "id": "https://ror.org/0parnt001"},
-                {"type": "related", "id": "https://ror.org/0relat0001"},
-                {"type": "parent", "id": "https://ror.org/0parnt002"},
-            ],
-        }
-    )
+    write_psl_release(tmp_path / "data", "2026-01-01")  # generated PSL holding `org` (03 §9)
+    raw: dict[str, Any] = {
+        "id": "https://ror.org/0abcd1234",
+        "names": [
+            {"value": "Acme Central", "types": ["ror_display", "label"], "lang": "en"},
+            {"value": "ACME", "types": ["acronym"]},
+            {"value": "", "types": ["alias"], "lang": "de"},
+            {"value": "Akme", "types": ["alias"], "lang": "tr"},
+        ],
+        "status": "inactive",
+        "locations": [
+            {"geonames_details": {"country_code": "DE", "country_name": "Germany"}},
+            {"geonames_details": {}},
+        ],
+        "links": [
+            {"type": "wikipedia", "value": "https://de.wikipedia.org/wiki/Acme"},
+            {"type": "website", "value": "https://www.acme.org/a/b"},
+            {"type": "website", "value": "https://other.example.org"},
+        ],
+        "external_ids": [
+            {"type": "fundref", "all": ["FUND1"], "preferred": ""},
+            {"type": "lei", "all": ["LEI1", "LEI2"], "preferred": ""},
+            {"type": "wikidata", "all": ["WD-A"], "preferred": "WD-P"},
+            {"type": "isni", "all": [], "preferred": ""},
+        ],
+        "relationships": [
+            {"type": "child", "id": "https://ror.org/0child000"},
+            {"type": "parent", "id": "https://ror.org/0parnt001"},
+            {"type": "related", "id": "https://ror.org/0relat0001"},
+            {"type": "parent", "id": "https://ror.org/0parnt002"},
+        ],
+    }
+    # `norm.registered_domain` reads the settings from the `.env` of the working directory
+    # (02 §3.1, the P0-S11 T04 M-test seam): the record call runs from the test's env folder.
+    env_dir = _psl_env(tmp_path)
+    old_cwd = Path.cwd()
+    os.chdir(env_dir)
+    try:
+        rec = record(raw)
+    finally:
+        os.chdir(old_cwd)
     assert _view(rec) == (
         "https://ror.org/0abcd1234",
         "ror_org",
@@ -208,7 +252,7 @@ def test_P0_S09_T90_ror_record_maps_every_field_by_the_plan_rules() -> None:
         ],
         {
             "country": "DE",  # first location's country code
-            "domain": "acme.de",  # first website link, PSL rule
+            "domain": "acme.org",  # first website link, PSL rule (the generated list holds org)
             "lei": "LEI1",  # preferred empty -> first of all
             "wikidata": "WD-P",  # preferred wins over all
             # fundref/isni are not stored; an empty all[] lei is no value
