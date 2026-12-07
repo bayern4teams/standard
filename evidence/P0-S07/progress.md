@@ -352,3 +352,20 @@ Next: nothing; waiting for the red team and the lead.
 
 Kinds wiring (2026-12-03): loader name kinds nace_title/nace_code approved by the owner (decision-log row #290) and added to seed.TRUST as (common,True)/(code,True); concept kinds nace2_code/nace21_code were already in the seed. First live load verification follows in the LEAD log.
 - Lint wrap of 2026-12-03, 12 E501 lines wrapped in test_loader_skos.py + test_p0_s07_skos_nace.py (plus ruff format, both already demanded it at HEAD); ast.dump of HEAD vs HEAD is identical for both modules (proof: scratch dumps test_loader_skos 22655 chars, test_p0_s07_skos_nace 43120 chars); behavior byte-identical.
+
+## Q5 mutation gate deep rerun (2026-12-08, lead-directed)
+
+Graphs (#164): not used (gate rerun only). Warm refdb volume kept (key 357229ba, no
+re-seed). Deep profile applied temporarily in pyproject [tool.mutmut] (RT-ALL-02),
+reverted, not committed. Log: ~/std-logs/q5-gate-P0-S07.log, gate exit 0.
+
+- stage.py kill_rate 0.8975 (892 killed + 1 timeout, 102 survived), threshold 0.75 PASS
+  (previous green run: 0.948-0.962; below-threshold drop NOT seen). All six listed
+  loaders 1.0. unreached_tests: none (T06/T07 reach the modules in mutmut stats).
+- 102 survivors named in evidence/P0-S07/SURVIVORS.md with draft classes (non-core
+  module, so the gate does not require the file; lead decides selection-first fixes).
+- Moved-but-ungated: loaders/skos.py (9dde7a0) and refdata/seed.py nace kinds (9003ddf)
+  are not in MUTATE.txt (locked) => this run does not cover them; recorded per Q5, no
+  edit to MUTATE.txt/pyproject selection (owner question MUT-M, 8e1446e, is the route).
+
+Next: nothing for this rerun; lead triages SURVIVORS.md if desired.
