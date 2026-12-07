@@ -78,3 +78,37 @@ PASS 30, FAIL 7 findings (1 medium, 6 low; F1, F3, F4, F5, F7, F8, F10), LIMIT 8
 | RT-46 | GPU/libpostal/owner databases (tier 1 embedder, reranker, real calibration split, G-GT) | DEFERRED (local) | T05 is skipped by the owner (2026-11-15); when the models exist: `uv run pytest tests/contract/p2_s09 -m gpu` |
 | RT-47 | disk full or `work` DB down during `report.write` / `events.record` (report without event, an unrecorded final) | DEFERRED (local) | needs a fault-injected disk/DB; `strace -f -e inject=write:error=ENOSPC std bench run --config <cfg> --final` on a scratch ground-truth folder |
 | RT-48 | tier-0 precision/coverage per language group and database (plan step 4) | FAIL | F10 |
+
+## Round 2
+
+Head: `3335b82` (sibling commits land under me; the bench region is byte-identical to the fix commit `0c30cee`: `git diff 0c30cee..HEAD -- src/standard/bench/harness.py` is empty, and `report.py`/`metrics.py` are byte-identical to `36be830`, so F4, F5 and F10 could not have moved by code). Task: byte-level confirmation of every round-1 FAIL against the fix, >=4 new probes on the fixed region (`load_config`'s range checks). Graphs: not used (the fix diff is 23 lines, read directly). Probes: `redteam/test_rt2_p2s09.py` (new, in-world, real CLI) -> `redteam/raw/rt2_probes.log` (`2 passed`), and the whole round-1 probe file `test_rt_p2s09_run.py` re-run at head -> `redteam/raw/rerun_round1_probes.log` (`7 passed`). Step contract suite re-run by me (`tests/contract/p2_s09`, X04-X06 included): `13 passed in 24.19s`, `raw/contract_suite.log`. Guards `run_all.sh --cloud 3bd0067` : 8 of 8, exit 0, `raw/guards-cloud.log`. All runs local (`STD_GPU_API_KEY/STD_DECISION_URL/STD_EMBED_URL/STD_RERANK_URL/STD_LLM_URL` un-set, shared `std-test-refdb-357229ba` volume, collision none seen).
+
+**Result: PASS 6 (F1, F7, N1-N4), FAIL 6 (F3, F4, F5, F8, F10 unchanged; F11 new low), LIMIT 0, OWNER 3 (O1, O2 carried; O3 new). Round-1 verdict items fixed: 2 of 7. No metric number changed; every refusal in the fixed region is one `error:` line with a `Fix:` naming the key, no traceback, no folder, no `benchmark.run` event.**
+
+### Round-1 items, byte-level
+
+| # | Round-2 status | Excerpt (`raw/rerun_round1_probes.log`, `raw/contract_suite.log`, `raw/rt2_probes.log`) |
+|---|---|---|
+| F1 (medium) | **PASS (fixed)** | `C.k_zero exit=1 ... error: k_values is [0], not a list of whole numbers of 1 or more. Fix: ...`; `C.k_negative [-5, 5]`, `C.k_float [1.9]`, `C.k_str ['a']`, `C.pool_zero/-1/'x'/True` all exit 1, `traceback=False fix=True new_folders=0`; `A.harness_k0/kneg/pool0 bench exit=1` -> nothing left to approve (the `k=0/-5/NULL` policy rows of round 1 are unreachable); X04-X06 green in the suite re-run |
+| F3 (low) | **FAIL (unchanged)** | `L.null_value traceback=True fix=False :: TypeError: argument 'text': 'NoneType' object cannot be cast as 'str'`; `L.context_bad_json`, `L.ambiguous_candidates_bad_json`: raw `JSONDecodeError`; `L.status_int`: `TypeError: the JSON object must be str, bytes or bytearray, not int`; `L.value_1 ... Fix: run std db migrate` (the wrong Fix) |
+| F4 (low) | **FAIL (unchanged)** | `P2 NotADirectoryError`, `P3 PermissionError events+0`, `P4 FileExistsError`, `C.name_long OSError [Errno 36]` - all `traceback=True fix=False` |
+| F5 (low) | **FAIL (unchanged)** | `L.unmappable.detail gold=[None] ... run.json mentions unresolved labels=False; stderr silent`; `A.all_labels_unmappable ... approve exit=0; policy row now (3, None, [0, 1])` |
+| F7 (low) | **PASS (fixed, note)** | `pyproject.toml`: the pyarrow C5 line names the `pyarrow.*` addition by P2-S09, "approval: pending owner review; review date 2026-12-01"; `harness.py:306` `noqa: S311` now carries reason/approval/review lines. Note: the review date (2026-12-01) has already passed while approval is still pending |
+| F8 (low) | **FAIL (partly fixed)** | the value-form half is fixed (`pool: true`, `k_values: [1.9]` refused, N1/N2); the rest re-confirmed unchanged: `C.unknown_key_top exit=0`, `C.unknown_key_tier1 (poool: 3) exit=0`, `C.max_tool_calls_negative exit=0` (`N7_*`) |
+| F10 (low) | **FAIL (unchanged)** | `report.py:57-58`: `by_lang`/`by_db` are still `_systems_by(rows, "lang"/"db", ...)` (accuracy over all items for tier 0); file byte-identical to 36be830 |
+| O1 | **OWNER (carried)** | `F3.split_test_without_final exit codes [0, 0, 0]; events final/run=(3, 6)`; `A.final_report_approvable ... approve exit=0` - unchanged, no code touched the split/approve path |
+| O2 | **OWNER (carried)** | no commit touched `metrics.py` (byte-identical); the unbuilt plan metrics stand as listed |
+
+### New probes on the fixed region (N1-N7)
+
+| # | Probe | Result | Excerpt (`raw/rt2_probes.log`) |
+|---|---|---|---|
+| N1 | YAML 1.1 bool synonyms in the validated keys (`k_values: [yes] [no] [on] [Off]`, `pool: on`) | PASS | all `exit=1 traceback=False folders+0 :: error: k_values is [True], not a list of whole numbers ...` (bool is refused, not coerced) |
+| N2 | float shapes: `[1.0e3]` (YAML string), `[.5]`, `[3.]`, `[.nan]`, `pool: 1.0e1` | PASS | all refused naming the key; `.nan` -> `k_values is [nan], not a list of whole numbers` |
+| N3 | wrong containers: `k_values: {a: 1}`, `[[1, 2]]`, `'1,5'`; `pool: 'abc'`, `{a: 1}` | PASS | all refused, `folders+0`, no event (asserted in the probe) |
+| N4 | YAML 1.1 int literal forms must mean their exact integer | PASS | `0x2` -> `recall={'2': ...} rec_k=2`; `0b101`/`010`/`1_000` accepted as 5/8/1000; `1_0` -> `recall={'10': 1.0}` (PyYAML underscores are ints, handled right, not a hole) |
+| N5 | no upper bound in `_is_count` | FAIL (low, **F11**) | `n5_k_1e9 ... rec_k=1000000000` runs and writes the approvable report; `n5_k_1e30 ... rec_k=1000000000000000000000000000000` (exit 0), then `n5_k_1e30.approve exit=1 traceback=False :: error: std policy approve failed. Fix: run std db migrate ... Detail: integer out of range` - the bigint limit only bites at approve, with the wrong Fix (F3 family); `pool: 1000000000000` accepted |
+| N6 | `pool: 3` with `k_values: [1, 5, 50]` | OWNER (**O3**) | `recall={'1': 0.75, '5': 0.75, '50': 0.75} smallest=None cap={'k': 1, 'recall': 0.75} rec_k=1` - recall silently saturates at the pool, no warning. `pool >= k` is decided nowhere (the TESTS_FAIL.md "fix round 1" note lists it as an open lead question); owner call |
+| N7 | what the fix does not cover: `max_tool_calls: -3`, unknown top-level keys | FAIL | folded into F8 (see above) |
+
+Closed from round 1: RT-04's "harness-level k <= 0 is F1" caveat (now refused); RT-33 half closed with F1 (F8 stays open). Resolvable LIMIT/OWNER rows reviewed: RT-08, RT-09, RT-13, RT-16, RT-21, RT-23, RT-28, RT-29 need no code (unchanged owners: guard limits, P2-S10, split-file and folder ownership) and stand as round-1 rows; O1/O2 unchanged (O2's review evidence: `metrics.py` byte-identical). DEFERRED rows (RT-45/46/47) not re-attempted: same environment needs as round 1.

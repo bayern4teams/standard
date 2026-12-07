@@ -29,3 +29,10 @@
 - Done: metrics recomputed independently (fractions, scikit-learn, Decimal, own SQL), tamper and approve end to end, final once-only, read-only check by row counts, config/label/path matrices, refdata_live at parent and head.
 - Result: 30 pass, 7 fail (F1 k/pool range, F3 label tracebacks, F4 output folder after the run, F5 silent unmappable labels, F7 C5, F8 unknown keys, F10 tier-0 per lang/db), 8 limit, 2 owner (O1 test split reuse and final-report approval, O2 unbuilt plan metrics), 3 deferred (local).
 - Next: the lead sends F1, F3, F4, F5, F7, F8, F10 to the implementer; O1 and O2 to the owner. Local ref `refs/rt/p2s09-parent` (c4a261d) was created for the parent-commit test run; it is not a branch.
+
+## Red team (round 2)
+
+- Graphs (E1): not used (the fix diff is 23 lines of `harness.py` + one pyproject comment, read directly).
+- Done: byte-level re-check of all seven round-1 FAILs and O1/O2 against the fix `0c30cee` (bench `report.py`/`metrics.py` byte-identical to 36be830; `harness.py` byte-identical to 0c30cee at head); contract suite re-run (13 passed, X04-X06 included); the whole round-1 run-probe file re-run; seven new probes N1-N7 on the fixed region (`redteam/test_rt2_p2s09.py`); guards `run_all.sh --cloud 3bd0067` 8 of 8 exit 0. Raw: `redteam/raw/{contract_suite,rt2_probes,rerun_round1_probes,guards-cloud}.log`.
+- Result: PASS 6 (F1 and F7 fixed; N1-N4 pass), FAIL 6 (F3, F4, F5, F10 unchanged; F8 only partly fixed; new low F11: `_is_count` has no upper bound - `k: 1e9` reaches the approvable report, `k: 1e30` runs and only fails at `std policy approve` with the wrong Fix), LIMIT 0, OWNER 3 (O1, O2 carried; O3 new: `pool < k` silently saturates recall, `pool >= k` undecided). Round 2 appended to `REDTEAM.md`.
+- Next (lead): F11 goes to the implementer with F3/F4/F5/F8/F10 (all still open lows); O3 with O1/O2 to the owner; the 2026-12-01 C5 review date of F7 has passed - owner action. If F11 is fixed, exact re-check: `pytest -q -p no:randomly -n 0 -s evidence/P2-S09/redteam/test_rt2_p2s09.py::test_rt2_no_upper_bound_and_pool_lt_k`.

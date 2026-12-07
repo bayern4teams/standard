@@ -1,0 +1,29 @@
+RT2 n1_k_yes exit=1 traceback=False folders+0 :: error: k_values is [True], not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT2 n1_k_no exit=1 traceback=False folders+0 :: error: k_values is [False], not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT2 n1_k_on exit=1 traceback=False folders+0 :: error: k_values is [True], not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT2 n1_k_off exit=1 traceback=False folders+0 :: error: k_values is [False], not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT2 n1_pool_on exit=1 traceback=False folders+0 :: error: tier1 pool is True, not a whole number of 1 or more. Fix: set pool to an integer of 1 or more
+RT2 n2_e3 exit=1 traceback=False folders+0 :: error: k_values is ['1.0e3'], not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT2 n2_dot5 exit=1 traceback=False folders+0 :: error: k_values is [0.5], not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT2 n2_trail exit=1 traceback=False folders+0 :: error: k_values is [3.0], not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT2 n2_nan exit=1 traceback=False folders+0 :: error: k_values is [nan], not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT2 n2_pool_e1 exit=1 traceback=False folders+0 :: error: tier1 pool is '1.0e1', not a whole number of 1 or more. Fix: set pool to an integer of 1 or more
+RT2 n3_ks_map exit=1 traceback=False folders+0 :: error: k_values is {'a': 1}, not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT2 n3_ks_nested exit=1 traceback=False folders+0 :: error: k_values is [[1, 2]], not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT2 n3_ks_str exit=1 traceback=False folders+0 :: error: k_values is '1,5', not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT2 n3_pool_str exit=1 traceback=False folders+0 :: error: tier1 pool is 'abc', not a whole number of 1 or more. Fix: set pool to an integer of 1 or more
+RT2 n3_pool_map exit=1 traceback=False folders+0 :: error: tier1 pool is {'a': 1}, not a whole number of 1 or more. Fix: set pool to an integer of 1 or more
+RT2 n4_k_hex exit=0 traceback=False folders+1 ::  | recall={'2': 0.75} smallest=None cap={'k': 2, 'recall': 0.75} rec_k=2
+RT2 n4_pool_bin exit=0 traceback=False folders+1 ::  | recall={'1': 0.75} smallest=None cap={'k': 1, 'recall': 0.75} rec_k=1
+RT2 n4_pool_oct exit=0 traceback=False folders+1 ::  | recall={'1': 0.75} smallest=None cap={'k': 1, 'recall': 0.75} rec_k=1
+RT2 n4_k_underscore exit=0 traceback=False folders+1 ::  | recall={'10': 1.0} smallest=10 cap=None rec_k=10
+RT2 n4_pool_under exit=0 traceback=False folders+1 ::  | recall={'1': 0.75} smallest=None cap={'k': 1, 'recall': 0.75} rec_k=1
+.RT2 n5_k_1e9 exit=0 traceback=False folders+1 ::  | recall={'1000000000': 1.0} smallest=1000000000 cap=None rec_k=1000000000
+RT2 n5_pool_1e12 exit=0 traceback=False folders+1 ::  | recall={'1': 0.75, '10': 1.0, '5': 1.0} smallest=5 cap=None rec_k=5
+RT2 n5_k_1e30 exit=0 traceback=False folders+1 ::  | recall={'1000000000000000000000000000000': 1.0} smallest=1000000000000000000000000000000 cap=None rec_k=1000000000000000000000000000000
+RT2 n5_k_1e30.approve exit=1 traceback=False fix=True :: > approve policy organization 43569d3e | error: std policy approve failed. Fix: run `std db migrate` and check STD_WORK_URL in .env. Detail: integer out of range
+RT2 n6_pool3_ks50 exit=0 traceback=False folders+1 ::  | recall={'1': 0.75, '5': 0.75, '50': 0.75} smallest=None cap={'k': 1, 'recall': 0.75} rec_k=1
+RT2 n7_mtc_negative exit=0 traceback=False folders+1 ::  | recall={'1': 0.75, '10': 1.0, '5': 1.0} smallest=5 cap=None rec_k=5
+RT2 n7_unknown_keys exit=0 traceback=False folders+1 ::  | recall={'1': 0.75, '10': 1.0, '5': 1.0} smallest=5 cap=None rec_k=5
+.
+2 passed in 17.60s

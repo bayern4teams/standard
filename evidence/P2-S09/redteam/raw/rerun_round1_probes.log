@@ -1,0 +1,157 @@
+RT R1.run exit=0 std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_baseline_independent_s0/ground-truth/benchmark/20261207-2156-p2s09-8ba7be90-a
+RT R4.readonly.ref_tables_changed {}
+RT R4.readonly.work_tables_changed {'work.decision_event': (13, 14)}
+RT R4.files ['metrics.json', 'predictions.parquet', 'recommendation.json', 'report.md', 'run.json']
+RT R1.sql_gold_entities disagreements gold vs own SQL: []
+RT R1.sql_tier0 0:answer=-9232446000,type=exact,sql_name_hit=[-9232446000] 1:answer=-9232446001,type=exact,sql_name_hit=[-9232446001] 3:answer=-9232446003,type=exact,sql_name_hit=[-9232446003] 4:answer=None,type=None,sql_name_hit=[] 5:answer=None,type=None,sql_name_hit=[]
+RT R1.recompute metrics.json tier0={'coverage': 0.6, 'precision': 0.6666666666666666}  own precision=0.6666666666666666 coverage=0.6  recall={'1': 0.75, '10': 1.0, '20': 1.0, '5': 1.0, '50': 1.0} smallest_k=5 cap=None
+RT R1.recompute.recall k=1 own=0.75 file=0.75
+RT R1.recompute.recall k=5 own=1.0 file=1.0
+RT R1.recompute.recall k=10 own=1.0 file=1.0
+RT R2.second_folder 20261207-2156-p2s09-8ba7be90-a then 20261207-2157-p2s09-8ba7be90-a
+RT R2.determinism metrics.json: byte-identical=False
+RT R2.determinism recommendation.json: byte-identical=True
+RT R2.determinism report.md: byte-identical=True
+RT R2.determinism predictions.parquet: byte-identical=False
+RT R2.determinism run.json: byte-identical=False
+RT R2.run_json_diff_keys ['client_rss_mb', 'sha256', 'wall_clock_s']
+RT R2.metrics_diff ['speed'] speed1={'values_per_s': 689.7569710231402} speed2={'values_per_s': 725.5178698623852}
+RT R2.format trailing newline=True keys sorted=True utf8_ascii=True
+RT R2.sha_scope recommendation sha8 f1=f0581ee2 f2=f0581ee2
+RT R2.rec {'calibration': {}, 'embedder_model': None, 'enabled_tiers': [0, 1], 'k': 5, 'reranker_model': None, 'tier2_model': None, 'tier3_band_high': None, 'tier3_band_low': None, 'tier3_model': None}
+RT R2.tamper.metrics_number exit=1 versions+0 traceback=False fix=True :: error: metrics.json does not match the SHA-256 in run.json: the file changed after the run. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT R2.tamper.rec_k exit=1 versions+0 traceback=False fix=True :: error: recommendation.json does not match the SHA-256 in run.json: the file changed after the run. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT R2.tamper.append_newline exit=1 versions+0 traceback=False fix=True :: error: recommendation.json does not match the SHA-256 in run.json: the file changed after the run. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT R2.tamper.swap_shas exit=1 versions+0 traceback=False fix=True :: error: metrics.json does not match the SHA-256 in run.json: the file changed after the run. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT R2.tamper.missing_rec exit=1 versions+0 traceback=False fix=True :: error: cannot read the report /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_baseline_independent_s0/tamper-missing_rec (No such file or directory). Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT R2.tamper.missing_run exit=1 versions+0 traceback=False fix=True :: error: cannot read the report /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_baseline_independent_s0/tamper-missing_run (No such file or directory). Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT R2.tamper.run_not_json exit=1 versions+0 traceback=False fix=True :: error: /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_baseline_independent_s0/tamper-run_not_json/run.json has no `sha256` object. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT R2.tamper.sha_nan_text exit=1 versions+0 traceback=False fix=True :: error: metrics.json does not match the SHA-256 in run.json: the file changed after the run. Fix: pass the folder `std bench report` wrote, unchanged since the run
+RT R2.tamper.resigned_missing_type exit=1 versions+0 traceback=False fix=True :: error: the report has no entry for 'organization' in metrics.json and recommendation.json. Fix: check --type, or run the benchmark for this type
+RT R2.tamper.resigned_swapped_type exit=1 versions+0 traceback=False fix=True :: error: the report has no entry for 'organization' in metrics.json and recommendation.json. Fix: check --type, or run the benchmark for this type
+RT R2.tamper.resigned_extra_keys exit=0 versions+1 traceback=False fix=False :: > approve policy organization d7ce05fa | std policy approve: policy of organization is now version 2 (report d7ce05fa)
+RT R2.tamper.resigned_k_nan exit=1 versions+1 traceback=False fix=True :: error: `k` in the recommendation is nan, not an integer. Fix: run the benchmark again with `std bench run`
+RT R2.tamper.resigned_band_nan exit=1 versions+1 traceback=False fix=True :: CONTEXT:  JSON data, line 1: ...ll, "reranker_model": null, "tier3_band_low": NaN... | unnamed portal parameter $8 = '...'
+RT R2.tamper.resigned_k_huge exit=1 versions+1 traceback=False fix=True :: > approve policy organization 43569d3e | error: std policy approve failed. Fix: run `std db migrate` and check STD_WORK_URL in .env. Detail: integer out of range
+RT R2.tamper.resigned_k_zero exit=0 versions+2 traceback=False fix=False :: > approve policy organization 60552ae1 | std policy approve: policy of organization is now version 3 (report 60552ae1)
+RT R2.tamper.resigned_k_negative exit=0 versions+3 traceback=False fix=False :: > approve policy organization 5796eeeb | std policy approve: policy of organization is now version 4 (report 5796eeeb)
+RT R2.tamper.resigned_tiers_empty exit=0 versions+4 traceback=False fix=False :: > approve policy organization 03cd1a5d | std policy approve: policy of organization is now version 5 (report 03cd1a5d)
+RT R2.approve_e2e exit=0 versions+5 :: > approve policy organization f0581ee2 | std policy approve: policy of organization is now version 6 (report f0581ee2)
+RT R2.approve_e2e.policy_row (6, 5, [0, 1], None, None) recommendation_sha8=f0581ee2
+RT R1.events [('benchmark.approve', '{"metrics_sha256": "40fa559917ff146d858a70c174f1cb1ff652f75e200918eb3bf854c292e2f7d0", "recommendation_sha256": "60552ae195565ac20a17a50db702d2ad09d744edaf68a6d'), ('benchmark.approve', '{"metrics_sha256": "40fa559917ff146d858a70c174f1cb1ff652f75e200918eb3bf854c292e2f7d0", "recommendation_sha256": "03cd1a5df4837c80e84bfd1699b68d669f94c59ad389804'), ('benchmark.approve', '{"metrics_sha256": "40fa559917ff146d858a70c174f1cb1ff652f75e200918eb3bf854c292e2f7d0", "recommendation_sha256": "f0581ee2600e2b8904f9e8e6afa04321ea8e2bba1d6da58'), ('benchmark.approve', '{"metrics_sha256": "40fa559917ff146d858a70c174f1cb1ff652f75e200918eb3bf854c292e2f7d0", "recommendation_sha256": "d7ce05faa59dfe12c3e9c4cfc40b113acc095e8619c3149'), ('benchmark.approve', '{"metrics_sha256": "40fa559917ff146d858a70c174f1cb1ff652f75e200918eb3bf854c292e2f7d0", "recommendation_sha256": "5796eeeb823b0c3df42844032202a6f25c249603b07109e'), ('benchmark.run', '{"split": "calibration", "report": "20261207-2157-p2s09-8ba7be90-a", "config_sha256": "0cd5da88b5128211d9194e15cd665e6380d5d3afaa36d7f76f7fb6b3897b66f7"}'), ('benchmark.run', '{"split": "calibration", "report": "20261207-2156-p2s09-8ba7be90-a", "config_sha256": "0cd5da88b5128211d9194e15cd665e6380d5d3afaa36d7f76f7fb6b3897b66f7"}')]
+.RT F1.final_twice first exit=0; second exit=1 traceback=False fix=True :: error: --final was already used for this configuration (report 20261207-2156-fin-3ac81504): the test split is used once. Fix: change the configuration, or run without --final
+RT F2.final_after_comment exit=0 (0 = the test split was used a second time for the same configuration) :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_final_and_split0/ground-truth/benchmark/20261207-2157-fin-3ac81504
+RT F2.final_after_reorder_k_values exit=0 (k_values order only)
+RT F3.split_test_without_final `split: test` runs without --final exit codes [0, 0, 0]; events final/run=(3, 6) (the once-only rule guards the flag, not the split)
+RT F4.failed_final_not_consumed first exit=1 second exit=1 :: error: cannot read the labels or the split of nosuchtype in /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_final_and_split0/ground-truth (FileNotFoundError). Fix: labels/<type>.parquet and splits/<type>.json (ground-truth-guide §4.3, §5)
+RT F5.concurrent_finals 3 parallel --final of one config: exit codes [0, 1, 1], benchmark.final events for that hash=1
+RT F6.final_forces_test_split exit=0 ids=['2'] expected test ids=['2']
+RT S1.split_overlap calibration list contains a test id: exit=0 (not refused; no overlap check) :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_final_and_split0/ground-truth/benchmark/20261207-2156-overlap-3ac81504
+RT S2.empty_split exit=1 traceback=False fix=True :: error: no labelled item of organization in the calibration split. Fix: check the split
+RT S3.split_not_list exit=1 traceback=False :: error: no labelled item of organization in the calibration split. Fix: check the split
+RT S3.split_corrupt exit=1 traceback=False fix=True :: error: cannot read the labels or the split of organization in /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_final_and_split0/ground-truth (JSONDecodeError). Fix: labels/<type>.parquet and splits/<type>.json (ground-truth-guide §4.3, §5)
+RT S4.split_id_case_ws exit=1 (ids differ in case/space: silently matches nothing?) :: error: no labelled item of organization in the calibration split. Fix: check the split
+.RT C.embedder_listed exit=1 traceback=False fix=True new_folders=0 :: error: the config lists bge-m3: embedders, rerankers and tier 2 are not built in this version. Fix: leave tier1 embedders and rerankers and tier2 models empty
+RT C.reranker_listed exit=1 traceback=False fix=True new_folders=0 :: error: the config lists bge-rr: embedders, rerankers and tier 2 are not built in this version. Fix: leave tier1 embedders and rerankers and tier2 models empty
+RT C.tier2_listed exit=1 traceback=False fix=True new_folders=0 :: error: the config lists gemma: embedders, rerankers and tier 2 are not built in this version. Fix: leave tier1 embedders and rerankers and tier2 models empty
+RT C.pool_zero exit=1 traceback=False fix=True new_folders=0 :: error: tier1 pool is 0, not a whole number of 1 or more. Fix: set pool to an integer of 1 or more
+RT C.pool_negative exit=1 traceback=False fix=True new_folders=0 :: error: tier1 pool is -1, not a whole number of 1 or more. Fix: set pool to an integer of 1 or more
+RT C.pool_string exit=1 traceback=False fix=True new_folders=0 :: error: tier1 pool is 'x', not a whole number of 1 or more. Fix: set pool to an integer of 1 or more
+RT C.pool_huge exit=0 traceback=False fix=False new_folders=1 :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_config_and_cli0/ground-truth/benchmark/20261207-2156-c7-622c90df recall={'1': 0.75, '10': 1.0, '5': 1.0} smallest=5 cap=None rec_k=5
+RT C.pool_bool exit=1 traceback=False fix=True new_folders=0 :: error: tier1 pool is True, not a whole number of 1 or more. Fix: set pool to an integer of 1 or more
+RT C.k_zero exit=1 traceback=False fix=True new_folders=0 :: error: k_values is [0], not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT C.k_negative exit=1 traceback=False fix=True new_folders=0 :: error: k_values is [-5, 5], not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT C.k_empty exit=1 traceback=False fix=True new_folders=0 :: error: the config needs split calibration or test, at least one entity type and k_values. Fix: edit the config
+RT C.k_dups exit=0 traceback=False fix=False new_folders=1 :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_config_and_cli0/ground-truth/benchmark/20261207-2156-c12-622c90df recall={'1': 0.75, '5': 1.0} smallest=5 cap=None rec_k=5
+RT C.k_float exit=1 traceback=False fix=True new_folders=0 :: error: k_values is [1.9], not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT C.k_str exit=1 traceback=False fix=True new_folders=0 :: error: k_values is ['a'], not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT C.dup_types exit=0 traceback=False fix=False new_folders=1 :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_config_and_cli0/ground-truth/benchmark/20261207-2156-c15-622c90df recall={'1': 0.75, '10': 1.0, '5': 1.0} smallest=5 cap=None rec_k=5
+RT C.unknown_key_top exit=0 traceback=False fix=False new_folders=1 :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_config_and_cli0/ground-truth/benchmark/20261207-2156-c16-622c90df
+RT C.unknown_key_tier1 exit=0 traceback=False fix=False new_folders=1 :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_config_and_cli0/ground-truth/benchmark/20261207-2156-c17-622c90df
+RT C.name_dotdot exit=0 traceback=False fix=False new_folders=1 :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_config_and_cli0/ground-truth/benchmark/20261207-2156-..
+RT C.name_slash exit=1 traceback=False fix=False new_folders=0 :: error: the name of the config may hold letters, digits, _ . and - only
+RT C.name_long exit=1 traceback=True fix=False new_folders=0 ::            ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | OSError: [Errno 36] File name too long: '/home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_config_and_cli0/ground-truth/benchmark/20261207-2156-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+RT C.name_newline exit=1 traceback=False fix=False new_folders=0 :: error: the name of the config may hold letters, digits, _ . and - only
+RT C.name_unicode exit=1 traceback=False fix=False new_folders=0 :: error: the name of the config may hold letters, digits, _ . and - only
+RT C.split_bad exit=1 traceback=False fix=True new_folders=0 :: error: the config needs split calibration or test, at least one entity type and k_values. Fix: edit the config
+RT C.empty_types exit=1 traceback=False fix=True new_folders=0 :: error: the config needs split calibration or test, at least one entity type and k_values. Fix: edit the config
+RT C.type_traversal exit=1 traceback=False fix=True new_folders=0 :: error: cannot read the labels or the split of ../labels/organization in /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_config_and_cli0/ground-truth (FileNotFoundError). Fix: labels/<type>.parquet and splits/<type>.json (ground-truth-guide §4.3, §5)
+RT C.tier3_unregistered exit=1 traceback=False fix=True new_folders=0 :: error: the config names tier-3 models that are not registered as llm: ghost. Fix: register them with `std model register`
+RT C.max_tool_calls_negative exit=0 traceback=False fix=False new_folders=1 :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_config_and_cli0/ground-truth/benchmark/20261207-2156-c22-622c90df
+RT C.yaml_list exit=1 traceback=False fix=True new_folders=0 :: error: the config is not valid (TypeError: list indices must be integers or slices, not str). Fix: it needs name, entity_types, split, tier1 {embedders, rerankers, pool}, tier2 {models}, tier3 {models, max_tool_calls} and k_values
+RT C.yaml_empty exit=1 traceback=False fix=True new_folders=0 :: error: the config is not valid (TypeError: 'NoneType' object is not subscriptable). Fix: it needs name, entity_types, split, tier1 {embedders, rerankers, pool}, tier2 {models}, tier3 {models, max_tool_calls} and k_values
+RT C.yaml_binary exit=1 traceback=False fix=True new_folders=0 :: error: the config is not valid (ReaderError: unacceptable character #x0000: special characters are not allowed |   in "<unicode string>", position 0). Fix: it needs name, entity_types, split, tier1 {embedders, rerankers, pool}, tier2 {models}, tier3 {models, max_tool_calls} and k_values
+RT C.yaml_anchor_bomb exit=0 traceback=False fix=False new_folders=1 :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_config_and_cli0/ground-truth/benchmark/20261207-2157-c23-622c90df
+RT C.pool_huge.candidates tier1 candidate list lengths (reference, large pool)=[6, 6, 6, 6, 6]
+RT C.cli.no_config exit=2 traceback=False fix=False :: error: std bench run needs --config FILE
+RT C.cli.config_missing_file exit=1 traceback=False fix=True :: error: cannot read the config /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_config_and_cli0/nope.yaml (No such file or directory). Fix: pass --config FILE
+RT C.cli.error_target_option exit=2 traceback=False fix=False :: usage: std [-h] GROUP ... | std: error: unrecognized arguments: --error-target 0.5
+RT C.cli.unknown_option exit=2 traceback=False fix=False :: usage: std [-h] GROUP ... | std: error: unrecognized arguments: --bogus
+RT C.cli.bench_report exit=2 traceback=False fix=False :: std bench report: not implemented in this version
+RT C.cli.config_is_dir exit=1 traceback=False fix=True :: error: cannot read the config /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_config_and_cli0 (Is a directory). Fix: pass --config FILE
+RT C.cli.no_gt_dir exit=1 traceback=False fix=True :: error: STD_GROUND_TRUTH_DIR is not set. Fix: set it in .env to the ground-truth folder
+.RT L.missing_column exit=1 traceback=False fix=True :: error: cannot read the labels or the split of organization in /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth (ArrowInvalid). Fix: labels/<type>.parquet and splits/<type>.json (ground-truth-guide §4.3, §5)
+RT L.corrupt_parquet exit=1 traceback=False fix=True :: error: cannot read the labels or the split of organization in /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth (ArrowInvalid). Fix: labels/<type>.parquet and splits/<type>.json (ground-truth-guide §4.3, §5)
+RT L.not_parquet exit=1 traceback=False fix=True :: error: cannot read the labels or the split of organization in /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth (ArrowInvalid). Fix: labels/<type>.parquet and splits/<type>.json (ground-truth-guide §4.3, §5)
+RT L.empty_file exit=1 traceback=False fix=True :: error: cannot read the labels or the split of organization in /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth (ArrowInvalid). Fix: labels/<type>.parquet and splits/<type>.json (ground-truth-guide §4.3, §5)
+RT L.zero_rows exit=1 traceback=False fix=True :: error: no labelled item of organization in the calibration split. Fix: check the split
+RT L.part_index_string exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l6-6c104ade
+RT L.status_int exit=1 traceback=True fix=False ::                     f'not {s.__class__.__name__}') | TypeError: the JSON object must be str, bytes or bytearray, not int
+RT L.part_index_null exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l8-6c104ade
+RT L.part_index_negative exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l9-6c104ade
+RT L.null_status exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l10-6c104ade
+RT L.null_value exit=1 traceback=True fix=False ::     language = detector.detect_language_of(value) | TypeError: argument 'text': 'NoneType' object cannot be cast as 'str'
+RT L.null_value_id exit=1 traceback=False fix=True :: error: no labelled item of organization in the calibration split. Fix: check the split
+RT L.null_binding exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l13-6c104ade
+RT L.null_context exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l14-6c104ade
+RT L.null_authority_version_with_authority exit=1 traceback=False fix=True :: error: ground truth was labelled against None; active is 2.0 (authority p2s096c104ade). Fix: load the release the labels were made against, or label again
+RT L.null_authority_with_id exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l16-6c104ade
+RT L.null_match_type exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l17-6c104ade
+RT L.all_null_row exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l18-6c104ade
+RT L.context_bad_json exit=1 traceback=True fix=False ::                ~~~~~~~~~~~~~~^^^^^^^^ | json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+RT L.context_is_list exit=1 traceback=True fix=False ::             ^^^^^^^^^^^ | AttributeError: 'list' object has no attribute 'get'
+RT L.context_json_null_string exit=1 traceback=True fix=False ::             ^^^^^^^^^^^ | AttributeError: 'NoneType' object has no attribute 'get'
+RT L.ambiguous_candidates_bad_json exit=1 traceback=True fix=False ::                ~~~~~~~~~~~~~~^^^^^^^^ | json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+RT L.ambiguous_candidates_wrong_shape exit=1 traceback=True fix=False ::                                    ~^^^^^^ | KeyError: 'id'
+RT L.value_0 exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l24-6c104ade
+RT L.value_1 exit=1 traceback=False fix=True :: error: std bench run failed. Fix: run `std db migrate` and check STD_REF_URL and STD_WORK_URL in .env. Detail: PostgreSQL text fields cannot contain NUL (0x00) bytes
+RT L.value_2 exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l26-6c104ade
+RT L.value_3 exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l27-6c104ade
+RT L.value_4 exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l28-6c104ade
+RT L.value_5 exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l29-6c104ade
+RT L.duplicate_rows exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l30-6c104ade
+RT L.two_truths_one_value exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l31-6c104ade
+RT L.two_truths.detail gold_entities=[-7162058000, -7162058001] gold_match_types=['exact', 'value_narrower'] tier0 answer=(-7162058000,exact) correct=True (own: planted item 0 -> entity of C0 exact or entity of C1 narrower; tier0 answers C0 exact -> right)
+RT L.unmappable_authority_id exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l32-6c104ade
+RT L.unmappable.detail gold=[None] recall counted over fewer items; metrics: tier1={'1': 0.6666666666666666, '10': 1.0, '5': 1.0} items=5; run.json mentions unresolved labels=False; stderr silent
+RT L.authority_id_case_ws exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l33-6c104ade
+RT L.authority_unknown exit=1 traceback=False fix=True :: error: ground truth was labelled against 2.0; active is none (authority nope). Fix: load the release the labels were made against, or label again
+RT L.all_invalid exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l35-6c104ade
+RT L.skip_unreadable_all exit=1 traceback=False fix=True :: error: no labelled item of organization in the calibration split. Fix: check the split
+RT L.match_type_none_with_id exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l37-6c104ade
+RT L.entity_type_column_other exit=0 traceback=False fix=False :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_labels0/ground-truth/benchmark/20261207-2157-l38-6c104ade
+.RT P1.benchmark_symlink exit=0 folders created in the link target=['20261207-2157-sym-2aaec669'] (followed silently)
+RT P2.benchmark_is_file exit=1 traceback=True fix=False :: NotADirectoryError: [Errno 20] Not a directory: '/home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_paths_and_failure0/ground-truth/benchmark/20261207-2157-file-2aaec669'
+RT P3.benchmark_readonly exit=1 traceback=True fix=False events+0 ::     ~~~~~~~~^^^^^^^^^^^^ | PermissionError: [Errno 13] Permission denied: '/home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_paths_and_failure0/ground-truth/benchmark/20261207-2157-ro-2aaec669'
+RT P4.dangling_symlink_at_target exit=1 traceback=True fix=False ::     ~~~~~~~~^^^^^^^^^^^^ | FileExistsError: [Errno 17] File exists: '/home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_paths_and_failure0/ground-truth/benchmark/20261207-2157-dang-2aaec669'
+RT P5.labels_symlink_outside exit=0 (followed; the owner controls the folder: LIMIT) :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_paths_and_failure0/ground-truth/benchmark/20261207-2157-lsym-2aaec669
+.RT T.run exit=0 :: std bench run: report written to /home/bayern/tmp/pytest-of-bayern/pytest-4323/test_rt_tier3_boundary0/ground-truth/benchmark/20261207-2157-p2s09-4bbe8dfe-t3
+RT T.readonly.ref {}
+RT T.readonly.work {'work.decision_event': (14, 15)} (decision_event/other tables written by a tier-3 benchmark; value_mapping/suggestion untouched?)
+RT T.rows tier3 rows=10 runs=[0, 1] items=5
+RT T.accuracy metrics=0.6 own(from predictions 'correct')=0.6 flip_rate=0.8 confusion={'exact': {'exact': 4}, 'invalid': {'exact': 1}}
+RT T.correct_column_vs_own disagreements=[]
+RT T.invalid_item tier3 on the planted `invalid` item: [(-5043981003, 'exact', False), (-5043981003, 'exact', False)] (tier 3's schema has no `invalid` answer)
+RT T.recommendation {'calibration': {}, 'embedder_model': None, 'enabled_tiers': [0, 1, 3], 'k': 5, 'reranker_model': None, 'tier2_model': None, 'tier3_band_high': None, 'tier3_band_low': None, 'tier3_model': 'p2s08-llm-af882600'}
+RT T.run_json models={'p2s08-llm-af882600': 'p2s08-llm-af882600'} engines={'p2s08-llm-af882600': 'vllm'} prompts=['tier3.final', 'tier3.system'] seed=0 git_commit=3335b825bf4500e00c50bf8188f1f5f2f24eb013
+RT T.approve exit=0 :: > approve policy organization d91b2381 | std policy approve: policy of organization is now version 2 (report d91b2381)
+RT T.endpoint_down exit=5 traceback=False fix=False new_folders=[] work_changed={} :: error: start p2s08-llm-af882600 on the GPU (90-owner-actions.md §5), then re-run
+RT T.final_after_endpoint_down down exit=5, then up exit=0 (must be 0: the failed final used nothing)
+.RT A.final_report_approvable recommendation k=1 tiers=[0, 1] -> approve exit=0; policy row now (2, 1, [0, 1]) :: std policy approve: policy of organization is now version 2 (report 8086650a)
+RT A.harness_k0 bench exit=1 :: error: k_values is [0], not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT A.harness_kneg bench exit=1 :: error: k_values is [-5], not a list of whole numbers of 1 or more. Fix: set k_values to integers of 1 or more, for example [1, 5, 10]
+RT A.harness_pool0 bench exit=1 :: error: tier1 pool is 0, not a whole number of 1 or more. Fix: set pool to an integer of 1 or more
+RT A.all_labels_unmappable recommendation k=None tiers=[0, 1] -> approve exit=0; policy row now (3, None, [0, 1]) :: std policy approve: policy of organization is now version 3 (report f5937c25)
+RT A.all_labels_unmappable.metrics tier1={'cap': None, 'recall_at_k': {}, 'smallest_k': None} tier0={'coverage': 0.6, 'precision': 0.0} (run exit 0, no warning)
+.
+7 passed in 79.79s (0:01:19)
