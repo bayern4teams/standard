@@ -34,20 +34,17 @@
     },
     "src/standard/refdata/loaders/gleif.py": {
       "core": false,
-      "kill_rate": 0.8640483383685801,
+      "kill_rate": 0.8821752265861027,
       "pass": true,
       "problems": [],
       "survivors": [
         "standard.refdata.loaders.gleif.x_csv_rows__mutmut_24",
         "standard.refdata.loaders.gleif.x_csv_rows__mutmut_25",
-        "standard.refdata.loaders.gleif.x_csv_rows__mutmut_28",
-        "standard.refdata.loaders.gleif.x_csv_rows__mutmut_31",
         "standard.refdata.loaders.gleif.x_csv_rows__mutmut_35",
         "standard.refdata.loaders.gleif.x_parse__mutmut_10",
         "standard.refdata.loaders.gleif.x_parse__mutmut_11",
         "standard.refdata.loaders.gleif.x_parse__mutmut_4",
         "standard.refdata.loaders.gleif.x_parse__mutmut_5",
-        "standard.refdata.loaders.gleif.x_records__mutmut_100",
         "standard.refdata.loaders.gleif.x_records__mutmut_103",
         "standard.refdata.loaders.gleif.x_records__mutmut_106",
         "standard.refdata.loaders.gleif.x_records__mutmut_120",
@@ -64,9 +61,6 @@
         "standard.refdata.loaders.gleif.x_records__mutmut_79",
         "standard.refdata.loaders.gleif.x_records__mutmut_86",
         "standard.refdata.loaders.gleif.x_records__mutmut_87",
-        "standard.refdata.loaders.gleif.x_records__mutmut_92",
-        "standard.refdata.loaders.gleif.x_records__mutmut_96",
-        "standard.refdata.loaders.gleif.x_records__mutmut_99",
         "standard.refdata.loaders.gleif.x_relationships__mutmut_14",
         "standard.refdata.loaders.gleif.x_relationships__mutmut_15",
         "standard.refdata.loaders.gleif.x_relationships__mutmut_19",
@@ -75,14 +69,14 @@
       ],
       "threshold": 0.75,
       "totals": {
-        "killed": 286,
+        "killed": 292,
         "no tests": 11,
-        "survived": 34
+        "survived": 28
       }
     },
     "src/standard/refdata/loaders/ror.py": {
       "core": false,
-      "kill_rate": 0.917098445595855,
+      "kill_rate": 0.927461139896373,
       "pass": true,
       "problems": [],
       "survivors": [
@@ -94,9 +88,7 @@
         "standard.refdata.loaders.ror.x_read_json__mutmut_41",
         "standard.refdata.loaders.ror.x_read_json__mutmut_9",
         "standard.refdata.loaders.ror.x_record__mutmut_4",
-        "standard.refdata.loaders.ror.x_record__mutmut_49",
         "standard.refdata.loaders.ror.x_record__mutmut_5",
-        "standard.refdata.loaders.ror.x_record__mutmut_51",
         "standard.refdata.loaders.ror.x_record__mutmut_6",
         "standard.refdata.loaders.ror.x_record__mutmut_7",
         "standard.refdata.loaders.ror.x_record__mutmut_78",
@@ -105,8 +97,8 @@
       ],
       "threshold": 0.75,
       "totals": {
-        "killed": 177,
-        "survived": 16
+        "killed": 179,
+        "survived": 14
       }
     }
   },

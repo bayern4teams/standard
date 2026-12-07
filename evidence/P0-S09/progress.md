@@ -334,6 +334,19 @@ Next: the P0-S09 deep gate rerun (lead's schedule).
   zip-reading helpers whose real coverage runs through the subprocess release tests of the
   pre-#143 style), elf keeps its 19 `x_parse` equivalents from the first rerun. None reaches the
   floor.
+  CORRECTION (2026-12-08, deep rerun below): the blanket "equivalents" label is FALSE for three
+  classes — red-team round 2 (REDTEAM.md ## Round 2, rows R2B-01/03/04) hand-executed
+  `x_records__mutmut_92`, `x_csv_rows__mutmut_28/_31` and `x_record__mutmut_49/_51` and proved
+  real behaviour changes (one name group missing parses green; a quoted CRLF is rewritten to LF;
+  `locations[0]` without `geonames_details` raises AttributeError). They survived only because no
+  selected test held those input shapes; T96-T98 (test commit 28b9d86) pin them and the rerun
+  killed all five plus three same-guard neighbours (`x_records__mutmut_96/_99/_100`) — ror 16 ->
+  14 (kill_rate 0.927), gleif 34 -> 28 (kill_rate 0.882), elf 19 unchanged (0.774; no elf mutant
+  sits on the pinned paths — the ELF csv CRLF path lives in `loaders/__init__`, not mutated here).
+  The remaining
+  survivors in `x_parse`/`x_read_json`/`x_relationships` and the ror message class stay true
+  equivalents or the R2B-05/R2B-06 message class (row 8, low; `raw.get('id')` -> `raw.get(None)`
+  message mutants and the `withdrawn`/`lei`-preferred arms T06 already covers).
 
 
 ## 2026-12-08 red team round 2 (confirmation): T90-T95 attacked, round-1 items closed (RT)
@@ -371,3 +384,38 @@ Done:
 Round-1 status: RT-09-01 FIXED; parents-check open (low, unchanged); verify.json STILL stale
 (808e65c); ror memory comment unchanged. Nothing further pending for the red team; the
 T90-T95 pinning round (4 asserts) is the lead's/test-writer's call.
+
+## 2026-12-08 survivor-class mini-cycle: T96-T98 pins + deep rerun (implementer, lead task)
+
+Graphs (#164): not used — the three REDTEAM R2B rows name their mutants and the probe file
+(`redteam/test_rt2b_p0s09.py`) already decodes their semantics; the loaders were read directly.
+
+Done:
+- `tests/contract/p0_s09/test_p0_s09_survivors.py` (TEST commit 28b9d86): T96 refuses a lei2
+  header missing ONE name group (kills `x_records#92` and the #96/#99/#100 guard neighbours),
+  T97 a quoted GLEIF legal name / ELF local name holding an embedded CRLF stays byte-faithful
+  (kills `x_csv_rows#28/#31` on the gleif path; the ELF leg is a pin — its csv reader is the
+  shared `loaders/__init__`, outside the mutated modules), T98 a ROR first location WITHOUT
+  `geonames_details` returns the record with no `country` (kills `x_record#49/#51`; plan rule:
+  FIRST location only, so a later location's code is not taken). RED evidence: each pin hand-
+  executed against the patched loader copy fails exactly as R2B predicted (`DID NOT RAISE
+  LoaderError`; name becomes `'Line1\nLine2'`; `AttributeError: 'NoneType' object has no
+  attribute 'get'`) and passes on real src (`~/std-logs/p0s09-r2b-redgreen.log`); GREEN under
+  pytest: 3 passed in 0.21 s (`~/std-logs/p0s09-survivors-pytest.log`). The R2B-01/03/04
+  behaviors are CORRECT in src already — no loader fix needed; the survivors' wrongness was the
+  mutant behavior, unkillable only because no selected test held those input shapes.
+- Selection (IMPL commit 8a4c2f1): the three T96-T98 node ids added to `[tool.mutmut]
+  pytest_add_cli_args_test_selection`.
+- Deep gate rerun (`scripts/mutation_gate.py --step P0-S09`, temporary deep-profile injection
+  reverted, volume `std-test-refdb-357229ba` warmed first and KEPT, under flock
+  `/tmp/std-heavy-2.lock`, `~/std-logs/q5-gate-P0-S09.log`): PASS — gleif 0.864 -> 0.882 (28
+  survivors, was 34), ror 0.917 -> 0.927 (14, was 16), elf 0.774 (19, unchanged — no elf mutant
+  on the pinned paths). All five R2B mutants plus three same-guard neighbours killed; the
+  CORRECTION note above replaces the blanket "equivalents" claim of the 2026-12-07 section.
+  Gate side effects (`evidence/P0-S05/sql/*`, `evidence/full/*`) reverted, not committed.
+  Disk stayed at ~8.9 G (floor 5 G).
+- Guards: `scripts/guards/run_all.sh --cloud $(git merge-base origin/main HEAD)` = 8/8 pass,
+  exit 0 (`~/std-logs/p0s09-survivors-guards.log`).
+
+Open (not mine to close): RT2B-05 (#4-#6, message-only, one clause in the locked T92 kills all
+three) and RT2B-07 (128 KB csv cap) stay owner/lead calls, per REDTEAM row 10.
