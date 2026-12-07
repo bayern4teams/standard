@@ -1,0 +1,13 @@
+PROBE RT2 key ['id', 'skills']: confirm --in-place exit 1: error: in-place correction is not possible for binding 2 (bound_column_in_row_key). Fix: confirm without --in-place
+PROBE RT2 key ['id', 'skills']: apply with the flag set by hand exit 1, table unchanged True, batches 0: error: in-place correction is not possible for binding 2 (bound_column_in_row_key). Fix: the owner confirms the column action without --in-place
+PROBE RT2 key ['skills', 'id']: apply with the flag set by hand exit 1, table unchanged True, batches 0: error: in-place correction is not possible for binding 2 (bound_column_in_row_key). Fix: the owner confirms the column action without --in-place
+PROBE RT2 key ['skills']: apply with the flag set by hand exit 1, table unchanged True, batches 0: error: in-place correction is not possible for binding 2 (bound_column_in_row_key). Fix: the owner confirms the column action without --in-place
+PROBE RT13: undo of batch 1 exit 1: error: the undo of batch 1 put back no row and skipped 300, so the batch stays done. Fix: the rows no longer hold what the batch wrote (changed since, or by a newer batch); undo the newer batch first 
+PROBE NEW rekey-two-batches: undo of batch 2 exit 0: std writeback undo: binding 2: batch 2 undone, 1 rows put back, rows skipped: 0
+PROBE NEW rekey-two-batches: undo of batch 1 (binding key back to [id]) exit 0, statuses ['undone', 'undone', 'done', 'done'], table restored True: std writeback undo: binding 2: batch 1 undone, 600 rows put back, rows skipped: 0
+PROBE NEW rt8: after crash batch [(1, 'in_place', 'running')]
+PROBE NEW rt8: re-confirm without --in-place exit 0: std actions confirm: binding 2: column action confirmed (in_place_correction=false)
+PROBE NEW rt8: apply after re-confirm exit 0, batches [(1, 'in_place', 'failed'), (2, 'id_status', 'done')]: std writeback apply: binding 2: batch 2 done, 5 chunks, 92 rows updated in this run
+PROBE NEW rt8: rows holding the name 74 (only the first 2 chunks of the old batch may; a resumed in-place write would name the WHOLE table)
+22 passed in 106.90s (0:01:46)
+PROBE_EXIT=0

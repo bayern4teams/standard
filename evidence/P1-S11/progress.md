@@ -38,3 +38,19 @@
 6. Names are chosen for the survivor entity (after merges), the ID that is written.
 7. `apply` refuses before any DDL when `in_place_reason` finds a reason (no row key: the #128 message, other reasons: a fix message), exit 1.
 8. A resumed batch keeps the kind it started with. Known limit: once a value is replaced, a later apply cannot refresh that row's ID or status by raw value (the value is now the name).
+
+## Red team
+
+### STATE (round 3, 2026-12-08)
+
+- Done: round 3 at `83fd0cf`. All round-1/round-2 S11 rows hold on their exact reproductions
+  (RT-2, RT-3, RT-9, RT-10 PASS; byte-level, own SQL); RT-8 CLOSED by measurement (P3-S07 F2
+  supersedes a stale in-place batch: `failed` + new `id_status` batch, names not written on
+  resume); RT-13 stays LIMIT (measured). 5 new probes on the fix regions all PASS; the forged
+  history-shape route is blocked by the D35 append-only trigger. Step suite 9 passed (mine),
+  clean clone same. Guards 7/8: only `check_test_quality` fails, on three assert-less tests
+  committed by sibling `f2bdda7 TEST P1-S03` (not this step; logged twice in
+  `redteam/raw/guards-cloud-run1/2.log`). Report in `REDTEAM.md` (`## Round 3`), probes and
+  raw outputs in `redteam/`. Graphs not used (E1): two small known files read directly.
+- Next: nothing for the red team unless the lead sends a round 4; RT-13 and the P1-S03 guard
+  red are for the lead/HANDOFF ("Known guard limits": RT-4, RT-13).

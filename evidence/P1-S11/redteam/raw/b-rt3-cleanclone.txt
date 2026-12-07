@@ -1,0 +1,4 @@
+SYNC_EXIT=0
+.........                                                                [100%]
+9 passed in 43.01s
+CLONE_SUITE_EXIT=0
