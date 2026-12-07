@@ -33,7 +33,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import pytest
 
@@ -64,12 +64,17 @@ IMAGES: dict[str, tuple[str, str]] = {
     ),
 }
 LIBPOSTAL_IMAGE = "normalization-libpostal:latest"
-# Owner accepted 2026-11-05 (docs/implementation/cloud/HANDOFF.md Next action item 0; the image ID
-# pin in 02 §1.2 is now 46bd74b69bcd per owner decision #295, 2026-12-06, superseding
-# 99103e2b82da — the config digest below is UNCHANGED, which is why this constant does not move):
+# Fallback path only (#296): used when STD_LIBPOSTAL_URL is unset. Owner accepted 2026-11-05
+# (docs/implementation/cloud/HANDOFF.md Next action item 0; the image ID pin in 02 §1.2 is now
+# 46bd74b69bcd per owner decision #295, 2026-12-06, superseding 99103e2b82da — the config digest
+# below is UNCHANGED, which is why this constant does not move):
 # local only, never rebuilt, retagged or deleted. The prefix of the image's config digest (owner,
 # LIBPOSTAL-2, 2026-11-07), compared by image_config_digest.
 LIBPOSTAL_IMAGE_ID = "673d476e6c91"
+# #296: the primary path pins the STD_LIBPOSTAL_URL service by this model_sha256 — its /health
+# must report exactly this value (the pinned local build's model, byte-identical outputs proven
+# by the owner's batch comparison, docs/decision-log.md #296).
+LIBPOSTAL_MODEL_SHA = "736a25416fdec0cd187777690aa6d7d3d2880d9087f4ecb92796f3a373011558"
 
 # ponytail: memory limits are fixed starting values for the 15 GB cloud machine (60-cloud-run.md §1)
 # and the owner's host; libpostal's 3g is from P0-S02. Raise them here if a fixture is OOM-killed.
@@ -839,9 +844,51 @@ def image_config_digest(image: str) -> str:
     return ""
 
 
+def _libpostal_health(url: str) -> tuple[int, str]:
+    """(HTTP status, model_sha256) of GET <url>/health; (0, "") when nothing answers or the body
+    is not the expected JSON. Short timeout: a live service answers at once (#296)."""
+    parts = urlsplit(url)
+    secure = parts.scheme == "https"
+    if not parts.hostname:
+        return 0, ""
+    conn_cls = http.client.HTTPSConnection if secure else http.client.HTTPConnection
+    conn = conn_cls(parts.hostname, parts.port or (443 if secure else 80), timeout=5)
+    try:
+        conn.request("GET", "/health")
+        resp = conn.getresponse()
+        body = resp.read()
+        try:
+            sha = str(json.loads(body).get("model_sha256", ""))
+        except ValueError:
+            sha = ""
+        return resp.status, sha
+    except (ConnectionError, TimeoutError, OSError, http.client.HTTPException):
+        return 0, ""
+    finally:
+        conn.close()
+
+
 @pytest.fixture(scope="session")
 def libpostal() -> Iterator[HttpService]:
-    """normalization-libpostal (local image, #104), checked by config digest; marker `libpostal`."""
+    """normalization-libpostal; marker `libpostal`. #296 primary path: the long-running libpostal
+    service on the benchmark box, configured by STD_LIBPOSTAL_URL (.env only, never committed) and
+    pinned by /health model_sha256 == LIBPOSTAL_MODEL_SHA — accepted => zero containers started.
+    URL set but service not usable => fail, never a silent fallback (explicit over implicit).
+    URL unset => the documented fallback for machines without the service: a local container of
+    the pinned image (#104, #295), checked by config digest.
+    """
+    url = os.environ.get("STD_LIBPOSTAL_URL") or repo_env().get("STD_LIBPOSTAL_URL", "")
+    if url:
+        status, sha = _libpostal_health(url)
+        if status != 200 or sha != LIBPOSTAL_MODEL_SHA:
+            pytest.fail(
+                "libpostal: STD_LIBPOSTAL_URL is set but the service is not usable "
+                f"(health 200 + model_sha256 {LIBPOSTAL_MODEL_SHA} required) — "
+                "fix the service or unset the var (#296)",
+                pytrace=False,
+            )
+        yield HttpService(url=url)
+        return
     r = subprocess.run(
         ["docker", "image", "inspect", LIBPOSTAL_IMAGE, "--format", "{{.Id}}"],
         capture_output=True,

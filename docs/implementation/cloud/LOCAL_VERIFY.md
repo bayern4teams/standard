@@ -13,7 +13,7 @@ Everything here is implemented but **not proven**. The owner runs it on the loca
    - §3: `.env` files, including the `SRC_*` read-only blocks (G-SRC)
    - §5: start the GPU models one at a time as each check needs them (G-GPU)
    - §7: ground truth (G-GT)
-3. The libpostal image must still be `46bd74b69bcd` (owner decision #295, 2026-12-06: supersedes `99103e2b82da`): `docker image inspect normalization-libpostal:latest --format '{{.Id}}'`. On 2026-10-25 neither that name nor that ID was in the local Docker (#169); the owner decision closed it on 2026-12-06 — the image was restored from 10.10.9.41 (`docker save | docker load`), and the config digest still matches the LIBPOSTAL-2 acceptance `673d476e6c91`.
+3. libpostal placement (#296): the tests PREFER the long-running libpostal service on the benchmark box, via `STD_LIBPOSTAL_URL` in `.env` (untracked — no internal addresses committed), pinned by its `/health` `model_sha256` `736a25416fdec0cd187777690aa6d7d3d2880d9087f4ecb92796f3a373011558` (fixture `libpostal` in `tests/support/containers.py`; the var set but the service not usable fails the run — no silent fallback). With the var unset the documented fallback runs: the local image must still be `46bd74b69bcd` (owner decision #295, 2026-12-06: supersedes `99103e2b82da`) — it stays pinned for the fallback: `docker image inspect normalization-libpostal:latest --format '{{.Id}}'`. On 2026-10-25 neither that name nor that ID was in the local Docker (#169); the owner decision closed it on 2026-12-06 — the image was restored from 10.10.9.41 (`docker save | docker load`), and the config digest still matches the LIBPOSTAL-2 acceptance `673d476e6c91`.
 
 ## 2. Always run (the cloud ran these only partly)
 

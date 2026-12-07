@@ -72,6 +72,8 @@ Checked on Docker Hub on 2026-10-20. Pin by **digest**: `image@sha256:...`.
 
 The official Argilla compose ([v2.8.0 file](https://raw.githubusercontent.com/argilla-io/argilla/v2.8.0/examples/deployments/docker/docker-compose.yaml)) uses `:latest` and unpinned `redis`. Our copy pins every image as above. Besides that, the only changes are moving credentials to `.env`, binding to 127.0.0.1 (#105), removing the Elasticsearch memory-lock limit (#133), and adding `-XX:+IgnoreUnrecognizedVMOptions` to `ES_JAVA_OPTS` and `CLI_JAVA_OPTS`, because the official file's ARM-only `-XX:UseSVE=0` stops the JVM on x86 (#170).
 
+libpostal placement (#296): tests PREFER the long-running libpostal service on the benchmark box, via `STD_LIBPOSTAL_URL` in `.env` (untracked — the address is never committed), pinned by its `/health` `model_sha256` `736a25416fdec0cd187777690aa6d7d3d2880d9087f4ecb92796f3a373011558` — the same build as the image above, byte-identical outputs proven in #296. A set `STD_LIBPOSTAL_URL` whose service is not usable (health 200 + that sha required) fails the run; there is no silent fallback. The local image above is the documented fallback for machines without the service and stays pinned as above for it.
+
 ## 2. Repository layout (target)
 
 ```text
