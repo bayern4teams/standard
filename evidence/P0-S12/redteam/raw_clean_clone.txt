@@ -1,0 +1,7 @@
+........F...                                                             [100%]
+=================================== FAILURES ===================================
+_______ test_P0_S12_T02_every_query_returns_tsv_and_counts_per_property ________
+release wikidata/<date> missing (looked in /home/bayern/std-data/releases/wikidata/<date>): run `std refdata fetch --source wikidata` (or the manual ESCO download, 90-owner-actions.md §2)
+=========================== short test summary info ============================
+FAILED tests/contract/p0_s12/test_p0_s12_wikidata.py::test_P0_S12_T02_every_query_returns_tsv_and_counts_per_property
+1 failed, 11 passed in 23.08s

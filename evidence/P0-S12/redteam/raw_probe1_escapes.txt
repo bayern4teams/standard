@@ -1,0 +1,12 @@
+records: ['Q101', 'Q102', 'Q103', 'Q104', 'Q9999999999']
+  Q101: [('U0001F600 emoji', 'en', 'wikidata_label'), ('cafu00e9', 'en', 'wikidata_label')]
+  Q102: [('a\tb', 'en', 'wikidata_label'), ('c\nd', 'en', 'wikidata_label')]
+  Q103: [('say "hi"', 'en', 'wikidata_label')]
+  Q104: [('axb', 'en', 'wikidata_label')]
+  Q9999999999: [('ten digits', 'en', 'wikidata_label')]
+counts: {'per_property': {'P4652': 0, 'P4644': 0, 'P8283': 0, 'P4496': 0, 'P3224': 0, 'P1796': 0, 'P2357': 0, 'P1278': 0, 'P6782': 0, 'P1566': 5, 'P856': 0, 'P249': 6}, 'excluded': {'count': 4, 'malformed_qid': ['Q10000000000 (P1566.tsv)', 'q105 (P1566.tsv)', 'https://www.wikidata.org/entity/Q106 (P1566.tsv)', 'Q107 (P1566.tsv)']}}
+rows/expected/excluded: 9 5 4
+
+PROBE1 RESULT: FAIL
+  - W3C \uXXXX escape corrupted: [] != ['café']
+  - W3C \UXXXXXXXX escape corrupted: ['U0001F600 emoji']

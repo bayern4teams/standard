@@ -408,3 +408,32 @@ Both modules are non-core (threshold 0.75): `wikidata.py` kill_rate **0.771 PASS
 survivors, so no SURVIVORS.md required. `TESTS_FAIL.md` untouched (pre-impl RED record). Stats'
 evidence sql side effects reverted before commit; no orphan mutmut children (swept).
 
+
+## Red team round 1 (2026-12-07, head a90d732)
+
+Graphs (#164): no indexed codebase-memory project for this cwd (the router said so); worked from
+raw files: the two loaders, `vocab.py`, the three p0_s12 test files, `p0_s12_refdata.py`,
+`MUTATE.txt`, the fixture, the locked `check_cloud_deferred.py`.
+
+Done:
+
+- step suite re-run in place (`1 failed, 11 passed`, T02 = parked owner release) and from a clean
+  clone with `uv sync --frozen` (`1 failed, 11 passed`) — equals the implementer's counts; T02's
+  deferral proved by the locked guard's own `classify` (`Release gated`)
+- RT-ALL-02 claim chain checked (not re-run): `mutation.json` == progress.md == the 2026-12-07
+  `q8-gate-P0-S12.log` tail; loaders byte-unchanged since `2aeeae0`, the state the gate covered;
+  `MUTATE.txt` == the pyproject selection lines; full deep-gate and full `verify.sh` re-runs are
+  `DEFERRED (local)` (hours; sibling suites on this box after the OOM reboot)
+- 5 own probes (parse-level, no repo edits): `redteam/probe1_w3c_tsv_escapes.py`,
+  `redteam/probe2_vocab_yaml_shapes.py` — **3 FAIL, 2 PASS**: W3C TSV “backslash-u”/“backslash-U” escapes are
+  corrupted to literal `uXXXX` text (silent name corruption once the QLever fetch runs);
+  duplicate YAML mapping keys silently drop items; falsy non-list `aliases` load as empty.
+  QID boundaries and the exclusion accounting held exactly
+- all claims of the recent progress.md sections confirmed by own parses and runs (owner YAML
+  36 items 13/18/5, stdref/0011, seed row, p1_s01 13-pin closed by lead `d681de4`); RT-ALL-04/05/06
+  clean; no test weakening found
+- REDTEAM.md written (9 PASS, 3 FAIL, 0 LIMIT, 0 OWNER, 2 DEFERRED); raw outputs in
+  `redteam/raw_*.txt`; `verify.json` staleness noted (finding 4, same class as P0-S16 F2)
+
+Next: lead triage of findings 1-3 (all small, in `wikidata.py::term` and `vocab.py::pairs`);
+finding 1 must land before the P0-S17 QLever fetch.

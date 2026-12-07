@@ -1,0 +1,13 @@
+1 duplicate id: keys -> ('ok', Parsed(records=[ConceptRecord(authority='std_vocab', external_id='kept_id', concept_type='seniority', status='active', replaced_by=None, names=[Name(text='A', lang='en', kind='vocab_label')], parents=[], relations=[], attributes={'definition': 'd'}, flags=[])], crosswalks=[], rows=1, expected=1, excluded=0, stream=None, written=0, aggregate_code=0, empty_code=0, counts={}, legal_forms=[]))
+   ids parsed: ['kept_id']
+2 aliases: 0 -> ok (names=['A'])
+2 aliases: "" -> ok (names=['A'])
+2 aliases: null -> ok (names=['A'])
+3 aliases: hello -> ('LoaderError', "item 'a' has 'aliases' that is not a list of {text, lang}. Fix: correct the list and have the owner approve the new file with `std vocab approve`")
+3 alias with extra key -> ok
+3 alias lang: 5 -> ('LoaderError', "item 'a' aliases has no text for 'lang'. Fix: correct the list and have the owner approve the new file with `std vocab approve`")
+4 id: 123 -> ('LoaderError', "item 1 has no text for 'id'. Fix: correct the list and have the owner approve the new file with `std vocab approve`")
+4 blank definition -> ('LoaderError', "item 'a' has no text for 'definition'. Fix: correct the list and have the owner approve the new file with `std vocab approve`")
+5 duplicate id -> ('LoaderError', "vocabulary.yaml has the id 'a' twice. Fix: correct the list and have the owner approve the new file with `std vocab approve`")
+6 bomb -> LoaderError after 0.00s: vocabulary.yaml must be a non-empty top-level list of items. Fix: correct the li
+7 PyYAML duplicate-key behaviour: [{'id': 'y'}]
