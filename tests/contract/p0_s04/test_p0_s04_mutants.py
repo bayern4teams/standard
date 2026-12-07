@@ -24,7 +24,12 @@ from support.containers import WorkDb, write_env
 # T90's own short timeout: the wait the test actually takes, nothing longer (L5).
 LOCK_TIMEOUT = "0.4s"
 HOLDER_APP_A = "p0_s04_t90_holder_a"
-HOLDER_APP_B = "p0_s04_t90_holder_b"
+# Holder B deliberately has the EMPTY application_name: its rendering `-` in the message pins the
+# `{app or '-'}` arm of the helper's line format.
+HOLDER_APP_B = ""
+# The advisory key T93's holder sits on: a session on an advisory lock holds no relation lock, so
+# the helper's `_HOLDERS` query (relation locks only) finds nobody and the message must say so.
+ADVISORY_KEY = 799_001
 
 
 def _holder(url: str, app: str, table: str) -> tuple[psycopg.Connection[None], int]:
@@ -153,8 +158,7 @@ def test_P0_S04_T91_advisory_lock_wait_gives_up_after_the_bound(
         assert (
             "error: std.migrate of stdwork lock: this command waited 1 s for the lock and "
             "gives up; the lock is held by server pid unknown (it may have just ended). "
-            "Fix: retry later, after the holding command ends."
-            in lines
+            "Fix: retry later, after the holding command ends." in lines
         ), f"stderr lines:\n{lines}"
         assert _rows(url) == before, "the give-up run changed schema_migrations"
     finally:
@@ -188,11 +192,50 @@ def test_P0_S04_T92_cli_lock_timeout_exits_1_with_the_coded_message(
         assert r.returncode != 0, "`std db migrate` on a blocked table exited 0"
         text = (r.stdout or "") + (r.stderr or "")
         assert (
-            "error: stdwork migration 0099_cli_lock.sql waited more than 10s for a lock. "
-            in text
+            "error: stdwork migration 0099_cli_lock.sql waited more than 10s for a lock. " in text
         ), text
         assert f"pid {pid} (user " in text, text
         assert "pg_terminate_backend" in text, text
         assert _rows(url) == before, "the timed-out CLI run changed schema_migrations"
+    finally:
+        holder.close()
+
+
+# --------------------------------------------------------------------------- T93
+
+
+def test_P0_S04_T93_lock_timeout_names_none_found_when_no_relation_lock_holder(
+    request: pytest.FixtureRequest, tmp_path: Path
+) -> None:
+    """The blocker sits on an ADVISORY lock, which `_HOLDERS` (relation locks only, 02 §5)
+    cannot see; the message must then say `none found (they may have just ended)` instead of an
+    empty list — the honest no-holder arm of the helper (kills the message-literal mutants of
+    that fallback, which no other scenario of the path reaches)."""
+    from standard.db.migrate import MigrationError, migrate
+
+    work_db: WorkDb = request.getfixturevalue("work_db")
+    url = work_db.admin_url()
+    before = _rows(url)
+
+    holder = psycopg.connect(url, application_name="p0_s04_t93_advisory_holder", autocommit=True)
+    holder.execute("SELECT pg_advisory_lock(%s)", [ADVISORY_KEY])
+    try:
+        root = _migrations_root(
+            tmp_path,
+            "0098_advisory_probe.sql",
+            f"SELECT pg_advisory_lock({ADVISORY_KEY})",
+        )
+        with pytest.raises(MigrationError) as raised:
+            migrate("stdwork", url, root, lock_timeout=LOCK_TIMEOUT, lock_wait_s=10)
+        assert str(raised.value) == (
+            f"stdwork migration 0098_advisory_probe.sql waited more than {LOCK_TIMEOUT} "
+            "for a lock. Sessions holding locks: none found (they may have just ended). "
+            "Fix: ask the owner to commit or roll back, or end the session with "
+            "`SELECT pg_terminate_backend(<pid>)`, then run `std db migrate` again"
+        )
+        assert isinstance(raised.value.__cause__, psycopg.errors.LockNotAvailable), (
+            f"the error was not raised from the lock error: {raised.value.__cause__!r}"
+        )
+        assert _rows(url) == before, "the timed-out migration was recorded in schema_migrations"
     finally:
         holder.close()
