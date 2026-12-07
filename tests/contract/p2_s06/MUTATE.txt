@@ -1,0 +1,7 @@
+# Mutation gate input for P2-S06 (03-test-strategy.md §6). LOCKED.
+# Modules: none. The plan names `match/tier2.py` and `match/tier3.py` (core), but no test of its
+# contract table is marked M (T01, T02, T04 are "gpu" — slow tests are not M, 03 §6; T03, T05, T06
+# are "—"), and 03 §6 fails a MUTATE.txt with modules and no M test, so none is listed (as for
+# P3-S04, P3-S05 and P3-S07). The step has no mutation coverage of the two modules; this is an
+# owner item (evidence/P2-S06/progress.md, HANDOFF MUT-M): marking a test M is a change of the plan.
+# Tests: none.
