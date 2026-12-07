@@ -51,3 +51,40 @@ this round: mode D variants, a real SIGKILL (N2 emulates the crash with the test
 beyond the lock probe and the contract tests (37 passed covers CH T01), a real profile re-run.
 
 Round 3 counts: 11 pass, 1 fail (RT-14), 4 limit, 1 owner, 0 deferred.
+
+## Round 4 (fix-verification of RT-14; attacks on the multi-shape undo), 2026-12-08
+
+**Result: 5 PASS, 0 FAIL, 0 LIMIT, 0 OWNER.** (Carried, not re-run, unchanged: RT-4, RT-11,
+RT-13 and the renamed-key-column LIMIT rows; RT-8 OWNER is S11 scope.)
+
+Code under test: branch `impl/phases-0-3` at `d12f8bb`; the fix is `3335b82` (`undo.py`:
+`load_undo` returns every key shape of the batch history in first-seen order; `row_key_join`
+OR-groups them, parenthesized, into the not-history guard of `keys_statement`,
+`rows_statement` and both `held_statement` counts), pinned by `471e10b`
+(`tests/contract/p1_s10/test_p1_s10_redteam3.py` T90/T91). Method: the pinned repro file re-run
+(`redteam/raw/s10r4-repro.log`: `2 passed in 18.59s`); my new file
+`redteam/probe_s10_r4_new.py` re-run byte-level on the RT-14 route plus three new probes
+(`redteam/raw/s10r4-probes.log`: `4 passed in 30.53s`, the `PROBE` lines quoted below); runs
+under `flock /tmp/std-heavy-2.lock` with `.venv/bin/python -m pytest -q -p no:randomly -s`.
+Every number is my own SQL or the CLI's own report. Graphs (E1): not used (`undo.py` fix read
+directly). Docs: none.
+
+| Item | Result | Measured (my own probes) |
+|---|---|---|
+| RT-14 (round-3 FAIL) — pinned repro re-run | PASS — fixed | T90/T91: `2 passed in 18.59s`. |
+| RT-14 route byte-level (R0) | PASS — fixed | crash after chunk 1 exit 70 (`batch running, chunks 1/12`), re-key `[id,note]`, resume: history shapes `{('id',): 148, ('id', 'note'): 1052}` — the exact 148/1200 split round 3 measured as unrestored; `std writeback undo`: exit 0, `batch 1 undone, 1200 rows put back, rows skipped: 0`, 0 rows differing from the loaded table PER-ROW, 0 rows holding a written name, table hash restored; statuses `[undone, done]`, undo batch `done` with its `writeback.undo` event, history rows byte-unchanged (`assert_undone`); retry: exit 1, table unchanged. |
+| N1, TWO re-keys in one 9-chunk batch (`[id]`→`[id,note]`→back to `[id]`) | PASS | the last history row is shape `[id]` while chunk 2's 222 rows carry `[id,note]` (shapes `{('id',): 678, ('id', 'note'): 222}`) — the round-3 bug classes (last-row default AND majority-shape) both in one batch; undo exit 0, `900 rows put back, rows skipped: 0`, per-row identical to the loaded table, hash restored, honest counts (`put back` == my history count), inert retry. |
+| N2, degenerate OR-group: mid-batch re-key to the SAME shape, other name order (`[id,note]`→`[note,id]`) | PASS | `write_history.row_key` is jsonb (canonical order): the batch stores exactly the shapes `{('id',): 100, ('id', 'note'): 500}` while `load_undo` sees two `[id,note]`-equal arms in the OR-group; undo exit 0, `600 rows put back, rows skipped: 0` — 600 = my history-row count, no double counting in the UPDATE or the held counts, no false RT-6 refusal, per-row restored, inert retry. |
+| N3, lock semantics over a mixed-shape batch | PASS | with the per-binding advisory lock (`0x57424B`, held by hand on a stdwork session — the same lock `undo.py` takes: "one lock for both databases, held until `work` closes"): `std writeback apply` refused exit 1 (`another `std writeback apply` is running for binding 2. Fix: ...`) and `std writeback undo` refused exit 1 (`another `std writeback` command is running for binding 2. Fix: wait for it, then run undo again`), batch stayed `done`, the written table unmoved; after `pg_advisory_unlock` the undo of the two-shape batch ran to full fidelity (`300 rows put back, rows skipped: 0`, hash restored) and the retry was inert — no false refusal from the new multi-shape code. |
+| `run_all.sh --cloud $(git merge-base origin/main HEAD)` | 8 of 8, exit 0 | `redteam/raw/s10r4-guards-cloud.log` (guards run once for both rounds, on the final content of both evidence dirs). |
+
+Method note (honest): the earlier probe runs failed on probe-side issues only — a missing
+`p1_s08_world` in the file's own sys.path bootstrap, a unit-spec shape in my own helper, a
+`fetchall`-vs-`fetchone` unpack, and two message-string literals that did not match the coded
+texts (I asserted the undo's wording on the apply refusal, and missed the backticks in
+`` another `std writeback` command is running ``); in every one of those runs the code's own
+behavior was already the expected one (full restores, refusals exit 1 with the coded `Fix:`
+text). The passing run quoted above is the committed file; the first and the passing run are
+both committed (`s10r4-probes-first.log`, `s10r4-probes.log`).
+
+Round 4 counts: 5 pass, 0 fail, 0 limit, 0 owner.

@@ -134,3 +134,21 @@ Graphs: not used.
   (`~/std-logs/s10-rt14-probe.log`).
 - Next: nothing for the implementer; the red team re-checks with its own command.
 - Graphs (E1): not used (no indexed project for this workdir); `undo.py` read directly.
+
+## Red team round 4 (fix-verification of RT-14, 2026-12-08)
+
+### STATE
+
+- Done: pinned repro re-run (`tests/contract/p1_s10/test_p1_s10_redteam3.py`: 2 passed,
+  `redteam/raw/s10r4-repro.log`); my new `redteam/probe_s10_r4_new.py` (`redteam/raw/s10r4-probes.log`:
+  4 passed): R0 the RT-14 route byte-level (shapes {('id',):148,('id','note'):1052} — round 3's exact
+  unrestored split — now `1200 rows put back, rows skipped: 0`, per-row restored, honest counts, inert
+  retry); N1 TWO re-keys in one batch, last-row shape `[id]` with the odd chunk `[id,note]` in the middle
+  (900/0 back); N2 the degenerate OR-group (`[id,note]`→`[note,id]`, jsonb-canonical, overlapping arms:
+  600/0 back, no double counting, no false refusal); N3 hand-held advisory lock: apply AND undo both
+  refused with the coded Fix text, batch `done`, written table unmoved, full-fidelity undo after release.
+  Report: `REDTEAM.md` section Round 4 — 5 pass, 0 fail, 0 limit, 0 owner. RT-14 is CLOSED.
+- Probe-side iterations only (bootstraps, own-helper shape, unpack, message literals) — committed as
+  `s10r4-probes-first.log` next to the passing run.
+- Next: nothing for the red team; carried LIMIT/OWNER rows unchanged (RT-4/11/13, renamed key column, RT-8/S11).
+- Graphs (E1): not used (`undo.py` fix read directly).

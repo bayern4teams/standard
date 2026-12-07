@@ -1,0 +1,23 @@
+PROBE R0 crash apply exit 70: batch running, chunks 1/12
+PROBE R0 resumed: history key shapes {('id',): 148, ('id', 'note'): 1052}
+PROBE undo: exit 0, put back 1200, skipped 0, rows differing per-row 0, rows holding a written name 0, hash restored True: std writeback undo: binding 2: batch 1 undone, 1200 rows put back, rows skipped: 0
+PROBE retry of the undone batch: exit 1, statuses ['undone', 'done'], hash still restored True: error: batch 1 of binding 2 is in_place / undone, so it cannot be undone. Fix: only a batch of status done that wrote the ID and status columns can be undone; see work.write_batch for binding 2
+.PROBE N1 binding row key before the apply: ['id']
+PROBE N1 double re-key: history key shapes {('id',): 678, ('id', 'note'): 222}
+PROBE undo: exit 0, put back 900, skipped 0, rows differing per-row 0, rows holding a written name 0, hash restored True: std writeback undo: binding 2: batch 1 undone, 900 rows put back, rows skipped: 0
+PROBE retry of the undone batch: exit 1, statuses ['undone', 'done'], hash still restored True: error: batch 1 of binding 2 is in_place / undone, so it cannot be undone. Fix: only a batch of status done that wrote the ID and status columns can be undone; see work.write_batch for binding 2
+.PROBE N2 same-shape re-key: history key shapes {('id',): 148, ('id', 'note'): 452}
+PROBE undo: exit 0, put back 600, skipped 0, rows differing per-row 0, rows holding a written name 0, hash restored True: std writeback undo: binding 2: batch 1 undone, 600 rows put back, rows skipped: 0
+PROBE retry of the undone batch: exit 1, statuses ['undone', 'done'], hash still restored True: error: batch 1 of binding 2 is in_place / undone, so it cannot be undone. Fix: only a batch of status done that wrote the ID and status columns can be undone; see work.write_batch for binding 2
+PROBE N2 honest counts held: 600 history rows, one UPDATE each
+.PROBE N3 lock held: apply exit 1, undo exit 1, statuses ['done'], written table unchanged True
+PROBE undo: exit 0, put back 300, skipped 0, rows differing per-row 0, rows holding a written name 0, hash restored True: std writeback undo: binding 2: batch 1 undone, 300 rows put back, rows skipped: 0
+PROBE retry of the undone batch: exit 1, statuses ['undone', 'done'], hash still restored True: error: batch 1 of binding 2 is in_place / undone, so it cannot be undone. Fix: only a batch of status done that wrote the ID and status columns can be undone; see work.write_batch for binding 2
+.
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:885
+  /home/bayern/Projects/standard/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:885: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; support.containers
+    self.import_plugin(import_spec)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 passed, 1 warning in 30.53s

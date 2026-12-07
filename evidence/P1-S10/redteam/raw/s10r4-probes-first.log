@@ -1,0 +1,99 @@
+FFFF
+=================================== FAILURES ===================================
+________________________ test_r0_rt14_repro_byte_level _________________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=35343)
+src_pg = PgServer(role='src_pg', host='127.0.0.1', port=35344)
+work_db = WorkDb(name='stdwork_0631cb7ccaee', server=PgServer(role='refdb', host='127.0.0.1', port=35343))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-4340/test_r0_rt14_repro_byte_level0')
+rng = <random.Random object at 0x2d54ad30>
+
+    def test_r0_rt14_repro_byte_level(
+        refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path, rng: random.Random
+    ) -> None:
+        """RT-14 repro byte-level (crash after chunk 1, re-key, resume, undo) with the fix's
+        fidelity: no partial undo that exits 0 — now every row is back."""
+        name_sets, spec = two_units()
+        with entities(refdb, "skill", name_sets) as ids:
+>           units = [Unit(r, s, m, None if e is None else ids[e]) for r, s, m, e in spec]
+                                                                      ^^^^^^^^^^
+E           TypeError: cannot unpack non-iterable Unit object
+
+evidence/P1-S10/redteam/probe_s10_r4_new.py:157: TypeError
+__________________ test_n1_two_rekeys_three_shapes_two_lists ___________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=35343)
+src_pg = PgServer(role='src_pg', host='127.0.0.1', port=35344)
+work_db = WorkDb(name='stdwork_70b1b59121eb', server=PgServer(role='refdb', host='127.0.0.1', port=35343))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-4340/test_n1_two_rekeys_three_shape0')
+rng = <random.Random object at 0x2d54c650>
+
+    def test_n1_two_rekeys_three_shapes_two_lists(
+        refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path, rng: random.Random
+    ) -> None:
+        """TWO re-keys in a 9-chunk batch: `[id]` (chunk 1), `[id,note]` (chunk 2), `[id]` again
+        (chunks 3..9). The last history row is shape `[id]` — the round-3 bug class in its strongest
+        form (the first fix would have restored the majority and silently dropped chunk 2)."""
+        name_sets, spec = two_units()
+        with entities(refdb, "skill", name_sets) as ids:
+>           units = [Unit(r, s, m, None if e is None else ids[e]) for r, s, m, e in spec]
+                                                                      ^^^^^^^^^^
+E           TypeError: cannot unpack non-iterable Unit object
+
+evidence/P1-S10/redteam/probe_s10_r4_new.py:182: TypeError
+_____________________ test_n2_degenerate_same_shape_rekey ______________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=35343)
+src_pg = PgServer(role='src_pg', host='127.0.0.1', port=35344)
+work_db = WorkDb(name='stdwork_112dd412b90d', server=PgServer(role='refdb', host='127.0.0.1', port=35343))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-4340/test_n2_degenerate_same_shape_0')
+rng = <random.Random object at 0x2d55be90>
+
+    def test_n2_degenerate_same_shape_rekey(
+        refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path, rng: random.Random
+    ) -> None:
+        """Mid-batch re-key `[id,note]` -> `[note,id]`: the two name-lists build key expressions
+        that are equal as jsonb for EVERY such history row (jsonb canonicalizes key order), so the
+        OR-group arms overlap completely. The undo must not double-count a row (UPDATE counts
+        distinct; `held_statement` counts must stay exact) and must not refuse a clean batch."""
+        name_sets, spec = two_units()
+        with entities(refdb, "skill", name_sets) as ids:
+>           units = [Unit(r, s, m, None if e is None else ids[e]) for r, s, m, e in spec]
+                                                                      ^^^^^^^^^^
+E           TypeError: cannot unpack non-iterable Unit object
+
+evidence/P1-S10/redteam/probe_s10_r4_new.py:219: TypeError
+_________________ test_n3_lock_holds_over_a_mixed_shape_batch __________________
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=35343)
+src_pg = PgServer(role='src_pg', host='127.0.0.1', port=35344)
+work_db = WorkDb(name='stdwork_49cd0951e310', server=PgServer(role='refdb', host='127.0.0.1', port=35343))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-4340/test_n3_lock_holds_over_a_mixe0')
+rng = <random.Random object at 0x2d54d050>
+
+    def test_n3_lock_holds_over_a_mixed_shape_batch(
+        refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path, rng: random.Random
+    ) -> None:
+        """The undo of a batch that holds two key shapes takes the SAME per-binding advisory lock
+        as apply (one lock for both databases, held until `work` closes). Hand-held lock: a new
+        apply and the undo are both refused with the coded message, the batch stays `done`, the
+        table unchanged; after the release the undo runs to full fidelity (no false refusal)."""
+        name_sets, spec = two_units()
+        with entities(refdb, "skill", name_sets) as ids:
+>           units = [Unit(r, s, m, None if e is None else ids[e]) for r, s, m, e in spec]
+                                                                      ^^^^^^^^^^
+E           TypeError: cannot unpack non-iterable Unit object
+
+evidence/P1-S10/redteam/probe_s10_r4_new.py:251: TypeError
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:885
+  /home/bayern/Projects/standard/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:885: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; support.containers
+    self.import_plugin(import_spec)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED evidence/P1-S10/redteam/probe_s10_r4_new.py::test_r0_rt14_repro_byte_level
+FAILED evidence/P1-S10/redteam/probe_s10_r4_new.py::test_n1_two_rekeys_three_shapes_two_lists
+FAILED evidence/P1-S10/redteam/probe_s10_r4_new.py::test_n2_degenerate_same_shape_rekey
+FAILED evidence/P1-S10/redteam/probe_s10_r4_new.py::test_n3_lock_holds_over_a_mixed_shape_batch
+4 failed, 1 warning in 5.99s
