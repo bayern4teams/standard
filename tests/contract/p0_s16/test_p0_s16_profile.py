@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 import psycopg
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 from p0_s16_profile import (
     CH_COUNTS,
@@ -295,6 +295,10 @@ def test_P0_S16_T06_json_array_and_delimiter_shares(
     with pg_database(src_pg) as db:
         env = env_for(tmp_path / "env", refdb, work_db, pg=db)
 
+        # DB-backed examples: one full std profile run per draw; deep's 5000 draws add no
+        # mutant-kill coverage beyond ci's 200 (RT-ALL-02 note, lead decision 2026-12-07;
+        # see evidence/P0-S04/progress.md)
+        @settings(max_examples=200, deadline=None)
         @given(values=VALUE_LISTS)
         def check(values: list[str | None]) -> None:
             with psycopg.connect(db.admin_url(db.database), autocommit=True) as conn:
