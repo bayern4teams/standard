@@ -181,3 +181,51 @@ the gate is expected back above 0.90. `TESTS_FAIL.md` untouched (that file recor
 phase; this run completed stats and mutmut cleanly — the failure is a kill-rate verdict, captured by
 `mutation.json` + this note per the rerun convention). Gate process left no orphan mutmut children
 (swept); stats' evidence sql side effects reverted before commit.
+## 2026-12-07 test-writer follow-up: the lock-timeout path (RT-ALL-02 survivor class)
+
+Graphs (#164): not used; raw files (`db/migrate.py`, `db/lockwait.py`, `cli.py`,
+`tests/support/containers.py`, the p0_s04 contract tests) plus the SURVIVORS.md list above.
+
+Done:
+- `tests/contract/p0_s04/test_p0_s04_mutants.py` (T90-T92, house pattern of the p0_s03/p0_s16/
+  p1_s04 `*_mutants.py` and their T9x IDs; new tests only):
+  - T90: two competing sessions hold ACCESS EXCLUSIVE on their own user tables while one pending
+    stdwork migration (own `STD_MIGRATIONS_DIR` root, `0099_lock_probe.sql`) runs through the
+    runner with `lock_timeout="0.4s"`; the test compares the coded message in full (file, timeout
+    text, every holder as `pid <p> (user <u>, application <a>, <state>)` from live
+    `pg_stat_activity`, the Fix sentence), asserts the error is raised from
+    `psycopg.errors.LockNotAvailable` and that `schema_migrations` is unchanged. This executes the
+    whole `_lock_timeout_error` helper and its call site: the 17 no-test mutants and the six
+    call-site survivors (mutters 69-74) get covering tests, and the full-message compare kills the
+    message/format/holder-query mutants.
+  - T91: a competing session holds `pg_advisory_lock(hashtext('std.migrate'))` on the stdwork
+    database; `std db migrate` with `STD_LOCK_WAIT_S=1` prints the coded give-up line (#285-9) and
+    exits 1; nothing is recorded.
+  - T92: the same blocked-table scenario end to end through the CLI with the production default
+    `lock_timeout` (10 s): `std db migrate` exits nonzero and writes the coded error line naming
+    the holder pid to stderr (exit path).
+  - Directory choice (lead asked): `tests/contract/p0_s04/`, not `p3_s07` — the card puts a step's
+    tests under that step, and this is P0-S04's module and mutation evidence (p0_s04 `MUTATE.txt`
+    lists `db/migrate.py`; this step's earlier follow-ups #179/#181/#182 also landed in p0_s04);
+    p3_s07's contract dir covers the shared wait in its own command paths, not the migrate runner.
+- `pyproject.toml [tool.mutmut]` selection: the 3 node ids added in a separate
+  `IMPL P0-S04: mutmut selection for the new M tests` commit — a TEST commit may not change
+  pyproject (`check_contract_untouched.sh` cloud mode), and every prior selection edit was an IMPL
+  commit (244944e, 3ee7fb8, 03fd6c0).
+- `pytest tests/contract/p0_s04/test_p0_s04_mutants.py -q`: 3 passed (`~/std-logs/q9-p0s04-mutants2.log`).
+  The only waits are the real 0.4 s and 10 s lock timeouts the tests drive — no sleeps.
+
+Lead/owner item (found while writing T91, `src/` is off-limits here): the holder predicate of
+`lockwait.key_holder` matches `pg_locks` rows with `classid = 0`, but `pg_advisory_lock(k)` stores
+the sign-extended bigint key split over (classid, objid): `hashtext('std.migrate')` = -893010330,
+so the granted row has `classid = 4294967295`, `objid = 3401956966` (probed on the refdb image —
+the predicate returns [] while the row is there). The migrate advisory give-up line therefore
+always says "pid unknown (it may have just ended)": the holder pid can never be named for this
+key, and `x_migrate__mutmut_30` (`key_holder("std.migrate")` -> `"STD.MIGRATE"`) is equivalent
+under the current predicate — both give [], no test can tell them apart. T91 pins the observable
+line and says in its docstring to name the real pid once the predicate is fixed. Suggested fix for
+the owner: compare the full split key (`classid::bigint = ((hashtext(k)::bigint >> 32) & 4294967295)`
+next to the existing objid arm) in `lockwait.key_holder`.
+
+Next: the P0-S04 deep gate rerun (lead's schedule); the split-limit (53, 56) and x_status
+autocommit (7, 9, 10) equivalences and mutter 30 remain the named survivors.
