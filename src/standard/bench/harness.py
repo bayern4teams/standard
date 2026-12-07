@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import random
 import re
 import resource
@@ -24,7 +25,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import psycopg
 import pyarrow.parquet as pq
@@ -67,6 +68,17 @@ MAP_SQL = (
 )
 POLICY_SQL = "SELECT * FROM work.match_policy WHERE entity_type = %s"
 MODEL_SQL = "SELECT model_key, role, served_name FROM work.model WHERE model_key = ANY(%s)"
+# F8: the config keys of the plan's config block; anything else is refused, not ignored.
+CONFIG_KEYS = ("name", "entity_types", "split", "tier1", "tier2", "tier3", "k_values")
+TIER_KEYS = {
+    "tier1": ("embedders", "rerankers", "pool"),
+    "tier2": ("models",),
+    "tier3": ("models", "max_tool_calls"),
+}
+K_MAX = 1000  # F11: the largest k a config may ask for (documented in the error). ponytail: the
+# house bound on the truth files: no value has a candidate list near this; a larger k reaching an
+# approvable policy is F1/F11, and `pool >= k` stays an owner item (O3, REDTEAM round 2).
+NAME_MAX = 120  # F4: the config name must leave room for the folder stamp within the 255-byte name
 FINAL_SQL = (
     "SELECT payload->>'report' FROM work.decision_event "
     "WHERE action = 'benchmark.final' AND payload->>'config_sha256' = %s LIMIT 1"
@@ -94,18 +106,31 @@ def _is_count(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 1
 
 
+def _unknown_keys(data: object, allowed: tuple[str, ...], where: str) -> None:
+    """F8 (RT-33, N7): a key outside the plan's config block names nothing the harness reads: a
+    typo would silently run a different benchmark, so an unknown key is refused by name."""
+    if isinstance(data, dict) and (bad := sorted(str(k) for k in data if k not in allowed)):
+        raise BenchError(
+            f"the config has unknown {where} key(s) {', '.join(bad)}. Fix: the {where} keys "
+            f"are {', '.join(allowed)}"
+        )
+
+
 def load_config(raw: str, final: bool) -> Config:
     """The YAML config (the plan, step 7 of P2-S09); `final` forces the test split."""
     try:
         data = yaml.safe_load(raw)
+        _unknown_keys(data, CONFIG_KEYS, "config")
         tier1_cfg, tier2_cfg, tier3_cfg = data["tier1"], data["tier2"], data["tier3"]
+        for name, cfg in (("tier1", tier1_cfg), ("tier2", tier2_cfg), ("tier3", tier3_cfg)):
+            _unknown_keys(cfg, TIER_KEYS[name], name)
         config = Config(
             name=str(data["name"]),
             entity_types=[str(t) for t in data["entity_types"]],
             split="test" if final else str(data["split"]),
             pool=tier1_cfg["pool"],
             tier3_models=[str(m) for m in tier3_cfg["models"]],
-            max_tool_calls=int(tier3_cfg["max_tool_calls"]),
+            max_tool_calls=tier3_cfg["max_tool_calls"],
             k_values=data["k_values"],
         )
         listed = [*tier1_cfg["embedders"], *tier1_cfg["rerankers"], *tier2_cfg["models"]]
@@ -126,10 +151,19 @@ def load_config(raw: str, final: bool) -> Config:
             f"tier1 pool is {config.pool!r}, not a whole number of 1 or more. "
             "Fix: set pool to an integer of 1 or more"
         )
-    if not isinstance(config.k_values, list) or not all(map(_is_count, config.k_values)):
+    if isinstance(config.max_tool_calls, bool) or not isinstance(config.max_tool_calls, int) \
+            or config.max_tool_calls < 0:  # F8 (N7): 0 is legal, a negative or non-int is not
         raise BenchError(
-            f"k_values is {config.k_values!r}, not a list of whole numbers of 1 or more. "
-            "Fix: set k_values to integers of 1 or more, for example [1, 5, 10]"
+            f"tier3 max_tool_calls is {config.max_tool_calls!r}, not a whole number of 0 or "
+            "more. Fix: set max_tool_calls to an integer of 0 or more"
+        )
+    if not isinstance(config.k_values, list) or not all(
+        _is_count(k) and k <= K_MAX for k in config.k_values
+    ):  # F11 (N5): a k above the bound reaches an approvable policy the database cannot hold
+        raise BenchError(
+            f"k_values is {config.k_values!r}, not a list of whole numbers of 1 or more and at "
+            f"most {K_MAX}. Fix: set k_values to integers from 1 to {K_MAX} (the largest "
+            "candidate list the benchmark supports), for example [1, 5, 10]"
         )
     if config.split not in SPLITS or not config.entity_types or not config.k_values:
         raise BenchError(
@@ -138,6 +172,12 @@ def load_config(raw: str, final: bool) -> Config:
         )
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", config.name):
         raise BenchError("the name of the config may hold letters, digits, _ . and - only")
+    if len(config.name) > NAME_MAX:  # F4 (C.name_long): no folder name can hold it
+        raise BenchError(
+            f"the name of the config is {len(config.name)} characters. Fix: a name of at most "
+            f"{NAME_MAX} characters (the report folder adds its 12-character stamp inside the "
+            "255-byte file-name limit)"
+        )
     return config
 
 
@@ -146,6 +186,49 @@ def load_config(raw: str, final: bool) -> Config:
 
 def _active_versions(ref: psycopg.Connection[Any]) -> dict[str, str]:
     return dict(ref.execute(ACTIVE_SQL).fetchall())
+
+
+def _check_labels(entity_type: str, labels: list[dict[str, Any]]) -> None:
+    """F3 (RT-37): every label row is refused at load, with the line it sits on, before anything
+    runs. `value_id`, `value` and `status` are text, the other read columns text or null,
+    `context` a JSON object and `candidates` a JSON list of {authority, id} objects; no read
+    column holds a NUL (an unmappable gold is refused in `_items`, where the mapping is known)."""
+    path = f"labels/{entity_type}.parquet"
+
+    def bad(n: int, r: dict[str, Any], field: str, why: str) -> NoReturn:
+        raise BenchError(
+            f"{path} line {n}: {field} of value {r['value_id']!r} {why}. Fix: repair the label "
+            "file: value and status are text, context is a JSON object and candidates a JSON "
+            "list of objects with authority and id, none holding a NUL character"
+        )
+
+    def parse(n: int, r: dict[str, Any], field: str) -> Any:
+        try:
+            return json.loads(r[field])
+        except ValueError:
+            bad(n, r, field, "is not valid JSON")
+
+    for n, r in enumerate(labels, start=1):
+        for field in ("value_id", "value", "status"):
+            if not isinstance(r[field], str):
+                bad(n, r, field, f"is {r[field]!r}, not text")
+        for field in ("binding", "context", "authority", "authority_version", "authority_id",
+                      "match_type", "candidates"):
+            if r[field] is not None and not isinstance(r[field], str):
+                bad(n, r, field, f"is {r[field]!r}, not text")  # fmt: skip
+        if nul := next((f for f in LABEL_COLUMNS if isinstance(r[f], str) and "\x00" in r[f]), None):
+            bad(n, r, nul, "holds a NUL character")  # fmt: skip
+        if r["context"]:
+            if not isinstance(ctx := parse(n, r, "context"), dict):
+                bad(n, r, "context", f"is {ctx!r}, not a JSON object")
+        if r["candidates"]:
+            cands = parse(n, r, "candidates")
+            if not isinstance(cands, list):
+                bad(n, r, "candidates", f"is {cands!r}, not a JSON list")
+            for c in cands:
+                if not isinstance(c, dict) or not isinstance(c.get("authority"), str) or "id" not in c:
+                    bad(n, r, "candidates",  # fmt: skip
+                        f"holds {c!r}, not an object with a text authority and an id")
 
 
 def _check_versions(labels: list[dict[str, Any]], active: dict[str, str]) -> None:
@@ -192,18 +275,28 @@ def _items(
         gold: list[tuple[int | None, str | None]] = []
         for r in rows:
             if status == "ambiguous" and r["status"] == "ambiguous":
-                cands = json.loads(r["candidates"] or "[]")
-                gold += [
-                    (e, None)
-                    for c in cands
-                    for e in mapping.get((c["authority"], str(c["id"])), [])
-                ]
+                for c in json.loads(r["candidates"] or "[]"):
+                    key = (c["authority"], str(c["id"]))
+                    if not (found := mapping.get(key)):  # F5: a silent None gold is refused, not dropped
+                        raise BenchError(  # fmt: skip
+                            f"the ambiguous label of {value_id} names candidate {key[0]}/"
+                            f"{key[1]}, which maps to no current exact entity. Fix: load the "
+                            "release the labels were made against, or correct the candidate"
+                        )
+                    gold += [(e, None) for e in found]
             elif status == "labeled":
-                found = (
-                    mapping.get((r["authority"], r["authority_id"]), [None])
-                    if r["authority_id"]
-                    else [None]
-                )
+                if not r["authority_id"]:  # F5 (RT-38): a labeled gold must name an authority id
+                    raise BenchError(
+                        f"the label of {value_id} is labelled 'labeled' with no authority_id: "
+                        "its gold entity is unknown. Fix: label the value against an external "
+                        "id, or mark it ambiguous or invalid"
+                    )
+                if not (found := mapping.get((r["authority"], r["authority_id"]))):
+                    raise BenchError(
+                        f"the label of {value_id} ({r['authority']}/{r['authority_id']}) maps "
+                        "to no current exact entity. Fix: load the release the labels were made "
+                        "against, or correct the authority id"
+                    )
                 gold += [(e, r["match_type"]) for e in found]
         first = rows[0]
         items.append(
@@ -367,12 +460,41 @@ def _git_commit(root: Path) -> str | None:
     return next((ln.split()[0] for ln in lines if ln.endswith(f" {name}")), None)
 
 
+def _check_output(base: Path) -> None:
+    """F4 (RT-30): the output folder is validated before the run, so an unwritable path fails in
+    seconds, not after the hours a tier-3 run can take (and no results are lost to it)."""
+    if base.exists() and not base.is_dir():
+        raise BenchError(
+            f"{base} exists and is not a directory. Fix: remove it so the report folders can "
+            "be written under the ground truth"
+        )
+    if not base.is_dir():
+        try:
+            base.mkdir(parents=True)
+        except OSError as exc:
+            raise BenchError(
+                f"cannot create the report folder {base} ({exc.strerror}). Fix: make the "
+                "ground-truth folder writable"
+            ) from exc
+    if not os.access(base, os.W_OK | os.X_OK):
+        raise BenchError(
+            f"the report folder {base} is not writable. Fix: make it writable before the run"
+        )
+
+
 def _folder(base: Path, name: str) -> Path:
-    """`<YYYYMMDD-HHMM>-<name>`; a folder of the same name and minute pushes the stamp on."""
+    """`<YYYYMMDD-HHMM>-<name>`; a folder or a symlink (F4: also a dangling one) of the same
+    name and minute pushes the stamp on; the chosen folder is fixed before the run starts."""
     stamp = datetime.now(UTC)
-    while (folder := base / f"{stamp:%Y%m%d-%H%M}-{name}").exists():
+    for _ in range(24 * 60):
+        folder = base / f"{stamp:%Y%m%d-%H%M}-{name}"
+        if not folder.exists() and not folder.is_symlink():
+            return folder
         stamp += timedelta(minutes=1)
-    return folder
+    raise BenchError(
+        f"every minute stamp of the next 24 hours is taken under {base}. Fix: remove old "
+        "report folders"
+    )
 
 
 def run(settings: Settings, config_file: Path, final: bool) -> str:
@@ -391,6 +513,8 @@ def run(settings: Settings, config_file: Path, final: bool) -> str:
             "STD_GROUND_TRUTH_DIR is not set. Fix: set it in .env to the ground-truth folder"
         )
     gt = settings.std_ground_truth_dir
+    _check_output(gt / "benchmark")  # F4: the output folder is validated and the report folder
+    folder = _folder(gt / "benchmark", config.name)  # chosen here, before the tiers ever run
     with (
         psycopg.connect(settings.std_work_url.get_secret_value(), autocommit=True) as work,
         psycopg.connect(settings.std_ref_url.get_secret_value(), autocommit=True) as ref,
@@ -420,7 +544,6 @@ def run(settings: Settings, config_file: Path, final: bool) -> str:
         rows: list[dict[str, Any]] = []
         for entity_type in config.entity_types:
             rows += _run_type(settings, config, gt, ref, work, active, served, entity_type)
-        folder = _folder(gt / "benchmark", config.name)
         report.write(
             folder, rows, config, {
                 "config_sha256": config_sha, "final": final,
@@ -458,6 +581,7 @@ def _run_type(
             f"cannot read the labels or the split of {entity_type} in {gt} ({type(exc).__name__}). "
             "Fix: labels/<type>.parquet and splits/<type>.json (ground-truth-guide §4.3, §5)"
         ) from exc
+    _check_labels(entity_type, labels)  # F3: a bad row is refused here, with its line, not later
     _check_versions(labels, active)
     pairs = sorted(_pairs(labels))
     found = ref.execute(MAP_SQL, [[p[0] for p in pairs], [p[1] for p in pairs]]).fetchall()

@@ -32,11 +32,18 @@ SCHEMA = pa.schema(
 
 
 def _systems_by(rows: list[dict[str, Any]], key: str, k_values: list[int]) -> dict[str, Any]:
-    """The metrics of each language group or database (`key` is `lang` or `db`)."""
+    """The metrics of each language group or database (`key` is `lang` or `db`). F10 (RT-48): step
+    4 asks the tier-0 precision and coverage per type, language group and database, so each group
+    carries them next to the tier-0 accuracy that was already there."""
     groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
         groups[row[key]].append(row)
-    return {g: metrics.compute(found, k_values)["systems"] for g, found in sorted(groups.items())}
+    out: dict[str, Any] = {}
+    for g, found in sorted(groups.items()):
+        systems = metrics.compute(found, k_values)["systems"]
+        systems["tier0"] = {**systems.get("tier0", {}), **metrics.tier0(found)}
+        out[g] = systems
+    return out
 
 
 def _speed(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -111,7 +118,7 @@ def _markdown(name: str, split: str, measured: dict[str, Any], rec: dict[str, An
 def write(folder: Path, rows: list[dict[str, Any]], config: Any, info: dict[str, Any]) -> None:
     """Write the five files of the report folder. `run.json` is written last, with the SHA-256 of
     the two files that the approval reads."""
-    folder.mkdir(parents=True)
+    folder.mkdir(parents=True, exist_ok=True)  # the harness validated and picked it before the run
     measured = {
         t: type_metrics([r for r in rows if r["entity_type"] == t], config.k_values)
         for t in config.entity_types
