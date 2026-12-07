@@ -476,3 +476,33 @@ indexed graph project for this cwd; the two loaders and the new test file were r
 - Open questions: none new. The mutation gate was NOT re-run (hours; OOM-box rule — the lead's
   2026-12-07 gate covers the old bytes; these changes add kill surface, they do not remove
   tests; the new file is not in the MUTATE/pyproject selection, a lead decision).
+
+## Mutation gate rerun 2026-12-08 (deep profile; post red-team fixes d449b34 + redteam1 selection): GATE OK
+
+The a90d732-era verdict (526d47a: wikidata 0.771, vocab 0.845) was stale: it predates the
+red-team fixes to both loaders (decode_escapes, UniqueKeySafeLoader duplicate-key rejection,
+pairs() type check) and did not include `tests/contract/p0_s12/test_p0_s12_redteam1.py`.
+
+- Selection first (zero new tests): the 5 redteam1 node ids (15 tests, `15 passed in 0.21 s`)
+  added to `[tool.mutmut] pytest_add_cli_args_test_selection` at 87ee107.
+- Deep profile applied as the RT-ALL-02 `pytest_add_cli_args = ["--hypothesis-profile=deep"]`
+  (temporary, reverted after, never committed). `std-test-refdb-357229ba` reused warm
+  (`test_P1_S05_T09` `1 passed in 6.25 s`), remote libpostal via `.env` (#296, untouched).
+- Two attempts blocked by my own wrapper env, not the repo: exporting `.env` into the process
+  puts Settings keys (`STD_DATA_DIR`, `STD_LIBPOSTAL_URL`, …) in the pytest process, which
+  `test_P0_S01_T02` refuses in-process. The harness reads `.env` itself — the gate must run
+  with a clean environment. Third attempt blocked at the fixture's own G2 rule: `refdb_loaded`
+  needs 3x the release folder (8.0 GB) free on the docker root and `/home` had 7.9-8.0 G.
+  Recovered by `uv cache clean` (2.2 GiB of regenerable download cache; no docker
+  volumes/images, nothing under `~/std-data` touched) -> 10.6 G free; volume never purged.
+- Full log `~/std-logs/q5-gate-P0-S12-20261208.log` (~25 min for the completed run). Both
+  modules non-core, threshold 0.75: `loaders/wikidata.py` kill_rate **0.787 PASS**
+  (155 killed, 42 survived; was 0.771); `loaders.vocab` `loaders/vocab.py` **0.835 PASS**
+  (182 killed, 36 survived; was 0.845 — the red-team fixes add mutant surface, e.g.
+  `x_decode_escapes` and the loader classes). `unreached_tests` empty. redteam1 killed 24 of
+  the 30 old vocab survivors and 3 old wikidata survivors (`x_term__mutmut_27/28/29`); the
+  remaining numbers shifted because `x_parse` bodies changed.
+- All 78 survivors named in `SURVIVORS.md` with draft reasons; one possible genuine gap
+  flagged there (vocab `x_parse__mutmut_22`, top-level items gate `or`->`and`).
+- Side effects of stats on `evidence/P0-S05/sql/*.txt` reverted (`git checkout --`), not
+  committed. No test was edited for the gate.
