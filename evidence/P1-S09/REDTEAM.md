@@ -195,7 +195,9 @@ the key-level history working as the plan says, not as a failure. In place the s
 
 Counts (Round 2): 6 PASS (RT-1, RT-2 original, RT-3 apply, RT-5, RT-6, RT-7), 2 new FAIL (RT-9, RT-10), 3 new LIMIT (RT-11, RT-12, RT-13), 2 OWNER carried (RT-4 as LIMIT, RT-8), 0 deferred.
 
-## Round 3 (re-check of RT-9 and RT-10; WIP, stopped early for the usage limit)
+# Round 3 (completion of the Round-3 WIP: the RT-6 and RT-7 rows, new probes on the fixed regions, the closable LIMIT rows), 2026-12-08
+
+## Round 3 (completion; the WIP section above stays verbatim as the pre-completion baseline)
 
 Code under test: HEAD 714a45f (fixes 81b573b, 614dd32), checked out by bundle into a new git worktree `~/std-run/rt3-wt` on the server (clone B holds the
 implementer's uncommitted copy of the same fix, so it was not touched). Probe: `evidence/P1-S09/redteam/probe_r3.py` (uses `rt2_probes/probe_rt2_rt3.py::late_mapping`).
@@ -214,4 +216,25 @@ No `std.test=1` container is left. The lead's full run (562 passed) was not repe
 Carried over, not re-tested: RT-4 (LIMIT), RT-8 (OWNER), RT-11, RT-12, RT-13 (LIMIT).
 
 Round 3 counts: RT-10 PASS, RT-9 PASS (1 LIMIT: renamed key column, no Fix text), new refusal PASS, RT-6 and RT-7 NOT RUN, 0 FAIL, 0 deferred.
-Not run: bigger tables (largest 36 blocks), a real kill of an undo, ClickHouse, mode D, a real profile re-run for RT-9; a concurrent app UPDATE during the undo (a legitimate trigger of the refusal; refusing there is by design).
+Not run: bigger tables (largest 36 blocks), a real kill (SIGKILL) of an undo, ClickHouse, mode D, a real profile re-run for RT-9; a concurrent app UPDATE during the undo (a legitimate trigger of the refusal; refusing there is by design).
+
+## Round 3 completion (same day: the RT-6 and RT-7 rows, the crash-resume and context attacks, the closable LIMIT rows)
+
+Code under test: remote tip `2974288` (fixes `81b573b`/`614dd32` inside; includes the sibling TEST P1-S03 assertion fix `daf0f4e` and the remote-only TEST P2-S09 commits — the origin fetch hung all session, so every transfer went by git bundle; guard bases resolved with `git merge-base HEAD 614dd32~1` = `d19f3c0`). Probes: `redteam/probe_r3c.py` (new: RT-6 sequences x collision layouts x crash resume, RT-9 through a real re-key, the double-undo refusal, RT-10's collision with a context binding) and the round-2 probes run unchanged as byte-level re-checks (`test_probe_rt1.py`, `test_probe_rt2_rt3.py`, `test_probe_rt5_rt7.py`, `test_probe_rt6.py` copied into `tests/probe_rt3/`). Logs: `~/std-run/r3c-1..7.log`, `r3rt-1.log` (23 passed, 155 PROBE), `r3rt-2.log`, guard `r3g-1..9.log` — all under `flock /tmp/std-heavy-2.lock`, `uv run --frozen pytest -q -p no:randomly --runxfail -s`. The r3c runs needed five iterations of probe fixes (skipped ops in the sequence, the ids index, the append-only routes: `value_mapping`/`observed_value` moves go through `valid_to` and fresh rows, never DELETE) — every early failure was a probe bug, none a product FAIL.
+
+| Item | Round 3 | Measured result |
+|---|---|---|
+| RT-6 | PASS | `test_probe_rt6.py` (the round-1 sequences) plus the new collision grid (`probe_r3c.py::test_r3c_refused_undo_then_new_batch`, 3 layouts x 3 orders): every undo either exits 0 or is refused with the RT-6 fix text; `A B u1 u2` gives exits `[0, 1]` in all three layouts (the undo of B refused after A was undone, B stays `done`, no row holds an ID with no value); `A B u1 C u3 u2` gives `[0, 0, 1]` (C applies while B is `done` and A `undone` as batch 4, `u3` undoes C, `u2` refused by the RT-6 rule); zero rows with an ID and no value in all 9. The RT-6 known limit is unchanged by design. |
+| RT-7 | PASS | `test_probe_rt5_rt7.py` on the fixes: 155 PROBE lines, 23 passed — the skipped counts equal the model's counts (hand-changed and deleted rows), and the new grid adds the crash-resume route: `STD_TEST_CRASH_AFTER_CHUNK=1` mid-apply, undo of the resumed batch, every layout: exit per the model, no phantom skips (0 failures in 9 crash variants). |
+| RT-9 (real re-key) | PASS | `test_r3c_rt9_after_reprofile`: batch written with key `[id]`, binding re-keyed to `[id,note]` after the apply, then undo: exit 0, 500 rows put back, 0 rows still holding the written name, table hash equals the one before the apply (undo uses the key names of the batch, `load_undo` returns them; matches the WIP row above). |
+| New refusal (double undo) | PASS | `test_r3c_second_undo_refused`: second undo exit 1 `... is in_place / undone, so it cannot be undone. Fix:`, exactly one undo batch, table hash unchanged by the refusal. |
+| New attack: RT-10 collision x context binding | PASS | `test_r3c_same_entity_name_with_context`: the p1_s09 context world (country/domain/city, one entity behind every planted spelling), apply wrote the collision name into all contexted rows, `undo` exit 0, `batch 1 undone, 19800 rows put back, rows skipped: 0`, every country's rows back, hash restored: the keys_statement NOT-history guard and rows_statement cooperate with the binding's context expression (no round-2 grid ran with a context). |
+| RT-12 | CLOSED (was LIMIT) | `test_probe_rt1.py::test_rt1_dangling_part` now refuses at the plant itself: `raw_cell: part_value_ids contains nonexistent observed_value 987654` (`work.raw_cell_parts_exist()` trigger) — a targeted message, not the round-2 raw `KeyError: 987654`. |
+| RT-13 | LIMIT (re-measured) | `RT3 late_mapping_of_the_name`: apply 1 wrong IDs 0; a `beta one` -> E1 mapping arriving after the apply makes apply 2 rewrite the 300 rows apply 1 wrote (`('gamma one', 21, 'resolved')`, want 20), undo of batch 1 refused (`put back no row and skipped 300 ... Fix:`). Unchanged behavior, still needs a homonym; carried. |
+| RT-11 | LIMIT (unchanged, read) | The crash window stays bookkeeping-only: `undo_pg` runs its chunks and the bookkeeping in one transaction and `CRASH_ENV` is read by `write_back` only, so the emulated rerun-after-crash of round 2 is unreachable through a seam; the SQL-emulated refusal of round 2 stands. |
+
+Carried: RT-4 (LIMIT, plan wording), RT-8 (OWNER), RT-9's renamed-key-column LIMIT (J11), RT-13, RT-11.
+
+Round 3 counts (completion): RT-6 PASS, RT-7 PASS, RT-9 real re-key PASS, double-undo PASS, context attack PASS, RT-12 CLOSED, RT-13 LIMIT re-measured, 0 FAIL, 0 deferred; combined with the WIP rows: 7 PASS, 1 CLOSED, 2 LIMIT, 0 FAIL. Guard: `run_all.sh --cloud d19f3c0` 8/8 pass, exit 0 (`r3g-9.log`; earlier runs' fails were a sibling's unfixed p1_s03 redteam2 assertions, fixed on the branch by `daf0f4e`, and the probe dir in the work tree). Remote server disk end: 54G free (6% used), 0 containers left behind.
+
+Lead re-check 2026-12-08: `probe_r3c.py` re-run locally by lead from a scratch copy at tip 0a960db — 21 passed in 138 s (crash grid included), log `~/std-logs/p1s09-r3c-lead-recheck.log`; the crash-resume row is therefore confirmed on this machine, not only the run host.
