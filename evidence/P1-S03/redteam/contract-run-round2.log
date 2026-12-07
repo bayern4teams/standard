@@ -1,0 +1,12 @@
+.............EE...................................                       [100%]
+==================================== ERRORS ====================================
+____ ERROR at setup of test_P1_S03_T01_skills_column_is_suggested_as_skill _____
+refdb_loaded: free disk 7.9 GB is below the needed 8.0 GB (3x the release folder, 03 §3, G2); free space before the full load
+_ ERROR at setup of test_P1_S03_T02_json_array_of_skill_names_is_suggested_as_json_array _
+refdb_loaded: free disk 7.9 GB is below the needed 8.0 GB (3x the release folder, 03 §3, G2); free space before the full load
+=========================== short test summary info ============================
+ERROR tests/contract/p1_s03/test_p1_s03_detect.py::test_P1_S03_T01_skills_column_is_suggested_as_skill
+ERROR tests/contract/p1_s03/test_p1_s03_detect.py::test_P1_S03_T02_json_array_of_skill_names_is_suggested_as_json_array
+48 passed, 2 errors in 57.91s
+EXIT=1
+/dev/sda1        67G   33G   31G  52% /

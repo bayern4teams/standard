@@ -138,3 +138,31 @@ gate and `verify.sh` were not run (the brief names the pytest command and the gu
     it there; `ponytail:` comment). Other option: refuse it.
 19. The test for the dropped ALIAS context uses a duplicate key that no source row references:
     a referenced duplicate would already be rejected by the join check.
+
+## Red team round 2 (2026-12-08, head 87ee107)
+
+Graphs: not used (re-read the changed region `validate_context`/`_check_texts` in
+`bindings/confirm.py` and its callers directly; `values/stream.py` `_context_columns`).
+
+Done:
+- Re-ran the round-1 reproducers byte-level (`redteam/test_rt_round1.py`, 7 of 9 tests, the two
+  round-1 PASSes CH-identifiers and the race deselected): the medium `;` finding (row 2) and the
+  type-confused tracebacks (row 7) are fixed; rows 3 (`--` comment), 5 (forged `list` row) and
+  10 (`confidence: true`) are unchanged FAILs; the two OWNER items re-recorded unchanged.
+- Resolved round 1's DEFERRED: the owner model endpoint answers, `test_p1_s03_model.py`
+  `2 passed in 9.64s` (`--runxfail`) — the `json_schema` request and prompt hash now verified.
+- Attacked the fix with 4 new probes + 1 guard-scope probe (`redteam/test_rt_round2.py`,
+  `4 passed`): shadow key `columns.ch_context_dicts` inside `_check_texts`'s `texts` map
+  (defense-in-depth refuses it via the stream `CONTEXT_KEYS` whitelist — noted, not a finding);
+  a legacy stored `;` context refused by `confirm`; a no-`;` comma join to another table with a
+  1-row table accepted (LIMIT: the check enforces cardinality, not table scope — owner-written
+  SQL by design); the full-width `；`/`\u0077` over-refusal control stores byte-exact.
+- Contract+unit re-run myself: `48 passed, 2 errors` — T01/T02 LIMIT (fixture refuses: 7.9 GB
+  free < 8.0 GB needed for the full load; the disk-bound case the brief named).
+- Round-2 section written into `REDTEAM.md` (round 1 kept intact); raw outputs in `redteam/`.
+
+Logs: `~/std-logs/rt-p1s03-r2-{repro,probes,contract,model}.log` (copies committed in `redteam/`).
+
+Next / open: rows 3, 5, 10 stay FAIL for the implementer (all lows, none was claimed fixed);
+round 3 re-runs exactly these. T01/T02 re-run needs ≥ 8 GB free on the data path. No src/tests
+edited; no push (guard run logged after the commit).

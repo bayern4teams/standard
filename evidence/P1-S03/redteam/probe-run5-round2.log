@@ -1,0 +1,19 @@
+RT2[1a] shadowed ; exit 1 clean error: the context was refused by the database: binding 1: unknown context key ch_context_dicts. Fix: use only country, domain, lei, ror, admin1, city, full_address. Fix: correct the expressions or the join|
+RT2[1b] stored {} marker 0 events 0
+RT2[2] shadow value int: exit 1 clean binding 1: unknown context key ch_context_dicts. Fix: use only country, domain, lei, ror, admin1, city, full_address. Fix: correct the expressions or the join|
+RT2[2] shadow value dict: exit 1 clean binding 1: unknown context key ch_context_dicts. Fix: use only country, domain, lei, ror, admin1, city, full_address. Fix: correct the expressions or the join|
+RT2[2] shadow value list: exit 1 clean error: "ch_context_dicts" contains a ';'. Fix: remove it; the context is one expression per key and one join, never a second statement|
+.RT2[3a] legacy context written straight into stdwork (simulates a pre-fix row)
+RT2[3b] confirm of a stored ; context: exit 1 status suggested clean error: "join" contains a ';'. Fix: remove it; the context is one expression per key and one join, never a second statement|
+.RT2[4] comma-join context: exit 0 stored {"join": ", public.marker m", "columns": {"domain": "m.n"}} marker 1 dings set-context: binding 1: context stored (sha256 839739ad51c19ed77434fdeb5b2a8d23308b734acb56265dfe21f466ee732756)|
+RT2[4x] accepted
+.RT2[5] full-width ； + escape: exit 0 stored equal: True c932a1f1d50|std bindings set-context: binding 1: context stored (sha256 6e68a684748ead0ba176bd747efcdb13dd4575e81c940e5f3f587c932a1f1d50)|
+.
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:885
+  /home/bayern/Projects/standard/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:885: PytestAssertRewriteWarning: Module already imported so cannot be rewritten; support.containers
+    self.import_plugin(import_spec)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 passed, 1 warning in 11.83s
+EXIT=0
