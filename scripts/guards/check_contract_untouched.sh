@@ -202,7 +202,8 @@ ALLOW_FILE="scripts/guards/commit-allowlist.txt"
 # allow subject <full-sha>: prints "<ROLE> <STEP>" when the sha is subject-allowlisted, else nothing.
 # allow path <full-sha> <rel-path>: exit 0 when that exact (sha, path) pair is listed.
 allow() {
-  [ -f "$ALLOW_FILE" ] || return 0
+  [ -f "$ALLOW_FILE" ] || return 1  # no allow file = nothing allowed (a missing file must not
+  # silently allow every path: RT-OWN-T12 found the fail-open `return 0` killed cloud detection)
   if [ "$1" = subject ]; then
     awk -v s="$2" '$1==s && $2=="subject" {print $3" "$4; exit}' "$ALLOW_FILE"
   else
