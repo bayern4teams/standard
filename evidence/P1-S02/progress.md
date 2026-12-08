@@ -293,3 +293,38 @@ pyproject [tool.mutmut] per RT-ALL-02, reverted, not committed. Log:
 
 Next: lead decides per survivor CLASS (selection-first vs in-process rule tests) per
 03 §6; rerun this gate after that.
+
+## Survivor mini-cycle: kill tests + deep gate rerun to PASS (2026-12-08)
+
+Graphs (E1): not used — one known module, its mutants and rows were catalogued above; the
+surviving-mutant texts were read from a regenerable `mutmut` index (`mutmut show`).
+
+Done: `tests/unit/test_values_stream_survivors.py` (13 tests, commit 899ac82,
+`TEST P1-S02: kill tests for the 0019 failure-marker and row-writing survivor classes`).
+The method: the previous run's 164 surviving mutants were dumped from a scratch
+`mutmut run` index and adjudicated as a class split — 56 behavioral (all in `_load`'s
+marker/row-writing logic, `context_hash`'s surrogatepass paths, `_storable`,
+`_context_json`, `_ch_query`, `_context_columns`, the `std_stream` cursor name, the CH
+`readonly=1` setting) and 108 equivalent (SQL keyword/identifier case, psycopg's default
+row factory = `tuple_row`, `ensure_ascii=None` falsy, codec-name case, dropped defaults,
+`zip(strict=True)` over equal-length iterables). The new tests pin exactly the behavioral
+half: 7 fast in-process tests and 6 container tests (markers through `ingest` against
+`work_db` — the 0019 CHECKs and 0004 NOT NULLs do half the killing by themselves; the
+cursor name read from `pg_cursors` mid-stream; the stream query's `readonly` setting read
+back from ClickHouse `system.query_log`). No pyproject selection change: `tests/unit` is
+already selected wholesale by `[tool.mutmut]`.
+
+RED-GREEN: all 13 tests pass against the current `src/` (coverage work, no src defect;
+`~/std-logs/q1-p1s02-survivors-green.log`, 30 passed together with the existing stream
+units). ruff check + format pass.
+
+Gate (deep profile applied temporarily in pyproject, reverted, not committed; first
+attempt blocked by the refdb_loaded disk guard at 7.3 of 8.0 GB — freed stale regenerable
+scratch to 8.4 GB, no volume touched): stream.py **0.8310 PASS** (520 killed + 11 timeout,
+108 survived, 0 no-tests), split.py 0.9524 PASS, `unreached_tests` empty, gate exit 0
+(`~/std-logs/q5-gate-P1-S02-rerun.log`). The 108 survivors are exactly the equivalent
+classes; per-mutant reasons in SURVIVORS.md (final version). Gate side effects
+(`evidence/P0-S05/sql/*.txt` rewritten by stats) reverted, not committed.
+
+STATE: P1-S02 mutation gate green honestly; no gaming (threshold met with equivalent-only
+survivors left; the gate does not need SURVIVORS.md for these non-core modules anyway).
