@@ -33,10 +33,13 @@ from support import gen
 from support.containers import (
     LIBPOSTAL_IMAGE,
     LIBPOSTAL_IMAGE_ID,
+    LIBPOSTAL_MODEL_SHA,
     LOOPBACK,
     START_TIMEOUT_S,
     PgServer,
+    _libpostal_health,
     image_config_digest,
+    repo_env,
 )
 from support.evidence import REPO, save_sql
 
@@ -437,30 +440,58 @@ def _parse_labels(response: Any, addresses: list[str]) -> list[str]:
 
 
 @pytest.mark.libpostal
-def test_P0_S02_T06_libpostal_health_and_parse(libpostal_stack: ComposeStack) -> None:
-    # the config digest, the same on the classic and the containerd image store (LIBPOSTAL-2)
-    digest = image_config_digest(LIBPOSTAL_IMAGE)
-    assert digest.removeprefix("sha256:").startswith(LIBPOSTAL_IMAGE_ID), (
-        f"{LIBPOSTAL_IMAGE}: config digest {digest or 'missing'} is not {LIBPOSTAL_IMAGE_ID}: "
-        "image changed, ask owner (#104)"
-    )
-
-    port = _free_port()
-    # never pulled: the image is local only (#104)
-    libpostal_stack.up(
-        {"LIBPOSTAL_PORT": str(port)},
-        "--wait",
-        "--wait-timeout",
-        str(LIBPOSTAL_START_S),
-        pull=False,
-    )
-    base = f"http://{LOOPBACK}:{port}"
+def test_P0_S02_T06_libpostal_health_and_parse(request: pytest.FixtureRequest) -> None:
+    # Placement seam (#296), the same one support.containers::libpostal uses: STD_LIBPOSTAL_URL
+    # (process env, or the repo's .env) selects the long-running service on the benchmark box as
+    # the primary path, pinned by /health model_sha256 == LIBPOSTAL_MODEL_SHA. Unset => the
+    # documented fallback: a local container of the pinned image, checked by config digest
+    # (#104, #295, LIBPOSTAL-2). No silent fallback: a set URL whose service is not usable fails.
+    url = os.environ.get("STD_LIBPOSTAL_URL") or repo_env().get("STD_LIBPOSTAL_URL", "")
+    stack: ComposeStack | None = None
+    if url:
+        status, sha = _libpostal_health(url)
+        if status != 200 or sha != LIBPOSTAL_MODEL_SHA:
+            pytest.fail(
+                "libpostal: STD_LIBPOSTAL_URL is set but the service is not usable "
+                f"(health 200 + model_sha256 {LIBPOSTAL_MODEL_SHA} required) — "
+                "fix the service or unset the var (#296)",
+                pytrace=False,
+            )
+        base = url.rstrip("/")
+    else:
+        # requested in the test body (T07 pattern): the service path starts no containers.
+        local: ComposeStack = request.getfixturevalue("libpostal_stack")
+        stack = local
+        # the config digest, the same on the classic and the containerd image store (LIBPOSTAL-2)
+        digest = image_config_digest(LIBPOSTAL_IMAGE)
+        assert digest.removeprefix("sha256:").startswith(LIBPOSTAL_IMAGE_ID), (
+            f"{LIBPOSTAL_IMAGE}: config digest {digest or 'missing'} is not {LIBPOSTAL_IMAGE_ID}: "
+            "image changed, ask owner (#104)"
+        )
+        port = _free_port()
+        # never pulled: the image is local only (#104)
+        local.up(
+            {"LIBPOSTAL_PORT": str(port)},
+            "--wait",
+            "--wait-timeout",
+            str(LIBPOSTAL_START_S),
+            pull=False,
+        )
+        base = f"http://{LOOPBACK}:{port}"
 
     status, body = _http("GET", f"{base}/health")
-    assert status == 200, f"GET /health returned {status}; logs:\n{libpostal_stack.logs()}"
+    assert status == 200, f"GET /health returned {status}" + (
+        f"; logs:\n{stack.logs()}" if stack else ""
+    )
     health = json.loads(body)
     assert health.get("status") == "ok", health
-    assert isinstance(health.get("model_sha256"), str) and health["model_sha256"], health
+    if url:
+        assert health.get("model_sha256") == LIBPOSTAL_MODEL_SHA, (
+            f"service model_sha256 {health.get('model_sha256')!r} is not the pinned "
+            f"{LIBPOSTAL_MODEL_SHA} (#296)"
+        )
+    else:
+        assert isinstance(health.get("model_sha256"), str) and health["model_sha256"], health
 
     status, body = _http("POST", f"{base}/parse", {"addresses": [PARSE_ADDRESS]})
     assert status == 200, f"POST /parse returned {status}"

@@ -108,3 +108,34 @@ Done: `image_config_digest` in `tests/support/containers.py`, used by the `libpo
 
 Open questions (for the lead):
 - On a remote Docker, T03-T06 bring up `docker/*/compose.yml`, which publish on `127.0.0.1` (#105) and so are unreachable from this machine; the harness's `STD_TEST_DOCKER_IP` (#247) does not reach compose files. Needs an owner decision (for example a compose port-address variable, an implementer change).
+
+## Test writer (#296 seam retarget of T06, 2026-12-08)
+
+Graphs (#164): not used; the seam lives in `tests/support/containers.py::libpostal`, read raw.
+
+Done: `test_P0_S02_T06_libpostal_health_and_parse` now consults the same placement seam as the
+fixture (sweep-B row 2, `evidence/full/progress.md`): `STD_LIBPOSTAL_URL` (process env, else the
+repo's `.env`) => the box service is primary, pinned by `/health` `model_sha256 ==
+LIBPOSTAL_MODEL_SHA` (the fixture's own `_libpostal_health`; set-but-unusable => `pytest.fail`
+with the fixture's message, never a silent fallback, 03 §4). Unset => the documented local
+fallback runs exactly as before (config-digest pin #104/#295, `libpostal_stack` requested in the
+test body, T07 pattern, so the service path starts zero containers).
+
+Runs (all `~/std-logs/`, flock `/tmp/std-heavy-2.lock`, `df` floor 5G held at 8G; process env
+carried ONLY `STD_LIBPOSTAL_URL` from `.env`, no other `STD_*`):
+- RED (`p0-s02-t06-RED2.log`): pre-edit T06 fails as in sweep-B: "config digest missing ...
+  image changed, ask owner (#104)".
+- GREEN (`p0-s02-t06-GREEN-service.log`): T06 pass, service path, 0.08 s, zero containers; pin
+  probe in the same log: service `/health` model_sha256
+  `736a25416fdec0cd187777690aa6d7d3d2880d9087f4ecb92796f3a373011558` == `LIBPOSTAL_MODEL_SHA`,
+  `status ok`.
+- Fallback control (`p0-s02-t06-control-fallback.log`): `STD_LIBPOSTAL_URL` unset AND `.env`
+  temporarily moved aside (the seam's second source; restored right after the run) => T06 FAILED
+  with the documented #104 pin message (clean assertion failure, not a crash, 0.09 s).
+- Full `p0_s02` suite (`p0-s02-suite-2026-12-08T06.log`): 14 passed, exit 0, 34.16 s.
+- Guards: `bash scripts/guards/run_all.sh --cloud 3bd0067d38b0d01edc3860b732e2d8a78fe61ae0`
+  (merge-base with origin/main) => exit 0, all 8 guards pass (first run pre-commit surfaced the
+  expected "uncommitted change" FAIL of check_contract_untouched; clean tree re-run exit 0); log
+  `~/std-logs/p0-s02-guards-2026-12-08.log`.
+
+Open questions: none.
