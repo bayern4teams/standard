@@ -44,6 +44,9 @@ from standard.profile.profile import detect_languages
 SYSTEM = events.Actor("std", "system")
 SEED = 0  # the shuffle of the second pass
 SPLITS = ("calibration", "test")
+# F15 (RT-37/N7): the status enum of ground-truth-guide.md §5; a status outside it (a typo like
+# `lablled`) would silently benchmark the row as `labeled` and relabel the gold semantics.
+STATUSES = ("labeled", "ambiguous", "invalid", "skip_unreadable")
 BINDING_ID = (
     0  # no binding: names scoped to one binding are not used (ponytail: one scope-free run)
 )
@@ -188,18 +191,50 @@ def _active_versions(ref: psycopg.Connection[Any]) -> dict[str, str]:
     return dict(ref.execute(ACTIVE_SQL).fetchall())
 
 
+def _has_surrogate(text: str) -> bool:
+    """True if text holds a lone surrogate. F13 (RT3 N5): `json.loads` decodes a `\\udXXX`
+    escape into a character utf-8 cannot encode, and psycopg dies on it mid-run at the first
+    SQL dump (a raw `UnicodeEncodeError`, no Fix) - so it is refused with the NUL check."""
+    return any("\ud800" <= ch <= "\udfff" for ch in text)
+
+
+def _json_has_surrogate(value: object) -> bool:
+    """`_has_surrogate` over every string key and value of a parsed JSON document."""
+    if isinstance(value, str):
+        return _has_surrogate(value)
+    if isinstance(value, dict):
+        return any(_json_has_surrogate(k) or _json_has_surrogate(v) for k, v in value.items())
+    if isinstance(value, list):
+        return any(_json_has_surrogate(v) for v in value)
+    return False
+
+
 def _check_labels(entity_type: str, labels: list[dict[str, Any]]) -> None:
     """F3 (RT-37): every label row is refused at load, with the line it sits on, before anything
-    runs. `value_id`, `value` and `status` are text, the other read columns text or null,
-    `context` a JSON object and `candidates` a JSON list of {authority, id} objects; no read
-    column holds a NUL (an unmappable gold is refused in `_items`, where the mapping is known)."""
+    runs. `value_id`, `value` and `status` are text, `status` one of STATUSES (F15), the other
+    read columns text or null, `context` a JSON object and `candidates` a JSON list of
+    {authority, id} objects - non-empty for `ambiguous` (F14); no read column holds a NUL or a
+    lone surrogate escape (F13; an unmappable gold is refused in `_items`, where the mapping
+    is known)."""
     path = f"labels/{entity_type}.parquet"
 
     def bad(n: int, r: dict[str, Any], field: str, why: str) -> NoReturn:
         raise BenchError(
             f"{path} line {n}: {field} of value {r['value_id']!r} {why}. Fix: repair the label "
             "file: value and status are text, context is a JSON object and candidates a JSON "
-            "list of objects with authority and id, none holding a NUL character"
+            "list of objects with authority and id, none holding a NUL character or a lone "
+            "surrogate escape"
+        )
+
+    def no_candidates(n: int, r: dict[str, Any], shape: str) -> NoReturn:
+        # F14 (RT3 N6): guide §5 - `candidates` for `ambiguous` is ">=2 {authority, id}"; an
+        # ambiguous label with none is not a valid shape. Refused, not benchmarked as an item
+        # that silently leaves the recall denominator (F5's class).
+        raise BenchError(
+            f"{path} line {n}: candidates of value {r['value_id']!r} is {shape}: an ambiguous "
+            "label must name its candidates (ground-truth-guide.md §5: two or more objects "
+            "with authority and id). Fix: list the plausible candidates, or label the value "
+            "labeled, invalid or skip_unreadable"
         )
 
     def parse(n: int, r: dict[str, Any], field: str) -> Any:
@@ -212,23 +247,36 @@ def _check_labels(entity_type: str, labels: list[dict[str, Any]]) -> None:
         for field in ("value_id", "value", "status"):
             if not isinstance(r[field], str):
                 bad(n, r, field, f"is {r[field]!r}, not text")
+        if r["status"] not in STATUSES:  # F15: a status typo must not silently mean `labeled`
+            bad(n, r, "status", f"is {r['status']!r}, not one of {', '.join(STATUSES)}")
         for field in ("binding", "context", "authority", "authority_version", "authority_id",
                       "match_type", "candidates"):
             if r[field] is not None and not isinstance(r[field], str):
                 bad(n, r, field, f"is {r[field]!r}, not text")  # fmt: skip
-        if nul := next((f for f in LABEL_COLUMNS if isinstance(r[f], str) and "\x00" in r[f]), None):
-            bad(n, r, nul, "holds a NUL character")  # fmt: skip
+        for field in LABEL_COLUMNS:  # F3/F13: NUL and lone surrogates refuse here, not at SQL
+            if isinstance(r[field], str) and "\x00" in r[field]:
+                bad(n, r, field, "holds a NUL character")  # fmt: skip
+            if isinstance(r[field], str) and _has_surrogate(r[field]):  # fmt: skip
+                bad(n, r, field, "holds a lone surrogate escape")  # fmt: skip
         if r["context"]:
             if not isinstance(ctx := parse(n, r, "context"), dict):
                 bad(n, r, "context", f"is {ctx!r}, not a JSON object")
+            if _json_has_surrogate(ctx):  # F13: the escape is a real character only after parse
+                bad(n, r, "context", "holds a lone surrogate escape")
+        if r["status"] == "ambiguous" and not r["candidates"]:
+            no_candidates(n, r, "empty")  # F14: NULL or '' on an ambiguous row
         if r["candidates"]:
             cands = parse(n, r, "candidates")
             if not isinstance(cands, list):
                 bad(n, r, "candidates", f"is {cands!r}, not a JSON list")
+            if r["status"] == "ambiguous" and not cands:
+                no_candidates(n, r, "an empty JSON list")  # F14: `[]` on an ambiguous row
             for c in cands:
                 if not isinstance(c, dict) or not isinstance(c.get("authority"), str) or "id" not in c:
                     bad(n, r, "candidates",  # fmt: skip
                         f"holds {c!r}, not an object with a text authority and an id")
+            if _json_has_surrogate(cands):  # F13
+                bad(n, r, "candidates", "holds a lone surrogate escape")
 
 
 def _check_versions(labels: list[dict[str, Any]], active: dict[str, str]) -> None:
@@ -463,6 +511,14 @@ def _git_commit(root: Path) -> str | None:
 def _check_output(base: Path) -> None:
     """F4 (RT-30): the output folder is validated before the run, so an unwritable path fails in
     seconds, not after the hours a tier-3 run can take (and no results are lost to it)."""
+    if base.is_symlink() and not base.is_dir():
+        # F12 (RT3 N9): a dangling symlink is not a writability problem - mkdir over it is the
+        # wrong remedy, so the Fix names the link, the only thing to remove here.
+        raise BenchError(
+            f"the report folder path {base} is a symlink to {os.readlink(base)!r}, which leads "
+            "to no directory. Fix: remove the symlink; the run creates the benchmark folder "
+            "itself"
+        )
     if base.exists() and not base.is_dir():
         raise BenchError(
             f"{base} exists and is not a directory. Fix: remove it so the report folders can "
