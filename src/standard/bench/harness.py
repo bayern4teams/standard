@@ -154,8 +154,11 @@ def load_config(raw: str, final: bool) -> Config:
             f"tier1 pool is {config.pool!r}, not a whole number of 1 or more. "
             "Fix: set pool to an integer of 1 or more"
         )
-    if isinstance(config.max_tool_calls, bool) or not isinstance(config.max_tool_calls, int) \
-            or config.max_tool_calls < 0:  # F8 (N7): 0 is legal, a negative or non-int is not
+    if (
+        isinstance(config.max_tool_calls, bool)
+        or not isinstance(config.max_tool_calls, int)
+        or config.max_tool_calls < 0
+    ):  # F8 (N7): 0 is legal, a negative or non-int is not
         raise BenchError(
             f"tier3 max_tool_calls is {config.max_tool_calls!r}, not a whole number of 0 or "
             "more. Fix: set max_tool_calls to an integer of 0 or more"
@@ -249,8 +252,15 @@ def _check_labels(entity_type: str, labels: list[dict[str, Any]]) -> None:
                 bad(n, r, field, f"is {r[field]!r}, not text")
         if r["status"] not in STATUSES:  # F15: a status typo must not silently mean `labeled`
             bad(n, r, "status", f"is {r['status']!r}, not one of {', '.join(STATUSES)}")
-        for field in ("binding", "context", "authority", "authority_version", "authority_id",
-                      "match_type", "candidates"):
+        for field in (
+            "binding",
+            "context",
+            "authority",
+            "authority_version",
+            "authority_id",
+            "match_type",
+            "candidates",
+        ):
             if r[field] is not None and not isinstance(r[field], str):
                 bad(n, r, field, f"is {r[field]!r}, not text")  # fmt: skip
         for field in LABEL_COLUMNS:  # F3/F13: NUL and lone surrogates refuse here, not at SQL
@@ -272,9 +282,17 @@ def _check_labels(entity_type: str, labels: list[dict[str, Any]]) -> None:
             if r["status"] == "ambiguous" and not cands:
                 no_candidates(n, r, "an empty JSON list")  # F14: `[]` on an ambiguous row
             for c in cands:
-                if not isinstance(c, dict) or not isinstance(c.get("authority"), str) or "id" not in c:
-                    bad(n, r, "candidates",  # fmt: skip
-                        f"holds {c!r}, not an object with a text authority and an id")
+                if (
+                    not isinstance(c, dict)
+                    or not isinstance(c.get("authority"), str)
+                    or "id" not in c
+                ):
+                    bad(
+                        n,
+                        r,
+                        "candidates",  # fmt: skip
+                        f"holds {c!r}, not an object with a text authority and an id",
+                    )
             if _json_has_surrogate(cands):  # F13
                 bad(n, r, "candidates", "holds a lone surrogate escape")
 
@@ -325,7 +343,8 @@ def _items(
             if status == "ambiguous" and r["status"] == "ambiguous":
                 for c in json.loads(r["candidates"] or "[]"):
                     key = (c["authority"], str(c["id"]))
-                    if not (found := mapping.get(key)):  # F5: a silent None gold is refused, not dropped
+                    # F5: a silent None gold is refused, not dropped
+                    if not (found := mapping.get(key)):
                         raise BenchError(  # fmt: skip
                             f"the ambiguous label of {value_id} names candidate {key[0]}/"
                             f"{key[1]}, which maps to no current exact entity. Fix: load the "
