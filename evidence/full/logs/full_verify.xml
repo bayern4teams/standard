@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="1" tests="4" time="105.473" timestamp="2026-12-08T03:17:23.746367+01:00" hostname="kali"><testcase classname="tests.contract.p0_s01.test_p0_s01_harness" name="test_P0_S01_T11_verify_no_gpu_writes_evidence" time="26.547"><failure message="AssertionError: 146 |         assert (folder / &quot;predictions.parquet&quot;).is_file(), f&quot;the control run wrote no predictions in {folder}&quot;&#10;      |                                                                                                     ^^^^^^^^^^&#10;  &#10;  E501 Line too long (113 &gt; 100)&#10;     --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:215:101&#10;      |&#10;  213 |         name = f&quot;{w.name}-ok&quot;&#10;  214 |         folder = w.only_run(w.bench(_cfg(w, name, t3=&quot;models: [], max_tool_calls: 0&quot;)), name)&#10;  215 |         assert (folder / &quot;recommendation.json&quot;).is_file(), f&quot;the control run wrote no recommendation in {folder}&quot;&#10;      |                                                                                                     ^^^^^^^^^^^^^&#10;  &#10;  E501 Line too long (102 &gt; 100)&#10;     --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:263:101&#10;      |&#10;  261 |                 assert &quot;accuracy&quot; in systems[&quot;tier0&quot;], f&quot;by_{key}[{group}].tier0 lost its accuracy&quot;&#10;  262 |                 # own recompute from the raw rows of that group (tier 0, run 0)&#10;  263 |                 t0 = [r for r in rows if r[&quot;system&quot;] == &quot;tier0&quot; and r[&quot;run&quot;] == 0 and r[key] == group]&#10;      |                                                                                                     ^^&#10;  264 |                 decided = [r for r in t0 if r[&quot;answer_match_type&quot;] is not None]&#10;  265 |                 own_prec = sum(r[&quot;correct&quot;] for r in decided) / len(decided) if decided else None&#10;      |&#10;  &#10;  Found 18 errors.&#10;  [*] 1 fixable with `--fix`.&#10;  ============================= test session starts ==============================&#10;  platform linux -- Python 3.13.15, pytest-9.1.1, pluggy-1.7.0&#10;  std test seed: STD_TEST_SEED=3099980626 (set it to reproduce this run)&#10;  rootdir: /home/bayern/Projects/standard&#10;  configfile: pyproject.toml&#10;  plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5&#10;  timeout: 3600.0s&#10;  timeout method: signal&#10;  timeout func_only: False&#10;  created: 16/16 workers&#10;  16 workers [4 items]&#10;  &#10;  ....                                                                     [100%]&#10;  ------- generated xml file: /home/bayern/tmp/std-verify.G93KJr/junit.xml -------&#10;  ============================== 4 passed in 1.32s ===============================&#10;  verify.sh: failed; wrote evidence/full/verify.json&#10;assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['bash', '/home/bayern/Projects/standard/scripts/verify.sh', '--no-gpu'], returncode=1, stdout='...== 4 passed in 1.32s ===============================\nverify.sh: failed; wrote evidence/full/verify.json\n', stderr='').returncode">@pytest.mark.full_verify
+    def test_P0_S01_T11_verify_no_gpu_writes_evidence() -&gt; None:
+        started = time.time()
+        # Marker full_verify: only verify.sh's final stage runs this test, with STD_VERIFY_NESTED=1, so
+        # the nested run below skips that stage (03 §11, #139). Set here too: the nested run's pytest
+        # stage runs only a small fixed set of fast tests (owner 2026-11-07, supersedes #139).
+        env = {k: v for k, v in os.environ.items() if not k.startswith("PYTEST_")}
+        env["STD_VERIFY_NESTED"] = "1"
+        r = subprocess.run(
+            ["bash", str(REPO / "scripts" / "verify.sh"), "--no-gpu"],
+            cwd=REPO,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=6 * 3600,
+            check=False,
+        )
+    
+&gt;       assert r.returncode == 0, tail(r.stdout + r.stderr)
+E       AssertionError: 146 |         assert (folder / "predictions.parquet").is_file(), f"the control run wrote no predictions in {folder}"
+E             |                                                                                                     ^^^^^^^^^^
+E         
+E         E501 Line too long (113 &gt; 100)
+E            --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:215:101
+E             |
+E         213 |         name = f"{w.name}-ok"
+E         214 |         folder = w.only_run(w.bench(_cfg(w, name, t3="models: [], max_tool_calls: 0")), name)
+E         215 |         assert (folder / "recommendation.json").is_file(), f"the control run wrote no recommendation in {folder}"
+E             |                                                                                                     ^^^^^^^^^^^^^
+E         
+E         E501 Line too long (102 &gt; 100)
+E            --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:263:101
+E             |
+E         261 |                 assert "accuracy" in systems["tier0"], f"by_{key}[{group}].tier0 lost its accuracy"
+E         262 |                 # own recompute from the raw rows of that group (tier 0, run 0)
+E         263 |                 t0 = [r for r in rows if r["system"] == "tier0" and r["run"] == 0 and r[key] == group]
+E             |                                                                                                     ^^
+E         264 |                 decided = [r for r in t0 if r["answer_match_type"] is not None]
+E         265 |                 own_prec = sum(r["correct"] for r in decided) / len(decided) if decided else None
+E             |
+E         
+E         Found 18 errors.
+E         [*] 1 fixable with `--fix`.
+E         ============================= test session starts ==============================
+E         platform linux -- Python 3.13.15, pytest-9.1.1, pluggy-1.7.0
+E         std test seed: STD_TEST_SEED=3099980626 (set it to reproduce this run)
+E         rootdir: /home/bayern/Projects/standard
+E         configfile: pyproject.toml
+E         plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
+E         timeout: 3600.0s
+E         timeout method: signal
+E         timeout func_only: False
+E         created: 16/16 workers
+E         16 workers [4 items]
+E         
+E         ....                                                                     [100%]
+E         ------- generated xml file: /home/bayern/tmp/std-verify.G93KJr/junit.xml -------
+E         ============================== 4 passed in 1.32s ===============================
+E         verify.sh: failed; wrote evidence/full/verify.json
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['bash', '/home/bayern/Projects/standard/scripts/verify.sh', '--no-gpu'], returncode=1, stdout='...== 4 passed in 1.32s ===============================\nverify.sh: failed; wrote evidence/full/verify.json\n', stderr='').returncode
+
+tests/contract/p0_s01/test_p0_s01_harness.py:275: AssertionError</failure></testcase><testcase classname="tests.contract.p0_s17.test_p0_s17_verify" name="test_P0_S17_T03_full_verify_passes_with_zero_skipped" time="25.343"><failure message="AssertionError: verify.sh: mode=full step=none seed=3099980626 run_dir=/home/bayern/tmp/std-verify.1Ajgh9&#10;  &#10;  E501 Line too long (150 &gt; 100)&#10;     --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:131:101&#10;      |&#10;  130 | …urrent exact entity (RT L.unmappable).&#10;  131 | …rity_id&quot;]} if r[&quot;value_id&quot;] == cal and r[&quot;authority_id&quot;] else r for r in base]  # fmt: skip&#10;      |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^&#10;  132 | …&#10;  133 | …&#10;      |&#10;  &#10;  E501 Line too long (110 &gt; 100)&#10;     --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:146:101&#10;      |&#10;  144 |         name = f&quot;{w.name}-ok&quot;&#10;  145 |         folder = w.only_run(w.bench(_cfg(w, name)), name)&#10;  146 |         assert (folder / &quot;predictions.parquet&quot;).is_file(), f&quot;the control run wrote no predictions in {folder}&quot;&#10;      |                                                                                                     ^^^^^^^^^^&#10;  &#10;  E501 Line too long (113 &gt; 100)&#10;     --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:215:101&#10;      |&#10;  213 |         name = f&quot;{w.name}-ok&quot;&#10;  214 |         folder = w.only_run(w.bench(_cfg(w, name, t3=&quot;models: [], max_tool_calls: 0&quot;)), name)&#10;  215 |         assert (folder / &quot;recommendation.json&quot;).is_file(), f&quot;the control run wrote no recommendation in {folder}&quot;&#10;      |                                                                                                     ^^^^^^^^^^^^^&#10;  &#10;  E501 Line too long (102 &gt; 100)&#10;     --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:263:101&#10;      |&#10;  261 |                 assert &quot;accuracy&quot; in systems[&quot;tier0&quot;], f&quot;by_{key}[{group}].tier0 lost its accuracy&quot;&#10;  262 |                 # own recompute from the raw rows of that group (tier 0, run 0)&#10;  263 |                 t0 = [r for r in rows if r[&quot;system&quot;] == &quot;tier0&quot; and r[&quot;run&quot;] == 0 and r[key] == group]&#10;      |                                                                                                     ^^&#10;  264 |                 decided = [r for r in t0 if r[&quot;answer_match_type&quot;] is not None]&#10;  265 |                 own_prec = sum(r[&quot;correct&quot;] for r in decided) / len(decided) if decided else None&#10;      |&#10;  &#10;  Found 18 errors.&#10;  [*] 1 fixable with `--fix`.&#10;  ============================= test session starts ==============================&#10;  platform linux -- Python 3.13.15, pytest-9.1.1, pluggy-1.7.0&#10;  std test seed: STD_TEST_SEED=3099980626 (set it to reproduce this run)&#10;  rootdir: /home/bayern/Projects/standard&#10;  configfile: pyproject.toml&#10;  plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5&#10;  timeout: 3600.0s&#10;  timeout method: signal&#10;  timeout func_only: False&#10;  created: 16/16 workers&#10;  16 workers [4 items]&#10;  &#10;  ....                                                                     [100%]&#10;  ------- generated xml file: /home/bayern/tmp/std-verify.1Ajgh9/junit.xml -------&#10;  ============================== 4 passed in 1.30s ===============================&#10;  verify.sh: failed; wrote evidence/full/verify.json&#10;  &#10;assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['bash', '/home/bayern/Projects/standard/scripts/verify.sh'], returncode=1, stdout='verify.sh: m...== 4 passed in 1.30s ===============================\nverify.sh: failed; wrote evidence/full/verify.json\n', stderr='').returncode">@pytest.mark.full_verify
+    def test_P0_S17_T03_full_verify_passes_with_zero_skipped() -&gt; None:
+        started = time.time()
+        env = {k: v for k, v in os.environ.items() if not k.startswith("PYTEST_")}
+        env["STD_VERIFY_NESTED"] = "1"
+        r = subprocess.run(
+            ["bash", str(REPO / "scripts" / "verify.sh")],  # no flag: the full mode
+            cwd=REPO,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=6 * 3600,
+            check=False,
+        )
+&gt;       assert r.returncode == 0, (r.stdout + r.stderr)[-3000:]
+E       AssertionError: verify.sh: mode=full step=none seed=3099980626 run_dir=/home/bayern/tmp/std-verify.1Ajgh9
+E         
+E         E501 Line too long (150 &gt; 100)
+E            --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:131:101
+E             |
+E         130 | …urrent exact entity (RT L.unmappable).
+E         131 | …rity_id"]} if r["value_id"] == cal and r["authority_id"] else r for r in base]  # fmt: skip
+E             |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         132 | …
+E         133 | …
+E             |
+E         
+E         E501 Line too long (110 &gt; 100)
+E            --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:146:101
+E             |
+E         144 |         name = f"{w.name}-ok"
+E         145 |         folder = w.only_run(w.bench(_cfg(w, name)), name)
+E         146 |         assert (folder / "predictions.parquet").is_file(), f"the control run wrote no predictions in {folder}"
+E             |                                                                                                     ^^^^^^^^^^
+E         
+E         E501 Line too long (113 &gt; 100)
+E            --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:215:101
+E             |
+E         213 |         name = f"{w.name}-ok"
+E         214 |         folder = w.only_run(w.bench(_cfg(w, name, t3="models: [], max_tool_calls: 0")), name)
+E         215 |         assert (folder / "recommendation.json").is_file(), f"the control run wrote no recommendation in {folder}"
+E             |                                                                                                     ^^^^^^^^^^^^^
+E         
+E         E501 Line too long (102 &gt; 100)
+E            --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:263:101
+E             |
+E         261 |                 assert "accuracy" in systems["tier0"], f"by_{key}[{group}].tier0 lost its accuracy"
+E         262 |                 # own recompute from the raw rows of that group (tier 0, run 0)
+E         263 |                 t0 = [r for r in rows if r["system"] == "tier0" and r["run"] == 0 and r[key] == group]
+E             |                                                                                                     ^^
+E         264 |                 decided = [r for r in t0 if r["answer_match_type"] is not None]
+E         265 |                 own_prec = sum(r["correct"] for r in decided) / len(decided) if decided else None
+E             |
+E         
+E         Found 18 errors.
+E         [*] 1 fixable with `--fix`.
+E         ============================= test session starts ==============================
+E         platform linux -- Python 3.13.15, pytest-9.1.1, pluggy-1.7.0
+E         std test seed: STD_TEST_SEED=3099980626 (set it to reproduce this run)
+E         rootdir: /home/bayern/Projects/standard
+E         configfile: pyproject.toml
+E         plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
+E         timeout: 3600.0s
+E         timeout method: signal
+E         timeout func_only: False
+E         created: 16/16 workers
+E         16 workers [4 items]
+E         
+E         ....                                                                     [100%]
+E         ------- generated xml file: /home/bayern/tmp/std-verify.1Ajgh9/junit.xml -------
+E         ============================== 4 passed in 1.30s ===============================
+E         verify.sh: failed; wrote evidence/full/verify.json
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['bash', '/home/bayern/Projects/standard/scripts/verify.sh'], returncode=1, stdout='verify.sh: m...== 4 passed in 1.30s ===============================\nverify.sh: failed; wrote evidence/full/verify.json\n', stderr='').returncode
+
+tests/contract/p0_s17/test_p0_s17_verify.py:35: AssertionError</failure></testcase><testcase classname="tests.contract.p1_s15.test_p1_s15_verify" name="test_P1_S15_T04_full_verify_passes_with_zero_skipped" time="25.934"><skipped type="pytest.xfail" message="pending step" /></testcase><testcase classname="tests.contract.p3_s10.test_p3_s10_verify" name="test_P3_S10_T04_full_verify_acceptance_passes_with_zero_skipped" time="25.815"><failure message="AssertionError: ^^^^^^^^^^^^^^^^^^^^&#10;  132 | …&#10;  133 | …&#10;      |&#10;  &#10;  E501 Line too long (110 &gt; 100)&#10;     --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:146:101&#10;      |&#10;  144 |         name = f&quot;{w.name}-ok&quot;&#10;  145 |         folder = w.only_run(w.bench(_cfg(w, name)), name)&#10;  146 |         assert (folder / &quot;predictions.parquet&quot;).is_file(), f&quot;the control run wrote no predictions in {folder}&quot;&#10;      |                                                                                                     ^^^^^^^^^^&#10;  &#10;  E501 Line too long (113 &gt; 100)&#10;     --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:215:101&#10;      |&#10;  213 |         name = f&quot;{w.name}-ok&quot;&#10;  214 |         folder = w.only_run(w.bench(_cfg(w, name, t3=&quot;models: [], max_tool_calls: 0&quot;)), name)&#10;  215 |         assert (folder / &quot;recommendation.json&quot;).is_file(), f&quot;the control run wrote no recommendation in {folder}&quot;&#10;      |                                                                                                     ^^^^^^^^^^^^^&#10;  &#10;  E501 Line too long (102 &gt; 100)&#10;     --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:263:101&#10;      |&#10;  261 |                 assert &quot;accuracy&quot; in systems[&quot;tier0&quot;], f&quot;by_{key}[{group}].tier0 lost its accuracy&quot;&#10;  262 |                 # own recompute from the raw rows of that group (tier 0, run 0)&#10;  263 |                 t0 = [r for r in rows if r[&quot;system&quot;] == &quot;tier0&quot; and r[&quot;run&quot;] == 0 and r[key] == group]&#10;      |                                                                                                     ^^&#10;  264 |                 decided = [r for r in t0 if r[&quot;answer_match_type&quot;] is not None]&#10;  265 |                 own_prec = sum(r[&quot;correct&quot;] for r in decided) / len(decided) if decided else None&#10;      |&#10;  &#10;  Found 18 errors.&#10;  [*] 1 fixable with `--fix`.&#10;  ============================= test session starts ==============================&#10;  platform linux -- Python 3.13.15, pytest-9.1.1, pluggy-1.7.0&#10;  std test seed: STD_TEST_SEED=3099980626 (set it to reproduce this run)&#10;  rootdir: /home/bayern/Projects/standard&#10;  configfile: pyproject.toml&#10;  plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5&#10;  timeout: 3600.0s&#10;  timeout method: signal&#10;  timeout func_only: False&#10;  created: 16/16 workers&#10;  16 workers [4 items]&#10;  &#10;  ....                                                                     [100%]&#10;  ------- generated xml file: /home/bayern/tmp/std-verify.BmJs1o/junit.xml -------&#10;  ============================== 4 passed in 1.53s ===============================&#10;  ============================= test session starts ==============================&#10;  platform linux -- Python 3.13.15, pytest-9.1.1, pluggy-1.7.0&#10;  std test seed: STD_TEST_SEED=3099980626 (set it to reproduce this run)&#10;  rootdir: /home/bayern/Projects/standard&#10;  configfile: pyproject.toml&#10;  plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5&#10;  collected 0 items&#10;  &#10;  ---- generated xml file: /home/bayern/tmp/std-verify.BmJs1o/acceptance.xml -----&#10;  ============================ no tests ran in 0.00s =============================&#10;  ERROR: file or directory not found: tests/acceptance&#10;  &#10;  verify.sh: failed; wrote evidence/full/verify.json&#10;  &#10;assert 1 == 0&#10; +  where 1 = CompletedProcess(args=['bash', '/home/bayern/Projects/standard/scripts/verify.sh', '--acceptance'], returncode=1, stdo...ROR: file or directory not found: tests/acceptance\n\nverify.sh: failed; wrote evidence/full/verify.json\n', stderr='').returncode">@pytest.mark.full_verify
+    def test_P3_S10_T04_full_verify_acceptance_passes_with_zero_skipped() -&gt; None:
+        if not any(SRC_KEY.match(key) for key in repo_env()):
+            pytest.fail(
+                "G-SRC: no SRC_&lt;NAME&gt;_* block in the repository's .env. Fix: the owner adds one "
+                "block per input database, with a read-only user (90-owner-actions.md §3), then "
+                "reruns verify.sh",
+                pytrace=False,
+            )
+        started = time.time()
+        env = {k: v for k, v in os.environ.items() if not k.startswith("PYTEST_")}
+        env["STD_VERIFY_NESTED"] = "1"
+        r = subprocess.run(
+            ["bash", str(REPO / "scripts" / "verify.sh"), "--acceptance"],
+            cwd=REPO,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=6 * 3600,
+            check=False,
+        )
+&gt;       assert r.returncode == 0, (r.stdout + r.stderr)[-3000:]
+E       AssertionError: ^^^^^^^^^^^^^^^^^^^^
+E         132 | …
+E         133 | …
+E             |
+E         
+E         E501 Line too long (110 &gt; 100)
+E            --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:146:101
+E             |
+E         144 |         name = f"{w.name}-ok"
+E         145 |         folder = w.only_run(w.bench(_cfg(w, name)), name)
+E         146 |         assert (folder / "predictions.parquet").is_file(), f"the control run wrote no predictions in {folder}"
+E             |                                                                                                     ^^^^^^^^^^
+E         
+E         E501 Line too long (113 &gt; 100)
+E            --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:215:101
+E             |
+E         213 |         name = f"{w.name}-ok"
+E         214 |         folder = w.only_run(w.bench(_cfg(w, name, t3="models: [], max_tool_calls: 0")), name)
+E         215 |         assert (folder / "recommendation.json").is_file(), f"the control run wrote no recommendation in {folder}"
+E             |                                                                                                     ^^^^^^^^^^^^^
+E         
+E         E501 Line too long (102 &gt; 100)
+E            --&gt; tests/contract/p2_s09/test_p2_s09_fix2.py:263:101
+E             |
+E         261 |                 assert "accuracy" in systems["tier0"], f"by_{key}[{group}].tier0 lost its accuracy"
+E         262 |                 # own recompute from the raw rows of that group (tier 0, run 0)
+E         263 |                 t0 = [r for r in rows if r["system"] == "tier0" and r["run"] == 0 and r[key] == group]
+E             |                                                                                                     ^^
+E         264 |                 decided = [r for r in t0 if r["answer_match_type"] is not None]
+E         265 |                 own_prec = sum(r["correct"] for r in decided) / len(decided) if decided else None
+E             |
+E         
+E         Found 18 errors.
+E         [*] 1 fixable with `--fix`.
+E         ============================= test session starts ==============================
+E         platform linux -- Python 3.13.15, pytest-9.1.1, pluggy-1.7.0
+E         std test seed: STD_TEST_SEED=3099980626 (set it to reproduce this run)
+E         rootdir: /home/bayern/Projects/standard
+E         configfile: pyproject.toml
+E         plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
+E         timeout: 3600.0s
+E         timeout method: signal
+E         timeout func_only: False
+E         created: 16/16 workers
+E         16 workers [4 items]
+E         
+E         ....                                                                     [100%]
+E         ------- generated xml file: /home/bayern/tmp/std-verify.BmJs1o/junit.xml -------
+E         ============================== 4 passed in 1.53s ===============================
+E         ============================= test session starts ==============================
+E         platform linux -- Python 3.13.15, pytest-9.1.1, pluggy-1.7.0
+E         std test seed: STD_TEST_SEED=3099980626 (set it to reproduce this run)
+E         rootdir: /home/bayern/Projects/standard
+E         configfile: pyproject.toml
+E         plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
+E         collected 0 items
+E         
+E         ---- generated xml file: /home/bayern/tmp/std-verify.BmJs1o/acceptance.xml -----
+E         ============================ no tests ran in 0.00s =============================
+E         ERROR: file or directory not found: tests/acceptance
+E         
+E         verify.sh: failed; wrote evidence/full/verify.json
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['bash', '/home/bayern/Projects/standard/scripts/verify.sh', '--acceptance'], returncode=1, stdo...ROR: file or directory not found: tests/acceptance\n\nverify.sh: failed; wrote evidence/full/verify.json\n', stderr='').returncode
+
+tests/contract/p3_s10/test_p3_s10_verify.py:52: AssertionError</failure></testcase></testsuite></testsuites>
