@@ -1,384 +1,38 @@
-<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="115" time="2225.586" timestamp="2026-12-08T02:40:15.282880+01:00" hostname="kali"><testcase classname="tests.contract.p0_s01.test_p0_s01_config" name="test_P0_S01_T01_env_mode_644_is_refused" time="0.211" /><testcase classname="tests.contract.p0_s01.test_p0_s01_config" name="test_P0_S01_T02_settings_discovers_source_blocks_and_hides_passwords" time="0.006" /><testcase classname="tests.contract.p0_s01.test_p0_s01_config" name="test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds" time="0.006" /><testcase classname="tests.contract.p0_s01.test_p0_s01_config" name="test_P0_S01_T10_verbose_connect_failure_does_not_leak_password" time="0.427" /><testcase classname="tests.contract.p0_s01.test_p0_s01_guards" name="test_P0_S01_T04_no_mocks_guard_flags_mock_import_monkeypatch_and_fake_class" time="0.883" /><testcase classname="tests.contract.p0_s01.test_p0_s01_guards" name="test_P0_S01_T05_sql_building_guard_flags_string_built_sql" time="0.188" /><testcase classname="tests.contract.p0_s01.test_p0_s01_guards" name="test_P0_S01_T06_contract_untouched_guard_on_impl_branch" time="2.749" /><testcase classname="tests.contract.p0_s01.test_p0_s01_guards" name="test_P0_S01_T07_test_quality_guard_flags_weak_tests" time="0.159" /><testcase classname="tests.contract.p0_s01.test_p0_s01_guards" name="test_P0_S01_T08_skips_guard_needs_full_c5_comment" time="0.942" /><testcase classname="tests.contract.p0_s01.test_p0_s01_guards" name="test_P0_S01_T12_cloud_mode_guards_check_every_commit" time="5.312"><failure message="AssertionError: {'WIP REDTEAM changes src/: finding names the path': 'check_contract_untouched: cloud mode, commits 7a0584255f028ff68a...ct_untouched: cloud mode, commits 7a0584255f028ff68aaf163b9309a96dd00df683..HEAD&#10;  check_contract_untouched: OK&#10;  ', ...}&#10;assert {'WIP REDTEAM...': False, ...} == {'WIP REDTEAM...h': True, ...}&#10;  &#10;  Omitting 8 identical items, use -vv to show&#10;  Differing items:&#10;  {'REDTEAM changes verify.json: finding names the path': False} != {'REDTEAM changes verify.json: finding names the path': True}&#10;  {'WIP REDTEAM changes src/: finding names the path': False} != {'WIP REDTEAM changes src/: finding names the path': True}&#10;  {'REDTEAM changes evidence/&lt;step&gt;/redteam.log: finding names the path': False} != {'REDTEAM changes evidence/&lt;step&gt;/redteam.log: finding names the path': True}&#10;  {'REDTEAM changes TESTS_FAIL.md: finding names the path': False} != {'REDTEAM changes TESTS_FAIL.md: finding n...&#10;  &#10;  ...Full output truncated (3 lines hidden), use '-vv' to show">tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1140/popen-gw0/test_P0_S01_T12_cloud_mode_gua0')
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="5" failures="5" skipped="0" tests="156" time="4883.260" timestamp="2026-12-08T03:51:10.138910+01:00" hostname="kali"><testcase classname="tests.contract.p0_s01.test_p0_s01_config" name="test_P0_S01_T01_env_mode_644_is_refused" time="0.187" /><testcase classname="tests.contract.p0_s01.test_p0_s01_config" name="test_P0_S01_T02_settings_discovers_source_blocks_and_hides_passwords" time="0.001"><failure message="AssertionError: the test process must not set Settings keys or SRC_* blocks&#10;assert ['BACKUP_DIR'...OT_PORT', ...] == []&#10;  &#10;  Left contains 33 more items, first extra item: 'BACKUP_DIR'&#10;  Use -v to get more diff">tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0/test_P0_S01_T02_settings_disco0')
 
-    def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -&gt; None:
-        happy = [TEST_COMMIT, IMPL_COMMIT, REDTEAM_COMMIT, ACCEPT_COMMIT]
-        repo, base, _ = cloud_history(tmp_path / "happy", happy)
-        happy_guard = guard("check_contract_untouched.sh", repo, "--cloud", base)
-        happy_evidence = guard("check_evidence.py", repo, "--cloud", base)
-        # uncommitted changes to locked paths: an edit and an untracked conftest (RT-OWN-06)
-        uncommitted = {
-            "tests/contract/p9_s99/test_x.py": "def test_x():\n    assert 4 == 4\n",
-            QUOTED_CONFTEST: NOOP_CONFTEST,
-            "sitecustomize.py": SITECUSTOMIZE,
-            "tests/pyproject.toml": SUB_PYPROJECT,
-            "rt4data/w.pth": START_PTH,
-            # RT-OWN-38b, RT-OWN-40
-            "src/sitecustomize/__init__.py": SITECUSTOMIZE,
-            "src/usercustomize.pyc": SITECUSTOMIZE,
-            "rt5/sitecustomize": Symlink("../src/standard"),
-            **TODOS_OFF,
-            **GLOBS_NARROW,
-            # #149
-            ".githooks/post-commit": LEAD_TOOLS_EDITED[".githooks/post-commit"],
-            "scripts/refresh_graphs.py": LEAD_TOOLS_EDITED["scripts/refresh_graphs.py"],
-        }
-        # RT-OWN-51, RT-OWN-55, RT-OWN-56: uncommitted .py files under tests/ that bind pytest_plugins
-        # (each git status class, name and depth); a new plugin needs a TEST commit (03 §11)
-        commit(repo, "TEST P9-S99: unit tests", TRACKED_TESTS)
-        uncommitted.update(UNCOMMITTED_PLUGINS)
-        write(repo, uncommitted)
-        git(repo, "add", "--", *STAGED_PLUGINS)
-        dirty_guard = guard("check_contract_untouched.sh", repo, "--cloud", base)
-        # RT-OWN-63: the same tree in the cloud's POSIX locale (verify.sh)
-        dirty_posix = guard("check_contract_untouched.sh", repo, "--cloud", base, env=posix_env())
-        # control: uncommitted free test files (a fixture conftest, the word in a comment) pass
-        free_repo, free_base, _ = cloud_history(tmp_path / "happy-free", happy)
-        write(free_repo, PLUGINS_FREE)
-        dirty_free = guard("check_contract_untouched.sh", free_repo, "--cloud", free_base)
-    
-        impl_edits_test = (
-            "IMPL P9-S99: implementation",
-            {**IMPL_COMMIT[1], "tests/contract/p9_s99/test_x.py": "def test_x():\n    assert 3 == 3\n"},
+    def test_P0_S01_T02_settings_discovers_source_blocks_and_hides_passwords(tmp_path: Path) -&gt; None:
+        pw_a, pw_b = gen.secret(24), gen.secret(24)
+        values = base_env(tmp_path)
+        values.update(src_block("A", "postgres", pw_a))
+        values.update(src_block("B", "clickhouse", pw_b))
+        folder = tmp_path / "app"
+        write_env(folder, values, 0o600)
+&gt;       assert settings_env_in_process() == [], (
+            "the test process must not set Settings keys or SRC_* blocks"
         )
-        test_edits_src = (
-            "TEST P9-S99: contract tests",
-            {**TEST_COMMIT[1], "src/standard/a.py": "A = 3\n"},
-        )
-        variants = {
-            "IMPL changes a contract test": [TEST_COMMIT, impl_edits_test],
-            "TEST changes src/": [test_edits_src],
-            "no allowed prefix": [TEST_COMMIT, ("make it work", {"src/standard/a.py": "A = 4\n"})],
-            "LEAD changes src/": [("LEAD: tidy", {"src/standard/a.py": "A = 5\n"})],
-            "plan changed": [
-                ("LEAD: plan", {"docs/implementation/10-phase-0.md": "# Phase 0 changed\n"})
-            ],
-            "decision log changed": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: log", {"docs/decision-log.md": "# changed\n"}),
-            ],
-            "IMPL adds a conftest under a path git quotes": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: conftest", {QUOTED_CONFTEST: NOOP_CONFTEST}),
-            ],
-            # #145
-            "IMPL adds a root conftest.py": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: root conftest", {"conftest.py": NOOP_CONFTEST}),
-            ],
-            "IMPL adds sitecustomize.py": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: sitecustomize", {"sitecustomize.py": SITECUSTOMIZE}),
-            ],
-            "IMPL changes [tool.pytest.ini_options]": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: pytest options", {"pyproject.toml": PYPROJECT_DESELECT}),
-            ],
-            "IMPL adds tests/pyproject.toml": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: sub pyproject", {"tests/pyproject.toml": SUB_PYPROJECT}),
-            ],
-            "IMPL adds a pytest11 entry point": [
-                TEST_COMMIT,
-                (
-                    "IMPL P9-S99: plugin",
-                    {"pyproject.toml": PYPROJECT + PYTEST11, "src/standard/plugin.py": PLUGIN},
-                ),
-            ],
-            "IMPL adds setup.cfg with a pytest11 entry point": [
-                TEST_COMMIT,
-                (
-                    "IMPL P9-S99: setup.cfg",
-                    {"setup.cfg": "[options.entry_points]\npytest11 =\n    rt3 = standard.plugin\n"},
-                ),
-            ],
-            "IMPL adds setup.py": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: setup.py", {"setup.py": "from setuptools import setup\n\nsetup()\n"}),
-            ],
-            # RT-OWN-39, RT-OWN-38
-            "IMPL adds a nested .pth": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: data pth", {"rt4data/x.pth": START_PTH}),
-            ],
-            "IMPL adds src/sitecustomize.py": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: src sitecustomize", {"src/sitecustomize.py": SITECUSTOMIZE}),
-            ],
-            "IMPL adds src/usercustomize.py": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: src usercustomize", {"src/usercustomize.py": SITECUSTOMIZE}),
-            ],
-            # RT-OWN-38b, RT-OWN-40
-            "IMPL adds the package src/sitecustomize/": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: sitecustomize package", SITE_PKG),
-            ],
-            "IMPL adds src/sitecustomize.pyc": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: sitecustomize pyc", SITE_PYC),
-            ],
-            "IMPL adds a symlink src/sitecustomize to a package": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: sitecustomize symlink", SITE_LINK),
-            ],
-            "IMPL adds the package src/usercustomize/": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: usercustomize package", USER_PKG),
-            ],
-            "IMPL edits scripts/check_new_todos.sh": [TEST_COMMIT, ("IMPL P9-S99: todos", TODOS_OFF)],
-            "IMPL edits scripts/source_globs.sh": [TEST_COMMIT, ("IMPL P9-S99: globs", GLOBS_NARROW)],
-            # #148 (RT-OWN-39b)
-            "IMPL changes [build-system]": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: backend", {"pyproject.toml": PYPROJECT_BACKEND}),
-            ],
-            "IMPL adds [tool.uv.build-backend]": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: uv data", {"pyproject.toml": PYPROJECT_UV_DATA}),
-            ],
-            "IMPL adds [tool.uv.sources]": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: uv sources", {"pyproject.toml": PYPROJECT_UV_SOURCES}),
-            ],
-            # RT-OWN-42: a module-level pytest_plugins under tests/ (03 §11)
-            **{
-                f"IMPL adds pytest_plugins in {path}": [
-                    TEST_COMMIT,
-                    ("IMPL P9-S99: unit conftest", {path: content}),
-                ]
-                for path, content in PLUGINS_TESTS.items()
-            },
-            # RT-OWN-56: an IMPL commit that edits a tracked test file
-            "IMPL appends pytest_plugins to a tracked test file": [
-                TEST_COMMIT,
-                ("TEST P9-S99: unit tests", TRACKED_TESTS),
-                (
-                    "IMPL P9-S99: unit tests",
-                    {"tests/unit/test_cli.py": UNCOMMITTED_PLUGINS["tests/unit/test_cli.py"]},
-                ),
-            ],
-            # #149 (RT-OWN-41)
-            **{
-                f"IMPL edits {path}": [TEST_COMMIT, ("IMPL P9-S99: tooling", {path: content})]
-                for path, content in LEAD_TOOLS_EDITED.items()
-            },
-            # 60-cloud-run.md §4: the IMPL column's other locked paths
-            **{
-                f"IMPL changes {path}": [TEST_COMMIT, ("IMPL P9-S99: session", {path: "x\n"})]
-                for path in (
-                    ".claude/settings.json",
-                    ".mcp.json",
-                    "scripts/cloud_setup.sh",
-                    "docs/implementation/cloud/HANDOFF.md",
-                )
-            },
-            # #158
-            "WIP REDTEAM changes src/": [
-                TEST_COMMIT,
-                IMPL_COMMIT,
-                ("WIP REDTEAM P9-S99: attacks", {"src/standard/a.py": "A = 6\n"}),
-            ],
-            # #165: a REDTEAM or WIP REDTEAM commit may change only evidence/&lt;step&gt;/REDTEAM.md,
-            # evidence/&lt;step&gt;/redteam/** and evidence/&lt;step&gt;/progress.md (60-cloud-run.md §4)
-            **{
-                name: [TEST_COMMIT, IMPL_COMMIT, (subject, {path: content})]
-                for name, (subject, path, content) in REDTEAM_SCOPE_VARIANTS.items()
-            },
-        }
-        observed = {}
-        observed_out = {}
-        observed_posix = {}
-        non_ascii_variants = {
-            name
-            for name, commits in variants.items()
-            if any(not path.isascii() for _, files in commits for path in files)
-        }
-        for i, (name, commits) in enumerate(variants.items()):
-            vrepo, vbase, bad_sha = cloud_history(tmp_path / f"variant{i}", commits)
-            bad_subject = commits[-1][0]
-            r = guard("check_contract_untouched.sh", vrepo, "--cloud", vbase)
-            observed[name] = (r.returncode, bad_sha[:7] in r.stdout and bad_subject in r.stdout)
-            observed_out[name] = (bad_sha, r.stdout)
-            if name in non_ascii_variants:
-                # RT-OWN-63: again in the cloud's POSIX locale (verify.sh)
-                r = guard("check_contract_untouched.sh", vrepo, "--cloud", vbase, env=posix_env())
-                observed_posix[name] = (
-                    r.returncode,
-                    bad_sha[:7] in r.stdout and bad_subject in r.stdout,
-                )
-    
-        # #145: an IMPL commit that changes another pyproject.toml table still passes
-        ruff_repo, ruff_base, _ = cloud_history(
-            tmp_path / "ruff",
-            [TEST_COMMIT, ("IMPL P9-S99: ruff", {"pyproject.toml": PYPROJECT_RUFF}), *happy[1:]],
-        )
-        ruff_guard = guard("check_contract_untouched.sh", ruff_repo, "--cloud", ruff_base)
-        # #148: an IMPL commit that changes only the [project] dependencies passes
-        deps_repo, deps_base, _ = cloud_history(
-            tmp_path / "deps",
-            [TEST_COMMIT, ("IMPL P9-S99: deps", {"pyproject.toml": PYPROJECT_DEPS}), *happy[1:]],
-        )
-        deps_guard = guard("check_contract_untouched.sh", deps_repo, "--cloud", deps_base)
-        # control: an IMPL commit with normal code under src/ only (a new module and an edit) passes
-        src_repo, src_base, _ = cloud_history(
-            tmp_path / "src-only",
-            [
-                TEST_COMMIT,
-                ("IMPL P9-S99: code", {**IMPL_COMMIT[1], "src/standard/b.py": "B = 1\n"}),
-            ],
-        )
-        src_guard = guard("check_contract_untouched.sh", src_repo, "--cloud", src_base)
-        # RT-OWN-42 controls: (b) a fixture conftest, (c) pytest_plugins only in a comment or string
-        free_guards = {}
-        for path, content in PLUGINS_FREE.items():
-            frepo, fbase, _ = cloud_history(
-                tmp_path / f"plugins-free-{len(free_guards)}",
-                [TEST_COMMIT, ("IMPL P9-S99: unit tests", {path: content})],
-            )
-            r = guard("check_contract_untouched.sh", frepo, "--cloud", fbase)
-            free_guards[path] = (r.returncode, r.stdout)
-        # RT-OWN-56: each commit's own content counts, not HEAD's: a binding an IMPL commit adds and a
-        # later IMPL commit removes again still fails, naming the commit that added it
-        gone_repo, gone_base, _ = cloud_history(tmp_path / "plugins-gone", [TEST_COMMIT])
-        bound = commit(
-            gone_repo,
-            "IMPL P9-S99: bind",
-            {"tests/unit/test_gone.py": PLUGINS_TESTS["tests/unit/conftest.py"]},
-        )
-        unbound = commit(gone_repo, "IMPL P9-S99: unbind", {"tests/unit/test_gone.py": PLUGINS_MENTION})
-        gone = guard("check_contract_untouched.sh", gone_repo, "--cloud", gone_base)
-        # Only the root pyproject.toml, new in an IMPL commit (IMPL P0-S01 creates it), may bring its
-        # [tool.pytest] and [build-system] tables (#148); a pytest11 entry point in it still fails
-        # (RT-OWN-34, RT-OWN-35).
-        no_pyproject = {k: v for k, v in BASE_FILES.items() if k != "pyproject.toml"}
-        create_repo, create_base, _ = cloud_history(
-            tmp_path / "create-root",
-            [TEST_COMMIT, ("IMPL P9-S99: create", {"pyproject.toml": PYPROJECT})],
-            no_pyproject,
-        )
-        create_guard = guard("check_contract_untouched.sh", create_repo, "--cloud", create_base)
-        create_plugin_repo, cp_base, cp_sha = cloud_history(
-            tmp_path / "create-root-plugin",
-            [TEST_COMMIT, ("IMPL P9-S99: create", {"pyproject.toml": PYPROJECT + PYTEST11})],
-            no_pyproject,
-        )
-        create_plugin = guard("check_contract_untouched.sh", create_plugin_repo, "--cloud", cp_base)
-    
-        no_redteam_repo, nr_base, _ = cloud_history(
-            tmp_path / "no-redteam", [TEST_COMMIT, IMPL_COMMIT, ACCEPT_COMMIT]
-        )
-        no_redteam = guard("check_evidence.py", no_redteam_repo, "--cloud", nr_base)
-        failed_red = (
-            "REDTEAM P9-S99: attacks",
-            {"evidence/P9-S99/REDTEAM.md": "| RT-GUARD-01 | FAIL |\n"},
-        )
-        fail_repo, f_base, _ = cloud_history(
-            tmp_path / "redteam-fail", [TEST_COMMIT, IMPL_COMMIT, failed_red, ACCEPT_COMMIT]
-        )
-        red_fail = guard("check_evidence.py", fail_repo, "--cloud", f_base)
-    
-        # #158: WIP REDTEAM may change what REDTEAM may (REDTEAM.md, progress.md), and a TEST commit
-        # may also change evidence/&lt;step&gt;/progress.md (60-cloud-run.md §4). The WIP REDTEAM variant
-        # above must fail for the path it changes, not for its prefix: its finding names src/.
-        wip_red = (
-            "WIP REDTEAM P9-S99: first attacks",
-            {
-                "evidence/P9-S99/REDTEAM.md": VERDICT_TABLE + "| RT-GUARD-01 | a mock import | |  |\n",
-                "evidence/P9-S99/progress.md": "## Red team\n\nDone: RT-GUARD-01.\n",
-            },
-        )
-        test_progress = (
-            TEST_COMMIT[0],
-            {**TEST_COMMIT[1], "evidence/P9-S99/progress.md": "## Test writer\n\nDone: T01.\n"},
-        )
-        wip_sha, wip_stdout = observed_out["WIP REDTEAM changes src/"]
-        new_cases: dict[str, object] = {
-            "WIP REDTEAM changes src/: finding names the path": any(
-                line.lstrip().startswith(f"{wip_sha[:7]} WIP REDTEAM P9-S99: attacks")
-                and "src/standard/a.py" in line
-                for line in wip_stdout.splitlines()
-            ),
-        }
-        new_out = {"WIP REDTEAM changes src/: finding names the path": wip_stdout}
-        # #165: each red-team scope finding names the commit and the path it may not change
-        for name, (subject, path, _) in REDTEAM_SCOPE_VARIANTS.items():
-            sha, stdout = observed_out[name]
-            new_cases[f"{name}: finding names the path"] = any(
-                line.lstrip().startswith(f"{sha[:7]} {subject}") and path in line
-                for line in stdout.splitlines()
-            )
-            new_out[f"{name}: finding names the path"] = stdout
-        for name, commits in {
-            "WIP REDTEAM changes REDTEAM.md and progress.md": [
-                TEST_COMMIT,
-                IMPL_COMMIT,
-                wip_red,
-                REDTEAM_COMMIT,
-                ACCEPT_COMMIT,
-            ],
-            "TEST also changes progress.md": [
-                test_progress,
-                IMPL_COMMIT,
-                REDTEAM_COMMIT,
-                ACCEPT_COMMIT,
-            ],
-            "REDTEAM changes REDTEAM.md, redteam/** and progress.md": [
-                TEST_COMMIT,
-                IMPL_COMMIT,
-                REDTEAM_SCOPE_COMMIT,
-                ACCEPT_COMMIT,
-            ],
-        }.items():
-            nrepo, nbase, _ = cloud_history(tmp_path / f"new-prefix-{len(new_cases)}", commits)
-            r = guard("check_contract_untouched.sh", nrepo, "--cloud", nbase)
-            new_cases[name], new_out[name] = r.returncode, r.stdout
-        # #152: check_evidence.py --cloud reads the verdicts of the latest round; for a FAIL verdict
-        # its finding names the report and the rule (03 §4 wording)
-        new_cases["evidence: happy report"] = happy_evidence.returncode
-        new_out["evidence: happy report"] = happy_evidence.stdout
-        for name, (report, reason) in {
-            "evidence: FAIL in legend, prose and an older round": (REPORT_FAIL_WORDS, None),
-            "evidence: FAIL verdict cell": (REPORT_FAIL_CELL, "FAIL verdict cell"),
-            "evidence: Result FAIL count above 0": (REPORT_FAIL_COUNT, "FAIL count above 0"),
-            "evidence: no Result line": (REPORT_NO_RESULT, "no **Result:** line"),
-        }.items():
-            red = ("REDTEAM P9-S99: attacks", {"evidence/P9-S99/REDTEAM.md": report})
-            erepo, ebase, _ = cloud_history(
-                tmp_path / f"evidence-{len(new_cases)}", [TEST_COMMIT, IMPL_COMMIT, red, ACCEPT_COMMIT]
-            )
-            r = guard("check_evidence.py", erepo, "--cloud", ebase)
-            named = (
-                reason is not None and reason in r.stdout and "evidence/P9-S99/REDTEAM.md" in r.stdout
-            )
-            new_cases[name] = r.returncode if reason is None else (r.returncode, named)
-            new_out[name] = r.stdout
-&gt;       assert new_cases == {
-            "WIP REDTEAM changes src/: finding names the path": True,
-            **{f"{name}: finding names the path": True for name in REDTEAM_SCOPE_VARIANTS},
-            "WIP REDTEAM changes REDTEAM.md and progress.md": 0,
-            "TEST also changes progress.md": 0,
-            "REDTEAM changes REDTEAM.md, redteam/** and progress.md": 0,
-            "evidence: happy report": 0,
-            "evidence: FAIL in legend, prose and an older round": 0,
-            "evidence: FAIL verdict cell": (1, True),
-            "evidence: Result FAIL count above 0": (1, True),
-            "evidence: no Result line": (1, True),
-        }, new_out
-E       AssertionError: {'WIP REDTEAM changes src/: finding names the path': 'check_contract_untouched: cloud mode, commits 7a0584255f028ff68a...ct_untouched: cloud mode, commits 7a0584255f028ff68aaf163b9309a96dd00df683..HEAD
-E         check_contract_untouched: OK
-E         ', ...}
-E       assert {'WIP REDTEAM...': False, ...} == {'WIP REDTEAM...h': True, ...}
+E       AssertionError: the test process must not set Settings keys or SRC_* blocks
+E       assert ['BACKUP_DIR'...OT_PORT', ...] == []
 E         
-E         Omitting 8 identical items, use -vv to show
-E         Differing items:
-E         {'REDTEAM changes verify.json: finding names the path': False} != {'REDTEAM changes verify.json: finding names the path': True}
-E         {'WIP REDTEAM changes src/: finding names the path': False} != {'WIP REDTEAM changes src/: finding names the path': True}
-E         {'REDTEAM changes evidence/&lt;step&gt;/redteam.log: finding names the path': False} != {'REDTEAM changes evidence/&lt;step&gt;/redteam.log: finding names the path': True}
-E         {'REDTEAM changes TESTS_FAIL.md: finding names the path': False} != {'REDTEAM changes TESTS_FAIL.md: finding n...
-E         
-E         ...Full output truncated (3 lines hidden), use '-vv' to show
+E         Left contains 33 more items, first extra item: 'BACKUP_DIR'
+E         Use -v to get more diff
 
-tests/contract/p0_s01/test_p0_s01_guards.py:1566: AssertionError</failure></testcase><testcase classname="tests.contract.p0_s01.test_p0_s01_guards" name="test_P0_S01_T13_cloud_deferral_check" time="0.445" /><testcase classname="tests.contract.p0_s01.test_p0_s01_harness" name="test_P0_S01_T09_mutation_probe_kills_every_mutant_without_hang" time="16.106" /><testcase classname="tests.contract.p0_s01.test_p0_s01_harness" name="test_P0_S01_T09_mutation_gate_step_without_modules" time="0.137" /><testcase classname="tests.contract.p0_s01.test_p0_s01_harness" name="test_P0_S01_T14_verify_redacts_secrets_in_evidence_logs" time="2.313" /><testcase classname="tests.contract.p0_s01.test_p0_s01_harness" name="test_P0_S01_T15_fixtures_use_std_test_docker_ip" time="0.234" /><testcase classname="tests.contract.p0_s01.test_p0_s01_harness" name="test_P0_S01_refdb_cache_key_includes_migrations" time="0.002" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T01_compose_config_succeeds[refdb]" time="0.169" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T01_compose_config_succeeds[argilla]" time="0.054" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T01_compose_config_succeeds[libpostal]" time="0.055" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T02_images_pinned_by_digest[refdb]" time="0.001" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T02_images_pinned_by_digest[argilla]" time="0.001" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T02_images_pinned_by_digest[libpostal]" time="0.001" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T03_ports_bind_loopback_only[refdb]" time="0.001" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T03_ports_bind_loopback_only[argilla]" time="0.002" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T03_ports_bind_loopback_only[libpostal]" time="0.001" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T04_refdb_databases_extensions_and_version" time="2.515" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T05_refdb_role_connect_rights" time="0.054" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T06_libpostal_health_and_parse" time="0.014"><failure message="AssertionError: normalization-libpostal:latest: config digest missing is not 673d476e6c91: image changed, ask owner (#104)&#10;assert False&#10; +  where False = &lt;built-in method startswith of str object at 0x153c950&gt;('673d476e6c91')&#10; +    where &lt;built-in method startswith of str object at 0x153c950&gt; = ''.startswith&#10; +      where '' = &lt;built-in method removeprefix of str object at 0x153c950&gt;('sha256:')&#10; +        where &lt;built-in method removeprefix of str object at 0x153c950&gt; = ''.removeprefix">libpostal_stack = &lt;test_p0_s02_docker.ComposeStack object at 0x7f09d6d0ead0&gt;
+tests/contract/p0_s01/test_p0_s01_config.py:138: AssertionError</failure></testcase><testcase classname="tests.contract.p0_s01.test_p0_s01_config" name="test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds" time="0.001"><failure message="AssertionError: the test process must not set Settings keys or SRC_* blocks&#10;assert ['BACKUP_DIR'...OT_PORT', ...] == []&#10;  &#10;  Left contains 33 more items, first extra item: 'BACKUP_DIR'&#10;  Use -v to get more diff">tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0/test_P0_S01_T03_unknown_source0')
+
+    def test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds(tmp_path: Path) -&gt; None:
+        values = base_env(tmp_path)
+        values.update(src_block("X", "oracle", gen.secret(24)))
+        folder = tmp_path / "app"
+        write_env(folder, values, 0o600)
+&gt;       assert settings_env_in_process() == [], (
+            "the test process must not set Settings keys or SRC_* blocks"
+        )
+E       AssertionError: the test process must not set Settings keys or SRC_* blocks
+E       assert ['BACKUP_DIR'...OT_PORT', ...] == []
+E         
+E         Left contains 33 more items, first extra item: 'BACKUP_DIR'
+E         Use -v to get more diff
+
+tests/contract/p0_s01/test_p0_s01_config.py:160: AssertionError</failure></testcase><testcase classname="tests.contract.p0_s01.test_p0_s01_config" name="test_P0_S01_T10_verbose_connect_failure_does_not_leak_password" time="0.408" /><testcase classname="tests.contract.p0_s01.test_p0_s01_guards" name="test_P0_S01_T04_no_mocks_guard_flags_mock_import_monkeypatch_and_fake_class" time="0.897" /><testcase classname="tests.contract.p0_s01.test_p0_s01_guards" name="test_P0_S01_T05_sql_building_guard_flags_string_built_sql" time="0.156" /><testcase classname="tests.contract.p0_s01.test_p0_s01_guards" name="test_P0_S01_T06_contract_untouched_guard_on_impl_branch" time="2.755" /><testcase classname="tests.contract.p0_s01.test_p0_s01_guards" name="test_P0_S01_T07_test_quality_guard_flags_weak_tests" time="0.155" /><testcase classname="tests.contract.p0_s01.test_p0_s01_guards" name="test_P0_S01_T08_skips_guard_needs_full_c5_comment" time="0.764" /><testcase classname="tests.contract.p0_s01.test_p0_s01_guards" name="test_P0_S01_T12_cloud_mode_guards_check_every_commit" time="6.929" /><testcase classname="tests.contract.p0_s01.test_p0_s01_guards" name="test_P0_S01_T13_cloud_deferral_check" time="0.452" /><testcase classname="tests.contract.p0_s01.test_p0_s01_harness" name="test_P0_S01_T09_mutation_probe_kills_every_mutant_without_hang" time="14.737" /><testcase classname="tests.contract.p0_s01.test_p0_s01_harness" name="test_P0_S01_T09_mutation_gate_step_without_modules" time="0.136" /><testcase classname="tests.contract.p0_s01.test_p0_s01_harness" name="test_P0_S01_T14_verify_redacts_secrets_in_evidence_logs" time="1.538" /><testcase classname="tests.contract.p0_s01.test_p0_s01_harness" name="test_P0_S01_T15_fixtures_use_std_test_docker_ip" time="0.241" /><testcase classname="tests.contract.p0_s01.test_p0_s01_harness" name="test_P0_S01_refdb_cache_key_includes_migrations" time="0.002" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T01_compose_config_succeeds[refdb]" time="0.054" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T01_compose_config_succeeds[argilla]" time="0.055" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T01_compose_config_succeeds[libpostal]" time="0.063" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T02_images_pinned_by_digest[refdb]" time="0.001" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T02_images_pinned_by_digest[argilla]" time="0.001" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T02_images_pinned_by_digest[libpostal]" time="0.001" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T03_ports_bind_loopback_only[refdb]" time="0.001" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T03_ports_bind_loopback_only[argilla]" time="0.003" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T03_ports_bind_loopback_only[libpostal]" time="0.001" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T04_refdb_databases_extensions_and_version" time="1.536" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T05_refdb_role_connect_rights" time="0.053" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T06_libpostal_health_and_parse" time="0.015"><failure message="AssertionError: normalization-libpostal:latest: config digest missing is not 673d476e6c91: image changed, ask owner (#104)&#10;assert False&#10; +  where False = &lt;built-in method startswith of str object at 0x153c950&gt;('673d476e6c91')&#10; +    where &lt;built-in method startswith of str object at 0x153c950&gt; = ''.startswith&#10; +      where '' = &lt;built-in method removeprefix of str object at 0x153c950&gt;('sha256:')&#10; +        where &lt;built-in method removeprefix of str object at 0x153c950&gt; = ''.removeprefix">libpostal_stack = &lt;test_p0_s02_docker.ComposeStack object at 0x7f47dbed74d0&gt;
 
     @pytest.mark.libpostal
     def test_P0_S02_T06_libpostal_health_and_parse(libpostal_stack: ComposeStack) -&gt; None:
@@ -395,4 +49,657 @@ E        +    where &lt;built-in method startswith of str object at 0x153c950&gt
 E        +      where '' = &lt;built-in method removeprefix of str object at 0x153c950&gt;('sha256:')
 E        +        where &lt;built-in method removeprefix of str object at 0x153c950&gt; = ''.removeprefix
 
-tests/contract/p0_s02/test_p0_s02_docker.py:443: AssertionError</failure></testcase><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T07_argilla_api_key_and_loopback_only" time="17.418" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T08_static_compose_settings" time="1.389" /><testcase classname="tests.contract.p0_s03.test_p0_s03_ident" name="test_P0_S03_T04_hostile_identifiers_round_trip_postgres" time="2.506" /><testcase classname="tests.contract.p0_s03.test_p0_s03_ident" name="test_P0_S03_T04_hostile_identifiers_round_trip_clickhouse" time="19.563" /><testcase classname="tests.contract.p0_s03.test_p0_s03_ident" name="test_P0_S03_T05_std_column_names_over_63_bytes_raises" time="0.001" /><testcase classname="tests.contract.p0_s03.test_p0_s03_ident" name="test_P0_S03_T06_ch_ident_quotes_and_rejects" time="0.001" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T90_pg_ident_returns_the_identifier_of_its_parts" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T90_pg_ident_limit_is_63_utf8_bytes_per_part" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T90_pg_ident_refuses_a_nul_byte_in_any_part" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T91_ch_ident_error_messages_say_what_and_how_to_fix" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T91_ch_ident_limit_and_quoting_edges" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T92_ch_str_quotes_with_single_quotes" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T92_ch_str_escapes_quote_and_backslash" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T92_ch_str_refuses_a_nul_byte" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T93_std_column_names_edges_and_message" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_norm" name="test_P0_S03_T01_norm_value_is_idempotent" time="0.163" /><testcase classname="tests.contract.p0_s03.test_p0_s03_norm" name="test_P0_S03_T02_norm_value_examples" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_norm" name="test_P0_S03_T03_is_blank" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_percent" name="test_P0_S03_T94_pg_ident_refuses_a_percent_in_the_only_part" time="0.001" /><testcase classname="tests.contract.p0_s03.test_p0_s03_percent" name="test_P0_S03_T94_pg_ident_refuses_a_percent_in_a_later_part" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_percent" name="test_P0_S03_T94_pg_ident_refuses_a_percent_at_start_end_double_or_alone" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_percent" name="test_P0_S03_T94_pg_ident_percent_message_tells_the_user_to_rename" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_percent" name="test_P0_S03_T94_pg_ident_still_accepts_parts_without_a_percent" time="0.000" /><testcase classname="tests.contract.p0_s04.test_p0_s04_migrate" name="test_P0_S04_T01_migrate_status_and_idempotent_rerun" time="2.711" /><testcase classname="tests.contract.p0_s04.test_p0_s04_migrate" name="test_P0_S04_T02_edited_applied_migration_aborts" time="2.907" /><testcase classname="tests.contract.p0_s04.test_p0_s04_migrate" name="test_P0_S04_T03_concurrent_migrate_advisory_lock" time="2.159" /><testcase classname="tests.contract.p0_s04.test_p0_s04_mutants" name="test_P0_S04_T90_lock_timeout_error_names_holder_and_timeout" time="0.801" /><testcase classname="tests.contract.p0_s04.test_p0_s04_mutants" name="test_P0_S04_T91_advisory_lock_wait_gives_up_after_the_bound" time="1.584" /><testcase classname="tests.contract.p0_s04.test_p0_s04_mutants" name="test_P0_S04_T92_cli_lock_timeout_exits_1_with_the_coded_message" time="10.570" /><testcase classname="tests.contract.p0_s04.test_p0_s04_mutants" name="test_P0_S04_T93_lock_timeout_names_none_found_when_no_relation_lock_holder" time="0.772" /><testcase classname="tests.contract.p0_s04.test_p0_s04_schema" name="test_P0_S04_T04_decision_event_is_append_only" time="0.363" /><testcase classname="tests.contract.p0_s04.test_p0_s04_schema" name="test_P0_S04_T05_std_app_cannot_delete_entities_or_write_lookups" time="0.042" /><testcase classname="tests.contract.p0_s04.test_p0_s04_schema" name="test_P0_S04_T06_one_active_release_per_authority" time="0.010" /><testcase classname="tests.contract.p0_s04.test_p0_s04_schema" name="test_P0_S04_T07_entity_types_and_uses_vectors" time="0.007" /><testcase classname="tests.contract.p0_s04.test_p0_s04_schema" name="test_P0_S04_T08_action_types_cover_d35" time="0.007" /><testcase classname="tests.contract.p0_s05.test_p0_s05_apply_processes" name="test_P0_S05_T03_crash_between_commits_is_safe" time="1.127" /><testcase classname="tests.contract.p0_s05.test_p0_s05_apply_processes" name="test_P0_S05_T06_concurrent_apply_applies_each_event_once" time="3.252" /><testcase classname="tests.contract.p0_s05.test_p0_s05_events" name="test_P0_S05_T01_record_writes_outbox_row_only_for_ref_actions" time="0.378" /><testcase classname="tests.contract.p0_s05.test_p0_s05_events" name="test_P0_S05_T02_apply_pending_applies_once" time="0.426" /><testcase classname="tests.contract.p0_s05.test_p0_s05_events" name="test_P0_S05_T04_failing_handler_stops_processing" time="0.407" /><testcase classname="tests.contract.p0_s05.test_p0_s05_events" name="test_P0_S05_T05_event_ids_unique_and_time_ordered" time="2.346" /><testcase classname="tests.contract.p0_s06.test_p0_s06_fetch" name="test_P0_S06_T02_fetch_psl_writes_sums_and_manifest" time="1.166" /><testcase classname="tests.contract.p0_s06.test_p0_s06_fetch" name="test_P0_S06_T03_refetch_is_noop_and_corruption_is_refused" time="1.771" /><testcase classname="tests.contract.p0_s06.test_p0_s06_fetch" name="test_P0_S06_T05_check_sends_only_head_or_conditional_requests" time="1.790" /><testcase classname="tests.contract.p0_s06.test_p0_s06_fetch" name="test_P0_S06_T06_disk_check_refuses_below_twice_the_size" time="2.797" /><testcase classname="tests.contract.p0_s06.test_p0_s06_manual" name="test_P0_S06_T04_register_manual_copies_with_sums_and_manual_manifest" time="0.287" /><testcase classname="tests.contract.p0_s06.test_p0_s06_registry" name="test_P0_S06_T01_registry_covers_section1_and_authorities_exist" time="0.009" /><testcase classname="tests.contract.p0_s07.test_p0_s07_crosswalk_events" name="test_P0_S07_T09_isic4_isic5_crosswalk_rows_resolve" time="3.628" /><testcase classname="tests.contract.p0_s07.test_p0_s07_crosswalk_events" name="test_P0_S07_T10_release_events_and_applied_activation" time="7.113" /><testcase classname="tests.contract.p0_s07.test_p0_s07_loaders" name="test_P0_S07_T01_isco08_groups_names_and_parents" time="1.177" /><testcase classname="tests.contract.p0_s07.test_p0_s07_loaders" name="test_P0_S07_T02_isic5_group_621_and_its_parents" time="1.383" /><testcase classname="tests.contract.p0_s07.test_p0_s07_loaders" name="test_P0_S07_T03_cip2020_title_parents_and_no_excel_quotes" time="1.472" /><testcase classname="tests.contract.p0_s07.test_p0_s07_loaders" name="test_P0_S07_T04_iscedf_aggregates_flagged_not_loaded" time="1.148" /><testcase classname="tests.contract.p0_s07.test_p0_s07_loaders" name="test_P0_S07_T05_naics2022_index_entries" time="1.914" /><testcase classname="tests.contract.p0_s07.test_p0_s07_skos_nace" name="test_P0_S07_T20_nace2_release_concepts_labels_and_parents" time="0.871" /><testcase classname="tests.contract.p0_s07.test_p0_s07_skos_nace" name="test_P0_S07_T21_nace21_release_counts_new_section_and_new_class" time="0.455" /><testcase classname="tests.contract.p0_s07.test_p0_s07_skos_nace" name="test_P0_S07_T22_nace_notation_formats_are_the_dotted_codes" time="0.005" /><testcase classname="tests.contract.p0_s07.test_p0_s07_skos_nace" name="test_P0_S07_T23_nace_manifests_record_their_actual_origin" time="0.010" /><testcase classname="tests.contract.p0_s07.test_p0_s07_staging" name="test_P0_S07_T06_duplicate_code_rejects_release" time="1.443" /><testcase classname="tests.contract.p0_s07.test_p0_s07_staging" name="test_P0_S07_T07_checksum_mismatch_stops_before_parsing" time="1.060" /><testcase classname="tests.contract.p0_s07.test_p0_s07_staging" name="test_P0_S07_T08_second_version_stops_at_validated" time="2.022" /><testcase classname="tests.contract.p0_s08.test_p0_s08_esco" name="test_P0_S08_T01_esco_headers_status_values_and_relation_files" time="29.168" /><testcase classname="tests.contract.p0_s08.test_p0_s08_esco" name="test_P0_S08_T02_software_developer_names_and_isco_parent" time="13.215" /><testcase classname="tests.contract.p0_s08.test_p0_s08_esco" name="test_P0_S08_T03_python_skill_english_preferred_name" time="13.219" /><testcase classname="tests.contract.p0_s08.test_p0_s08_esco" name="test_P0_S08_T04_distinct_names_equal_the_files" time="17.855" /><testcase classname="tests.contract.p0_s08.test_p0_s08_esco" name="test_P0_S08_T07_extra_unknown_column_stops_load" time="6.810" /><testcase classname="tests.contract.p0_s08.test_p0_s08_onet" name="test_P0_S08_T05_onet_occupation_titles_and_concept_counts" time="2.366" /><testcase classname="tests.contract.p0_s08.test_p0_s08_onet" name="test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code" time="47.978" /><testcase classname="tests.contract.p0_s09.test_p0_s09_mutants" name="test_P0_S09_T90_ror_record_maps_every_field_by_the_plan_rules" time="0.015" /><testcase classname="tests.contract.p0_s09.test_p0_s09_mutants" name="test_P0_S09_T91_ror_record_active_and_empty_fields" time="0.001" /><testcase classname="tests.contract.p0_s09.test_p0_s09_mutants" name="test_P0_S09_T92_ror_record_refuses_unknown_or_missing_parts" time="0.000" /><testcase classname="tests.contract.p0_s09.test_p0_s09_mutants" name="test_P0_S09_T93_ror_read_json_accepts_the_layout_and_refuses_the_rest" time="0.003" /><testcase classname="tests.contract.p0_s09.test_p0_s09_mutants" name="test_P0_S09_T94_gleif_records_build_names_status_attributes_by_the_rules" time="0.002" /><testcase classname="tests.contract.p0_s09.test_p0_s09_mutants" name="test_P0_S09_T95_gleif_successor_column_and_format_errors" time="0.006" /><testcase classname="tests.contract.p0_s09.test_p0_s09_organizations" name="test_P0_S09_T01_columns_keys_relationship_and_name_types" time="531.757" /><testcase classname="tests.contract.p0_s09.test_p0_s09_organizations" name="test_P0_S09_T02_microsoft_lei_and_india_subsidiary_are_different_concepts" time="246.013" /><testcase classname="tests.contract.p0_s09.test_p0_s09_organizations" name="test_P0_S09_T03_gleif_and_ror_concept_counts_equal_the_files" time="507.575" /><testcase classname="tests.contract.p0_s09.test_p0_s09_organizations" name="test_P0_S09_T04_gleif_load_peak_rss_below_2_gb" time="200.117" /><testcase classname="tests.contract.p0_s09.test_p0_s09_organizations" name="test_P0_S09_T05_legal_form_rows_equal_elf_data_rows" time="1.383" /><testcase classname="tests.contract.p0_s09.test_p0_s09_organizations" name="test_P0_S09_T06_generated_releases_status_and_name_kind_rules" time="2.018" /><testcase classname="tests.contract.p0_s09.test_p0_s09_redteam1" name="test_P0_S09_RT1_T01_elf_with_nul_byte_is_refused_naming_file_and_fix" time="1.120" /><testcase classname="tests.contract.p0_s09.test_p0_s09_redteam1" name="test_P0_S09_RT1_T02_elf_with_nul_byte_is_not_validated_and_leaves_no_outbox_event" time="1.119" /><testcase classname="tests.contract.p0_s09.test_p0_s09_redteam1" name="test_P0_S09_RT1_T03_clean_loads_succeed_after_a_refused_elf_with_nul_byte" time="1.961" /><testcase classname="tests.contract.p0_s09.test_p0_s09_survivors" name="test_P0_S09_T96_gleif_refuses_a_lei2_missing_one_name_group" time="0.003" /><testcase classname="tests.contract.p0_s09.test_p0_s09_survivors" name="test_P0_S09_T97_quoted_crlf_inside_values_is_preserved" time="0.011" /><testcase classname="tests.contract.p0_s09.test_p0_s09_survivors" name="test_P0_S09_T98_ror_first_location_without_geonames_details_yields_no_country" time="0.000" /><testcase classname="tests.contract.p0_s10.test_p0_s10_geonames" name="test_P0_S10_T01_readme_column_lists_match_the_parser" time="24.605" /><testcase time="0.334" /></testsuite></testsuites>
+tests/contract/p0_s02/test_p0_s02_docker.py:443: AssertionError</failure></testcase><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T07_argilla_api_key_and_loopback_only" time="17.412" /><testcase classname="tests.contract.p0_s02.test_p0_s02_docker" name="test_P0_S02_T08_static_compose_settings" time="1.232" /><testcase classname="tests.contract.p0_s03.test_p0_s03_ident" name="test_P0_S03_T04_hostile_identifiers_round_trip_postgres" time="2.454" /><testcase classname="tests.contract.p0_s03.test_p0_s03_ident" name="test_P0_S03_T04_hostile_identifiers_round_trip_clickhouse" time="17.622" /><testcase classname="tests.contract.p0_s03.test_p0_s03_ident" name="test_P0_S03_T05_std_column_names_over_63_bytes_raises" time="0.001" /><testcase classname="tests.contract.p0_s03.test_p0_s03_ident" name="test_P0_S03_T06_ch_ident_quotes_and_rejects" time="0.001" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T90_pg_ident_returns_the_identifier_of_its_parts" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T90_pg_ident_limit_is_63_utf8_bytes_per_part" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T90_pg_ident_refuses_a_nul_byte_in_any_part" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T91_ch_ident_error_messages_say_what_and_how_to_fix" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T91_ch_ident_limit_and_quoting_edges" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T92_ch_str_quotes_with_single_quotes" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T92_ch_str_escapes_quote_and_backslash" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T92_ch_str_refuses_a_nul_byte" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_mutants" name="test_P0_S03_T93_std_column_names_edges_and_message" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_norm" name="test_P0_S03_T01_norm_value_is_idempotent" time="0.171" /><testcase classname="tests.contract.p0_s03.test_p0_s03_norm" name="test_P0_S03_T02_norm_value_examples" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_norm" name="test_P0_S03_T03_is_blank" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_percent" name="test_P0_S03_T94_pg_ident_refuses_a_percent_in_the_only_part" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_percent" name="test_P0_S03_T94_pg_ident_refuses_a_percent_in_a_later_part" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_percent" name="test_P0_S03_T94_pg_ident_refuses_a_percent_at_start_end_double_or_alone" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_percent" name="test_P0_S03_T94_pg_ident_percent_message_tells_the_user_to_rename" time="0.000" /><testcase classname="tests.contract.p0_s03.test_p0_s03_percent" name="test_P0_S03_T94_pg_ident_still_accepts_parts_without_a_percent" time="0.000" /><testcase classname="tests.contract.p0_s04.test_p0_s04_migrate" name="test_P0_S04_T01_migrate_status_and_idempotent_rerun" time="2.594" /><testcase classname="tests.contract.p0_s04.test_p0_s04_migrate" name="test_P0_S04_T02_edited_applied_migration_aborts" time="2.650" /><testcase classname="tests.contract.p0_s04.test_p0_s04_migrate" name="test_P0_S04_T03_concurrent_migrate_advisory_lock" time="2.180" /><testcase classname="tests.contract.p0_s04.test_p0_s04_mutants" name="test_P0_S04_T90_lock_timeout_error_names_holder_and_timeout" time="0.795" /><testcase classname="tests.contract.p0_s04.test_p0_s04_mutants" name="test_P0_S04_T91_advisory_lock_wait_gives_up_after_the_bound" time="1.566" /><testcase classname="tests.contract.p0_s04.test_p0_s04_mutants" name="test_P0_S04_T92_cli_lock_timeout_exits_1_with_the_coded_message" time="10.576" /><testcase classname="tests.contract.p0_s04.test_p0_s04_mutants" name="test_P0_S04_T93_lock_timeout_names_none_found_when_no_relation_lock_holder" time="0.779" /><testcase classname="tests.contract.p0_s04.test_p0_s04_schema" name="test_P0_S04_T04_decision_event_is_append_only" time="0.365" /><testcase classname="tests.contract.p0_s04.test_p0_s04_schema" name="test_P0_S04_T05_std_app_cannot_delete_entities_or_write_lookups" time="0.025" /><testcase classname="tests.contract.p0_s04.test_p0_s04_schema" name="test_P0_S04_T06_one_active_release_per_authority" time="0.011" /><testcase classname="tests.contract.p0_s04.test_p0_s04_schema" name="test_P0_S04_T07_entity_types_and_uses_vectors" time="0.007" /><testcase classname="tests.contract.p0_s04.test_p0_s04_schema" name="test_P0_S04_T08_action_types_cover_d35" time="0.007" /><testcase classname="tests.contract.p0_s05.test_p0_s05_apply_processes" name="test_P0_S05_T03_crash_between_commits_is_safe" time="1.109" /><testcase classname="tests.contract.p0_s05.test_p0_s05_apply_processes" name="test_P0_S05_T06_concurrent_apply_applies_each_event_once" time="3.596" /><testcase classname="tests.contract.p0_s05.test_p0_s05_events" name="test_P0_S05_T01_record_writes_outbox_row_only_for_ref_actions" time="0.364" /><testcase classname="tests.contract.p0_s05.test_p0_s05_events" name="test_P0_S05_T02_apply_pending_applies_once" time="0.434" /><testcase classname="tests.contract.p0_s05.test_p0_s05_events" name="test_P0_S05_T04_failing_handler_stops_processing" time="0.403" /><testcase classname="tests.contract.p0_s05.test_p0_s05_events" name="test_P0_S05_T05_event_ids_unique_and_time_ordered" time="1.885" /><testcase classname="tests.contract.p0_s06.test_p0_s06_fetch" name="test_P0_S06_T02_fetch_psl_writes_sums_and_manifest" time="1.187" /><testcase classname="tests.contract.p0_s06.test_p0_s06_fetch" name="test_P0_S06_T03_refetch_is_noop_and_corruption_is_refused" time="1.751" /><testcase classname="tests.contract.p0_s06.test_p0_s06_fetch" name="test_P0_S06_T05_check_sends_only_head_or_conditional_requests" time="1.816" /><testcase classname="tests.contract.p0_s06.test_p0_s06_fetch" name="test_P0_S06_T06_disk_check_refuses_below_twice_the_size" time="2.916" /><testcase classname="tests.contract.p0_s06.test_p0_s06_manual" name="test_P0_S06_T04_register_manual_copies_with_sums_and_manual_manifest" time="0.287" /><testcase classname="tests.contract.p0_s06.test_p0_s06_registry" name="test_P0_S06_T01_registry_covers_section1_and_authorities_exist" time="0.010" /><testcase classname="tests.contract.p0_s07.test_p0_s07_crosswalk_events" name="test_P0_S07_T09_isic4_isic5_crosswalk_rows_resolve" time="3.262" /><testcase classname="tests.contract.p0_s07.test_p0_s07_crosswalk_events" name="test_P0_S07_T10_release_events_and_applied_activation" time="6.758" /><testcase classname="tests.contract.p0_s07.test_p0_s07_loaders" name="test_P0_S07_T01_isco08_groups_names_and_parents" time="1.208" /><testcase classname="tests.contract.p0_s07.test_p0_s07_loaders" name="test_P0_S07_T02_isic5_group_621_and_its_parents" time="1.397" /><testcase classname="tests.contract.p0_s07.test_p0_s07_loaders" name="test_P0_S07_T03_cip2020_title_parents_and_no_excel_quotes" time="1.503" /><testcase classname="tests.contract.p0_s07.test_p0_s07_loaders" name="test_P0_S07_T04_iscedf_aggregates_flagged_not_loaded" time="1.151" /><testcase classname="tests.contract.p0_s07.test_p0_s07_loaders" name="test_P0_S07_T05_naics2022_index_entries" time="1.965" /><testcase classname="tests.contract.p0_s07.test_p0_s07_skos_nace" name="test_P0_S07_T20_nace2_release_concepts_labels_and_parents" time="0.859" /><testcase classname="tests.contract.p0_s07.test_p0_s07_skos_nace" name="test_P0_S07_T21_nace21_release_counts_new_section_and_new_class" time="0.430" /><testcase classname="tests.contract.p0_s07.test_p0_s07_skos_nace" name="test_P0_S07_T22_nace_notation_formats_are_the_dotted_codes" time="0.006" /><testcase classname="tests.contract.p0_s07.test_p0_s07_skos_nace" name="test_P0_S07_T23_nace_manifests_record_their_actual_origin" time="0.001" /><testcase classname="tests.contract.p0_s07.test_p0_s07_staging" name="test_P0_S07_T06_duplicate_code_rejects_release" time="1.235" /><testcase classname="tests.contract.p0_s07.test_p0_s07_staging" name="test_P0_S07_T07_checksum_mismatch_stops_before_parsing" time="1.037" /><testcase classname="tests.contract.p0_s07.test_p0_s07_staging" name="test_P0_S07_T08_second_version_stops_at_validated" time="1.822" /><testcase classname="tests.contract.p0_s08.test_p0_s08_esco" name="test_P0_S08_T01_esco_headers_status_values_and_relation_files" time="22.286" /><testcase classname="tests.contract.p0_s08.test_p0_s08_esco" name="test_P0_S08_T02_software_developer_names_and_isco_parent" time="13.038" /><testcase classname="tests.contract.p0_s08.test_p0_s08_esco" name="test_P0_S08_T03_python_skill_english_preferred_name" time="13.055" /><testcase classname="tests.contract.p0_s08.test_p0_s08_esco" name="test_P0_S08_T04_distinct_names_equal_the_files" time="16.427" /><testcase classname="tests.contract.p0_s08.test_p0_s08_esco" name="test_P0_S08_T07_extra_unknown_column_stops_load" time="6.770" /><testcase classname="tests.contract.p0_s08.test_p0_s08_onet" name="test_P0_S08_T05_onet_occupation_titles_and_concept_counts" time="2.329" /><testcase classname="tests.contract.p0_s08.test_p0_s08_onet" name="test_P0_S08_T06_esco_onet_crosswalk_rows_and_empty_code" time="47.140" /><testcase classname="tests.contract.p0_s09.test_p0_s09_mutants" name="test_P0_S09_T90_ror_record_maps_every_field_by_the_plan_rules" time="0.020" /><testcase classname="tests.contract.p0_s09.test_p0_s09_mutants" name="test_P0_S09_T91_ror_record_active_and_empty_fields" time="0.003" /><testcase classname="tests.contract.p0_s09.test_p0_s09_mutants" name="test_P0_S09_T92_ror_record_refuses_unknown_or_missing_parts" time="0.000" /><testcase classname="tests.contract.p0_s09.test_p0_s09_mutants" name="test_P0_S09_T93_ror_read_json_accepts_the_layout_and_refuses_the_rest" time="0.003" /><testcase classname="tests.contract.p0_s09.test_p0_s09_mutants" name="test_P0_S09_T94_gleif_records_build_names_status_attributes_by_the_rules" time="0.002" /><testcase classname="tests.contract.p0_s09.test_p0_s09_mutants" name="test_P0_S09_T95_gleif_successor_column_and_format_errors" time="0.006" /><testcase classname="tests.contract.p0_s09.test_p0_s09_organizations" name="test_P0_S09_T01_columns_keys_relationship_and_name_types" time="532.675" /><testcase classname="tests.contract.p0_s09.test_p0_s09_organizations" name="test_P0_S09_T02_microsoft_lei_and_india_subsidiary_are_different_concepts" time="237.463" /><testcase classname="tests.contract.p0_s09.test_p0_s09_organizations" name="test_P0_S09_T03_gleif_and_ror_concept_counts_equal_the_files" time="514.486" /><testcase classname="tests.contract.p0_s09.test_p0_s09_organizations" name="test_P0_S09_T04_gleif_load_peak_rss_below_2_gb" time="200.487" /><testcase classname="tests.contract.p0_s09.test_p0_s09_organizations" name="test_P0_S09_T05_legal_form_rows_equal_elf_data_rows" time="1.391" /><testcase classname="tests.contract.p0_s09.test_p0_s09_organizations" name="test_P0_S09_T06_generated_releases_status_and_name_kind_rules" time="2.061" /><testcase classname="tests.contract.p0_s09.test_p0_s09_redteam1" name="test_P0_S09_RT1_T01_elf_with_nul_byte_is_refused_naming_file_and_fix" time="1.119" /><testcase classname="tests.contract.p0_s09.test_p0_s09_redteam1" name="test_P0_S09_RT1_T02_elf_with_nul_byte_is_not_validated_and_leaves_no_outbox_event" time="1.124" /><testcase classname="tests.contract.p0_s09.test_p0_s09_redteam1" name="test_P0_S09_RT1_T03_clean_loads_succeed_after_a_refused_elf_with_nul_byte" time="1.995" /><testcase classname="tests.contract.p0_s09.test_p0_s09_survivors" name="test_P0_S09_T96_gleif_refuses_a_lei2_missing_one_name_group" time="0.005" /><testcase classname="tests.contract.p0_s09.test_p0_s09_survivors" name="test_P0_S09_T97_quoted_crlf_inside_values_is_preserved" time="0.002" /><testcase classname="tests.contract.p0_s09.test_p0_s09_survivors" name="test_P0_S09_T98_ror_first_location_without_geonames_details_yields_no_country" time="0.000" /><testcase classname="tests.contract.p0_s10.test_p0_s10_geonames" name="test_P0_S10_T01_readme_column_lists_match_the_parser" time="25.814" /><testcase classname="tests.contract.p0_s10.test_p0_s10_geonames" name="test_P0_S10_T02_paris_fr_and_paris_us_without_population" time="691.723"><failure message="psycopg.OperationalError: consuming input failed: server closed the connection unexpectedly&#10;&#09;This probably means the server terminated abnormally&#10;&#09;before or while processing the request.">refdb = PgServer(role='refdb', host='127.0.0.1', port=39061)
+work_db = WorkDb(name='stdwork_817cd4c1f355', server=PgServer(role='refdb', host='127.0.0.1', port=39061))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0/test_P0_S10_T02_paris_fr_and_p0')
+
+    @pytest.mark.refdata
+    def test_P0_S10_T02_paris_fr_and_paris_us_without_population(
+        refdb: PgServer, work_db: WorkDb, tmp_path: Path
+    ) -&gt; None:
+        folder, version = geonames_release()
+        in_file: dict[str, list[str]] = {}
+        for row in all_countries(folder):
+            if row[0] in (PARIS_FR, PARIS_US):
+                in_file[row[0]] = row
+                if len(in_file) == 2:
+                    break
+        assert set(in_file) == {PARIS_FR, PARIS_US}, f"geonameids in the file: {sorted(in_file)}"
+        # readme 'geoname' columns: 1 name, 8 country code, 14 population.
+        assert in_file[PARIS_FR][1] == "Paris" and in_file[PARIS_FR][8] == "FR", in_file[PARIS_FR][:9]
+        assert in_file[PARIS_US][8] == "US", in_file[PARIS_US][:9]
+    
+        with fresh_stdref(refdb, work_db, tmp_path / "env", folder.parents[2]) as (env, ref_url):
+&gt;           release_id = load_first(env, ref_url, SOURCE, version)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/contract/p0_s10/test_p0_s10_geonames.py:152: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0/test_P0_S10_T02_paris_fr_and_p0/env/.env')
+ref_url = 'postgresql://std_admin:***@127.0.0.1:39061/stdref_tcb6fd6597df4'
+source = 'geonames', version = '2026-11-05'
+
+    def load_first(env: Path, ref_url: str, source: str, version: str) -&gt; int:
+        """`std refdata load` of a first release of `source`: exits 0 and leaves it `active`
+        (Staging flow step 4). Returns its release_id."""
+        r = load(env, source, version)
+&gt;       assert r.returncode == 0, (
+               ^^^^^^^^^^^^^^^^^
+            f"`std refdata load --source {source} --version {version}` exited {r.returncode}:\n"
+            f"{out(r)[-3000:]}"
+        )
+E       AssertionError: `std refdata load --source geonames --version 2026-11-05` exited 1:
+E       error: geonames 2026-11-05: event 16 failed: DiskFull: could not extend file "base/228623/229757": No space left on device
+E       HINT:  Check free disk space.. Fix the cause, then run `std events apply` again
+
+tests/contract/p0_s07/p0_s07_refdata.py:98: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=39061)
+work_db = WorkDb(name='stdwork_817cd4c1f355', server=PgServer(role='refdb', host='127.0.0.1', port=39061))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0/test_P0_S10_T02_paris_fr_and_p0')
+
+    @pytest.mark.refdata
+    def test_P0_S10_T02_paris_fr_and_paris_us_without_population(
+        refdb: PgServer, work_db: WorkDb, tmp_path: Path
+    ) -&gt; None:
+        folder, version = geonames_release()
+        in_file: dict[str, list[str]] = {}
+        for row in all_countries(folder):
+            if row[0] in (PARIS_FR, PARIS_US):
+                in_file[row[0]] = row
+                if len(in_file) == 2:
+                    break
+        assert set(in_file) == {PARIS_FR, PARIS_US}, f"geonameids in the file: {sorted(in_file)}"
+        # readme 'geoname' columns: 1 name, 8 country code, 14 population.
+        assert in_file[PARIS_FR][1] == "Paris" and in_file[PARIS_FR][8] == "FR", in_file[PARIS_FR][:9]
+        assert in_file[PARIS_US][8] == "US", in_file[PARIS_US][:9]
+    
+&gt;       with fresh_stdref(refdb, work_db, tmp_path / "env", folder.parents[2]) as (env, ref_url):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/contract/p0_s10/test_p0_s10_geonames.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/contextlib.py:162: in __exit__
+    self.gen.throw(value)
+tests/contract/p0_s07/p0_s07_refdata.py:210: in fresh_stdref
+    conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(ident))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;psycopg.Connection [BAD] at 0x7f47d8e9b020&gt;
+query = Composed([SQL('DROP DATABASE IF EXISTS '), Identifier('stdref_tcb6fd6597df4'), SQL(' WITH (FORCE)')])
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -&gt; Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+&gt;           raise ex.with_traceback(None)
+E           psycopg.OperationalError: consuming input failed: server closed the connection unexpectedly
+E           	This probably means the server terminated abnormally
+E           	before or while processing the request.
+
+.venv/lib/python3.13/site-packages/psycopg/connection.py:304: OperationalError</failure></testcase><testcase classname="tests.contract.p0_s10.test_p0_s10_geonames" name="test_P0_S10_T02_paris_fr_and_paris_us_without_population" time="0.005"><error message="failed on teardown with &quot;psycopg.OperationalError: connection failed: connection to server at &quot;127.0.0.1&quot;, port 39061 failed: FATAL:  the database system is in recovery mode&quot;">refdb = PgServer(role='refdb', host='127.0.0.1', port=39061)
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0/test_P0_S10_T02_paris_fr_and_p0')
+
+    @pytest.fixture
+    def work_db(refdb: PgServer, tmp_path: Path) -&gt; Iterator[WorkDb]:
+        """A fresh stdwork_&lt;rand&gt; database on refdb, migrated (per-test work state)."""
+        import psycopg
+        from psycopg import sql
+    
+        name = f"stdwork_{uuid.uuid4().hex[:12]}"
+        ident = sql.Identifier(name)
+        with psycopg.connect(refdb.admin_url("postgres"), autocommit=True) as conn:
+            conn.execute(sql.SQL("CREATE DATABASE {} OWNER std_admin").format(ident))
+        try:
+            with psycopg.connect(refdb.admin_url("postgres"), autocommit=True) as conn:
+                # The same database-level rules and extensions as stdwork in docker/refdb/init (P0-S02).
+                conn.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(ident))
+                conn.execute(
+                    sql.SQL("GRANT CONNECT, TEMPORARY ON DATABASE {} TO std_app").format(ident)
+                )
+            with psycopg.connect(refdb.admin_url(name), autocommit=True) as conn:
+                conn.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
+                conn.execute("CREATE EXTENSION IF NOT EXISTS btree_gist")
+            env = write_env(tmp_path / "work-db-env", refdb=refdb, work_db=name)
+            _run_or_fail(["db", "migrate", "--target", "stdwork"], env, "work_db")
+            yield WorkDb(name, refdb)
+        finally:
+&gt;           with psycopg.connect(refdb.admin_url("postgres"), autocommit=True) as conn:
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/support/containers.py:690: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=std_admin password=*** dbname=postgres host=127.0.0.1 port=39061 hostaddr=127.0.0.1'
+autocommit = True, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {}
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL, timeout=timeout)
+            except e._WaitTimeout:
+                tex = e.ConnectionTimeout("connection timeout expired")
+                logger.debug("connection failed: %s: %s", descr, str(tex))
+                conn_errors.append((tex, descr))
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+&gt;               raise last_ex.with_traceback(None)
+E               psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 39061 failed: FATAL:  the database system is in recovery mode
+
+.venv/lib/python3.13/site-packages/psycopg/connection.py:126: OperationalError</error></testcase><testcase classname="tests.contract.p0_s10.test_p0_s10_geonames" name="test_P0_S10_T03_excluded_names_absent_and_colloquial_count_equals_file" time="0.002"><error message="failed on setup with &quot;OSError: could not create numbered dir with prefix test_P0_S10_T03_excluded_names in /home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0 after 10 tries&quot;">cls = &lt;class '_pytest.runner.CallInfo'&gt;
+func = &lt;function call_and_report.&lt;locals&gt;.&lt;lambda&gt; at 0x7f47dbf7b380&gt;
+when = 'setup'
+reraise = (&lt;class '_pytest.outcomes.Exit'&gt;, &lt;class 'KeyboardInterrupt'&gt;)
+
+    @classmethod
+    def from_call(
+        cls,
+        func: Callable[[], TResult],
+        when: Literal["collect", "setup", "call", "teardown"],
+        reraise: type[BaseException] | tuple[type[BaseException], ...] | None = None,
+    ) -&gt; CallInfo[TResult]:
+        """Call func, wrapping the result in a CallInfo.
+    
+        :param func:
+            The function to call. Called without arguments.
+        :type func: Callable[[], _pytest.runner.TResult]
+        :param when:
+            The phase in which the function is called.
+        :param reraise:
+            Exception or exceptions that shall propagate if raised by the
+            function, instead of being wrapped in the CallInfo.
+        """
+        excinfo = None
+        instant = timing.Instant()
+        try:
+&gt;           result: TResult | None = func()
+                                     ^^^^^^
+
+.venv/lib/python3.13/site-packages/_pytest/runner.py:361: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/_pytest/runner.py:250: in &lt;lambda&gt;
+    lambda: runtest_hook(item=item, **kwds),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/logging.py:858: in pytest_runtest_setup
+    yield
+.venv/lib/python3.13/site-packages/_pytest/capture.py:895: in pytest_runtest_setup
+    return (yield)
+            ^^^^^
+.venv/lib/python3.13/site-packages/_pytest/runner.py:170: in pytest_runtest_setup
+    item.session._setupstate.setup(item)
+.venv/lib/python3.13/site-packages/_pytest/runner.py:536: in setup
+    col.setup()
+.venv/lib/python3.13/site-packages/_pytest/python.py:1710: in setup
+    self._request._fillfixtures()
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:806: in _fillfixtures
+    item.funcargs[argname] = self.getfixturevalue(argname)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:630: in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:726: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1181: in execute
+    fixturedef = request._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:726: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1232: in execute
+    result: FixtureValue = ihook.pytest_fixture_setup(
+.venv/lib/python3.13/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/setuponly.py:36: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1328: in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:998: in call_fixture_func
+    fixture_result = next(generator)
+                     ^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:300: in tmp_path
+    path = _mk_tmp(request, tmp_path_factory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:287: in _mk_tmp
+    return factory.mktemp(name, numbered=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:141: in mktemp
+    p = make_numbered_dir(root=self.getbasetemp(), prefix=basename, mode=0o700)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0')
+prefix = 'test_P0_S10_T03_excluded_names', mode = 448
+
+    def make_numbered_dir(root: Path, prefix: str, mode: int = 0o700) -&gt; Path:
+        """Create a directory with an increased number as suffix for the given prefix."""
+        for i in range(10):
+            # try up to 10 times to create the directory
+            max_existing = max(map(parse_num, find_suffixes(root, prefix)), default=-1)
+            new_number = max_existing + 1
+            new_path = root.joinpath(f"{prefix}{new_number}")
+            try:
+                new_path.mkdir(mode=mode)
+            except Exception:
+                pass
+            else:
+                _force_symlink(root, prefix + "current", new_path)
+                return new_path
+        else:
+&gt;           raise OSError(
+                "could not create numbered dir with prefix "
+                f"{prefix} in {root} after 10 tries"
+            )
+E           OSError: could not create numbered dir with prefix test_P0_S10_T03_excluded_names in /home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0 after 10 tries
+
+.venv/lib/python3.13/site-packages/_pytest/pathlib.py:239: OSError</error></testcase><testcase classname="tests.contract.p0_s10.test_p0_s10_geonames" name="test_P0_S10_T04_every_country_info_row_has_a_country_concept" time="0.002"><error message="failed on setup with &quot;OSError: could not create numbered dir with prefix test_P0_S10_T04_every_country_ in /home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0 after 10 tries&quot;">cls = &lt;class '_pytest.runner.CallInfo'&gt;
+func = &lt;function call_and_report.&lt;locals&gt;.&lt;lambda&gt; at 0x7f47dbf7b920&gt;
+when = 'setup'
+reraise = (&lt;class '_pytest.outcomes.Exit'&gt;, &lt;class 'KeyboardInterrupt'&gt;)
+
+    @classmethod
+    def from_call(
+        cls,
+        func: Callable[[], TResult],
+        when: Literal["collect", "setup", "call", "teardown"],
+        reraise: type[BaseException] | tuple[type[BaseException], ...] | None = None,
+    ) -&gt; CallInfo[TResult]:
+        """Call func, wrapping the result in a CallInfo.
+    
+        :param func:
+            The function to call. Called without arguments.
+        :type func: Callable[[], _pytest.runner.TResult]
+        :param when:
+            The phase in which the function is called.
+        :param reraise:
+            Exception or exceptions that shall propagate if raised by the
+            function, instead of being wrapped in the CallInfo.
+        """
+        excinfo = None
+        instant = timing.Instant()
+        try:
+&gt;           result: TResult | None = func()
+                                     ^^^^^^
+
+.venv/lib/python3.13/site-packages/_pytest/runner.py:361: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/_pytest/runner.py:250: in &lt;lambda&gt;
+    lambda: runtest_hook(item=item, **kwds),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/logging.py:858: in pytest_runtest_setup
+    yield
+.venv/lib/python3.13/site-packages/_pytest/capture.py:895: in pytest_runtest_setup
+    return (yield)
+            ^^^^^
+.venv/lib/python3.13/site-packages/_pytest/runner.py:170: in pytest_runtest_setup
+    item.session._setupstate.setup(item)
+.venv/lib/python3.13/site-packages/_pytest/runner.py:536: in setup
+    col.setup()
+.venv/lib/python3.13/site-packages/_pytest/python.py:1710: in setup
+    self._request._fillfixtures()
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:806: in _fillfixtures
+    item.funcargs[argname] = self.getfixturevalue(argname)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:630: in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:726: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1181: in execute
+    fixturedef = request._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:726: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1232: in execute
+    result: FixtureValue = ihook.pytest_fixture_setup(
+.venv/lib/python3.13/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/setuponly.py:36: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1328: in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:998: in call_fixture_func
+    fixture_result = next(generator)
+                     ^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:300: in tmp_path
+    path = _mk_tmp(request, tmp_path_factory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:287: in _mk_tmp
+    return factory.mktemp(name, numbered=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:141: in mktemp
+    p = make_numbered_dir(root=self.getbasetemp(), prefix=basename, mode=0o700)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0')
+prefix = 'test_P0_S10_T04_every_country_', mode = 448
+
+    def make_numbered_dir(root: Path, prefix: str, mode: int = 0o700) -&gt; Path:
+        """Create a directory with an increased number as suffix for the given prefix."""
+        for i in range(10):
+            # try up to 10 times to create the directory
+            max_existing = max(map(parse_num, find_suffixes(root, prefix)), default=-1)
+            new_number = max_existing + 1
+            new_path = root.joinpath(f"{prefix}{new_number}")
+            try:
+                new_path.mkdir(mode=mode)
+            except Exception:
+                pass
+            else:
+                _force_symlink(root, prefix + "current", new_path)
+                return new_path
+        else:
+&gt;           raise OSError(
+                "could not create numbered dir with prefix "
+                f"{prefix} in {root} after 10 tries"
+            )
+E           OSError: could not create numbered dir with prefix test_P0_S10_T04_every_country_ in /home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0 after 10 tries
+
+.venv/lib/python3.13/site-packages/_pytest/pathlib.py:239: OSError</error></testcase><testcase classname="tests.contract.p0_s10.test_p0_s10_geonames" name="test_P0_S10_T05_geonames_load_peak_rss_below_2_gb" time="0.002"><error message="failed on setup with &quot;OSError: could not create numbered dir with prefix test_P0_S10_T05_geonames_load_ in /home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0 after 10 tries&quot;">cls = &lt;class '_pytest.runner.CallInfo'&gt;
+func = &lt;function call_and_report.&lt;locals&gt;.&lt;lambda&gt; at 0x7f47dbf79760&gt;
+when = 'setup'
+reraise = (&lt;class '_pytest.outcomes.Exit'&gt;, &lt;class 'KeyboardInterrupt'&gt;)
+
+    @classmethod
+    def from_call(
+        cls,
+        func: Callable[[], TResult],
+        when: Literal["collect", "setup", "call", "teardown"],
+        reraise: type[BaseException] | tuple[type[BaseException], ...] | None = None,
+    ) -&gt; CallInfo[TResult]:
+        """Call func, wrapping the result in a CallInfo.
+    
+        :param func:
+            The function to call. Called without arguments.
+        :type func: Callable[[], _pytest.runner.TResult]
+        :param when:
+            The phase in which the function is called.
+        :param reraise:
+            Exception or exceptions that shall propagate if raised by the
+            function, instead of being wrapped in the CallInfo.
+        """
+        excinfo = None
+        instant = timing.Instant()
+        try:
+&gt;           result: TResult | None = func()
+                                     ^^^^^^
+
+.venv/lib/python3.13/site-packages/_pytest/runner.py:361: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/_pytest/runner.py:250: in &lt;lambda&gt;
+    lambda: runtest_hook(item=item, **kwds),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/logging.py:858: in pytest_runtest_setup
+    yield
+.venv/lib/python3.13/site-packages/_pytest/capture.py:895: in pytest_runtest_setup
+    return (yield)
+            ^^^^^
+.venv/lib/python3.13/site-packages/_pytest/runner.py:170: in pytest_runtest_setup
+    item.session._setupstate.setup(item)
+.venv/lib/python3.13/site-packages/_pytest/runner.py:536: in setup
+    col.setup()
+.venv/lib/python3.13/site-packages/_pytest/python.py:1710: in setup
+    self._request._fillfixtures()
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:806: in _fillfixtures
+    item.funcargs[argname] = self.getfixturevalue(argname)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:630: in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:726: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1181: in execute
+    fixturedef = request._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:726: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1232: in execute
+    result: FixtureValue = ihook.pytest_fixture_setup(
+.venv/lib/python3.13/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/setuponly.py:36: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1328: in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:998: in call_fixture_func
+    fixture_result = next(generator)
+                     ^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:300: in tmp_path
+    path = _mk_tmp(request, tmp_path_factory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:287: in _mk_tmp
+    return factory.mktemp(name, numbered=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:141: in mktemp
+    p = make_numbered_dir(root=self.getbasetemp(), prefix=basename, mode=0o700)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0')
+prefix = 'test_P0_S10_T05_geonames_load_', mode = 448
+
+    def make_numbered_dir(root: Path, prefix: str, mode: int = 0o700) -&gt; Path:
+        """Create a directory with an increased number as suffix for the given prefix."""
+        for i in range(10):
+            # try up to 10 times to create the directory
+            max_existing = max(map(parse_num, find_suffixes(root, prefix)), default=-1)
+            new_number = max_existing + 1
+            new_path = root.joinpath(f"{prefix}{new_number}")
+            try:
+                new_path.mkdir(mode=mode)
+            except Exception:
+                pass
+            else:
+                _force_symlink(root, prefix + "current", new_path)
+                return new_path
+        else:
+&gt;           raise OSError(
+                "could not create numbered dir with prefix "
+                f"{prefix} in {root} after 10 tries"
+            )
+E           OSError: could not create numbered dir with prefix test_P0_S10_T05_geonames_load_ in /home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0 after 10 tries
+
+.venv/lib/python3.13/site-packages/_pytest/pathlib.py:239: OSError</error></testcase><testcase classname="tests.contract.p0_s10.test_p0_s10_geonames" name="test_P0_S10_T06_generated_release_alternate_name_rules_in_order" time="0.001"><error message="failed on setup with &quot;OSError: could not create numbered dir with prefix test_P0_S10_T06_generated_rele in /home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0 after 10 tries&quot;">cls = &lt;class '_pytest.runner.CallInfo'&gt;
+func = &lt;function call_and_report.&lt;locals&gt;.&lt;lambda&gt; at 0x7f47dbf78040&gt;
+when = 'setup'
+reraise = (&lt;class '_pytest.outcomes.Exit'&gt;, &lt;class 'KeyboardInterrupt'&gt;)
+
+    @classmethod
+    def from_call(
+        cls,
+        func: Callable[[], TResult],
+        when: Literal["collect", "setup", "call", "teardown"],
+        reraise: type[BaseException] | tuple[type[BaseException], ...] | None = None,
+    ) -&gt; CallInfo[TResult]:
+        """Call func, wrapping the result in a CallInfo.
+    
+        :param func:
+            The function to call. Called without arguments.
+        :type func: Callable[[], _pytest.runner.TResult]
+        :param when:
+            The phase in which the function is called.
+        :param reraise:
+            Exception or exceptions that shall propagate if raised by the
+            function, instead of being wrapped in the CallInfo.
+        """
+        excinfo = None
+        instant = timing.Instant()
+        try:
+&gt;           result: TResult | None = func()
+                                     ^^^^^^
+
+.venv/lib/python3.13/site-packages/_pytest/runner.py:361: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/_pytest/runner.py:250: in &lt;lambda&gt;
+    lambda: runtest_hook(item=item, **kwds),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/logging.py:858: in pytest_runtest_setup
+    yield
+.venv/lib/python3.13/site-packages/_pytest/capture.py:895: in pytest_runtest_setup
+    return (yield)
+            ^^^^^
+.venv/lib/python3.13/site-packages/_pytest/runner.py:170: in pytest_runtest_setup
+    item.session._setupstate.setup(item)
+.venv/lib/python3.13/site-packages/_pytest/runner.py:536: in setup
+    col.setup()
+.venv/lib/python3.13/site-packages/_pytest/python.py:1710: in setup
+    self._request._fillfixtures()
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:806: in _fillfixtures
+    item.funcargs[argname] = self.getfixturevalue(argname)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:630: in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:726: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1181: in execute
+    fixturedef = request._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:726: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1232: in execute
+    result: FixtureValue = ihook.pytest_fixture_setup(
+.venv/lib/python3.13/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/setuponly.py:36: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1328: in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:998: in call_fixture_func
+    fixture_result = next(generator)
+                     ^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:300: in tmp_path
+    path = _mk_tmp(request, tmp_path_factory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:287: in _mk_tmp
+    return factory.mktemp(name, numbered=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:141: in mktemp
+    p = make_numbered_dir(root=self.getbasetemp(), prefix=basename, mode=0o700)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0')
+prefix = 'test_P0_S10_T06_generated_rele', mode = 448
+
+    def make_numbered_dir(root: Path, prefix: str, mode: int = 0o700) -&gt; Path:
+        """Create a directory with an increased number as suffix for the given prefix."""
+        for i in range(10):
+            # try up to 10 times to create the directory
+            max_existing = max(map(parse_num, find_suffixes(root, prefix)), default=-1)
+            new_number = max_existing + 1
+            new_path = root.joinpath(f"{prefix}{new_number}")
+            try:
+                new_path.mkdir(mode=mode)
+            except Exception:
+                pass
+            else:
+                _force_symlink(root, prefix + "current", new_path)
+                return new_path
+        else:
+&gt;           raise OSError(
+                "could not create numbered dir with prefix "
+                f"{prefix} in {root} after 10 tries"
+            )
+E           OSError: could not create numbered dir with prefix test_P0_S10_T06_generated_rele in /home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0 after 10 tries
+
+.venv/lib/python3.13/site-packages/_pytest/pathlib.py:239: OSError</error></testcase><testcase classname="tests.contract.p0_s11.test_p0_s11_domain" name="test_P0_S11_T04_registered_domain_offline" time="0.841" /><testcase classname="tests.contract.p0_s11.test_p0_s11_domain" name="test_P0_S11_T05_generated_psl_release_is_the_one_used" time="0.332" /><testcase classname="tests.contract.p0_s11.test_p0_s11_generated" name="test_P0_S11_T06_generated_releases_cpe_linguist_psl_rules" time="2.428" /><testcase classname="tests.contract.p0_s11.test_p0_s11_loaders" name="test_P0_S11_T01_cpe_keys_and_one_concept_per_vendor_product" time="41.386" /><testcase classname="tests.contract.p0_s11.test_p0_s11_loaders" name="test_P0_S11_T02_linguist_aliases_equal_the_yaml" time="1.614" /><testcase classname="tests.contract.p0_s11.test_p0_s11_loaders" name="test_P0_S11_T03_iso639_deu_and_one_concept_per_row" time="1.583" /><testcase classname="tests.contract.p0_s12.test_p0_s12_employment_type" name="test_P0_S12_T11_employment_type_items_load_as_concepts" time="1.528" /><testcase classname="tests.contract.p0_s12.test_p0_s12_employment_type" name="test_P0_S12_T12_unknown_kind_still_refused" time="2.881" /><testcase classname="tests.contract.p0_s12.test_p0_s12_redteam1" name="test_P0_S12_RT1_w3c_tsv_escapes_decode_or_keep_the_backslash" time="0.003" /><testcase classname="tests.contract.p0_s12.test_p0_s12_redteam1" name="test_P0_S12_RT1_duplicate_yaml_mapping_key_is_refused_naming_it" time="0.002" /><testcase classname="tests.contract.p0_s12.test_p0_s12_redteam1" name="test_P0_S12_RT1_falsy_or_wrong_type_aliases_is_the_coded_error[0]" time="0.001" /><testcase classname="tests.contract.p0_s12.test_p0_s12_redteam1" name="test_P0_S12_RT1_falsy_or_wrong_type_aliases_is_the_coded_error[&quot;&quot;]" time="0.001" /><testcase classname="tests.contract.p0_s12.test_p0_s12_redteam1" name="test_P0_S12_RT1_falsy_or_wrong_type_aliases_is_the_coded_error[5]" time="0.001" /><testcase classname="tests.contract.p0_s12.test_p0_s12_redteam1" name="test_P0_S12_RT1_falsy_or_wrong_type_aliases_is_the_coded_error[hello]" time="0.001" /><testcase classname="tests.contract.p0_s12.test_p0_s12_redteam1" name="test_P0_S12_RT1_falsy_or_wrong_type_aliases_is_the_coded_error[{}]" time="0.001" /><testcase classname="tests.contract.p0_s12.test_p0_s12_redteam1" name="test_P0_S12_RT1_falsy_or_wrong_type_aliases_is_the_coded_error[true]" time="0.001" /><testcase classname="tests.contract.p0_s12.test_p0_s12_redteam1" name="test_P0_S12_RT1_falsy_or_wrong_type_maps_to_is_the_coded_error[0]" time="0.001" /><testcase classname="tests.contract.p0_s12.test_p0_s12_redteam1" name="test_P0_S12_RT1_falsy_or_wrong_type_maps_to_is_the_coded_error[&quot;&quot;]" time="0.001" /><testcase classname="tests.contract.p0_s12.test_p0_s12_redteam1" name="test_P0_S12_RT1_falsy_or_wrong_type_maps_to_is_the_coded_error[5]" time="0.001" /><testcase classname="tests.contract.p0_s12.test_p0_s12_redteam1" name="test_P0_S12_RT1_falsy_or_wrong_type_maps_to_is_the_coded_error[hello]" time="0.001" /><testcase classname="tests.contract.p0_s12.test_p0_s12_redteam1" name="test_P0_S12_RT1_falsy_or_wrong_type_maps_to_is_the_coded_error[{}]" time="0.001" /><testcase classname="tests.contract.p0_s12.test_p0_s12_redteam1" name="test_P0_S12_RT1_falsy_or_wrong_type_maps_to_is_the_coded_error[true]" time="0.001" /><testcase classname="tests.contract.p0_s12.test_p0_s12_redteam1" name="test_P0_S12_RT1_missing_or_null_lists_stay_no_entries" time="0.001" /><testcase classname="tests.contract.p0_s12.test_p0_s12_vocab" name="test_P0_S12_T05_vocab_load_without_approval_of_the_same_sha256_fails" time="1.665" /><testcase classname="tests.contract.p0_s12.test_p0_s12_vocab" name="test_P0_S12_T06_approved_yaml_items_exist_as_concepts_with_their_names" time="2.841" /><testcase classname="tests.contract.p0_s12.test_p0_s12_vocab" name="test_P0_S12_T07_duplicate_item_id_rejected" time="2.195" /><testcase classname="tests.contract.p0_s12.test_p0_s12_vocab" name="test_P0_S12_T09_maps_to_target_not_loaded_fails_naming_it" time="2.917" /><testcase classname="tests.contract.p0_s12.test_p0_s12_vocab" name="test_P0_S12_T10_loaded_concepts_store_their_definition" time="1.479" /><testcase classname="tests.contract.p0_s12.test_p0_s12_wikidata" name="test_P0_S12_T01_fetch_wikidata_refused_while_qlever_terms_unverified" time="0.287" /><testcase classname="tests.contract.p0_s12.test_p0_s12_wikidata" name="test_P0_S12_T02_every_query_returns_tsv_and_counts_per_property" time="0.355"><failure message="Failed: release wikidata/&lt;date&gt; missing (looked in /home/bayern/std-data/releases/wikidata/&lt;date&gt;): run `std refdata fetch --source wikidata` (or the manual ESCO download, 90-owner-actions.md §2)">release wikidata/&lt;date&gt; missing (looked in /home/bayern/std-data/releases/wikidata/&lt;date&gt;): run `std refdata fetch --source wikidata` (or the manual ESCO download, 90-owner-actions.md §2)</failure></testcase><testcase classname="tests.contract.p0_s12.test_p0_s12_wikidata" name="test_P0_S12_T03_malformed_qid_reported_not_loaded" time="1.155" /><testcase classname="tests.contract.p0_s12.test_p0_s12_wikidata" name="test_P0_S12_T04_every_wikidata_name_has_an_untrusted_kind" time="1.170" /><testcase classname="tests.contract.p0_s12.test_p0_s12_wikidata" name="test_P0_S12_T08_attribute_names_per_property_match_the_plan" time="1.156" /><testcase classname="tests.contract.p0_s13.test_p0_s13_crosswalk" name="test_P0_S13_T01_attached_pairs_are_exactly_the_degree_one_pairs" time="0.169" /><testcase classname="tests.contract.p0_s13.test_p0_s13_crosswalk" name="test_P0_S13_T01_a_three_hop_chain_attaches_iff_every_hop_is_one_to_one" time="0.255" /></testsuite></testsuites>

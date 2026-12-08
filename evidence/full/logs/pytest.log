@@ -1,6 +1,6 @@
 ============================= test session starts ==============================
 platform linux -- Python 3.13.15, pytest-9.1.1, pluggy-1.7.0
-std test seed: STD_TEST_SEED=3099980626 (set it to reproduce this run)
+std test seed: STD_TEST_SEED=655281712 (set it to reproduce this run)
 rootdir: /home/bayern/Projects/standard
 configfile: pyproject.toml
 plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
@@ -8,399 +8,621 @@ timeout: 3600.0s
 timeout method: signal
 timeout func_only: False
 created: 1/1 worker
-1 worker [1468 items]
+1 worker [1459 items]
 
-.........F.................F............................................ [  4%]
-...........................................
-=================================== FAILURES ===================================
-_____________ test_P0_S01_T12_cloud_mode_guards_check_every_commit _____________
+.FF........................F............................................ [  4%]
+...........................................FEEEEE....................... [  9%]
+......F.....
+==================================== ERRORS ====================================
+_ ERROR at teardown of test_P0_S10_T02_paris_fr_and_paris_us_without_population _
 [gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
 
-tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1140/popen-gw0/test_P0_S01_T12_cloud_mode_gua0')
+refdb = PgServer(role='refdb', host='127.0.0.1', port=39061)
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0/test_P0_S10_T02_paris_fr_and_p0')
 
-    def test_P0_S01_T12_cloud_mode_guards_check_every_commit(tmp_path: Path) -> None:
-        happy = [TEST_COMMIT, IMPL_COMMIT, REDTEAM_COMMIT, ACCEPT_COMMIT]
-        repo, base, _ = cloud_history(tmp_path / "happy", happy)
-        happy_guard = guard("check_contract_untouched.sh", repo, "--cloud", base)
-        happy_evidence = guard("check_evidence.py", repo, "--cloud", base)
-        # uncommitted changes to locked paths: an edit and an untracked conftest (RT-OWN-06)
-        uncommitted = {
-            "tests/contract/p9_s99/test_x.py": "def test_x():\n    assert 4 == 4\n",
-            QUOTED_CONFTEST: NOOP_CONFTEST,
-            "sitecustomize.py": SITECUSTOMIZE,
-            "tests/pyproject.toml": SUB_PYPROJECT,
-            "rt4data/w.pth": START_PTH,
-            # RT-OWN-38b, RT-OWN-40
-            "src/sitecustomize/__init__.py": SITECUSTOMIZE,
-            "src/usercustomize.pyc": SITECUSTOMIZE,
-            "rt5/sitecustomize": Symlink("../src/standard"),
-            **TODOS_OFF,
-            **GLOBS_NARROW,
-            # #149
-            ".githooks/post-commit": LEAD_TOOLS_EDITED[".githooks/post-commit"],
-            "scripts/refresh_graphs.py": LEAD_TOOLS_EDITED["scripts/refresh_graphs.py"],
-        }
-        # RT-OWN-51, RT-OWN-55, RT-OWN-56: uncommitted .py files under tests/ that bind pytest_plugins
-        # (each git status class, name and depth); a new plugin needs a TEST commit (03 §11)
-        commit(repo, "TEST P9-S99: unit tests", TRACKED_TESTS)
-        uncommitted.update(UNCOMMITTED_PLUGINS)
-        write(repo, uncommitted)
-        git(repo, "add", "--", *STAGED_PLUGINS)
-        dirty_guard = guard("check_contract_untouched.sh", repo, "--cloud", base)
-        # RT-OWN-63: the same tree in the cloud's POSIX locale (verify.sh)
-        dirty_posix = guard("check_contract_untouched.sh", repo, "--cloud", base, env=posix_env())
-        # control: uncommitted free test files (a fixture conftest, the word in a comment) pass
-        free_repo, free_base, _ = cloud_history(tmp_path / "happy-free", happy)
-        write(free_repo, PLUGINS_FREE)
-        dirty_free = guard("check_contract_untouched.sh", free_repo, "--cloud", free_base)
+    @pytest.fixture
+    def work_db(refdb: PgServer, tmp_path: Path) -> Iterator[WorkDb]:
+        """A fresh stdwork_<rand> database on refdb, migrated (per-test work state)."""
+        import psycopg
+        from psycopg import sql
     
-        impl_edits_test = (
-            "IMPL P9-S99: implementation",
-            {**IMPL_COMMIT[1], "tests/contract/p9_s99/test_x.py": "def test_x():\n    assert 3 == 3\n"},
-        )
-        test_edits_src = (
-            "TEST P9-S99: contract tests",
-            {**TEST_COMMIT[1], "src/standard/a.py": "A = 3\n"},
-        )
-        variants = {
-            "IMPL changes a contract test": [TEST_COMMIT, impl_edits_test],
-            "TEST changes src/": [test_edits_src],
-            "no allowed prefix": [TEST_COMMIT, ("make it work", {"src/standard/a.py": "A = 4\n"})],
-            "LEAD changes src/": [("LEAD: tidy", {"src/standard/a.py": "A = 5\n"})],
-            "plan changed": [
-                ("LEAD: plan", {"docs/implementation/10-phase-0.md": "# Phase 0 changed\n"})
-            ],
-            "decision log changed": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: log", {"docs/decision-log.md": "# changed\n"}),
-            ],
-            "IMPL adds a conftest under a path git quotes": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: conftest", {QUOTED_CONFTEST: NOOP_CONFTEST}),
-            ],
-            # #145
-            "IMPL adds a root conftest.py": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: root conftest", {"conftest.py": NOOP_CONFTEST}),
-            ],
-            "IMPL adds sitecustomize.py": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: sitecustomize", {"sitecustomize.py": SITECUSTOMIZE}),
-            ],
-            "IMPL changes [tool.pytest.ini_options]": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: pytest options", {"pyproject.toml": PYPROJECT_DESELECT}),
-            ],
-            "IMPL adds tests/pyproject.toml": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: sub pyproject", {"tests/pyproject.toml": SUB_PYPROJECT}),
-            ],
-            "IMPL adds a pytest11 entry point": [
-                TEST_COMMIT,
-                (
-                    "IMPL P9-S99: plugin",
-                    {"pyproject.toml": PYPROJECT + PYTEST11, "src/standard/plugin.py": PLUGIN},
-                ),
-            ],
-            "IMPL adds setup.cfg with a pytest11 entry point": [
-                TEST_COMMIT,
-                (
-                    "IMPL P9-S99: setup.cfg",
-                    {"setup.cfg": "[options.entry_points]\npytest11 =\n    rt3 = standard.plugin\n"},
-                ),
-            ],
-            "IMPL adds setup.py": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: setup.py", {"setup.py": "from setuptools import setup\n\nsetup()\n"}),
-            ],
-            # RT-OWN-39, RT-OWN-38
-            "IMPL adds a nested .pth": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: data pth", {"rt4data/x.pth": START_PTH}),
-            ],
-            "IMPL adds src/sitecustomize.py": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: src sitecustomize", {"src/sitecustomize.py": SITECUSTOMIZE}),
-            ],
-            "IMPL adds src/usercustomize.py": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: src usercustomize", {"src/usercustomize.py": SITECUSTOMIZE}),
-            ],
-            # RT-OWN-38b, RT-OWN-40
-            "IMPL adds the package src/sitecustomize/": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: sitecustomize package", SITE_PKG),
-            ],
-            "IMPL adds src/sitecustomize.pyc": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: sitecustomize pyc", SITE_PYC),
-            ],
-            "IMPL adds a symlink src/sitecustomize to a package": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: sitecustomize symlink", SITE_LINK),
-            ],
-            "IMPL adds the package src/usercustomize/": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: usercustomize package", USER_PKG),
-            ],
-            "IMPL edits scripts/check_new_todos.sh": [TEST_COMMIT, ("IMPL P9-S99: todos", TODOS_OFF)],
-            "IMPL edits scripts/source_globs.sh": [TEST_COMMIT, ("IMPL P9-S99: globs", GLOBS_NARROW)],
-            # #148 (RT-OWN-39b)
-            "IMPL changes [build-system]": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: backend", {"pyproject.toml": PYPROJECT_BACKEND}),
-            ],
-            "IMPL adds [tool.uv.build-backend]": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: uv data", {"pyproject.toml": PYPROJECT_UV_DATA}),
-            ],
-            "IMPL adds [tool.uv.sources]": [
-                TEST_COMMIT,
-                ("IMPL P9-S99: uv sources", {"pyproject.toml": PYPROJECT_UV_SOURCES}),
-            ],
-            # RT-OWN-42: a module-level pytest_plugins under tests/ (03 §11)
-            **{
-                f"IMPL adds pytest_plugins in {path}": [
-                    TEST_COMMIT,
-                    ("IMPL P9-S99: unit conftest", {path: content}),
-                ]
-                for path, content in PLUGINS_TESTS.items()
-            },
-            # RT-OWN-56: an IMPL commit that edits a tracked test file
-            "IMPL appends pytest_plugins to a tracked test file": [
-                TEST_COMMIT,
-                ("TEST P9-S99: unit tests", TRACKED_TESTS),
-                (
-                    "IMPL P9-S99: unit tests",
-                    {"tests/unit/test_cli.py": UNCOMMITTED_PLUGINS["tests/unit/test_cli.py"]},
-                ),
-            ],
-            # #149 (RT-OWN-41)
-            **{
-                f"IMPL edits {path}": [TEST_COMMIT, ("IMPL P9-S99: tooling", {path: content})]
-                for path, content in LEAD_TOOLS_EDITED.items()
-            },
-            # 60-cloud-run.md §4: the IMPL column's other locked paths
-            **{
-                f"IMPL changes {path}": [TEST_COMMIT, ("IMPL P9-S99: session", {path: "x\n"})]
-                for path in (
-                    ".claude/settings.json",
-                    ".mcp.json",
-                    "scripts/cloud_setup.sh",
-                    "docs/implementation/cloud/HANDOFF.md",
+        name = f"stdwork_{uuid.uuid4().hex[:12]}"
+        ident = sql.Identifier(name)
+        with psycopg.connect(refdb.admin_url("postgres"), autocommit=True) as conn:
+            conn.execute(sql.SQL("CREATE DATABASE {} OWNER std_admin").format(ident))
+        try:
+            with psycopg.connect(refdb.admin_url("postgres"), autocommit=True) as conn:
+                # The same database-level rules and extensions as stdwork in docker/refdb/init (P0-S02).
+                conn.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(ident))
+                conn.execute(
+                    sql.SQL("GRANT CONNECT, TEMPORARY ON DATABASE {} TO std_app").format(ident)
                 )
-            },
-            # #158
-            "WIP REDTEAM changes src/": [
-                TEST_COMMIT,
-                IMPL_COMMIT,
-                ("WIP REDTEAM P9-S99: attacks", {"src/standard/a.py": "A = 6\n"}),
-            ],
-            # #165: a REDTEAM or WIP REDTEAM commit may change only evidence/<step>/REDTEAM.md,
-            # evidence/<step>/redteam/** and evidence/<step>/progress.md (60-cloud-run.md §4)
-            **{
-                name: [TEST_COMMIT, IMPL_COMMIT, (subject, {path: content})]
-                for name, (subject, path, content) in REDTEAM_SCOPE_VARIANTS.items()
-            },
-        }
-        observed = {}
-        observed_out = {}
-        observed_posix = {}
-        non_ascii_variants = {
-            name
-            for name, commits in variants.items()
-            if any(not path.isascii() for _, files in commits for path in files)
-        }
-        for i, (name, commits) in enumerate(variants.items()):
-            vrepo, vbase, bad_sha = cloud_history(tmp_path / f"variant{i}", commits)
-            bad_subject = commits[-1][0]
-            r = guard("check_contract_untouched.sh", vrepo, "--cloud", vbase)
-            observed[name] = (r.returncode, bad_sha[:7] in r.stdout and bad_subject in r.stdout)
-            observed_out[name] = (bad_sha, r.stdout)
-            if name in non_ascii_variants:
-                # RT-OWN-63: again in the cloud's POSIX locale (verify.sh)
-                r = guard("check_contract_untouched.sh", vrepo, "--cloud", vbase, env=posix_env())
-                observed_posix[name] = (
-                    r.returncode,
-                    bad_sha[:7] in r.stdout and bad_subject in r.stdout,
-                )
-    
-        # #145: an IMPL commit that changes another pyproject.toml table still passes
-        ruff_repo, ruff_base, _ = cloud_history(
-            tmp_path / "ruff",
-            [TEST_COMMIT, ("IMPL P9-S99: ruff", {"pyproject.toml": PYPROJECT_RUFF}), *happy[1:]],
-        )
-        ruff_guard = guard("check_contract_untouched.sh", ruff_repo, "--cloud", ruff_base)
-        # #148: an IMPL commit that changes only the [project] dependencies passes
-        deps_repo, deps_base, _ = cloud_history(
-            tmp_path / "deps",
-            [TEST_COMMIT, ("IMPL P9-S99: deps", {"pyproject.toml": PYPROJECT_DEPS}), *happy[1:]],
-        )
-        deps_guard = guard("check_contract_untouched.sh", deps_repo, "--cloud", deps_base)
-        # control: an IMPL commit with normal code under src/ only (a new module and an edit) passes
-        src_repo, src_base, _ = cloud_history(
-            tmp_path / "src-only",
-            [
-                TEST_COMMIT,
-                ("IMPL P9-S99: code", {**IMPL_COMMIT[1], "src/standard/b.py": "B = 1\n"}),
-            ],
-        )
-        src_guard = guard("check_contract_untouched.sh", src_repo, "--cloud", src_base)
-        # RT-OWN-42 controls: (b) a fixture conftest, (c) pytest_plugins only in a comment or string
-        free_guards = {}
-        for path, content in PLUGINS_FREE.items():
-            frepo, fbase, _ = cloud_history(
-                tmp_path / f"plugins-free-{len(free_guards)}",
-                [TEST_COMMIT, ("IMPL P9-S99: unit tests", {path: content})],
-            )
-            r = guard("check_contract_untouched.sh", frepo, "--cloud", fbase)
-            free_guards[path] = (r.returncode, r.stdout)
-        # RT-OWN-56: each commit's own content counts, not HEAD's: a binding an IMPL commit adds and a
-        # later IMPL commit removes again still fails, naming the commit that added it
-        gone_repo, gone_base, _ = cloud_history(tmp_path / "plugins-gone", [TEST_COMMIT])
-        bound = commit(
-            gone_repo,
-            "IMPL P9-S99: bind",
-            {"tests/unit/test_gone.py": PLUGINS_TESTS["tests/unit/conftest.py"]},
-        )
-        unbound = commit(gone_repo, "IMPL P9-S99: unbind", {"tests/unit/test_gone.py": PLUGINS_MENTION})
-        gone = guard("check_contract_untouched.sh", gone_repo, "--cloud", gone_base)
-        # Only the root pyproject.toml, new in an IMPL commit (IMPL P0-S01 creates it), may bring its
-        # [tool.pytest] and [build-system] tables (#148); a pytest11 entry point in it still fails
-        # (RT-OWN-34, RT-OWN-35).
-        no_pyproject = {k: v for k, v in BASE_FILES.items() if k != "pyproject.toml"}
-        create_repo, create_base, _ = cloud_history(
-            tmp_path / "create-root",
-            [TEST_COMMIT, ("IMPL P9-S99: create", {"pyproject.toml": PYPROJECT})],
-            no_pyproject,
-        )
-        create_guard = guard("check_contract_untouched.sh", create_repo, "--cloud", create_base)
-        create_plugin_repo, cp_base, cp_sha = cloud_history(
-            tmp_path / "create-root-plugin",
-            [TEST_COMMIT, ("IMPL P9-S99: create", {"pyproject.toml": PYPROJECT + PYTEST11})],
-            no_pyproject,
-        )
-        create_plugin = guard("check_contract_untouched.sh", create_plugin_repo, "--cloud", cp_base)
-    
-        no_redteam_repo, nr_base, _ = cloud_history(
-            tmp_path / "no-redteam", [TEST_COMMIT, IMPL_COMMIT, ACCEPT_COMMIT]
-        )
-        no_redteam = guard("check_evidence.py", no_redteam_repo, "--cloud", nr_base)
-        failed_red = (
-            "REDTEAM P9-S99: attacks",
-            {"evidence/P9-S99/REDTEAM.md": "| RT-GUARD-01 | FAIL |\n"},
-        )
-        fail_repo, f_base, _ = cloud_history(
-            tmp_path / "redteam-fail", [TEST_COMMIT, IMPL_COMMIT, failed_red, ACCEPT_COMMIT]
-        )
-        red_fail = guard("check_evidence.py", fail_repo, "--cloud", f_base)
-    
-        # #158: WIP REDTEAM may change what REDTEAM may (REDTEAM.md, progress.md), and a TEST commit
-        # may also change evidence/<step>/progress.md (60-cloud-run.md §4). The WIP REDTEAM variant
-        # above must fail for the path it changes, not for its prefix: its finding names src/.
-        wip_red = (
-            "WIP REDTEAM P9-S99: first attacks",
-            {
-                "evidence/P9-S99/REDTEAM.md": VERDICT_TABLE + "| RT-GUARD-01 | a mock import | |  |\n",
-                "evidence/P9-S99/progress.md": "## Red team\n\nDone: RT-GUARD-01.\n",
-            },
-        )
-        test_progress = (
-            TEST_COMMIT[0],
-            {**TEST_COMMIT[1], "evidence/P9-S99/progress.md": "## Test writer\n\nDone: T01.\n"},
-        )
-        wip_sha, wip_stdout = observed_out["WIP REDTEAM changes src/"]
-        new_cases: dict[str, object] = {
-            "WIP REDTEAM changes src/: finding names the path": any(
-                line.lstrip().startswith(f"{wip_sha[:7]} WIP REDTEAM P9-S99: attacks")
-                and "src/standard/a.py" in line
-                for line in wip_stdout.splitlines()
-            ),
-        }
-        new_out = {"WIP REDTEAM changes src/: finding names the path": wip_stdout}
-        # #165: each red-team scope finding names the commit and the path it may not change
-        for name, (subject, path, _) in REDTEAM_SCOPE_VARIANTS.items():
-            sha, stdout = observed_out[name]
-            new_cases[f"{name}: finding names the path"] = any(
-                line.lstrip().startswith(f"{sha[:7]} {subject}") and path in line
-                for line in stdout.splitlines()
-            )
-            new_out[f"{name}: finding names the path"] = stdout
-        for name, commits in {
-            "WIP REDTEAM changes REDTEAM.md and progress.md": [
-                TEST_COMMIT,
-                IMPL_COMMIT,
-                wip_red,
-                REDTEAM_COMMIT,
-                ACCEPT_COMMIT,
-            ],
-            "TEST also changes progress.md": [
-                test_progress,
-                IMPL_COMMIT,
-                REDTEAM_COMMIT,
-                ACCEPT_COMMIT,
-            ],
-            "REDTEAM changes REDTEAM.md, redteam/** and progress.md": [
-                TEST_COMMIT,
-                IMPL_COMMIT,
-                REDTEAM_SCOPE_COMMIT,
-                ACCEPT_COMMIT,
-            ],
-        }.items():
-            nrepo, nbase, _ = cloud_history(tmp_path / f"new-prefix-{len(new_cases)}", commits)
-            r = guard("check_contract_untouched.sh", nrepo, "--cloud", nbase)
-            new_cases[name], new_out[name] = r.returncode, r.stdout
-        # #152: check_evidence.py --cloud reads the verdicts of the latest round; for a FAIL verdict
-        # its finding names the report and the rule (03 §4 wording)
-        new_cases["evidence: happy report"] = happy_evidence.returncode
-        new_out["evidence: happy report"] = happy_evidence.stdout
-        for name, (report, reason) in {
-            "evidence: FAIL in legend, prose and an older round": (REPORT_FAIL_WORDS, None),
-            "evidence: FAIL verdict cell": (REPORT_FAIL_CELL, "FAIL verdict cell"),
-            "evidence: Result FAIL count above 0": (REPORT_FAIL_COUNT, "FAIL count above 0"),
-            "evidence: no Result line": (REPORT_NO_RESULT, "no **Result:** line"),
-        }.items():
-            red = ("REDTEAM P9-S99: attacks", {"evidence/P9-S99/REDTEAM.md": report})
-            erepo, ebase, _ = cloud_history(
-                tmp_path / f"evidence-{len(new_cases)}", [TEST_COMMIT, IMPL_COMMIT, red, ACCEPT_COMMIT]
-            )
-            r = guard("check_evidence.py", erepo, "--cloud", ebase)
-            named = (
-                reason is not None and reason in r.stdout and "evidence/P9-S99/REDTEAM.md" in r.stdout
-            )
-            new_cases[name] = r.returncode if reason is None else (r.returncode, named)
-            new_out[name] = r.stdout
->       assert new_cases == {
-            "WIP REDTEAM changes src/: finding names the path": True,
-            **{f"{name}: finding names the path": True for name in REDTEAM_SCOPE_VARIANTS},
-            "WIP REDTEAM changes REDTEAM.md and progress.md": 0,
-            "TEST also changes progress.md": 0,
-            "REDTEAM changes REDTEAM.md, redteam/** and progress.md": 0,
-            "evidence: happy report": 0,
-            "evidence: FAIL in legend, prose and an older round": 0,
-            "evidence: FAIL verdict cell": (1, True),
-            "evidence: Result FAIL count above 0": (1, True),
-            "evidence: no Result line": (1, True),
-        }, new_out
-E       AssertionError: {'WIP REDTEAM changes src/: finding names the path': 'check_contract_untouched: cloud mode, commits 7a0584255f028ff68a...ct_untouched: cloud mode, commits 7a0584255f028ff68aaf163b9309a96dd00df683..HEAD
-E         check_contract_untouched: OK
-E         ', ...}
-E       assert {'WIP REDTEAM...': False, ...} == {'WIP REDTEAM...h': True, ...}
-E         
-E         Omitting 8 identical items, use -vv to show
-E         Differing items:
-E         {'REDTEAM changes verify.json: finding names the path': False} != {'REDTEAM changes verify.json: finding names the path': True}
-E         {'WIP REDTEAM changes src/: finding names the path': False} != {'WIP REDTEAM changes src/: finding names the path': True}
-E         {'REDTEAM changes evidence/<step>/redteam.log: finding names the path': False} != {'REDTEAM changes evidence/<step>/redteam.log: finding names the path': True}
-E         {'REDTEAM changes TESTS_FAIL.md: finding names the path': False} != {'REDTEAM changes TESTS_FAIL.md: finding n...
-E         
-E         ...Full output truncated (3 lines hidden), use '-vv' to show
+            with psycopg.connect(refdb.admin_url(name), autocommit=True) as conn:
+                conn.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
+                conn.execute("CREATE EXTENSION IF NOT EXISTS btree_gist")
+            env = write_env(tmp_path / "work-db-env", refdb=refdb, work_db=name)
+            _run_or_fail(["db", "migrate", "--target", "stdwork"], env, "work_db")
+            yield WorkDb(name, refdb)
+        finally:
+>           with psycopg.connect(refdb.admin_url("postgres"), autocommit=True) as conn:
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-tests/contract/p0_s01/test_p0_s01_guards.py:1566: AssertionError
+tests/support/containers.py:690: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cls = <class 'psycopg.Connection'>
+conninfo = 'user=std_admin password=*** dbname=postgres host=127.0.0.1 port=39061 hostaddr=127.0.0.1'
+autocommit = True, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {}
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -> Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL, timeout=timeout)
+            except e._WaitTimeout:
+                tex = e.ConnectionTimeout("connection timeout expired")
+                logger.debug("connection failed: %s: %s", descr, str(tex))
+                conn_errors.append((tex, descr))
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+>               raise last_ex.with_traceback(None)
+E               psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 39061 failed: FATAL:  the database system is in recovery mode
+
+.venv/lib/python3.13/site-packages/psycopg/connection.py:126: OperationalError
+_ ERROR at setup of test_P0_S10_T03_excluded_names_absent_and_colloquial_count_equals_file _
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+
+cls = <class '_pytest.runner.CallInfo'>
+func = <function call_and_report.<locals>.<lambda> at 0x7f47dbf7b380>
+when = 'setup'
+reraise = (<class '_pytest.outcomes.Exit'>, <class 'KeyboardInterrupt'>)
+
+    @classmethod
+    def from_call(
+        cls,
+        func: Callable[[], TResult],
+        when: Literal["collect", "setup", "call", "teardown"],
+        reraise: type[BaseException] | tuple[type[BaseException], ...] | None = None,
+    ) -> CallInfo[TResult]:
+        """Call func, wrapping the result in a CallInfo.
+    
+        :param func:
+            The function to call. Called without arguments.
+        :type func: Callable[[], _pytest.runner.TResult]
+        :param when:
+            The phase in which the function is called.
+        :param reraise:
+            Exception or exceptions that shall propagate if raised by the
+            function, instead of being wrapped in the CallInfo.
+        """
+        excinfo = None
+        instant = timing.Instant()
+        try:
+>           result: TResult | None = func()
+                                     ^^^^^^
+
+.venv/lib/python3.13/site-packages/_pytest/runner.py:361: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/_pytest/runner.py:250: in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/logging.py:858: in pytest_runtest_setup
+    yield
+.venv/lib/python3.13/site-packages/_pytest/capture.py:895: in pytest_runtest_setup
+    return (yield)
+            ^^^^^
+.venv/lib/python3.13/site-packages/_pytest/runner.py:170: in pytest_runtest_setup
+    item.session._setupstate.setup(item)
+.venv/lib/python3.13/site-packages/_pytest/runner.py:536: in setup
+    col.setup()
+.venv/lib/python3.13/site-packages/_pytest/python.py:1710: in setup
+    self._request._fillfixtures()
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:806: in _fillfixtures
+    item.funcargs[argname] = self.getfixturevalue(argname)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:630: in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:726: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1181: in execute
+    fixturedef = request._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:726: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1232: in execute
+    result: FixtureValue = ihook.pytest_fixture_setup(
+.venv/lib/python3.13/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/setuponly.py:36: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1328: in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:998: in call_fixture_func
+    fixture_result = next(generator)
+                     ^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:300: in tmp_path
+    path = _mk_tmp(request, tmp_path_factory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:287: in _mk_tmp
+    return factory.mktemp(name, numbered=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:141: in mktemp
+    p = make_numbered_dir(root=self.getbasetemp(), prefix=basename, mode=0o700)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0')
+prefix = 'test_P0_S10_T03_excluded_names', mode = 448
+
+    def make_numbered_dir(root: Path, prefix: str, mode: int = 0o700) -> Path:
+        """Create a directory with an increased number as suffix for the given prefix."""
+        for i in range(10):
+            # try up to 10 times to create the directory
+            max_existing = max(map(parse_num, find_suffixes(root, prefix)), default=-1)
+            new_number = max_existing + 1
+            new_path = root.joinpath(f"{prefix}{new_number}")
+            try:
+                new_path.mkdir(mode=mode)
+            except Exception:
+                pass
+            else:
+                _force_symlink(root, prefix + "current", new_path)
+                return new_path
+        else:
+>           raise OSError(
+                "could not create numbered dir with prefix "
+                f"{prefix} in {root} after 10 tries"
+            )
+E           OSError: could not create numbered dir with prefix test_P0_S10_T03_excluded_names in /home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0 after 10 tries
+
+.venv/lib/python3.13/site-packages/_pytest/pathlib.py:239: OSError
+_ ERROR at setup of test_P0_S10_T04_every_country_info_row_has_a_country_concept _
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+
+cls = <class '_pytest.runner.CallInfo'>
+func = <function call_and_report.<locals>.<lambda> at 0x7f47dbf7b920>
+when = 'setup'
+reraise = (<class '_pytest.outcomes.Exit'>, <class 'KeyboardInterrupt'>)
+
+    @classmethod
+    def from_call(
+        cls,
+        func: Callable[[], TResult],
+        when: Literal["collect", "setup", "call", "teardown"],
+        reraise: type[BaseException] | tuple[type[BaseException], ...] | None = None,
+    ) -> CallInfo[TResult]:
+        """Call func, wrapping the result in a CallInfo.
+    
+        :param func:
+            The function to call. Called without arguments.
+        :type func: Callable[[], _pytest.runner.TResult]
+        :param when:
+            The phase in which the function is called.
+        :param reraise:
+            Exception or exceptions that shall propagate if raised by the
+            function, instead of being wrapped in the CallInfo.
+        """
+        excinfo = None
+        instant = timing.Instant()
+        try:
+>           result: TResult | None = func()
+                                     ^^^^^^
+
+.venv/lib/python3.13/site-packages/_pytest/runner.py:361: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/_pytest/runner.py:250: in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/logging.py:858: in pytest_runtest_setup
+    yield
+.venv/lib/python3.13/site-packages/_pytest/capture.py:895: in pytest_runtest_setup
+    return (yield)
+            ^^^^^
+.venv/lib/python3.13/site-packages/_pytest/runner.py:170: in pytest_runtest_setup
+    item.session._setupstate.setup(item)
+.venv/lib/python3.13/site-packages/_pytest/runner.py:536: in setup
+    col.setup()
+.venv/lib/python3.13/site-packages/_pytest/python.py:1710: in setup
+    self._request._fillfixtures()
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:806: in _fillfixtures
+    item.funcargs[argname] = self.getfixturevalue(argname)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:630: in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:726: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1181: in execute
+    fixturedef = request._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:726: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1232: in execute
+    result: FixtureValue = ihook.pytest_fixture_setup(
+.venv/lib/python3.13/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/setuponly.py:36: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1328: in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:998: in call_fixture_func
+    fixture_result = next(generator)
+                     ^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:300: in tmp_path
+    path = _mk_tmp(request, tmp_path_factory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:287: in _mk_tmp
+    return factory.mktemp(name, numbered=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:141: in mktemp
+    p = make_numbered_dir(root=self.getbasetemp(), prefix=basename, mode=0o700)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0')
+prefix = 'test_P0_S10_T04_every_country_', mode = 448
+
+    def make_numbered_dir(root: Path, prefix: str, mode: int = 0o700) -> Path:
+        """Create a directory with an increased number as suffix for the given prefix."""
+        for i in range(10):
+            # try up to 10 times to create the directory
+            max_existing = max(map(parse_num, find_suffixes(root, prefix)), default=-1)
+            new_number = max_existing + 1
+            new_path = root.joinpath(f"{prefix}{new_number}")
+            try:
+                new_path.mkdir(mode=mode)
+            except Exception:
+                pass
+            else:
+                _force_symlink(root, prefix + "current", new_path)
+                return new_path
+        else:
+>           raise OSError(
+                "could not create numbered dir with prefix "
+                f"{prefix} in {root} after 10 tries"
+            )
+E           OSError: could not create numbered dir with prefix test_P0_S10_T04_every_country_ in /home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0 after 10 tries
+
+.venv/lib/python3.13/site-packages/_pytest/pathlib.py:239: OSError
+_____ ERROR at setup of test_P0_S10_T05_geonames_load_peak_rss_below_2_gb ______
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+
+cls = <class '_pytest.runner.CallInfo'>
+func = <function call_and_report.<locals>.<lambda> at 0x7f47dbf79760>
+when = 'setup'
+reraise = (<class '_pytest.outcomes.Exit'>, <class 'KeyboardInterrupt'>)
+
+    @classmethod
+    def from_call(
+        cls,
+        func: Callable[[], TResult],
+        when: Literal["collect", "setup", "call", "teardown"],
+        reraise: type[BaseException] | tuple[type[BaseException], ...] | None = None,
+    ) -> CallInfo[TResult]:
+        """Call func, wrapping the result in a CallInfo.
+    
+        :param func:
+            The function to call. Called without arguments.
+        :type func: Callable[[], _pytest.runner.TResult]
+        :param when:
+            The phase in which the function is called.
+        :param reraise:
+            Exception or exceptions that shall propagate if raised by the
+            function, instead of being wrapped in the CallInfo.
+        """
+        excinfo = None
+        instant = timing.Instant()
+        try:
+>           result: TResult | None = func()
+                                     ^^^^^^
+
+.venv/lib/python3.13/site-packages/_pytest/runner.py:361: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/_pytest/runner.py:250: in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/logging.py:858: in pytest_runtest_setup
+    yield
+.venv/lib/python3.13/site-packages/_pytest/capture.py:895: in pytest_runtest_setup
+    return (yield)
+            ^^^^^
+.venv/lib/python3.13/site-packages/_pytest/runner.py:170: in pytest_runtest_setup
+    item.session._setupstate.setup(item)
+.venv/lib/python3.13/site-packages/_pytest/runner.py:536: in setup
+    col.setup()
+.venv/lib/python3.13/site-packages/_pytest/python.py:1710: in setup
+    self._request._fillfixtures()
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:806: in _fillfixtures
+    item.funcargs[argname] = self.getfixturevalue(argname)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:630: in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:726: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1181: in execute
+    fixturedef = request._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:726: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1232: in execute
+    result: FixtureValue = ihook.pytest_fixture_setup(
+.venv/lib/python3.13/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/setuponly.py:36: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1328: in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:998: in call_fixture_func
+    fixture_result = next(generator)
+                     ^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:300: in tmp_path
+    path = _mk_tmp(request, tmp_path_factory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:287: in _mk_tmp
+    return factory.mktemp(name, numbered=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:141: in mktemp
+    p = make_numbered_dir(root=self.getbasetemp(), prefix=basename, mode=0o700)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0')
+prefix = 'test_P0_S10_T05_geonames_load_', mode = 448
+
+    def make_numbered_dir(root: Path, prefix: str, mode: int = 0o700) -> Path:
+        """Create a directory with an increased number as suffix for the given prefix."""
+        for i in range(10):
+            # try up to 10 times to create the directory
+            max_existing = max(map(parse_num, find_suffixes(root, prefix)), default=-1)
+            new_number = max_existing + 1
+            new_path = root.joinpath(f"{prefix}{new_number}")
+            try:
+                new_path.mkdir(mode=mode)
+            except Exception:
+                pass
+            else:
+                _force_symlink(root, prefix + "current", new_path)
+                return new_path
+        else:
+>           raise OSError(
+                "could not create numbered dir with prefix "
+                f"{prefix} in {root} after 10 tries"
+            )
+E           OSError: could not create numbered dir with prefix test_P0_S10_T05_geonames_load_ in /home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0 after 10 tries
+
+.venv/lib/python3.13/site-packages/_pytest/pathlib.py:239: OSError
+_ ERROR at setup of test_P0_S10_T06_generated_release_alternate_name_rules_in_order _
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+
+cls = <class '_pytest.runner.CallInfo'>
+func = <function call_and_report.<locals>.<lambda> at 0x7f47dbf78040>
+when = 'setup'
+reraise = (<class '_pytest.outcomes.Exit'>, <class 'KeyboardInterrupt'>)
+
+    @classmethod
+    def from_call(
+        cls,
+        func: Callable[[], TResult],
+        when: Literal["collect", "setup", "call", "teardown"],
+        reraise: type[BaseException] | tuple[type[BaseException], ...] | None = None,
+    ) -> CallInfo[TResult]:
+        """Call func, wrapping the result in a CallInfo.
+    
+        :param func:
+            The function to call. Called without arguments.
+        :type func: Callable[[], _pytest.runner.TResult]
+        :param when:
+            The phase in which the function is called.
+        :param reraise:
+            Exception or exceptions that shall propagate if raised by the
+            function, instead of being wrapped in the CallInfo.
+        """
+        excinfo = None
+        instant = timing.Instant()
+        try:
+>           result: TResult | None = func()
+                                     ^^^^^^
+
+.venv/lib/python3.13/site-packages/_pytest/runner.py:361: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.13/site-packages/_pytest/runner.py:250: in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/logging.py:858: in pytest_runtest_setup
+    yield
+.venv/lib/python3.13/site-packages/_pytest/capture.py:895: in pytest_runtest_setup
+    return (yield)
+            ^^^^^
+.venv/lib/python3.13/site-packages/_pytest/runner.py:170: in pytest_runtest_setup
+    item.session._setupstate.setup(item)
+.venv/lib/python3.13/site-packages/_pytest/runner.py:536: in setup
+    col.setup()
+.venv/lib/python3.13/site-packages/_pytest/python.py:1710: in setup
+    self._request._fillfixtures()
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:806: in _fillfixtures
+    item.funcargs[argname] = self.getfixturevalue(argname)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:630: in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:726: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1181: in execute
+    fixturedef = request._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:726: in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1232: in execute
+    result: FixtureValue = ihook.pytest_fixture_setup(
+.venv/lib/python3.13/site-packages/pluggy/_caller.py:197: in __call__
+    return self._hookexec(
+.venv/lib/python3.13/site-packages/pluggy/_manager.py:183: in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/setuponly.py:36: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:1328: in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/fixtures.py:998: in call_fixture_func
+    fixture_result = next(generator)
+                     ^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:300: in tmp_path
+    path = _mk_tmp(request, tmp_path_factory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:287: in _mk_tmp
+    return factory.mktemp(name, numbered=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.13/site-packages/_pytest/tmpdir.py:141: in mktemp
+    p = make_numbered_dir(root=self.getbasetemp(), prefix=basename, mode=0o700)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0')
+prefix = 'test_P0_S10_T06_generated_rele', mode = 448
+
+    def make_numbered_dir(root: Path, prefix: str, mode: int = 0o700) -> Path:
+        """Create a directory with an increased number as suffix for the given prefix."""
+        for i in range(10):
+            # try up to 10 times to create the directory
+            max_existing = max(map(parse_num, find_suffixes(root, prefix)), default=-1)
+            new_number = max_existing + 1
+            new_path = root.joinpath(f"{prefix}{new_number}")
+            try:
+                new_path.mkdir(mode=mode)
+            except Exception:
+                pass
+            else:
+                _force_symlink(root, prefix + "current", new_path)
+                return new_path
+        else:
+>           raise OSError(
+                "could not create numbered dir with prefix "
+                f"{prefix} in {root} after 10 tries"
+            )
+E           OSError: could not create numbered dir with prefix test_P0_S10_T06_generated_rele in /home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0 after 10 tries
+
+.venv/lib/python3.13/site-packages/_pytest/pathlib.py:239: OSError
+=================================== FAILURES ===================================
+_____ test_P0_S01_T02_settings_discovers_source_blocks_and_hides_passwords _____
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0/test_P0_S01_T02_settings_disco0')
+
+    def test_P0_S01_T02_settings_discovers_source_blocks_and_hides_passwords(tmp_path: Path) -> None:
+        pw_a, pw_b = gen.secret(24), gen.secret(24)
+        values = base_env(tmp_path)
+        values.update(src_block("A", "postgres", pw_a))
+        values.update(src_block("B", "clickhouse", pw_b))
+        folder = tmp_path / "app"
+        write_env(folder, values, 0o600)
+>       assert settings_env_in_process() == [], (
+            "the test process must not set Settings keys or SRC_* blocks"
+        )
+E       AssertionError: the test process must not set Settings keys or SRC_* blocks
+E       assert ['BACKUP_DIR'...OT_PORT', ...] == []
+E         
+E         Left contains 33 more items, first extra item: 'BACKUP_DIR'
+E         Use -v to get more diff
+
+tests/contract/p0_s01/test_p0_s01_config.py:138: AssertionError
+___________ test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds ____________
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0/test_P0_S01_T03_unknown_source0')
+
+    def test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds(tmp_path: Path) -> None:
+        values = base_env(tmp_path)
+        values.update(src_block("X", "oracle", gen.secret(24)))
+        folder = tmp_path / "app"
+        write_env(folder, values, 0o600)
+>       assert settings_env_in_process() == [], (
+            "the test process must not set Settings keys or SRC_* blocks"
+        )
+E       AssertionError: the test process must not set Settings keys or SRC_* blocks
+E       assert ['BACKUP_DIR'...OT_PORT', ...] == []
+E         
+E         Left contains 33 more items, first extra item: 'BACKUP_DIR'
+E         Use -v to get more diff
+
+tests/contract/p0_s01/test_p0_s01_config.py:160: AssertionError
 __________________ test_P0_S02_T06_libpostal_health_and_parse __________________
 [gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
 
-libpostal_stack = <test_p0_s02_docker.ComposeStack object at 0x7f09d6d0ead0>
+libpostal_stack = <test_p0_s02_docker.ComposeStack object at 0x7f47dbed74d0>
 
     @pytest.mark.libpostal
     def test_P0_S02_T06_libpostal_health_and_parse(libpostal_stack: ComposeStack) -> None:
@@ -418,11 +640,137 @@ E        +      where '' = <built-in method removeprefix of str object at 0x153c
 E        +        where <built-in method removeprefix of str object at 0x153c950> = ''.removeprefix
 
 tests/contract/p0_s02/test_p0_s02_docker.py:443: AssertionError
-------- generated xml file: /home/bayern/tmp/std-verify.bPdpnF/junit.xml -------
+___________ test_P0_S10_T02_paris_fr_and_paris_us_without_population ___________
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=39061)
+work_db = WorkDb(name='stdwork_817cd4c1f355', server=PgServer(role='refdb', host='127.0.0.1', port=39061))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0/test_P0_S10_T02_paris_fr_and_p0')
+
+    @pytest.mark.refdata
+    def test_P0_S10_T02_paris_fr_and_paris_us_without_population(
+        refdb: PgServer, work_db: WorkDb, tmp_path: Path
+    ) -> None:
+        folder, version = geonames_release()
+        in_file: dict[str, list[str]] = {}
+        for row in all_countries(folder):
+            if row[0] in (PARIS_FR, PARIS_US):
+                in_file[row[0]] = row
+                if len(in_file) == 2:
+                    break
+        assert set(in_file) == {PARIS_FR, PARIS_US}, f"geonameids in the file: {sorted(in_file)}"
+        # readme 'geoname' columns: 1 name, 8 country code, 14 population.
+        assert in_file[PARIS_FR][1] == "Paris" and in_file[PARIS_FR][8] == "FR", in_file[PARIS_FR][:9]
+        assert in_file[PARIS_US][8] == "US", in_file[PARIS_US][:9]
+    
+        with fresh_stdref(refdb, work_db, tmp_path / "env", folder.parents[2]) as (env, ref_url):
+>           release_id = load_first(env, ref_url, SOURCE, version)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/contract/p0_s10/test_p0_s10_geonames.py:152: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+env = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0/test_P0_S10_T02_paris_fr_and_p0/env/.env')
+ref_url = 'postgresql://std_admin:***@127.0.0.1:39061/stdref_tcb6fd6597df4'
+source = 'geonames', version = '2026-11-05'
+
+    def load_first(env: Path, ref_url: str, source: str, version: str) -> int:
+        """`std refdata load` of a first release of `source`: exits 0 and leaves it `active`
+        (Staging flow step 4). Returns its release_id."""
+        r = load(env, source, version)
+>       assert r.returncode == 0, (
+               ^^^^^^^^^^^^^^^^^
+            f"`std refdata load --source {source} --version {version}` exited {r.returncode}:\n"
+            f"{out(r)[-3000:]}"
+        )
+E       AssertionError: `std refdata load --source geonames --version 2026-11-05` exited 1:
+E       error: geonames 2026-11-05: event 16 failed: DiskFull: could not extend file "base/228623/229757": No space left on device
+E       HINT:  Check free disk space.. Fix the cause, then run `std events apply` again
+
+tests/contract/p0_s07/p0_s07_refdata.py:98: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+refdb = PgServer(role='refdb', host='127.0.0.1', port=39061)
+work_db = WorkDb(name='stdwork_817cd4c1f355', server=PgServer(role='refdb', host='127.0.0.1', port=39061))
+tmp_path = PosixPath('/home/bayern/tmp/pytest-of-bayern/pytest-1149/popen-gw0/test_P0_S10_T02_paris_fr_and_p0')
+
+    @pytest.mark.refdata
+    def test_P0_S10_T02_paris_fr_and_paris_us_without_population(
+        refdb: PgServer, work_db: WorkDb, tmp_path: Path
+    ) -> None:
+        folder, version = geonames_release()
+        in_file: dict[str, list[str]] = {}
+        for row in all_countries(folder):
+            if row[0] in (PARIS_FR, PARIS_US):
+                in_file[row[0]] = row
+                if len(in_file) == 2:
+                    break
+        assert set(in_file) == {PARIS_FR, PARIS_US}, f"geonameids in the file: {sorted(in_file)}"
+        # readme 'geoname' columns: 1 name, 8 country code, 14 population.
+        assert in_file[PARIS_FR][1] == "Paris" and in_file[PARIS_FR][8] == "FR", in_file[PARIS_FR][:9]
+        assert in_file[PARIS_US][8] == "US", in_file[PARIS_US][:9]
+    
+>       with fresh_stdref(refdb, work_db, tmp_path / "env", folder.parents[2]) as (env, ref_url):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/contract/p0_s10/test_p0_s10_geonames.py:151: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/contextlib.py:162: in __exit__
+    self.gen.throw(value)
+tests/contract/p0_s07/p0_s07_refdata.py:210: in fresh_stdref
+    conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(ident))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <psycopg.Connection [BAD] at 0x7f47d8e9b020>
+query = Composed([SQL('DROP DATABASE IF EXISTS '), Identifier('stdref_tcb6fd6597df4'), SQL(' WITH (FORCE)')])
+params = None, prepare = None, binary = False
+
+    def execute(
+        self,
+        query: Query,
+        params: Params | None = None,
+        *,
+        prepare: bool | None = None,
+        binary: bool = False,
+    ) -> Cursor[Row]:
+        """Execute a query and return a cursor to read its results."""
+        try:
+            cur = self.cursor()
+            if binary:
+                cur.format = BINARY
+    
+            if isinstance(query, Template):
+                if params is not None:
+                    raise TypeError(
+                        "'execute()' with string template query doesn't support parameters"
+                    )
+                return cur.execute(query, prepare=prepare)
+            else:
+                return cur.execute(query, params, prepare=prepare)
+        except e._NO_TRACEBACK as ex:
+>           raise ex.with_traceback(None)
+E           psycopg.OperationalError: consuming input failed: server closed the connection unexpectedly
+E           	This probably means the server terminated abnormally
+E           	before or while processing the request.
+
+.venv/lib/python3.13/site-packages/psycopg/connection.py:304: OperationalError
+_______ test_P0_S12_T02_every_query_returns_tsv_and_counts_per_property ________
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+release wikidata/<date> missing (looked in /home/bayern/std-data/releases/wikidata/<date>): run `std refdata fetch --source wikidata` (or the manual ESCO download, 90-owner-actions.md §2)
+------- generated xml file: /home/bayern/tmp/std-verify.fIVnAr/junit.xml -------
 =========================== short test summary info ============================
-FAILED tests/contract/p0_s01/test_p0_s01_guards.py::test_P0_S01_T12_cloud_mode_guards_check_every_commit
+FAILED tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T02_settings_discovers_source_blocks_and_hides_passwords
+FAILED tests/contract/p0_s01/test_p0_s01_config.py::test_P0_S01_T03_unknown_source_kind_lists_allowed_kinds
 FAILED tests/contract/p0_s02/test_p0_s02_docker.py::test_P0_S02_T06_libpostal_health_and_parse
+FAILED tests/contract/p0_s10/test_p0_s10_geonames.py::test_P0_S10_T02_paris_fr_and_paris_us_without_population
+FAILED tests/contract/p0_s12/test_p0_s12_wikidata.py::test_P0_S12_T02_every_query_returns_tsv_and_counts_per_property
+ERROR tests/contract/p0_s10/test_p0_s10_geonames.py::test_P0_S10_T02_paris_fr_and_paris_us_without_population
+ERROR tests/contract/p0_s10/test_p0_s10_geonames.py::test_P0_S10_T03_excluded_names_absent_and_colloquial_count_equals_file
+ERROR tests/contract/p0_s10/test_p0_s10_geonames.py::test_P0_S10_T04_every_country_info_row_has_a_country_concept
+ERROR tests/contract/p0_s10/test_p0_s10_geonames.py::test_P0_S10_T05_geonames_load_peak_rss_below_2_gb
+ERROR tests/contract/p0_s10/test_p0_s10_geonames.py::test_P0_S10_T06_generated_release_alternate_name_rules_in_order
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!! KeyboardInterrupt !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 /home/bayern/.local/share/uv/python/cpython-3.13.15-linux-x86_64-gnu/lib/python3.13/threading.py:363: KeyboardInterrupt
 (to show a full traceback on KeyboardInterrupt use --full-trace)
-================== 2 failed, 113 passed in 2225.96s (0:37:05) ==================
+============= 5 failed, 146 passed, 5 errors in 4883.96s (1:21:23) =============
