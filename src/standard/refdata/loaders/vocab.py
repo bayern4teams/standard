@@ -38,7 +38,7 @@ class DuplicateMappingKey(Exception):
         self.key = key
 
 
-class UniqueKeySafeLoader(yaml.SafeLoader):
+class UniqueKeySafeLoader(yaml.SafeLoader):  # type: ignore[misc]  # pyyaml has no stubs; yaml is Any (C5 override)
     """`yaml.SafeLoader` that refuses duplicate mapping keys: YAML 1.2 requires them unique,
     but the plain loader is last-key-wins and collapses a duplicate before validation sees it,
     which silently loses an item inside an approved file (red team P0-S12 round 1, F2)."""
@@ -92,7 +92,12 @@ def parse(folder: Path) -> Parsed:
             "list with `std vocab load --file F`"
         )
     try:
-        items = yaml.load(files[0].read_text(encoding="utf-8"), Loader=UniqueKeySafeLoader)
+        # UniqueKeySafeLoader subclasses yaml.SafeLoader: no arbitrary-object
+        # instantiation; it only adds duplicate-key refusal (P0-S12 r1, F2).
+        items = yaml.load(
+            files[0].read_text(encoding="utf-8"),
+            Loader=UniqueKeySafeLoader,  # noqa: S506
+        )
     except DuplicateMappingKey as exc:
         raise LoaderError(
             f"{FILE} has a mapping with the duplicate key {exc.key!r}; YAML requires unique "
