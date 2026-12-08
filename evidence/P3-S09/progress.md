@@ -135,3 +135,33 @@ committed. Log: ~/std-logs/q5-gate-P3-S09.log, gate exit 1.
 
 Next: lead triage per survivor CLASS (skill: 626 no-tests on shipped code = coverage hole,
 report to owner; do not explain away). Rerun gate after selection/test fixes.
+
+### Q5 coverage cycle and deep gate rerun 3 (2026-12-08, lead-directed, follow-up)
+
+The 626 no-tests mutants were the coverage hole (skill: report, never explain away).
+`tests/unit/test_ops_backup_mutants.py` added (37 tests) and rewritten to the house
+real-thing pattern after the LOCKED check_no_mocks guard rejected the first version
+(monkeypatch/setattr/fakes banned, 03 §4 #100): commits c1753b5 + b7a24e8. The rewrite
+uses only real seams: a second real refdb server (`rt_server`) as the throwaway restore
+container (real TCP counts connects, real orphan check on the restored pair, real createdb
+from migrated templates), a real `docker` executable script in a tmp folder prepended to
+`PATH` (real exit codes/stderr, real SQL side effects, token rotation of the postgres role
+as a real throwaway container does), real advisory-lock holder subprocesses, events read
+back with real SQL. No test failed against src: no REAL finding, no xfail.
+
+Deep rerun (temporary pytest_add_cli_args=--hypothesis-profile=deep, reverted, not
+committed; log ~/std-logs/q5-gate-P3-S09-rerun3.log, gate exit 0):
+
+- src/standard/ops/backup.py: kill_rate 0.7770 >= 0.75 => PASS. 573 killed + 2 timeout,
+  165 survived, 0 no-tests (was 97/17/626 = 0.1311).
+- mutmut selection needed no change: `tests/unit` is selected as a directory already.
+- 10 of the 17 old survivors killed; 7 persist (equivalent-mutant candidates). The 165
+  survivors are the newly-reached plumbing classes; verdict per class in SURVIVORS.md
+  (docker-exec flags and message fragments the seam does not interpret, the 120 s give-up
+  of `_wait_ready`, COUNTS_SQL internals; T02 fidelity is not M per MUTATE.txt).
+- No code change: this cycle found no real bug (the earlier `_db_url` suspicion was an
+  output-scrubber illusion, xfail removed before commit).
+
+Open (unchanged): the writing commands' shared lock is in cli.py from round 2 fixes; the
+known-failing prune fixture in tests/unit/test_ops_backup.py is the lead's call (my new
+file does not depend on it).
