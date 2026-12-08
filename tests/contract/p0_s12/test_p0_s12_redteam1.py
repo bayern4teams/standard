@@ -4,7 +4,8 @@ findings, pinned against `parse()` directly — pure functions, no containers (t
 F1 (`wikidata.py::term`): W3C "SPARQL 1.1 Query Results CSV and TSV Formats" §4 serializes
 literals "in the format specified by Turtle", whose escape set is \\b \\t \\n \\r \\f \" \' \\\\
 plus \\uXXXX and \\UXXXXXXXX. A name written `caf\\u00e9` must decode to `café` and
-`\\U0001F600 emoji` to `😀 emoji`; an escape outside Turtle's set (or one naming no character, e.g. a surrogate)
+`\\U0001F600 emoji` to `😀 emoji`; an escape outside Turtle's set (or one naming no
+character, e.g. a surrogate)
 keeps its backslash — the plan text is silent on it, and dropping the backslash silently
 corrupts a spec-round-trippable byte sequence into different text (finding 1).
 
@@ -23,6 +24,7 @@ from pathlib import Path
 
 import pytest
 from p0_s12_refdata import ENTITY_PREFIX, PROPERTIES, TSV_HEADER
+
 from standard.refdata.loaders import LoaderError
 from standard.refdata.loaders import vocab as vocab_loader
 from standard.refdata.loaders import wikidata as wikidata_loader
@@ -31,7 +33,7 @@ from standard.refdata.loaders import wikidata as wikidata_loader
 
 
 def _row(qid: str, name: str, lang: str = "en") -> str:
-    return f"<{ENTITY_PREFIX}{qid}>\t\"T1\"\t{name}\t\"{lang}\"\t\"label\""
+    return f'<{ENTITY_PREFIX}{qid}>\t"T1"\t{name}\t"{lang}"\t"label"'
 
 
 def test_P0_S12_RT1_w3c_tsv_escapes_decode_or_keep_the_backslash(tmp_path: Path) -> None:
@@ -56,7 +58,7 @@ def test_P0_S12_RT1_w3c_tsv_escapes_decode_or_keep_the_backslash(tmp_path: Path)
 
     parsed = wikidata_loader.parse(tmp_path)
     names = {r.external_id: {n.text for n in r.names} for r in parsed.records}
-    assert names.get("Q101") == {"café", "\U0001F600 emoji"}, (
+    assert names.get("Q101") == {"café", "\U0001f600 emoji"}, (
         f"W3C \\uXXXX / \\UXXXXXXXX escapes corrupted: Q101 names {names.get('Q101')!r}"
     )
     assert names.get("Q102") == {"a\tb", "c\nd"}, (
@@ -114,8 +116,7 @@ def test_P0_S12_RT1_duplicate_yaml_mapping_key_is_refused_naming_it(
     with pytest.raises(LoaderError) as excinfo:
         _vocab_parse(tmp_path, "dupnested", nested)
     assert "text" in str(excinfo.value), (
-        f"the rejection of the nested duplicate key does not name 'text': "
-        f"{str(excinfo.value)!r}"
+        f"the rejection of the nested duplicate key does not name 'text': {str(excinfo.value)!r}"
     )
 
     # Without the duplicate the same item parses (the rejection is the duplicate's).
