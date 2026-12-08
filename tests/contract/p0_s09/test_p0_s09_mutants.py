@@ -145,7 +145,9 @@ def _load_gleif(folder: Path) -> list:
     return records
 
 
-def ror_folder(folder: Path, records: list[dict[str, Any]], name: str = "v2-2026-10-06-ror") -> Path:
+def ror_folder(
+    folder: Path, records: list[dict[str, Any]], name: str = "v2-2026-10-06-ror"
+) -> Path:
     """One zip with the v2 JSON member (BOM-prefixed bytes, as the real release's member is
     readable only with `utf-8-sig` semantics) plus a v1-schema copy and a directory entry."""
     folder.mkdir(parents=True, exist_ok=True)
@@ -535,9 +537,7 @@ def test_P0_S09_T95_gleif_successor_column_and_format_errors(tmp_path: Path) -> 
     assert "the lei2 file is empty" in str(raised.value)
 
     empty_r = tmp_path / "empty-rr"
-    gleif_folder(
-        empty_r, _csv_bytes(LEI2_HEADER, [_row("C1", legal=("N", "en"))]), b""
-    )
+    gleif_folder(empty_r, _csv_bytes(LEI2_HEADER, [_row("C1", legal=("N", "en"))]), b"")
     with pytest.raises(LoaderError) as raised:
         list(parse(empty_r).stream or [])
     assert "the rr file is empty" in str(raised.value)
