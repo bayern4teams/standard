@@ -161,16 +161,13 @@ def rows_statement(
     )
 
 
-def held_statement(
-    case: ddl.Case, key_shapes: Sequence[Sequence[str]], value: str
-) -> sql.Composed:
+def held_statement(case: ddl.Case, key_shapes: Sequence[Sequence[str]], value: str) -> sql.Composed:
     """The rows of the history that hold `value` (`old_value`: put back by an interrupted undo, or
     never written, so not skipped; `new_value`: not put back). Counted once before the first chunk
     and once after the last, because a chunk moves the rows it puts back into other block ranges.
     Each history row is joined under the key shape of its own chunk (RT-14)."""
     return sql.SQL(
-        "SELECT count(*) FROM {t} AS t JOIN pg_temp.std_rows h "
-        "ON {join} AND t.{c}::text = h.{v}"
+        "SELECT count(*) FROM {t} AS t JOIN pg_temp.std_rows h ON {join} AND t.{c}::text = h.{v}"
     ).format(
         t=pg.table_name(case),
         join=row_key_join(case, key_shapes),
