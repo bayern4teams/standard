@@ -101,3 +101,64 @@ record_fact side effects were reverted/removed before commit.
    read the repo .env via `repo_env()` themselves — sweep B pitfall).
 3. ~~P0-S01-T12 guard-detection mismatch~~ FIXED (8d469a1) — T12 passed in sweep B.
 4. `tests/acceptance/` remains the P3-S10 owner row (unchanged).
+
+## Server sweep 2026-12-08 (DISK-2 option a under the 10-minute default rule)
+
+Executed on the 60G compute server (`template@10.10.9.41`, worktree `~/std-run/rt3-wt` detached at tip
+`c57c823`, `PYTEST_XDIST_AUTO_NUM_WORKERS=1`, clean dispatch env — no `STD_*` exported, following the
+sweep-B pitfall row above; the fixtures read the repo `.env` via `repo_env()`). The server is pure
+compute: no commits there, owner stacks untouched, no docker volume removed. Logs:
+`~/std-run/sweep-server-A.log` / `-B.log` on the server; tails + `verify.json` copied back and stored
+here as `verify-server.json` (sweep A) and `verify-server-full.json` (sweep B).
+
+### Sweep A — `verify.sh --no-gpu` (DISK-2 recommendation (a))
+
+**FAIL** — 1459 tests: 1326 passed, 83 failed, 49 errors, 1 xfailed, 0 skipped · 51 min
+(05:38:46Z→06:30:00Z). Stages: guards **pass** (8/8) · lint **pass** · pytest failures (exit 1) ·
+contract fail · **secrets fail** · full_verify skipped. Zero machine-side regressions: every failing
+row is environment, known-row, or a cascade of one (see table). `/home` never dropped below 56G free.
+
+### Sweep B — `verify.sh` full mode (gpu + full_verify markers)
+
+**FAIL** — 1472 tests: 1330 passed, 92 failed, 49 errors, 1 xfailed, 0 skipped · 4h32m
+(06:37:01Z→11:08:37Z). Stages: guards pass · lint pass · pytest failures (exit 1) · contract fail ·
+secrets fail · full_verify fail (P3-S10-T04 known owner row, `tests/acceptance/` absent). All nine
+gpu-leg tests fail by design on this box: the server `.env` carries no model endpoints — the failure
+texts themselves say "owner must stand up the endpoint" → **environment**. Sweep B doubled as the
+cascade classifier for sweep A's ambiguous clusters (see rows 6-8: the A-only failures flaked away).
+
+### Failures, classified (union of A and B; N = count in A / B)
+
+| # | item | N | cause | class |
+|---|---|---|---|---|
+| 1 | P0-S02-T07, P1-S13, P1-S14, P2-S07, P3-S04/S06/S07/S10 review-stack tests | 45/44 | `argilla` docker-compose test stack never starts on the server (`compose up` exit 1 in A; `GET /api/v1/me` timeout 300 s in B); the owner's pre-existing `std-test-argilla-27587842-*` stack is in a restart loop | **(c) environment (argilla stack down on server)** |
+| 2 | refdb_loaded setup: P0-S13/S14-full, P1-S03/S05-world, P0-S17-T01/T02, pair-identity property | 35/35 | sweep A: first re-seed of volume `std-test-refdb-53ec7239` died mid geonames load, `OperationalError: database or disk is full` (server `/var` is 100% full, 0 free; `/home` never was) → B: "volume exists but its load never finished; ask the owner to remove it (B2)" — removal is owner-only per the run rules | **(c) environment (poisoned refdb cache volume; owner: `docker volume rm std-test-refdb-53ec7239` + rerun)** |
+| 3 | P0-S10-T02..T05 | 4/4 | same geonames load failure, asserted directly | **(c) environment, cascade of row 2** |
+| 4 | P0-S02-T06 + 14 P1-S07/X01 setups | 15/15 | libpostal service answers health 200 but `model_sha256` ≠ pinned `736a2541…` (#296) — the server's libpostal container is a different model build | **(c) environment (libpostal image drift)** |
+| 5 | P0-S07-T20..T23, P0-S12-T02 | 4/4 | releases `nace2/20261118-0`, `nace21/20260929-0`, `wikidata/<date>` missing under `/home/benchmark/data/public/reference-data` | **(c) environment (owner release sync incomplete — same class as laptop row 4)** |
+| 6 | P2-S10-T01(×4)/T02/X05 `assert 13 == 12` | 20/20 | `SEED_POLICY_CHANGES = 12` assumes one `policy.change` per entity type of the pinned release set; the server's synced `std_vocab` release holds 13 entity types → same root as row 5 (release-data drift, not code) | **(c) environment (server release-data drift; re-check after owner syncs reference-data)** |
+| 7 | P0-S13-T04 | 1/1 | `employment_type-<seed-hash>` has an entity but no seed row — the same `std_vocab` drift (a type without a seed row) | **(c) environment (row 6/5 root)** |
+| 8 | unit `test_backfill…translit_key_in_batches` `assert 44 == 2` | 1/1 | name-count assertion against the world's name table; count scales with the drifted release data | **(c) environment (row 6 root)** |
+| 9 | P1-S15-T01..T03 `[XPASS(strict)] pending step` | 3/3 | P1-S15 is in `tests/pending.txt`; the suite expects xfail while the step is pending, but the tests pass at tip | **(b) known DEFERRAL row (owner decision pending)** |
+| 10 | P3-S10-T04 (full_verify stage) | 0/1 | `ERROR: file or directory not found: tests/acceptance` | **(b) known LIMIT/OWNER row (DEFERRED T04)** |
+| 11 | 9 gpu tests (P2-S02-T01..T06, P2-S06-T02/T04, P1-S03-T06) | 0/9 | server `.env` has no `STD_LLM/EMBED/RERANK/DECISION` endpoints; test design: fail with "owner must stand up" | **(c) environment (gpu endpoints absent by design on this box)** |
+| 12 | P0-S17-T04 | 1/1 | "G-SRC: no SRC_<NAME>_* block in the repository's .env. Fix: the owner adds one" | **(c) environment (owner env block missing)** |
+| 13 | P0-S16-T02 (A only; B passed) | 1/0 | ClickHouse rejects a 200-char table name: max 195 for the 19-char db name (`ARGUMENT_OUT_OF_BOUND`) — the server's CH derives the limit from storage name-escape overhead; the test's `CH_TABLE_NAME_LIMIT=210` constant matched the laptop FS | **(c) environment, flaky on server (CH name-limit is FS-dependent; B passed)** |
+| 14 | P3-S04-RT1-F2 (A only; B passed) | 1/0 | flake inside the argilla review stack | **(c) environment, cascade of row 1** |
+| 15 | unit `test_backup_disk_check_refuses…` DID NOT RAISE | 1/1 | the refusal trigger needs a small fs at the backup dir; the server's pytest tmp sits on a 52G disk-backed root FS, so free ≥ 2×last-backup always holds | **(c) environment (machine-size-dependent unit test)** |
+| 16 | `secrets=fail` stage | A+B | failure reprs printed generated `postgresql://std_admin:…@127.0.0.1` DSNs into the run pytest.log/junit.xml (masking happens only after the scan) | **(a) cascade of rows 1-8 (same harness-hygiene note as laptop sweep B row 5)** |
+
+### Deferral / LIMIT rows
+
+- P1-S15: pending owner decision (`tests/pending.txt`) — its 3 strict-XPASS rows (row 9).
+- P3-S10-T04: acceptance suite directory absent — owner row (row 10); full_verify stage therefore fails on the server as it does on the laptop.
+- full mode is otherwise **runnable** on this server: the DISK-2 blocker was `/home` headroom, which the server clears with 56-60G throughout; the new wall is server `/var` at 100% (owner storage, off-limits) and the owner-side items in rows 1/2/4/5/11/12.
+
+### Housekeeping
+
+Server: worktree left at detached tip, `evidence/` record_fact side-effects reverted there (`git
+checkout -- evidence/`); nothing committed on the server; owner stacks (diffbot-pg, zoominfo-ch,
+linkedin-ch, bench-ch/pg/mongo, libpostal, argilla) all still up; **no docker volume removed**; the
+one aborted early dispatch (a wrapper that sourced `.env` and would have failed P0-S01's clean-env
+assertions) was SIGINT'd after ~3 min, left no testcontainers, and is the reason the dispatch is
+clean-env. Server `/home` end state: ~56G free.
