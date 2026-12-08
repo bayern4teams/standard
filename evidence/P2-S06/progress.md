@@ -61,11 +61,16 @@ Graphs (#164): not used. Gate rerun attempted; the gate cannot start:
 `git log --all --` finds no such path). mutation_gate.py exits 1 with
 "MUTATE.txt missing: the test writer adds it with the step's contract tests" before
 running mutmut, so no mutation.json is produced (none existed for this step before
-either) and there are no survivors to name. FAIL recorded per Q5 (blocked, not fixed:
-MUTATE.txt is test-writer territory, locked to the implementer role). Note for the
+either) and there are no survivors to name. Superseded same day: the test writer
+authored `tests/contract/p2_s06/MUTATE.txt` locked-trivial (dcf5ab4: Modules none /
+Tests none — the contract table marks no test M, 03 §6), the gate rerun exits 0 —
+trivial pass, owner item (see HANDOFF MUT-M): mutation.json is {modules: [], reason:
+"no modules"} without running mutmut, no SURVIVORS.md (no survivors to name);
+match/tier2.py and match/tier3.py stay mutation-uncovered until the owner marks a
+test M. Log: `~/std-logs/p2s06-gate-rerun.log`. Note for the
 lead: the moved code touching this area (`review/` via the shared lock-wait helper,
 c474122) includes `review/queue.py`, a core module (02 §2, 0.90 threshold) that has no
 M-test/MUTATE input anywhere, so this step has zero mutation coverage.
 
-Next: test writer adds tests/contract/p2_s06/MUTATE.txt (modules + M tests, 03 §6 #167)
-or the lead records an owner item; then rerun this gate.
+Next: nothing here; the owner item (HANDOFF MUT-M) decides whether a tier2/tier3
+test gets an M mark.
