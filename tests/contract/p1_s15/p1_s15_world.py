@@ -254,9 +254,7 @@ class ExitWorld:
         before = self.pg_run_work("SELECT coalesce(max(run_id), 0) FROM work.run")
         r = run_std(["run", "--binding", str(binding_id)], self.env)
         assert r.returncode == 0, f"`std run` exited {r.returncode}:\n{out(r)}"
-        runs = self.work_rows(
-            "SELECT * FROM work.run WHERE run_id > %s ORDER BY run_id", [before]
-        )
+        runs = self.work_rows("SELECT * FROM work.run WHERE run_id > %s ORDER BY run_id", [before])
         assert len(runs) == 1, f"`std run` wrote {len(runs)} work.run rows, not 1: {runs}"
         assert (runs[0]["status"], runs[0]["binding_id"]) == ("done", binding_id), runs[0]
         return runs[0]
@@ -387,9 +385,7 @@ def exit_world(
         for name in (f"std.dict_{b_ch}", f"std.ctx_{b_ch}_country"):
             admin.command(f"SYSTEM RELOAD DICTIONARY {name}")
 
-        yield ExitWorld(
-            env, work_db, refdb, pg_db, ch_db, admin, b_atom, b_multi, b_ch, prefix
-        )
+        yield ExitWorld(env, work_db, refdb, pg_db, ch_db, admin, b_atom, b_multi, b_ch, prefix)
 
 
 # --------------------------------------------------------------------------- the CLI parts
