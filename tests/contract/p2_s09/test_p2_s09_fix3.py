@@ -85,21 +85,46 @@ def test_P2_S09_T96_lone_surrogate_escapes_are_refused_at_load(
         rows = [{**r, "context": json.dumps({"note": "\ud800"})} for r in base]
         _put_labels(w, rows)
         name = f"{w.name}-surctx"
-        _refused(w, work_db, w.bench(_cfg(w, name)), name,
-                 "labels/organization.parquet", "line", "context", "surrogate")
+        _refused(
+            w,
+            work_db,
+            w.bench(_cfg(w, name)),
+            name,
+            "labels/organization.parquet",
+            "line",
+            "context",
+            "surrogate",
+        )
 
         # (b) a lone surrogate in an ambiguous candidate id (reaches MAP_SQL).
         rows = [
-            {**r, "status": "ambiguous", "match_type": None,
-             "candidates": json.dumps([
-                 {"authority": w.planted.authority, "id": "X\ud800"},
-                 {"authority": w.planted.authority, "id": w.planted.items[1].concept}])}
-            if r["value_id"] == i0 else r for r in base
+            {
+                **r,
+                "status": "ambiguous",
+                "match_type": None,
+                "candidates": json.dumps(
+                    [
+                        {"authority": w.planted.authority, "id": "X\ud800"},
+                        {"authority": w.planted.authority, "id": w.planted.items[1].concept},
+                    ]
+                ),
+            }
+            if r["value_id"] == i0
+            else r
+            for r in base
         ]
         _put_labels(w, rows)
         name = f"{w.name}-surcand"
-        _refused(w, work_db, w.bench(_cfg(w, name)), name,
-                 "labels/organization.parquet", "line", "candidates", "surrogate")
+        _refused(
+            w,
+            work_db,
+            w.bench(_cfg(w, name)),
+            name,
+            "labels/organization.parquet",
+            "line",
+            "candidates",
+            "surrogate",
+        )
 
         # Control: the untouched labels still run.
         w.write_labels("2.0")
@@ -122,7 +147,9 @@ def test_P2_S09_T97_ambiguous_without_candidates_is_refused_at_load(
         for tag, cands in (("empty", "[]"), ("null", None)):
             rows = [
                 {**r, "status": "ambiguous", "match_type": None, "candidates": cands}
-                if r["value_id"] == i0 else r for r in base
+                if r["value_id"] == i0
+                else r
+                for r in base
             ]
             _put_labels(w, rows)
             name = f"{w.name}-nocand-{tag}"
@@ -131,11 +158,20 @@ def test_P2_S09_T97_ambiguous_without_candidates_is_refused_at_load(
         # Control: an ambiguous row WITH candidates (the guide's shape) still runs, and a
         # skip_unreadable row stays outside the items without a refusal.
         rows = [
-            {**r, "status": "ambiguous", "match_type": None,
-             "candidates": json.dumps([
-                 {"authority": w.planted.authority, "id": w.planted.items[1].concept},
-                 {"authority": w.planted.authority, "id": w.planted.items[2].concept}])}
-            if r["value_id"] == i0 else r for r in base
+            {
+                **r,
+                "status": "ambiguous",
+                "match_type": None,
+                "candidates": json.dumps(
+                    [
+                        {"authority": w.planted.authority, "id": w.planted.items[1].concept},
+                        {"authority": w.planted.authority, "id": w.planted.items[2].concept},
+                    ]
+                ),
+            }
+            if r["value_id"] == i0
+            else r
+            for r in base
         ] + [{**base[0], "status": "skip_unreadable"}]
         _put_labels(w, rows)
         name = f"{w.name}-ok"
@@ -158,8 +194,17 @@ def test_P2_S09_T98_statuses_outside_the_guide_vocabulary_are_refused(
             rows = [{**r, "status": status} for r in base]  # authority ids stay valid
             _put_labels(w, rows)
             name = f"{w.name}-status-{tag}"
-            _refused(w, work_db, w.bench(_cfg(w, name)), name,
-                     "labels/organization.parquet", "line", "status", status, "skip_unreadable")
+            _refused(
+                w,
+                work_db,
+                w.bench(_cfg(w, name)),
+                name,
+                "labels/organization.parquet",
+                "line",
+                "status",
+                status,
+                "skip_unreadable",
+            )
 
         # Control: `skip_unreadable` is in the vocabulary and passes (labeled, invalid and
         # ambiguous are covered by the base rows and T97's control).

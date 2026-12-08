@@ -41,9 +41,16 @@ from support.containers import PgServer, WorkDb
 LONG_NAME = "x" * 300  # a config name the folder-name limit cannot hold (RT C.name_long)
 
 
-def _cfg(w: BenchWorld, name: str, *, extra: str = "", t1: str = "embedders: [], rerankers: [], pool: 50",
-         t2: str = "models: []", t3: str = "models: [], max_tool_calls: 4",
-         ks: str = "[1, 5, 10]") -> Path:  # fmt: skip
+def _cfg(
+    w: BenchWorld,
+    name: str,
+    *,
+    extra: str = "",
+    t1: str = "embedders: [], rerankers: [], pool: 50",
+    t2: str = "models: []",
+    t3: str = "models: [], max_tool_calls: 4",
+    ks: str = "[1, 5, 10]",
+) -> Path:  # fmt: skip
     path = w.env.parent / f"cfg-{name}.yaml"
     path.write_text(
         f"name: {name}\nentity_types: [organization]\nsplit: calibration\n"
@@ -54,7 +61,8 @@ def _cfg(w: BenchWorld, name: str, *, extra: str = "", t1: str = "embedders: [],
 
 
 def _refused(w: BenchWorld, work_db: WorkDb, done: Any, name: str, *needles: str) -> str:
-    """A run that must be refused: one `error:` line with a Fix, no traceback, no folder, no event."""
+    """A run that must be refused: one `error:` line with a Fix, no traceback,
+    no folder, no event."""
     shown = printed(done)
     assert done.returncode != 0, f"{name}: accepted (exit 0):\n{shown[-1500:]}"
     assert "Traceback" not in shown, f"{name}: traceback instead of a message:\n{shown[-1500:]}"
@@ -94,20 +102,51 @@ def test_P2_S09_T90_malformed_label_rows_are_refused_at_load(
         base = label_rows(w.planted, "2.0")
         i0 = w.planted.items[0].value_id
 
-        def go(tag: str, rows: list[dict[str, Any]], needle: str, schema: pa.Schema | None = None) -> None:
+        def go(
+            tag: str, rows: list[dict[str, Any]], needle: str, schema: pa.Schema | None = None
+        ) -> None:
             _put_labels(w, rows, schema)
             name = f"{w.name}-{tag}"
-            _refused(w, work_db, w.bench(_cfg(w, name)), name, "labels/organization.parquet", "line", needle)
+            _refused(
+                w,
+                work_db,
+                w.bench(_cfg(w, name)),
+                name,
+                "labels/organization.parquet",
+                "line",
+                needle,
+            )
 
         go("nullvalue", [{**r, "value": None} for r in base], "value")
         go("nullstatus", [{**r, "status": None} for r in base], "status")
         go("ctxbad", [{**r, "context": "{not json"} for r in base], "context")
         go("ctxlist", [{**r, "context": "[1,2]"} for r in base], "context")
         go("ctxnull", [{**r, "context": "null"} for r in base], "context")
-        go("statusint", [{**r, "status": 1, "context": 2} for r in base], "status", _int_schema("status", "context"))
-        go("ambcandbad", [{**r, "status": "ambiguous", "candidates": "{bad"} if r["value_id"] == i0 else r for r in base], "candidates")  # fmt: skip
-        go("ambcandshape", [{**r, "status": "ambiguous", "candidates": json.dumps([{"authority": 1}])} if r["value_id"] == i0 else r for r in base], "candidates")  # fmt: skip
-        go("nulvalue", [{**r, "value": "x\x00y"} if r["value_id"] == i0 else r for r in base], "NUL")
+        go(
+            "statusint",
+            [{**r, "status": 1, "context": 2} for r in base],
+            "status",
+            _int_schema("status", "context"),
+        )
+        # fmt: off
+        go(
+            "ambcandbad",
+            [{**r, "status": "ambiguous", "candidates": "{bad"} if r["value_id"] == i0 else r
+             for r in base],
+            "candidates",
+        )  # fmt: on
+        # fmt: off
+        go(
+            "ambcandshape",
+            [{**r, "status": "ambiguous", "candidates": json.dumps([{"authority": 1}])}
+             if r["value_id"] == i0 else r for r in base],
+            "candidates",
+        )  # fmt: on
+        go(
+            "nulvalue",
+            [{**r, "value": "x\x00y"} if r["value_id"] == i0 else r for r in base],
+            "NUL",
+        )
 
         # Control: the untouched labels still run.
         w.write_labels("2.0")
@@ -128,7 +167,12 @@ def test_P2_S09_T92_a_gold_that_maps_to_no_current_entity_is_refused_at_load(
         cal = w.planted.items[1].value_id
 
         # (a) a labeled row whose authority_id maps to no current exact entity (RT L.unmappable).
-        rows = [{**r, "authority_id": "NO-SUCH-" + r["authority_id"]} if r["value_id"] == cal and r["authority_id"] else r for r in base]  # fmt: skip
+        # fmt: off
+        rows = [
+            {**r, "authority_id": "NO-SUCH-" + r["authority_id"]}
+            if r["value_id"] == cal and r["authority_id"] else r
+            for r in base
+        ]  # fmt: on
         _put_labels(w, rows)
         name = f"{w.name}-unmapped"
         _refused(w, work_db, w.bench(_cfg(w, name)), name, cal, "authority")
@@ -143,7 +187,9 @@ def test_P2_S09_T92_a_gold_that_maps_to_no_current_entity_is_refused_at_load(
         w.write_labels("2.0")
         name = f"{w.name}-ok"
         folder = w.only_run(w.bench(_cfg(w, name)), name)
-        assert (folder / "predictions.parquet").is_file(), f"the control run wrote no predictions in {folder}"
+        assert (folder / "predictions.parquet").is_file(), (
+            f"the control run wrote no predictions in {folder}"
+        )
 
 
 # --------------------------------------------------------------------------- F4: the output folder
@@ -212,7 +258,9 @@ def test_P2_S09_T93_unknown_config_keys_and_negative_max_tool_calls_are_refused(
         # Control: the smallest legal max_tool_calls (0) still runs.
         name = f"{w.name}-ok"
         folder = w.only_run(w.bench(_cfg(w, name, t3="models: [], max_tool_calls: 0")), name)
-        assert (folder / "recommendation.json").is_file(), f"the control run wrote no recommendation in {folder}"
+        assert (folder / "recommendation.json").is_file(), (
+            f"the control run wrote no recommendation in {folder}"
+        )
 
 
 # --------------------------------------------------------------------------- F11: k bound
@@ -260,7 +308,9 @@ def test_P2_S09_T94_by_lang_and_by_db_carry_tier_0_precision_and_coverage(
                 )
                 assert "accuracy" in systems["tier0"], f"by_{key}[{group}].tier0 lost its accuracy"
                 # own recompute from the raw rows of that group (tier 0, run 0)
-                t0 = [r for r in rows if r["system"] == "tier0" and r["run"] == 0 and r[key] == group]
+                t0 = [
+                    r for r in rows if r["system"] == "tier0" and r["run"] == 0 and r[key] == group
+                ]
                 decided = [r for r in t0 if r["answer_match_type"] is not None]
                 own_prec = sum(r["correct"] for r in decided) / len(decided) if decided else None
                 own_cov = len(decided) / len(t0) if t0 else None
