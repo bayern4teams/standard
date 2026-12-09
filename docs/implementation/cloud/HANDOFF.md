@@ -691,3 +691,4 @@ Append `[PHASE n DONE]`, `[BLOCKED]` and `[PHASES 0-3 COMPLETE]` entries here; t
 ## Final report
 
 (written after phase 3)
+- 2026-12-09 STOP lead: owner paused the session. Master resume record: ~/std-local/RESUME-2026-12-09.md (local untracked); children's own: ~/std-logs/RESUME-P3-GATES.md + RESUME-P0-S07.md. Local==remote b8d47c9, guards green; two MUT-M gate legs unfinished mid-run (P3-S05 needs 0.876->0.9-or-all-adjudicated; P3-S07 run-2 unscored; P0-S07 wt4 clean rerun owed — wt3 not scorable, contaminated selection). On continue: follow the resume files verbatim. Owner queue unchanged (prune word, swapfile offer, standing rows + CI push).
