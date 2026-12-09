@@ -1,0 +1,15 @@
+# artifact honesty (evidence files vs each other + disk)
+authorities only in T01 sql: ['nace2', 'nace21']
+version mismatches (shared codes): none
+T02 sql rows: 12 | refdata-vs-T02sql mismatches: none | types equal: True
+db row: [46500484787, 8656563] | refdata: {'stdref': 46500484787, 'stdwork': 8656563}
+top relations above post-run reading: none
+refdata top-relations names == sql names: True
+
+# disk sha recompute + shared-code checks (probe_evidence2)
+T01 sql active rows: 19 | refdata authorities: 17
+code sets equal: False
+sha refdata-vs-T01sql mismatches: none
+t01 ok set == active sql set: True | gated: {'wikidata'}
+disk sha256(SHA256SUMS) mismatches: none (all 17 recomputed equal)
+Traceback (most recent call last):

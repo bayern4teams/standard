@@ -1,0 +1,7 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_P0_S17_T01_every_source_has_an_active_release_with_the_sha256_of_its_sums _
+phase 0 cannot exit while a gate is open. Open gates: handoff-02 terms (#214): wikidata. Fix: the owner downloads or approves the release (90-owner-actions.md §1-§2), registers it, and reruns verify.sh
+=========================== short test summary info ============================
+FAILED tests/contract/p0_s17/test_p0_s17_exit.py::test_P0_S17_T01_every_source_has_an_active_release_with_the_sha256_of_its_sums
+1 failed, 3 deselected in 2.02s

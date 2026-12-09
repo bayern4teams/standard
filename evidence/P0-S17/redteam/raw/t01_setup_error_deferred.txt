@@ -1,0 +1,12 @@
+check_cloud_deferred exit: 0
+DEFERRED P0-S17-T01 Owner gate
+check_cloud_deferred: OK (1 deferred)
+check_contract_ran (deferred) exit: 1
+NOT RUN P0-S17-T02 tests.contract.p0_s17.test_p0_s17_exit::test_P0_S17_T02_refdata_json_equals_the_tests_own_sql
+NOT RUN P0-S17-T04 tests.contract.p0_s17.test_p0_s17_acceptance::test_P0_S17_T04_profile_run_on_every_source_database_writes_nothing
+check_contract_ran: FAIL. These contract tests must run and pass in this stage (-m 'not gpu and not libpostal and not acceptance and not full_verify'). Find what deselected or changed them (a conftest.py, a plugin, addopts in pyproject.toml) and remove it.
+check_contract_ran (no deferred) exit: 1
+NOT PASSED P0-S17-T01 tests.contract.p0_s17.test_p0_s17_exit::test_P0_S17_T01_every_source_has_an_active_release_with_the_sha256_of_its_sums
+NOT RUN P0-S17-T02 tests.contract.p0_s17.test_p0_s17_exit::test_P0_S17_T02_refdata_json_equals_the_tests_own_sql
+NOT RUN P0-S17-T04 tests.contract.p0_s17.test_p0_s17_acceptance::test_P0_S17_T04_profile_run_on_every_source_database_writes_nothing
+check_contract_ran: FAIL. These contract tests must run and pass in this stage (-m 'not gpu and not libpostal and not acceptance and not full_verify'). Find what deselected or changed them (a conftest.py, a plugin

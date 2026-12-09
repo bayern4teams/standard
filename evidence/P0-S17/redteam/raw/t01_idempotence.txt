@@ -1,0 +1,3 @@
+T01 reruns A/B: both exit 1 with the owner-gate fail (wikidata), junit identical modulo time: True
+junit failure message (A): Failed: phase 0 cannot exit while a gate is open. Open gates: handoff-02 terms (#214): wikidata. Fix: the owner downloads or approves the release (90-owner-acti
+after the runs, git status evidence/P0-S17 shows no change to t01_sources.json/sql (byte-identical rewrite).

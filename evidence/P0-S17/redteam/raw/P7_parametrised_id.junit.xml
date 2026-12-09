@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites><testsuite name="pytest" tests="1" errors="0" failures="1" skipped="0">
+<testcase classname="tests.contract.p0_s12.test_x" name="test_P0_S12_T05[diffbot]" time="0.1"><failure message="whatever" type="AssertionError">traceback text...</failure></testcase>
+</testsuite></testsuites>

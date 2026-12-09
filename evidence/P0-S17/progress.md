@@ -123,3 +123,19 @@ any probe or test (see the T04 proof below and `evidence/acceptance-2026-12-05/`
   and the profile commands open no write path at all.
 - Cache volume `std-test-refdb-357229ba` purged after the run (Q4 resource rule); the older
   `std-test-refdb-47c5c248` (pre-existing, B2) left for the owner.
+
+## Red team (round 1, 2026-12-09, laptop, heads 03298a4→96a1f11)
+
+Graphs (#164): not used — one CLI flag, one 78-line module, three test files, two guard scripts, read directly.
+
+Done:
+
+- Wrote `evidence/P0-S17/REDTEAM.md` (round 1) + scripts/raw under `evidence/P0-S17/redteam/`.
+- Summary: 9 PASS, 1 FAIL, 2 LIMIT, 1 OWNER, 2 DEFERRED. Verdict FAIL: **F1** — the committed `refdata.json` (2026-11-09 run) lists 17 authorities while the active set is 19 (`nace2`/`nace21` joined via decision #287 after the artifact was written); fix = regenerate on the server (rerun T02), no code change. **O1** (owner): 60 §5 defers owner-gate IDs by name alone, so a setup ERROR of T01/T04 (disk, OOM, docker) defers as "Owner gate" and a cloud run reports passed with the exit gate never executed — message-based classification would need a plan change. **L1/L2** are guard limits for the lead's HANDOFF list (name-squat deferral; the 3×-disk gate blocks volume-reuse re-runs).
+- Re-runs: T01 ×2 on volume 357229ba — red exactly as the owner gate expects (wikidata/#214 open), junit identical modulo time, evidence files rewritten byte-identical. T04's G-SRC path ran only in an `.env`-less worktree (this repo `.env` has live SRC blocks; never connected to).
+- Guards (`run_all.sh --cloud <merge-base>`): runs 1+2 exit 1 (7/8) — `check_contract_untouched` failed on sibling LEAD commits `3d26d65`/`ce859ea` touching `docs/decision-log.md` (not P0-S17); after sibling 96a1f11 added their owner-1 allowlist entries, the third run `raw/guards_final.log` is the certified 8/8.
+- Not done here: whole-step verify (T02 seed needs the server), `refdata.json` count re-verify against its source DB (both DEFERRED (local), commands in REDTEAM.md).
+
+Next: lead/owner action on F1 (server T02 rerun) and O1; round 2 re-checks only F1 (and re-runs verify.sh itself).
+
+Open questions: none for the verifier.

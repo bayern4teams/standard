@@ -1,0 +1,7 @@
+E                                                                        [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_P0_S17_T01_every_source_has_an_active_release_with_the_sha256_of_its_sums _
+refdb_loaded: free disk 7.7 GB is below the needed 8.0 GB (3x the release folder, 03 §3, G2); free space before the full load
+=========================== short test summary info ============================
+ERROR tests/contract/p0_s17/test_p0_s17_exit.py::test_P0_S17_T01_every_source_has_an_active_release_with_the_sha256_of_its_sums
+3 deselected, 1 error in 0.17s

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites><testsuite name="pytest" tests="1" errors="0" failures="1" skipped="0">
+<testcase classname="tests.redteam.test_squat" name="test_P0_S17_T01_squat" time="0.1"><failure message="deliberately hostile failure, nothing to do with gates" type="AssertionError">traceback text...</failure></testcase>
+</testsuite></testsuites>

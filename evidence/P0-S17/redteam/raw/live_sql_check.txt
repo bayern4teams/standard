@@ -1,0 +1,9 @@
+live active rows: 19 | committed T01 sql rows: 19
+live-vs-t01sql identical (code,version,sha256): True
+authorities in refdata.json missing live: []
+authority field mismatches (17 shared): none
+live nace rows: [('nace2', '20261118-0', {'rows': 4967, 'errors': [], 'records': 996, 'deferred': 0, 'excluded': 3971, 'reloaded': 1992, 'unresolved': [], 'errors_count': 0, 'aggregate_code': 0, 'crosswalk_rows': 0, 'unresolved_count': 0, 'unresolved_empty_code': 0}), ('nace21', '20260929-0', {'rows': 4056, 'errors': [], 'records': 1047, 'deferred': 0, 'excluded': 3009, 'reloaded': 0, 'unresolved': [], 'errors_count': 0, 'aggregate_code': 0, 'crosswalk_rows': 0, 'unresolved_count': 0, 'unresolved_empty_code': 0})]
+total entities on volume: 21452 -> seeded
+entity-type mismatches vs refdata.json: ['country', 'industry', 'language', 'location', 'occupation', 'organization', 'technology']
+live sizes stdref/stdwork: [24603645619, 9544207] | refdata.json: {'stdref': 46500484787, 'stdwork': 8656563}
+live top10 relations == refdata.json top10: False

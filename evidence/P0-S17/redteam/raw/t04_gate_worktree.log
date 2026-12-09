@@ -1,0 +1,7 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____ test_P0_S17_T04_profile_run_on_every_source_database_writes_nothing ______
+G-SRC: no SRC_<NAME>_* block in the repository's .env. Fix: the owner adds one block per input database, with a read-only user (90-owner-actions.md §3), then reruns verify.sh
+=========================== short test summary info ============================
+FAILED tests/contract/p0_s17/test_p0_s17_acceptance.py::test_P0_S17_T04_profile_run_on_every_source_database_writes_nothing
+1 failed in 0.29s

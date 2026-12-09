@@ -1,0 +1,50 @@
+== P1_t01_open_gate_owner_id: exit=0 expect['DEFERRED P0-S17-T01 Owner gate'] -> MATCH
+DEFERRED P0-S17-T01 Owner gate
+check_cloud_deferred: OK (1 deferred)
+== P2_t01_arbitrary_message: exit=0 expect['DEFERRED P0-S17-T01 Owner gate'] -> MATCH
+DEFERRED P0-S17-T01 Owner gate
+check_cloud_deferred: OK (1 deferred)
+== P3_release_allowed_source: exit=0 expect['DEFERRED P0-S17-T02 Release gated'] -> MATCH
+DEFERRED P0-S17-T02 Release gated
+check_cloud_deferred: OK (1 deferred)
+== P4_release_notallowed_source: exit=1 expect['NOT DEFERRABLE'] -> MATCH
+NOT DEFERRABLE P0-S17-T02: release geonames/2025 missing (looked in /data/releases/geonames/2025)
+check_cloud_deferred: FAIL. Fix the test or the code; only the classes of 60-cloud-run.md §5 may be deferred, and the lead never extends them.
+== P5_release_mixed_sources: exit=1 expect['NOT DEFERRABLE'] -> MATCH
+NOT DEFERRABLE P0-S17-T02: release ror/1.0 missing and release naics2022/22 missing
+check_cloud_deferred: FAIL. Fix the test or the code; only the classes of 60-cloud-run.md §5 may be deferred, and the lead never extends them.
+== P6_name_squat: exit=0 expect['DEFERRED P0-S17-T01 Owner gate'] -> MATCH
+DEFERRED P0-S17-T01 Owner gate
+check_cloud_deferred: OK (1 deferred)
+== P7_parametrised_id: exit=0 expect['DEFERRED P0-S12-T05 Owner gate'] -> MATCH
+DEFERRED P0-S12-T05 Owner gate
+check_cloud_deferred: OK (1 deferred)
+== P8_interrupt_error_other: exit=1 expect['NOT DEFERRABLE'] -> MATCH
+NOT DEFERRABLE P0-S02-T03: KeyboardInterrupt
+check_cloud_deferred: FAIL. Fix the test or the code; only the classes of 60-cloud-run.md §5 may be deferred, and the lead never extends them.
+== P9_near_miss_id: exit=1 expect['NOT DEFERRABLE'] -> MATCH
+NOT DEFERRABLE tests.contract.p0_s17.test_z::test_P0_S17_T01b_x: hostile near miss
+check_cloud_deferred: FAIL. Fix the test or the code; only the classes of 60-cloud-run.md §5 may be deferred, and the lead never extends them.
+== P10_all_ok: exit=0 expect['OK (0 deferred)'] -> MATCH
+check_cloud_deferred: OK (0 deferred)
+== P11_truncated: exit=1
+:
+                ~~~~~~~~^^^^^^
+  File "/usr/lib/python3.14/xml/etree/ElementTree.py", line 1223, in parse
+    tree.parse(source, parser)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/xml/etree/ElementTree.py", line 577, in parse
+    self._root = parser._parse_whole(source)
+                 ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+xml.etree.ElementTree.ParseError: unclosed token: line 3, column 0
+
+== P12_missing: exit=1
+th).getroot().iter("testcase"):
+                ~~~~~~~~^^^^^^
+  File "/usr/lib/python3.14/xml/etree/ElementTree.py", line 1223, in parse
+    tree.parse(source, parser)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/xml/etree/ElementTree.py", line 566, in parse
+    source = open(source, "rb")
+FileNotFoundError: [Errno 2] No such file or directory: 'evidence/P0-S17/redteam/raw/nope.xml'
+
