@@ -463,6 +463,25 @@ def test_P3_S05_T91_merge_accepted_performs_in_the_reviewers_direction_and_notes
             "the out-of-pair item merged anyway"
         )
 
+        # a SECOND out-of-pair item after the first: the loop must continue past the first note
+        # (kill for `x_merge_accepted__mutmut_9`: with the note only ever on the last row, a
+        # `break` in its branch renders the identical text; this row makes the note non-last)
+        e5 = plant_entity_of_type(w.ref_url, entity_type)
+        e6 = plant_entity_of_type(w.ref_url, entity_type)
+        sid4 = plant_suggestion(w, e5, e6, {"planted": "p3-s05 mutants case 4"})
+        accept(w, sid4, into=b)  # `b` is neither e5 nor e6 (and already a survivor)
+        res = owner_call(lambda: merge_accepted(s, "boss", "human"))
+        assert res.ok, f"the second note run: {res.name}: {res.text}"
+        assert res.text == (
+            f"nothing to perform; suggestion {sid1}: entity {a} is already merged into {b}; "
+            f"suggestion {sid2}: entity {e2} is already merged into {e1}; "
+            f"suggestion {sid3}: into {a} is neither entity {e3} nor {e4}; "
+            f"suggestion {sid4}: into {b} is neither entity {e5} nor {e6}"
+        ), f"the out-of-pair notes, second item last: {res.text!r}"
+        assert not redirect_of(w, e5) and not redirect_of(w, e6), (
+            "the second out-of-pair item merged anyway"
+        )
+
 
 def test_P3_S05_T92_external_map_rows_move_to_the_survivor_with_via_merge(
     refdb: PgServer, work_db: WorkDb, tmp_path: Path
