@@ -63,3 +63,7 @@ e44b0bd07fa85e81a1e2b14e88283f74bf43f237 path docs/implementation/cloud/LOCAL_VE
 738c5eb2e571f11f7bb2b71a8c485aa7c386724e path tests/support/containers.py # owner ruling #296 libpostal-to-box; owner option-1 allowlist authority
 738c5eb2e571f11f7bb2b71a8c485aa7c386724e path tests/contract/p1_s07/p1_s07_world.py # owner ruling #296 libpostal-to-box; owner option-1 allowlist authority
 aa35e1ccc2f5c3128016718cd835081cf2f6a8c3 path docs/implementation/30-phase-2.md # owner ruling #297/#299 2026-12-08 MUT-M: P2-S06 T01+T02 M marks in the plan contract table; owner option-1 allowlist authority (lead-authorized execution of #299); flagged for the lead's vehicle of the plan edit
+3d26d652cda30900fc65375c38b94f6aced67f49 path docs/decision-log.md # # owner rulings #297/#298 2026-12-08 (decision lines); header allowlist referenced pre-amend shas, corrected here per owner option-1 authority
+ce859eac0f0a0f76a1fcc20a62d781aea029ee45 path docs/decision-log.md # # owner ruling #299 2026-12-08 (decision line); same pre-amend-sha correction
+42970ca909ef4c7a9f4650c6d19161479eb93379 path docs/implementation/40-phase-3.md # # owner ruling #297/#299 MUT-M: P3-S05 T01+T03 M marks in the plan contract table
+a0a3fb6ba3ee622bf8ce17d1deb8027c58dad758 path docs/implementation/40-phase-3.md # # owner ruling #297/#299 MUT-M: P3-S07 T01-T04 M marks in the plan contract table
