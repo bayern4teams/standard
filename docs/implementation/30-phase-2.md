@@ -272,8 +272,8 @@ After tier 2 and tier 3, **every value stays `needs_review`** (or `ambiguous`/`u
 
 | ID | M | Given / When / Then |
 |---|---|---|
-| T01 | gpu | Tier 2 on 50 values: every value has k suggestion rows with 5 option probabilities each, summing to 1 ± 1e-3. The value's mapping state is unchanged. |
-| T02 | gpu | Tier 3 on 20 values: every suggestion has a transcript. Every tool call in it was executed by our code: the test cross-checks each call against `std`'s tool log, which lists the calls. Every `entity_id` in the answer exists in `stdref`. |
+| T01 | M (gpu) | Tier 2 on 50 values: every value has k suggestion rows with 5 option probabilities each, summing to 1 ± 1e-3. The value's mapping state is unchanged. |
+| T02 | M (gpu) | Tier 3 on 20 values: every suggestion has a transcript. Every tool call in it was executed by our code: the test cross-checks each call against `std`'s tool log, which lists the calls. Every `entity_id` in the answer exists in `stdref`. |
 | T03 | — | The family rule: tier 2 and tier 3 models registered with the same family → refused. |
 | T04 | gpu | The tier-3 prompt never contains tier 2's answer: the test captures the prompts from `std`'s request log (it records prompt texts in a debug mode enabled by `STD_LOG_PROMPTS=1`) and asserts that no tier-2 probability or answer string appears. |
 | T05 | — | Tools: a `search_reference` with `entity_type='organization'` calls no embedder (request log). `get_children` caps at 50. A tool call with an unknown tool name is answered with an error message, not an exception. |
