@@ -200,3 +200,58 @@ gate exit 0. No SURVIVORS.md: mutmut did not run, so there are no named survivor
 
 Next: owner item (MUT-M) decides whether T01-T05 get an M; until then this step has no
 mutation coverage of its core modules.
+
+## MUT-M gate cycle (#297/#299, executed 2026-12-09)
+
+Graphs (#164): not used (gate files, `propagate.py`, `pit.py`, `lockwait.py` and the mutants
+read directly).
+
+Run history (flock `/tmp/std-heavy-2.lock`; `PYTEST_XDIST_AUTO_NUM_WORKERS=1`; hermetic env;
+logs `~/std-logs/mutm-gate-P3-S07-*.log`):
+
+- r1 (ended 10:59:29): "no progress for 300 s (hang)" on `propagate.py` — ENVIRONMENT: the
+  hang window overlaps the kernel OOM storm (kills 10:56:50 and 10:59:26-30,
+  `journalctl -k`; pair 10:59:29 gate hang vs 10:59:26-30 kills). Not scored.
+- r2 (ended 14:10:33, after the 11:11:34 last kill — a clean leg, scored):
+  `propagate.py` kill_rate **0.838** (98 killed / 19 survived, 117 mutants) < 0.90 FAIL;
+  `pit.py` kill_rate **0.908** (108/11) rate OK; both FAIL on the same 30 core survivors
+  unnamed in `SURVIVORS.md` (the file did not exist). Triage + kills: TEST 580263c
+  strengthens the selected family nodes in `tests/contract/p3_s07/test_p3_s07_mutants.py`
+  (no new node ids; all 4 nodes green against clean code,
+  `~/std-logs/mutm-newtests-s07f.log`, 4 passed; 25 of the 30 killable, the other 5 adjudicated):
+  - T90 confirms a column action over the mode-R binding and pins the exact refusal line
+    (kills `x_propagate__mutmut_14` and the three `'confirmed'` message mutants 29/31/32);
+  - T91 pins the exact redacted failure reason (kills 70/71/74), asserts `failed == 1` on a
+    second failing propagate (kills 80/81; `failed = 1` (79) adjudicated equivalent in
+    SURVIVORS.md), and adds the #285-9 give-up arm through propagate's own lock (real second
+    session, `std_lock_wait_s=2`, `SystemExit(1)`, pinned lock name + holder pid + surviving
+    STARTED row — kills the autocommit mutants 4/6/7 and the `lockwait.acquire` argument
+    mutants 43/44/45/54/55);
+  - T92 pins the answer keys `binding_id`/`value`/`date` (kills the six JSON key renames
+    89-94), the half-open boundary at the exact closing instant (kills `x_at__mutmut_41`) and
+    a planted propagation-only value (kills `x_at__mutmut_54`).
+  5 mutants adjudicated per-mutant in `evidence/P3-S07/SURVIVORS.md` (`x_at__mutmut_1` tz
+  guard, `x_at__mutmut_71/98` truthiness guards, `x_propagate__mutmut_79` failed-count,
+  `x_propagate__mutmut_97` SQL keyword case) plus the 25 kill-assert rows so a re-survivor
+  is still named.
+- r3 (15:22:39 -> 16:03:31): reported kill_rate 1.0 PASS, but ENVIRONMENT — 154 of 236
+  mutants scored as mutmut `timeout` (ALL 119 of pit, killed=0) with a docker daemon
+  ReadTimeout trace at the log tail: leaked fixture stacks from finished cycles (~105
+  postgres/argilla/es containers, invisible `std-test-*`-named ones included) had saturated
+  the daemon and drive the box to MemAvailable 1.0G mid-leg (no kernel kill,
+  `journalctl -k` since 14:30 empty). The timeouts are fixture-startup failures, not test
+  kills. Containers + volumes swept by age per std-run-ops (warm `std-test-refdb-357229ba`
+  kept), MemAvailable back to 22G. Not scored.
+- r4 (clean-box rerun; first attempt 16:24 killed mid-mutate by the owner session stop —
+  not scored; rerun 18:01:38 -> 18:28:16 at 27964e4, mem=20G, all 236 mutants checked, log
+  `~/std-logs/mutm-gate-P3-S07-4.log`): `propagate.py` kill_rate **0.991** (115 killed + 1
+  timeout / 117, 1 survivor) and `pit.py` kill_rate **0.983** (117/119, 2 survivors) — both
+  >= 0.90 **PASS**, gate exit 0. The 30 r2 survivors collapsed 30 -> 3: 27 died to the
+  TEST 580263c asserts — including two the r2 triage had adjudicated as equivalent
+  (`x_at__mutmut_98`, `x_propagate__mutmut_79`), killed in r4 by the strengthened
+  neighbouring asserts; the 3 remaining are exactly the adjudicated equivalents
+  in `evidence/P3-S07/SURVIVORS.md` (`x_at__mutmut_1` tz guard, `x_at__mutmut_71`
+  truthiness guard, `x_propagate__mutmut_97` SQL keyword case). No new survivors — no
+  SURVIVORS.md changes needed.
+
+Next: step closed — r4 is the final scored leg for P3-S07.
