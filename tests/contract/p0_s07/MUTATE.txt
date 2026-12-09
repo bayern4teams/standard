@@ -6,6 +6,12 @@
 # not listed, as P0-S01, P0-S04, P0-S05 and P0-S06 did not list cli.py.
 # Tests: the M tests of the step's contract table (T06, T07; the others load real releases or
 # run a first and a second load).
+# Widened 2026-12-08 per owner ruling #297 ("widen P0-S07 selection") and #299 ("P0-S07: Yes:
+# skos.py + seed.py added, gate rerun now"): the SKOS-RDF loader added in 9dde7a0 and the core
+# seed.py trust table (9003ddf nace kinds, 02 §2) move from "moved-but-ungated" (evidence/
+# P0-S07/progress.md, Q5 rerun) into the gated module list. The M tests stay T06/T07: seed.py and
+# skos.py mutants are exercised through tests/unit and tests/property, which [tool.mutmut]
+# already selects (03 §6).
 module src/standard/refdata/stage.py
 module src/standard/refdata/loaders/isco.py
 module src/standard/refdata/loaders/isic.py
@@ -13,5 +19,7 @@ module src/standard/refdata/loaders/cip.py
 module src/standard/refdata/loaders/iscedf.py
 module src/standard/refdata/loaders/isced.py
 module src/standard/refdata/loaders/naics.py
+module src/standard/refdata/loaders/skos.py
+module src/standard/refdata/seed.py
 test P0-S07-T06
 test P0-S07-T07
