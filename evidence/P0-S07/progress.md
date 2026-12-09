@@ -398,3 +398,33 @@ Run history (all under flock /tmp/std-heavy-2.lock, PYTEST_XDIST_AUTO_NUM_WORKER
   so no pyproject edit is needed.
 - wt3 rerun from ee9ed50 (same clean-worktree recipe, MemAvailable pre-check >=8G, flock):
   log ~/std-logs/mutm-gate-P0-S07-wt3.log; score recorded below when it completes.
+  VERDICT (child-2, 2026-12-09): NOT scoreable. wt3's mutmut-stats.json was stale/
+  cross-contaminated (P3-S05 tests inside the P0-S07 selection; kill tests present in the
+  reachability map yet the run recorded register x3 + seed_types x2 as survived by tests
+  that must fail them). Its "24 killable vs 19 adjudicate" triage is void; the survivor
+  classes in RESUME-P0-S07.md (scratch) supersede it. wt3 numbers are never quoted as scores.
+
+## wt4 cycle (child-2, 2026-12-09)
+
+- Stage-1: full-file pytest of tests/unit/test_refdata_seed_mutants.py (the rewritten,
+  monkeypatch-free guard-clean version; 10 tests) GREEN: 10 passed rc=0, 17:46:02-17:46:24,
+  log ~/std-logs/p0s07-seed-fullfile-20261209-174602.log. TEST commit 2f7a9b8; guards
+  run_all.sh --cloud 3bd0067d exit 0 8/8 (~/std-logs/p0s07-guards-2f7a9b8.log).
+- wt4 attempt #1 at 2f7a9b8 (fresh detached worktree + fresh uv-synced venv; cache-freshness
+  verified by construction, no .mutmut/mutants before the run; flock + MemAvailable>=8G):
+  ENVIRONMENT ABORT, not a verdict. Stats stage failed 18:29:30:
+  tests/contract/p0_s06/test_p0_s06_fetch.py::test_P0_S06_T06_disk_check_refuses_below_twice_the_size
+  does a real HEAD of PSL_URL (publicsuffix.org) -> httpx ConnectError "Temporary failure in
+  name resolution"; "failed to collect stats. runner returned 1", GATE_EXIT=1, mem=23G.
+  OOM law checked: kernel kills 18:21:19/18:21:20 hit fusermount3 + "Isolated Web Co"
+  (unrelated processes), no kills near 18:29:30 -> not OOM-correlated. Root cause: the host's
+  l2tp VPN ("VPN connection 3", ppp0) went path-dead ~18:29 while NetworkManager still
+  reported it active, blackholing all egress via a stale metric-50 ppp0 default; eth0's
+  gateway (10.10.9.1) has no WAN either. Reconnect needs the VPN password (not stored ->
+  owner action; agent-side deactivate left the VPN down at 21:08 for owner reactivation).
+  Disk watched throughout (min 7.3G, floor respected; age sweep 18:24 per std-run-ops,
+  volume std-test-refdb-357229ba preserved). Attempt #1 worktree wiped per fresh-run rule.
+- Next (blocked on network): rerun wt4 at 2f7a9b8 via
+  ~/.hermes/cache/scratch/p0s07_wt4_gate.sh, score ONLY a run passing
+  p0s07_wt4_sanity.py (fresh stats key + zero must-kill survivors); then rewrite
+  SURVIVORS.md from the scored run's 🙁 list (seed per mutant, skos, stage, loaders).
