@@ -74,3 +74,23 @@ M-test/MUTATE input anywhere, so this step has zero mutation coverage.
 
 Next: nothing here; the owner item (HANDOFF MUT-M) decides whether a tier2/tier3
 test gets an M mark.
+
+## OWNER: MUT-M — T01 + T02 marked M, gate OWNER-pending (2026-12-08)
+
+Graphs (#164): not used (MUTATE.txt stub and progress read raw).
+
+Owner decisions #297/#299 (2026-12-08): "P2-S06: Mark T01 + T02 (gpu) M; gate runs on the box
+after prune" — the owner explicitly overrides the 03 §6 slow-tests-are-not-M convention for this
+step. Done: the plan's P2-S06 contract table rows T01/T02 now read "M (gpu)" (aa35e1c, allowlisted
+in 2ae1b5d, lead vehicles the plan edit after); `tests/contract/p2_s06/MUTATE.txt` rewritten from
+the "Modules: none" stub to `match/tier2.py` + `match/tier3.py` + T01/T02, its header recording
+the owner override.
+
+OWNER: the gate is OWNER-PENDING — NOT run here (needs the box pruned state, #299) and no kill
+score is claimed; `evidence/P2-S06/mutation.json` still holds the earlier trivial pass
+(`{"modules": [], "reason": "no modules"}`), not a result for this selection. Facts the box run
+must resolve first: `src/standard/match/tier2.py` and the T01 contract test do not exist on this
+branch yet (tier 2 unimplemented, owner scope), and `[tool.mutmut]` selection does not yet name
+the two M node IDs (03 §6).
+
+Next: nothing here; the box gate run is the owner's after the prune.

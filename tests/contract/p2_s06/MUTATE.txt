@@ -1,7 +1,19 @@
 # Mutation gate input for P2-S06 (03-test-strategy.md §6). LOCKED.
-# Modules: none. The plan names `match/tier2.py` and `match/tier3.py` (core), but no test of its
-# contract table is marked M (T01, T02, T04 are "gpu" — slow tests are not M, 03 §6; T03, T05, T06
-# are "—"), and 03 §6 fails a MUTATE.txt with modules and no M test, so none is listed (as for
-# P3-S04, P3-S05 and P3-S07). The step has no mutation coverage of the two modules; this is an
-# owner item (evidence/P2-S06/progress.md, HANDOFF MUT-M): marking a test M is a change of the plan.
-# Tests: none.
+# Owner ruling #297 (MUT-M approved, 2026-12-08: "mark M tests for ... P2-S06") and #299
+# (execution scope: "Mark T01 + T02 (gpu) M; gate runs on the box after prune") supersede this
+# file's earlier "Modules: none" stub: the owner explicitly overrides the 03 §6 convention that
+# slow (gpu) tests are not M for this step, and marks T01 + T02 M in the plan's P2-S06 table.
+# OWNER-PENDING: this gate has NOT been run and no kill score is claimed. #299 requires the box
+# pruned state; it runs there. evidence/P2-S06/mutation.json still records the earlier trivial
+# pass ({"modules": [], "reason": "no modules"}), not a result for this selection.
+# Facts the box run must resolve first (owner/lead items, recorded honestly here):
+#  - src/standard/match/tier2.py does not exist on impl/phases-0-3 yet (tier 2 unimplemented;
+#    T01's contract test was skipped by the owner's tier-2 scope decision);
+#  - pyproject.toml [tool.mutmut] pytest_add_cli_args_test_selection does not yet name the two
+#    M test node IDs, which the gate requires (03 §6).
+# Modules: the step's two modules named by the plan, match/tier2.py and match/tier3.py (core, 02 §2).
+# Tests: T01, T02 of the P2-S06 contract table (M per #299).
+module src/standard/match/tier2.py
+module src/standard/match/tier3.py
+test P2-S06-T01
+test P2-S06-T02
