@@ -62,3 +62,4 @@ e44b0bd07fa85e81a1e2b14e88283f74bf43f237 path docs/implementation/cloud/LOCAL_VE
 33908280e8255eee72caf9bbfba99b24d3ab55e1 path docs/implementation/cloud/LOCAL_VERIFY.md # owner ruling #296 libpostal-to-box; owner option-1 allowlist authority
 738c5eb2e571f11f7bb2b71a8c485aa7c386724e path tests/support/containers.py # owner ruling #296 libpostal-to-box; owner option-1 allowlist authority
 738c5eb2e571f11f7bb2b71a8c485aa7c386724e path tests/contract/p1_s07/p1_s07_world.py # owner ruling #296 libpostal-to-box; owner option-1 allowlist authority
+aa35e1ccc2f5c3128016718cd835081cf2f6a8c3 path docs/implementation/30-phase-2.md # owner ruling #297/#299 2026-12-08 MUT-M: P2-S06 T01+T02 M marks in the plan contract table; owner option-1 allowlist authority (lead-authorized execution of #299); flagged for the lead's vehicle of the plan edit
