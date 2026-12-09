@@ -369,3 +369,32 @@ reverted, not committed. Log: ~/std-logs/q5-gate-P0-S07.log, gate exit 0.
   edit to MUTATE.txt/pyproject selection (owner question MUT-M, 8e1446e, is the route).
 
 Next: nothing for this rerun; lead triages SURVIVORS.md if desired.
+\n
+## MUT-M gate widening, #297/#299 (owner 2026-12-08, executed 2026-12-09)
+
+Owner ruling widened MUTATE.txt (committed 68e8340): modules + `refdata/loaders/skos.py`
+(non-core, >=0.75) and + `refdata/seed.py` (CORE, 02 §2, >=0.90); M tests stay T06/T07.
+
+Run history (all under flock /tmp/std-heavy-2.lock, PYTEST_XDIST_AUTO_NUM_WORKERS=1; logs
+~/std-logs/mutm-gate-P0-S07*.log):
+
+- r2/r3 (2026-12-09, ENVIRONMENT, not verdicts): kernel OOM-killed 13 processes 10:56:50,
+  10:59:26-30, 11:11:00, 11:11:34 (journalctl -k, 27G box, 1G swap). Timestamp pairs:
+  r2 stats fail (mutmut run stage.py exited 1) logged 11:01:58 vs kills 10:56:50/10:59:26-30;
+  r3 `failed to collect stats. runner returned 1` logged 11:12:28 vs kills 11:11:00/11:11:34.
+  Not scored per the lead OOM directive (2026-12-09); containers swept by age, reran.
+- r4 (11:48, CONTAMINATED, not scored): run from the main repo while the working copy's
+  pyproject held sibling uncommitted p3_s05/p3_s07 M node IDs; the log shows
+  tests/contract/p3_s05/test_p3_s05_mutants.py inside the P0-S07 selection. The COMMITTED
+  selection is clean; the gate was rerun from a detached worktree
+  (.hermes/cache/scratch/p0s07-gate-wt) so only committed files feed the run.
+- wt2 (clean worktree at 68e8340, start 12:03:57 MemAvailable=21G, log wt2): FIRST widened
+  run, honest result: stage 0.9085 PASS, loaders 1.0, skos 0.8286 PASS (24 survivors,
+  non-core), seed.py 0.6965 FAIL (276 killed + 4 timeout / 402, 107 survived, 15 no-tests):
+  seed paths no selected test drove (run/seed_release/write_names/attachments/allocate).
+- Survivor cycle (03 §6, #100 real seams only): TEST commit ee9ed50 adds
+  tests/unit/test_refdata_seed_mutants.py (8 tests, all pass against clean code; guards
+  run_all exit 0, log mutm-guards-ee9ed50.log). tests/unit is inside the mutmut selection,
+  so no pyproject edit is needed.
+- wt3 rerun from ee9ed50 (same clean-worktree recipe, MemAvailable pre-check >=8G, flock):
+  log ~/std-logs/mutm-gate-P0-S07-wt3.log; score recorded below when it completes.
