@@ -1,0 +1,69 @@
+{
+  "cloud": true,
+  "deferred": [],
+  "end": "2026-12-09T09:08:49Z",
+  "git_sha": "03298a4cedba3072d35223ad22de16a9490555c9",
+  "gpu_models": {},
+  "guard_base": "3bd0067d38b0d01edc3860b732e2d8a78fe61ae0",
+  "guards": {
+    "check_contract_untouched": "pass",
+    "check_evidence": "pass",
+    "check_new_todos": "pass",
+    "check_no_mocks": "pass",
+    "check_no_secrets": "pass",
+    "check_skips": "pass",
+    "check_sql_building": "pass",
+    "check_test_quality": "pass"
+  },
+  "host": "kali",
+  "images": {
+    "refdb": "pgvector/pgvector:0.8.7-pg17-trixie@sha256:7a7e9f22015b67edb4bef5c59daeebcd7e74bfa570df6ce60ae01237c8648a84",
+    "ryuk": "testcontainers/ryuk:0.8.1@sha256:bf3f74a47dee0acda89aba4b2fc9c7fdcf994a084db02a2d06566f07baae022e",
+    "src_ch": "clickhouse/clickhouse-server:26.8.2.7@sha256:fa394da808cc53f76d0344429421d6c422a6ee85fe7450135c0e3cff4df9bcbb",
+    "src_pg": "postgres:16.15-trixie@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d",
+    "tmpfs": "postgres:16.15-trixie@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d"
+  },
+  "mode": "cloud",
+  "mutation": {
+    "modules": [],
+    "pass": true,
+    "reason": "no modules",
+    "step": "P1-S15",
+    "unreached_tests": []
+  },
+  "no_gpu": false,
+  "seed": 4251659448,
+  "stages": {
+    "accept": "skipped",
+    "contract": "fail",
+    "deferral": "pass",
+    "full_verify": "skipped",
+    "guards": "pass",
+    "lint": "pass",
+    "mutation": "pass",
+    "pytest": "failures (exit 1)",
+    "secrets": "pass"
+  },
+  "start": "2026-12-09T08:55:06Z",
+  "status": "failed",
+  "step": "P1-S15",
+  "suites": {
+    "pytest": {
+      "errors": 0,
+      "failed": 0,
+      "passed": 102,
+      "skipped": 0,
+      "tests": 102,
+      "xfailed": 0
+    }
+  },
+  "totals": {
+    "errors": 0,
+    "failed": 0,
+    "passed": 102,
+    "skipped": 0,
+    "tests": 102,
+    "xfailed": 0
+  },
+  "worktree_dirty": false
+}

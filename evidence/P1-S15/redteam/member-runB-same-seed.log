@@ -1,0 +1,30 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.15, pytest-9.1.1, pluggy-1.7.0
+std test seed: STD_TEST_SEED=4251659448 (set it to reproduce this run)
+rootdir: /home/bayern/Projects/standard
+configfile: pyproject.toml
+plugins: xdist-3.8.0, timeout-2.4.0, hypothesis-6.170.5
+timeout: 3600.0s
+timeout method: signal
+timeout func_only: False
+created: 1/1 worker
+1 worker [4 items]
+
+xFFF                                                                     [100%]
+=================================== FAILURES ===================================
+___ test_P1_S15_T01_second_run_needs_no_matcher_on_any_of_the_three_bindings ___
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+[XPASS(strict)] pending step
+__ test_P1_S15_T02_apply_then_undo_gives_every_binding_its_table_back_exactly __
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+[XPASS(strict)] pending step
+_____ test_P1_S15_T03_apply_clones_no_table_and_the_writeback_guard_passes _____
+[gw0] linux -- Python 3.13.15 /home/bayern/Projects/standard/.venv/bin/python
+[XPASS(strict)] pending step
+--- generated xml file: /home/bayern/.hermes/cache/scratch/rt-p1s15-runB.xml ---
+=========================== short test summary info ============================
+FAILED tests/contract/p1_s15/test_p1_s15_exit.py::test_P1_S15_T01_second_run_needs_no_matcher_on_any_of_the_three_bindings
+FAILED tests/contract/p1_s15/test_p1_s15_exit.py::test_P1_S15_T02_apply_then_undo_gives_every_binding_its_table_back_exactly
+FAILED tests/contract/p1_s15/test_p1_s15_exit.py::test_P1_S15_T03_apply_clones_no_table_and_the_writeback_guard_passes
+======================== 3 failed, 1 xfailed in 51.79s =========================
+runB_exit=1

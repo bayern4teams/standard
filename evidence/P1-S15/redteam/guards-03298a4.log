@@ -1,0 +1,27 @@
+== guard check_no_mocks
+check_no_mocks: OK
+== guard check_contract_untouched
+check_contract_untouched: cloud mode, commits 3bd0067d38b0d01edc3860b732e2d8a78fe61ae0..HEAD
+check_contract_untouched: OK
+== guard check_evidence
+check_evidence: OK
+== guard check_no_secrets
+check_no_secrets: OK (base 3bd0067d38b0d01edc3860b732e2d8a78fe61ae0)
+== guard check_new_todos
+check_new_todos: OK — no new TODO/FIXME added vs 3bd0067d38b0d01edc3860b732e2d8a78fe61ae0
+== guard check_test_quality
+check_test_quality: OK
+== guard check_skips
+check_skips: OK
+== guard check_sql_building
+check_sql_building: OK
+== guard summary
+  check_no_mocks: pass
+  check_contract_untouched: pass
+  check_evidence: pass
+  check_no_secrets: pass
+  check_new_todos: pass
+  check_test_quality: pass
+  check_skips: pass
+  check_sql_building: pass
+guards_exit=0

@@ -1,0 +1,24 @@
+== X1_deferral (expect: NOT DEFERRABLE) exit=1
+NOT DEFERRABLE P1-S15-T01: [XPASS(strict)] pending step
+NOT DEFERRABLE P1-S15-T02: [XPASS(strict)] pending step
+NOT DEFERRABLE P1-S15-T03: [XPASS(strict)] pending step
+check_cloud_deferred: FAIL. Fix the test or the code; only the classes of 60-cloud-run.md §5 may be deferred, and the lead never extends them.
+== X2_deferral (expect: OK, blind) exit=0
+check_cloud_deferred: OK (0 deferred)
+== X2_ran_pending (expect: OK, blind) exit=0
+check_contract_ran: OK (0 contract tests passed or deferred)
+== X2b_ran_no_pending (expect: NOT RUN x3) exit=1
+NOT RUN P1-S15-T01 tests.contract.p1_s15.test_p1_s15_exit::test_P1_S15_T01_second_run_needs_no_matcher_on_any_of_the_three_bindings
+NOT RUN P1-S15-T02 tests.contract.p1_s15.test_p1_s15_exit::test_P1_S15_T02_apply_then_undo_gives_every_binding_its_table_back_exactly
+NOT RUN P1-S15-T03 tests.contract.p1_s15.test_p1_s15_exit::test_P1_S15_T03_apply_clones_no_table_and_the_writeback_guard_passes
+check_contract_ran: FAIL. These contract tests must run and pass in this stage (-m 'not full_verify'). Find what deselected or changed them (a conftest.py, a plugin, addopts in pyproject.toml) and remove it.
+== X3_deferral (expect: OK, blind) exit=0
+check_cloud_deferred: OK (0 deferred)
+== X3_ran_pending (expect: OK, blind) exit=0
+check_contract_ran: OK (0 contract tests passed or deferred)
+== X4a_deferral (expect: DEFERRED) exit=0
+DEFERRED P1-S15-T01 Release gated
+check_cloud_deferred: OK (1 deferred)
+== X4b_deferral (expect: NOT DEFERRABLE) exit=1
+NOT DEFERRABLE P1-S15-T01: release foo/20261118-0 missing under STD_DATA_DIR/releases
+check_cloud_deferred: FAIL. Fix the test or the code; only the classes of 60-cloud-run.md §5 may be deferred, and the lead never extends them.

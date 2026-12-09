@@ -46,3 +46,24 @@ P3-S10 T04).
 Graphs note (E1, #164): codebase-memory has no indexed project for this working directory (the
 runtime reported it), so the reuse map came from `search_files`/reads over the locked step
 directories — the graphs would have added nothing the greps did not.
+
+## Red team (2026-12-09)
+
+Done: round 1 (`REDTEAM.md`), 11 rows: 8 PASS, 0 FAIL, 0 LIMIT, 2 OWNER, 1 DEFERRED.
+Guards `run_all.sh --cloud` at `03298a4`: 8/8, exit 0 (raw in `redteam/`). The task's attack
+family ran end to end: the strict-XPASS seam (crafted JUnit into both locked guards, the live
+XPASS at `03298a4`, the planted-regression mask probe `xfailed` in `p1_s15` vs `FAILED` in
+`p1_s12`), the member-evidence independence of the gate (nothing reads member `verify.json`/
+`REDTEAM.md`; T04 mtime-gates its own fresh artifact), interrupted runs (live SIGINT: xdist
+exit 1 + passed-only JUnit + deferral guard OK — caught only by `check_contract_ran`, which is
+blind for pending steps), re-run idempotence (same seed twice, new seed once: identical), and
+exit-code/argument discipline (three bad-arg cases exit 2, no side effect). Next: the two
+OWNER rows wait on the owner's `tests/pending.txt` decision (same decision as the sweep's
+row-9 DEFERRAL); RT-ALL-01's full cloud re-run is deferred on this machine's disk (5G floor,
+Docker root on the repo FS) — command recorded in REDTEAM.md row 1. Head note for the lead:
+branch head `acfa560` fails `check_contract_untouched` (LEAD commits `3d26d65`/`acfa560` touch
+`docs/decision-log.md`), so no cloud verify can pass stage 1 until those are split.
+Not used (E1): no indexed graph project for this directory; location came from
+`search_files`/reads over the locked files.
+Open questions for the lead: none new — both OWNER rows are the already-parked pending.txt
+decision; plus the head-note commit split above.
