@@ -1,6 +1,21 @@
 # Mutation gate input for P3-S07 (03-test-strategy.md §6). LOCKED.
-# Modules: none. The plan names `writeback/propagate.py` and `entities/pit.py` (core), but no test of its
-# contract table is marked M (T01 to T05 are all "—"), and 03 §6 fails a MUTATE.txt with modules and no M
-# test, so none is listed (as for P3-S04 and P3-S05). The step has no mutation coverage of the two
-# modules; this is an owner item (evidence/P3-S07/progress.md): marking a test M is a change of the plan.
-# Tests: none.
+# Modules: `writeback/propagate.py` and `entities/pit.py` — the step's two modules, both core
+# (02 §2: `writeback/*`, `entities/*`), so the gate threshold is 0.90 for each and every core
+# survivor must be named in evidence/P3-S07/SURVIVORS.md. Several `module` lines are supported:
+# the gate runs `mutmut run` once per module (as P0-S07 lists stage.py plus six loaders).
+# Tests: T01 to T04, marked M by the owner (decision #297, 2026-12-08: "MUT-M: approved as
+# recommended — mark M tests for P3-S05/P3-S07/P2-S06, widen P0-S07 selection"; execution scope
+# per decision #299, 2026-12-08: P3-S07 "T01–T04 — propagation paths + the PIT row that alone
+# exercises pit.py; T05 (mode-R) unmarked"). T05 stays unmarked per #299. T01 and T02 exist once
+# per database (pg and ch); every test drives the commands through `tests/support/cli.py::run_std`,
+# which runs in-process under mutmut (#143), and uses planted small worlds only (no full reference
+# load), so they are fast per 03 §6.
+# Lead item: the pyproject.toml [tool.mutmut] selection needs the six node ids of T01 to T04
+# (T01/T02 exist per database) in an IMPL commit (house pattern 244944e — a TEST commit may not
+# change pyproject).
+module src/standard/writeback/propagate.py
+module src/standard/entities/pit.py
+test P3-S07-T01
+test P3-S07-T02
+test P3-S07-T03
+test P3-S07-T04

@@ -229,10 +229,10 @@ Rules:
 
 | ID | M | Given / When / Then |
 |---|---|---|
-| T01 | — | A review approval on a mode-D PostgreSQL binding automatically updates the source rows (no extra command). The ClickHouse ALIAS shows the new ID after the pull command (dictionary reloaded). |
-| T02 | — | Merge propagation: the rows written with A's ID now show B, on PostgreSQL and ClickHouse. |
-| T03 | — | The source DB is stopped during propagation: the mapping change persists, `writeback_pending` has the binding, and `--pending` after restart writes it. |
-| T04 | — | PIT. Sequence: t0 run (tier 0 → E1), t1 review changes it to E2, t2 merge E2→E3. `at` t0+ε → E1; t1+ε → E2 (survivor E2); t2+ε → E2 written, survivor E3. Each answer lists the events. |
+| T01 | M | A review approval on a mode-D PostgreSQL binding automatically updates the source rows (no extra command). The ClickHouse ALIAS shows the new ID after the pull command (dictionary reloaded). |
+| T02 | M | Merge propagation: the rows written with A's ID now show B, on PostgreSQL and ClickHouse. |
+| T03 | M | The source DB is stopped during propagation: the mapping change persists, `writeback_pending` has the binding, and `--pending` after restart writes it. |
+| T04 | M | PIT. Sequence: t0 run (tier 0 → E1), t1 review changes it to E2, t2 merge E2→E3. `at` t0+ε → E1; t1+ε → E2 (survivor E2); t2+ε → E2 written, survivor E3. Each answer lists the events. |
 | T05 | — | Mode R: propagation writes nothing (03 §10 proof) and reports "stdwork only". |
 
 ---
