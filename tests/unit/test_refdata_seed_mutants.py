@@ -52,8 +52,7 @@ def active_release_id(url: str, authority: str) -> int:
 def external_ids(url: str, *external_ids: str) -> dict[str, int]:
     rows = query(
         url,
-        "SELECT external_id, concept_id FROM ref.external_concept "
-        "WHERE external_id = ANY(%s)",
+        "SELECT external_id, concept_id FROM ref.external_concept WHERE external_id = ANY(%s)",
         [list(external_ids)],
     )
     return {r[0]: int(r[1]) for r in rows}
@@ -95,8 +94,11 @@ def insert_concept(
             cid,
             release_id,
             json.dumps(
-                {"names": [{"kind": kind, "text": f"name {external_id}", "lang": "en"}],
-                 "attributes": {}, "parents": []}
+                {
+                    "names": [{"kind": kind, "text": f"name {external_id}", "lang": "en"}],
+                    "attributes": {},
+                    "parents": [],
+                }
             ),
             "unit-test",
         ],
@@ -169,9 +171,20 @@ def test_seed_command_builds_entities_names_and_the_event_for_a_cip_release(
         assert load(env, "cip2020", "2020").returncode == 0
         rid = active_release_id(ref_url, "cip2020")
         ids = external_ids(ref_url, "01", "01.01", "01.02")
-        # write_names rules on staged content (D22 dedup for 0101, lang "" -> NULL for 0102).
-        put_names(ref_url, ids["01"], [{"kind": "cip_title", "text": "Agri A", "lang": "en"}])
+        # write_names rules on staged content (D22 dedup NOT at the end of the list for 0101 —
+        # a name after a duplicate is still written; lang is stored verbatim, "" -> NULL).
+        put_names(
+            ref_url,
+            ids["01"],
+            [
+                {"kind": "cip_title", "text": "Agri A", "lang": "en"},
+                {"kind": "cip_title", "text": "Agri A2", "lang": "en"},
+            ],
+        )
         put_names(ref_url, ids["01.01"], [{"kind": "cip_title", "text": "Agri B two", "lang": ""}])
+        put_names(
+            ref_url, ids["01.02"], [{"kind": "cip_title", "text": "Agri C alt", "lang": "en"}]
+        )
         first = run_std(["refdata", "seed"], env)
         second = run_std(["refdata", "seed"], env)
         assert first.returncode == 0, out(first)
@@ -184,10 +197,12 @@ def test_seed_command_builds_entities_names_and_the_event_for_a_cip_release(
         assert entities == [("field_of_study", "cip", "active", 3)]
         events_rows = query(
             work_db.admin_url(),
-            "SELECT event_id, payload FROM work.decision_event WHERE action = 'entity.seed'",
+            "SELECT event_id, subject_kind, subject_id, payload FROM work.decision_event "
+            "WHERE action = 'entity.seed'",
         )
         assert len(events_rows) == 1
-        event_id, payload = events_rows[0]
+        event_id, subject_kind, subject_id, payload = events_rows[0]
+        assert (subject_kind, subject_id) == ("release", str(rid))  # the event's subject line
         assert payload["authority"] == "cip2020"
         assert payload["release_id"] == rid
         assert payload["concept_types"] == list(seed.SEED)
@@ -206,10 +221,14 @@ def test_seed_command_builds_entities_names_and_the_event_for_a_cip_release(
             "ORDER BY c.external_id, n.source_kind, n.name",
         )
         title_0101 = [r for r in names if r[0] == "01" and r[5] == "cip_title"]
-        assert [r[1] for r in title_0101] == ["Agri A"]  # D22: the duplicate was skipped once
+        assert [r[1] for r in title_0101] == ["Agri A", "Agri A2"]  # D22: the duplicate was
+        # skipped and the name AFTER it (Agri A2) was still written (dedup must not break)
         by_key = {(r[0], r[5]): r for r in names}
         assert by_key[("01.01", "cip_title")][3] is None  # lang "" -> NULL
         assert by_key[("01.01", "cip_title")][1] == "Agri B two"
+        assert by_key[("01", "cip_title")][3] == "en"  # a real lang survives (never NULLed)
+        langs = {r[1]: r[3] for r in names if r[0] == "01.02"}
+        assert langs["Agri C alt"] == "en"  # per-row lang, not the first row's
         assert by_key[("01", "cip_title")][4] == "common" and by_key[("01", "cip_title")][6]
         assert by_key[("01", "cip_code")][4] == "code" and by_key[("01", "cip_code")][6]
         for ext, name, norm, _lang, _t, kind, _tr, translit, _e in names:
@@ -226,9 +245,7 @@ def test_seed_type_flag_selects_the_seed_rows_by_entity_type(
     """`--type` filters `seed_types` on the seed table's *entity type* (row[0]), not the
     subtype: `occupation` seeds nothing here, `field_of_study` seeds exactly the cip codes."""
     data = tmp_path / "data"
-    write_release(
-        data, "cip2020", "2020", cip_files([["01", "01", "New", "Agri A", "d"]])
-    )
+    write_release(data, "cip2020", "2020", cip_files([["01", "01", "New", "Agri A", "d"]]))
     with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
         assert load(env, "cip2020", "2020").returncode == 0
         none_run = run_std(["refdata", "seed", "--type", "occupation"], env)
@@ -368,8 +385,7 @@ def test_seed_attaches_chain_concepts_through_crosswalks_end_to_end(
         seeded = run_std(["refdata", "seed"], env)
         assert seeded.returncode == 0, out(seeded)
         assert seeded.stdout == (
-            "std refdata seed:\nisic5: 6 entities, 0 attached\n"
-            "isic4: 3 entities, 2 attached\n"
+            "std refdata seed:\nisic5: 6 entities, 0 attached\nisic4: 3 entities, 2 attached\n"
         )
         own = {c: e for c, e, m, v in maps_of(ref_url, list(five.values())) if v == "seed"}
         assert maps_of(ref_url, list(four.values())) == [
@@ -402,8 +418,11 @@ def test_seed_attaches_chain_concepts_through_crosswalks_end_to_end(
             psycopg.connect(app_url_of(refdb, ref_url)) as ref,
             psycopg.connect(work_db.app_url()) as work,
         ):
-            attach = {c: a for c, a in seed.attachments(ref, ridn, seed.seed_types(None)).items()
-                      if c == x4}
+            attach = {
+                c: a
+                for c, a in seed.attachments(ref, ridn, seed.seed_types(None)).items()
+                if c == x4
+            }
             covered = len(
                 query(
                     app_url_of(refdb, ref_url),
@@ -466,11 +485,11 @@ def test_seed_attaches_chain_concepts_through_crosswalks_end_to_end(
         rest = run_std(["refdata", "seed"], env)
         assert rest.returncode == 0, out(rest)
         assert rest.stdout == (
-            "std refdata seed:\nisic4: 0 entities, 1 attached\n"
-            "nace2: 0 entities, 1 attached\n"
+            "std refdata seed:\nisic4: 0 entities, 1 attached\nnace2: 0 entities, 1 attached\n"
         )
-        assert maps_of(ref_url, [n1]) == [(n1, own[five["0111"]], "exact",
-                                          "chain:nace2_isic4+isic4_isic5")]
+        assert maps_of(ref_url, [n1]) == [
+            (n1, own[five["0111"]], "exact", "chain:nace2_isic4+isic4_isic5")
+        ]
         assert maps_of(ref_url, [x3]) == [(x3, own[five["0113"]], "exact", "crosswalk:isic4_isic5")]
         done = run_std(["refdata", "seed"], env)
         assert done.stdout == "std refdata seed:\nnothing to seed\n"
@@ -508,9 +527,29 @@ def test_allocate_takes_the_requested_ids_and_returns_contiguous_runs(
         assert one[0][0] == five[0][1] + 1
 
 
+def test_allocate_merges_contiguous_runs_across_chunk_boundaries(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    """n above `ID_CHUNK` forces two `allocate_entity_ids` chunks (real seam: no test ever
+    patches the constant); `allocate` must still return the single run [first, last] — the
+    coalesce across chunk boundaries is the whole point of the ranges loop (an unmerged or
+    mis-merged range would leak IDs into the seed payload)."""
+    n = seed.ID_CHUNK + seed.ID_CHUNK // 2  # chunks of ID_CHUNK and ID_CHUNK / 2
+    with fresh_stdref(refdb, work_db, tmp_path / "env", tmp_path / "data") as (_env, ref_url):
+        with psycopg.connect(app_url_of(refdb, ref_url)) as ref:
+            first_small = seed.allocate(ref, 3)  # the run the big allocation must continue
+            ranges = seed.allocate(ref, n)
+            ref.commit()
+        assert len(first_small) == 1 and first_small[0][1] - first_small[0][0] == 2
+        assert len(ranges) == 1 and ranges[0][1] - ranges[0][0] == n - 1
+        assert ranges[0][0] == first_small[0][1] + 1  # the sequence was taken in order
+        assert query(ref_url, "SELECT last_value FROM ref.entity_id_seq")[0][0] == ranges[0][1]
+
+
 def test_seed_types_and_the_registered_handler_match_the_plan_tables() -> None:
     """`seed_types` filters the seed table by *entity type*; `register` binds the handler under
-    the exact action name `entity.seed` (read back from the real handler table)."""
+    the exact action name `entity.seed` — read back from the real registry, whose key IS the
+    name argument (a mutated name lands under a different key and `entity.seed` is unknown)."""
     assert seed.seed_types(None) == list(seed.SEED)
     assert seed.seed_types("occupation") == ["esco_occupation", "isco_group", "onet_occupation"]
     assert seed.seed_types("employment_type") == ["employment_type"]
@@ -526,9 +565,7 @@ def test_backfill_translit_batches_walk_the_names_and_fill_the_keys(
     """`backfill_translit_batch` returns (last name_id read, count), moves the cursor on every
     non-empty batch and reports 0 exactly once every name has its key."""
     data = tmp_path / "data"
-    write_release(
-        data, "cip2020", "2020", cip_files([["01", "01", "New", "Agri A", "d1"]])
-    )
+    write_release(data, "cip2020", "2020", cip_files([["01", "01", "New", "Agri A", "d1"]]))
     with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
         assert load(env, "cip2020", "2020").returncode == 0
         seeded = run_std(["refdata", "seed"], env)
@@ -537,6 +574,10 @@ def test_backfill_translit_batches_walk_the_names_and_fill_the_keys(
         assert total_names == 2  # cip_title + cip_code of the one code
         # names seeded before stdref/0009 have no key: emulate that state
         exec_sql(ref_url, "UPDATE ref.entity_name SET translit_name = NULL")
+        name_ids = [
+            int(r[0])
+            for r in query(ref_url, "SELECT name_id FROM ref.entity_name ORDER BY name_id")
+        ]
         seen, after, n = 0, 0, -1
         with psycopg.connect(app_url_of(refdb, ref_url)) as ref:
             while n != 0:
@@ -544,9 +585,12 @@ def test_backfill_translit_batches_walk_the_names_and_fill_the_keys(
                 ref.commit()
                 assert n in (0, 1)
                 if n:
+                    # the cursor must move to the LAST name_id this batch read (no stuck cursor)
                     seen += n
+                    assert after == name_ids[seen - 1]
                     assert seen <= total_names + 1  # a stuck cursor trips this before it spins
         assert seen == total_names
+        assert after == name_ids[-1]  # the final cursor is the last name read, not `after`
         assert query(
             ref_url, "SELECT count(*) FROM ref.entity_name WHERE translit_name IS NULL"
         ) == [(0,)]
@@ -556,15 +600,51 @@ def test_backfill_translit_batches_walk_the_names_and_fill_the_keys(
         ]
 
 
+def test_seed_attaches_nothing_through_a_reverse_pair_off_the_chain(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    """The reverse-pair branch of `_attachments` matches the *next* type of the chain only. A
+    row in the LAST hop's file that runs against the chain but whose types fit `chain[i],
+    chain[i-1]` (not `chain[i], chain[i+1]`) is off-chain data: it must not open a path, so the
+    naics2022 concept whose only full-chain route uses that bogus row stays unattached."""
+    data = tmp_path / "data"
+    with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (_env, ref_url):
+        rid = insert_release(ref_url, "nace2", "unit-offchain")
+        n22 = insert_concept(ref_url, "naics2022", "N22", "naics2022_code", rid, "naics_code")
+        a17 = insert_concept(ref_url, "naics2022", "A17", "naics2017_code", rid, "naics_code")
+        k4 = insert_concept(ref_url, "isic4", "K4", "isic4_code", rid, "isic_title")
+        m17 = insert_concept(ref_url, "naics2022", "M17", "naics2017_code", rid, "naics_code")
+        # K4 and M17 already have entities (WITH_ENTITY_SQL demands an exact live map):
+        for concept in (k4, m17):
+            ((eid,),) = query(
+                ref_url,
+                "INSERT INTO ref.entity (entity_id, entity_type, subtype, status, "
+                "created_event_id) VALUES (nextval('ref.entity_id_seq'), 'occupation', "
+                "'naics2017', 'active', 1) RETURNING entity_id",
+            )
+            exec_sql(
+                ref_url,
+                "INSERT INTO ref.entity_external_map (entity_id, concept_id, match_type, "
+                "via, event_id) VALUES (%s, %s, 'exact', 'unit-test', 1)",
+                [eid, concept],
+            )
+        # the honest hops: N22 -> A17 -> K4; the last hop's file (isic4_isic5) holds ONLY the
+        # reversed off-chain row M17 -> K4 (types naics2017 -> isic4): fits chain[2],chain[1],
+        # but not chain[2],chain[3] (isic4 -> isic5) — off-chain, must not open a path.
+        insert_crosswalk(ref_url, "naics2022_naics2017", n22, a17, rid)
+        insert_crosswalk(ref_url, "naics2017_isic4", a17, k4, rid)
+        insert_crosswalk(ref_url, "isic4_isic5", m17, k4, rid)
+        with psycopg.connect(app_url_of(refdb, ref_url)) as ref:
+            assert seed.attachments(ref, rid, seed.seed_types(None)) == {}
+
+
 def test_seed_stops_on_an_unknown_name_kind_with_the_trust_table_message(
     refdb: PgServer, work_db: WorkDb, tmp_path: Path
 ) -> None:
     """A kind missing from the trust table stops the seeding with the coded message, inside the
     `std refdata seed cip2020` failure line, and the event's transaction rolls back."""
     data = tmp_path / "data"
-    write_release(
-        data, "cip2020", "2020", cip_files([["01", "01", "New", "Agri A", "d1"]])
-    )
+    write_release(data, "cip2020", "2020", cip_files([["01", "01", "New", "Agri A", "d1"]]))
     with fresh_stdref(refdb, work_db, tmp_path / "env", data) as (env, ref_url):
         assert load(env, "cip2020", "2020").returncode == 0
         cid = external_ids(ref_url, "01")["01"]
@@ -577,7 +657,8 @@ def test_seed_stops_on_an_unknown_name_kind_with_the_trust_table_message(
         failed = run_std(["refdata", "seed"], env)
         assert failed.returncode == 1
         assert "unknown name kind 'bogus_kind': add it to the trust table " in out(failed)
-        assert "after owner decision" in out(failed)
+        assert "add it to the trust table after owner decision" in out(failed)  # no padding
+        assert "XX" not in out(failed)
         assert "std refdata seed cip2020: event" in out(failed)
         assert query(ref_url, "SELECT count(*) FROM ref.entity") == [(0,)]
         assert query(ref_url, "SELECT count(*) FROM ref.entity_name") == [(0,)]
