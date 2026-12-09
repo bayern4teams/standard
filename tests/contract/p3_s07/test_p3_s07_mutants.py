@@ -28,6 +28,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import p1_s04_world as s04
 import psycopg
 import pytest
 from contract.p3_s04.p3_s04_world import rows
@@ -49,7 +50,8 @@ from support.containers import HttpService, PgServer, WorkDb
 from standard.config import Settings
 from standard.entities.merge import merge as merge_in_proc
 from standard.entities.pit import PitError, at, to_json
-from standard.writeback.propagate import of_event, run_pending
+from standard.values.stream import context_hash
+from standard.writeback.propagate import LOCK_CLASS, of_event, propagate, run_pending
 
 # --------------------------------------------------------------------------helpers
 
@@ -205,15 +207,24 @@ def test_P3_S07_T02_m_typed_merge_propagates_the_merged_rows_to_the_source_in_pr
 def test_P3_S07_T90_mode_r_says_stdwork_only_and_writes_nothing(
     refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path
 ) -> None:
-    """A merge over a binding whose confirmed write mode is R: the summary carries the exact
-    stdwork-only line (with the binding's confirmed/unconfirmed column action), the source is
-    untouched, no batch is made and nothing is queued for retry."""
+    """A merge over a binding whose confirmed write mode is R and whose column action is
+    CONFIRMED (so the stdwork-only line is taken through the mode test, not the confirmation
+    test — the `or not confirmed` arm of `propagate`): the summary carries the exact
+    stdwork-only line (with the confirmed column action), the source is untouched, no batch is
+    made and nothing is queued for retry."""
     tag = new_tag()
     with pg_read_only(refdb, src_pg, work_db, tmp_path, tag, [f"{tag} one"]) as r:
         p = r.prop
         e1 = p.plant(f"{tag} one")
         e2 = plant_skill(p.ref_url, f"{tag} two")
         p.run()
+        s04.run_ok(p.env, ["actions", "suggest", "--binding", str(p.binding_id)])
+        code, printed = s04.owner_run(
+            p.env,
+            s04.action_confirm_args(p.binding_id, in_place=False),
+            s04.action_text(p.binding_id, in_place=False),
+        )
+        assert code == 0, f"`std actions confirm` exited {code}:\n{printed[-2000:]}"
         before = source_counters(r.db)
         s = settings_from(p.env, work_db)
         line = merge_typed(s, e1, e2)
@@ -225,6 +236,10 @@ def test_P3_S07_T90_mode_r_says_stdwork_only_and_writes_nothing(
             (p.binding_id,),
         )[0]
         assert str(mode) == "R", f"the world's write mode: {mode!r}, expected 'R'"
+        assert confirmed, (
+            "the world lost its confirmed column action, so the mode-R arm of propagate was "
+            f"never taken alone: mode {mode!r}, confirmed {confirmed!r}"
+        )
         want = (
             f"binding {p.binding_id}: nothing written (write mode R, column action "
             f"{'confirmed' if confirmed else 'not confirmed'}): results in stdwork only"
@@ -244,6 +259,7 @@ def test_P3_S07_T91_a_failed_write_keeps_the_mapping_and_pending_retries_it(
     work_db: WorkDb,
     argilla: HttpService,
     tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """The failure arm: with the source table gone, the merge keeps the mapping change, says so
     with the plan's message (a real error class in the reason), queues `work.writeback_pending`
@@ -282,6 +298,10 @@ def test_P3_S07_T91_a_failed_write_keeps_the_mapping_and_pending_retries_it(
             "PlanError",
             "PgError",
         }, f"the failure reason does not name a real error class: {detail!r}"
+        assert detail == (
+            "PlanError: column skills_std_id is missing from public.t. Fix: run "
+            f"`std writeback plan --binding {p.binding_id}` and give the script to the DBA (mode D)"
+        ), f"the reason is not the failure's own message, redacted: {detail!r}"
         queued = pending_rows(p.work_url)
         assert [(int(q[0]), str(q[2])) for q in queued] == [(p.binding_id, detail)], (
             f"the pending row: {queued}, expected the same reason the command printed"
@@ -297,6 +317,14 @@ def test_P3_S07_T91_a_failed_write_keeps_the_mapping_and_pending_retries_it(
         )
         assert write_batches(p.work_url, p.binding_id) == 1, "the failed write made a new batch"
 
+        # the same failing binding a second time, straight through `propagate`: exactly one
+        # binding failed (the count, not just its truthiness — the CLI exit code reads it)
+        text2, failed2 = propagate(s, {p.binding_id: event})
+        assert failed2 == 1, (
+            f"a second failing write-back returned failed={failed2}, expected exactly 1: {text2!r}"
+        )
+        assert text2 == failure + f"Detail: {detail}", f"the second failure line: {text2!r}"
+
         pg_run(p.source, ["ALTER TABLE public.t_gone RENAME TO t"])  # the source is back
         text, failed = run_pending(s)
         assert failed == 0, f"the retry failed: {text!r}"
@@ -310,6 +338,38 @@ def test_P3_S07_T91_a_failed_write_keeps_the_mapping_and_pending_retries_it(
         assert (text, failed) == ("no binding is waiting for write-back", 0), (
             f"the empty retry answer: {(text, failed)!r}"
         )
+
+        # the bounded wait of #285-9 seen through `propagate`'s own per-binding lock: a real
+        # second session holds it, so the command gives up after the injected 2 s — exits 1,
+        # prints the one error line naming the holder's backend pid, and the STARTED mark it
+        # wrote before the wait stays in `work.writeback_pending` (autocommit: a rolled-back
+        # session would lose it and the binding would silently stop being retried).
+        holder = psycopg.connect(p.work_url, autocommit=True)
+        holder_pid = int(holder.execute("SELECT pg_backend_pid()").fetchone()[0])
+        holder.execute("SELECT pg_advisory_lock(%s, %s::int)", (LOCK_CLASS, p.binding_id))
+        try:
+            s2 = settings_from(p.env, work_db).model_copy(update={"std_lock_wait_s": 2})
+            with pytest.raises(SystemExit) as raised:
+                propagate(s2, {p.binding_id: None})
+            assert raised.value.code == 1, f"the give-up exit code: {raised.value.code!r}"
+            err = capsys.readouterr().err
+            assert (
+                f"error: write-back of binding {p.binding_id} lock: this command waited 2 s "
+                "for the lock and gives up; " in err
+            ), f"the give-up line: {err!r}"
+            assert f"held by server pid {holder_pid}." in err, (
+                f"the give-up line does not name the holder pid {holder_pid}: {err!r}"
+            )
+            assert "retry later" in err, f"the give-up line has no retry: {err!r}"
+            queued = pending_rows(p.work_url)
+            assert len(queued) == 1 and int(queued[0][0]) == p.binding_id, (
+                f"the STARTED row did not stay through the give-up: {queued}"
+            )
+            assert str(queued[0][2]).startswith("write-back started and not finished"), (
+                f"the pending reason after the give-up: {queued[0][2]!r}"
+            )
+        finally:
+            holder.close()
 
 
 def test_P3_S07_T92_pit_follows_the_chain_and_the_json_rule(
@@ -391,6 +451,79 @@ def test_P3_S07_T92_pit_follows_the_chain_and_the_json_rule(
             f"the mapping valid at t0 after later merges: {answer0['mapping']}"
         )
         assert before["entity"]["survivor"] == e3, "the t2+ answer lost its survivor"
+
+        # the JSON keys of the answer itself (the plan names none; the owner item made the other
+        # tests read key-agnostic, so the three keys below had no owner at all): the answer of
+        # `at()` is the printed document, so its key spellings are the CLI's contract.
+        assert before["binding_id"] == w.binding_id, (
+            f"the binding_id key of the answer: {sorted(before)!r}"
+        )
+        assert before["value"] == first, f"the value key of the answer: {sorted(before)!r}"
+        assert before["date"] == d2.isoformat(), (
+            f"the date key: {before.get('date')!r}, expected {d2.isoformat()!r}"
+        )
+
+        # the half-open mapping rule (`valid_from <= D < valid_to`) at its boundary, and the
+        # empty-valid answer: close the current mapping at one instant and open nothing —
+        # exactly at that instant NOTHING is valid, and the answer says mapping: null.
+        with psycopg.connect(w.work_url, autocommit=True) as conn:
+            vid = int(
+                conn.execute(
+                    "SELECT value_id FROM work.observed_value "
+                    "WHERE binding_id = %s AND norm_value = %s",
+                    (w.binding_id, first),
+                ).fetchone()[0]
+            )
+            close = conn.execute("SELECT clock_timestamp()").fetchone()[0]
+            conn.execute(
+                "UPDATE work.value_mapping SET valid_to = %s "
+                "WHERE value_id = %s AND valid_to IS NULL",
+                (close, vid),
+            )
+        answer = at(s, w.binding_id, first, {}, close)
+        assert answer["mapping"] is None, (
+            f"nothing is valid exactly at the closing instant: {answer['mapping']!r}"
+        )
+        assert answer["entity"]["as_written"] == e1 and answer["entity"]["survivor"] == e3, (
+            f"the written entity and survivor at the closing instant: {answer['entity']}"
+        )
+
+        # the entity answer for a value whose only history row is a propagation row: nothing
+        # was ever WRITTEN for it, so as_written/survivor are null and the names query must
+        # not run at all (an empty entity list). The rows are appended with the test's own
+        # SQL, the way `review_change` writes them — the value_mapping UPDATE trigger keeps
+        # history immutable, so the world must be planted, not rewritten.
+        only = f"{tag} only"
+        with psycopg.connect(w.work_url, autocommit=True) as conn:
+            tier, fingerprint = conn.execute(
+                "SELECT tier, ref_fingerprint FROM work.value_mapping ORDER BY mapping_id LIMIT 1"
+            ).fetchone()
+            ev0 = conn.execute(
+                "INSERT INTO work.decision_event (actor, actor_type, action, subject_kind, "
+                "subject_id) VALUES ('p3s07-reviewer', 'human', 'review.approve', 'value', '0') "
+                "RETURNING event_id"
+            ).fetchone()[0]
+            vid2 = int(
+                conn.execute(
+                    "INSERT INTO work.observed_value (binding_id, norm_value, context_hash, "
+                    "display_value, occurrences) VALUES (%s, %s, %s, %s, 1) RETURNING value_id",
+                    (w.binding_id, only, context_hash({}), only),
+                ).fetchone()[0]
+            )
+            conn.execute(
+                "INSERT INTO work.value_mapping (value_id, state, entity_id, match_type, method, "
+                "tier, ref_fingerprint, event_id, valid_from) "
+                "VALUES (%s, 'resolved', %s, 'exact', 'propagation', %s, %s, %s, now())",
+                (vid2, e1, tier, fingerprint, ev0),
+            )
+        answer = at(s, w.binding_id, only, {}, db_now(w.work_url))
+        assert answer["entity"] == {"as_written": None, "survivor": None, "redirects": []}, (
+            f"a value whose rows are all propagations names an entity: {answer['entity']}"
+        )
+        assert answer["names"] == [], f"names of no entity: {answer['names']!r}"
+        assert answer["mapping"] is not None and int(answer["mapping"]["entity_id"]) == e1, (
+            f"the mapping row of the propagation-only value: {answer['mapping']!r}"
+        )
 
         # the two PitError messages: the naive date is rejected before any DB work; an unseen
         # value answers with the fix, naming the binding and the run.
