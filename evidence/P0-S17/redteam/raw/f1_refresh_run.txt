@@ -1,0 +1,13 @@
+# P0-S17 F1 refresh: T02 report leg re-run on volume std-test-refdb-357229ba (under flock /tmp/std-heavy-2.lock)
+`std refdata status --report` exit 0
+live active authorities: 19 | refdata.json authorities: 19
+authorities code sets equal: True
+authority field mismatches (version/sha256/counts): none
+nace line: nace2 version=20261118-0 sha256=a23398bef31f75e0... counts.records=996
+nace line: nace21 version=20260929-0 sha256=a53599169b0f5393... counts.records=1047
+live-vs-committed-T01-sql identical (code,version,sha256): True
+entity-type rows vs live SQL (13 types): all equal
+database_bytes in [before,after] live readings: OK (live stdref/stdwork = 24603645619/9544207)
+top_relations == live top10: True | sorted desc: True
+skill seeded sanity: current skill names = 645200
+provenance: report regenerated on the laptop against the reused volume std-test-refdb-357229ba (load + partial seed: 22.9 GB stdref); the 46.5 GB full server seed stays deferred D1 (REDTEAM.md).

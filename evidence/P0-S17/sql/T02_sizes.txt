@@ -2,14 +2,14 @@ SELECT pg_database_size('stdref'), pg_database_size('stdwork');
 SELECT n.nspname || '.' || c.relname, pg_total_relation_size(c.oid) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind IN ('r', 'p', 'm') AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast') ORDER BY 2 DESC, 1 LIMIT 10
 
 -- rows (counts, IDs and statuses only; B6)
-[46500484787, 8656563]
-["ref.entity_name", 18905243648]
-["ref.external_concept_version", 11804483584]
-["ref.entity_attribute", 4227973120]
-["ref.entity", 3918725120]
-["ref.entity_external_map", 3057041408]
-["ref.external_concept", 2581946368]
-["ref.entity_relation", 1992638464]
-["ref.concept_crosswalk", 2154496]
+[24603645619, 9544207]
+["ref.external_concept_version", 11809333248]
+["ref.entity_name", 5264121856]
+["ref.entity", 2805235712]
+["ref.external_concept", 2582634496]
+["ref.entity_external_map", 2127159296]
+["ref.concept_crosswalk", 2490368]
+["ref.entity_relation", 2211840]
 ["ref.legal_form", 745472]
 ["ref.authority_release", 98304]
+["ref.authority", 49152]

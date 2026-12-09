@@ -139,3 +139,27 @@ Done:
 Next: lead/owner action on F1 (server T02 rerun) and O1; round 2 re-checks only F1 (and re-runs verify.sh itself).
 
 Open questions: none for the verifier.
+
+## F1 closed (2026-12-09, laptop, T02 report leg re-run, volume std-test-refdb-357229ba)
+
+Graphs (#164): not used — `report.py` and the test's SQL read directly.
+
+- Reran T02's report leg (`std refdata status --report`) under `flock /tmp/std-heavy-2.lock`
+  against the reused volume `std-test-refdb-357229ba`, started exactly as the red-team probe /
+  `refdb_loaded` reuse does (pinned image, init mount, local-socket password reset of the three
+  roles; my container stopped+removed, the volume never touched). The command ran in a scratch
+  `.env` folder — the repository `.env` with the live `SRC_*` blocks was never read. The full
+  `std refdata seed` (46.5 GB stdref) stays the server's deferred D1: /home had 12.5 GB free.
+- `refdata.json` now lists **19 authorities** (was 17): `nace2 20261118-0` (996 records) and
+  `nace21 20260929-0` (1047 records) are present — the same versions/counts the red team's
+  `raw/live_sql_check.txt` saw live. Cross-check (T02's own SQL + the RT-ALL-03 discipline,
+  `raw/f1_refresh_run.txt`): live 19 active rows byte-identical to the committed
+  `sql/T01_active_releases.txt`; all 19 equal the artifact on version/sha256/counts; entity-type,
+  `database_bytes` and top-relations equal the live SQL of the same session.
+- `sql/T02_entity_types.txt` and `sql/T02_sizes.txt` were regenerated from that same session
+  with the step's own `save_sql` (leaving them at the 2026-11-09 server values next to a
+  refreshed `refdata.json` would recreate F1's shape: stale sibling artifacts). The numbers are
+  now this volume's (load + partial seed: stdref 24.6 GB, 645,200 current skill names); the
+  server re-verification of the full-seed sizes stays D2. `entity_types` has 13 rows —
+  `employment_type` (owner #291 Q3) arrived in the migrations after the 2026-11-09 run; report
+  and T02 read `ref.entity_type` live, so artifact and own SQL agree.

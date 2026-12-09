@@ -292,6 +292,42 @@
       "sha256": "89d9ce86e612e01ed6b6a9d46f5019b30ff98238feabd5a100e9e0a89e74c886",
       "version": "2026-11-04"
     },
+    "nace2": {
+      "counts": {
+        "aggregate_code": 0,
+        "crosswalk_rows": 0,
+        "deferred": 0,
+        "errors": [],
+        "errors_count": 0,
+        "excluded": 3971,
+        "records": 996,
+        "reloaded": 1992,
+        "rows": 4967,
+        "unresolved": [],
+        "unresolved_count": 0,
+        "unresolved_empty_code": 0
+      },
+      "sha256": "a23398bef31f75e039a85b6dbcf4f4dce9a826b98b645e08cd8be9be0ef4619f",
+      "version": "20261118-0"
+    },
+    "nace21": {
+      "counts": {
+        "aggregate_code": 0,
+        "crosswalk_rows": 0,
+        "deferred": 0,
+        "errors": [],
+        "errors_count": 0,
+        "excluded": 3009,
+        "records": 1047,
+        "reloaded": 0,
+        "rows": 4056,
+        "unresolved": [],
+        "unresolved_count": 0,
+        "unresolved_empty_code": 0
+      },
+      "sha256": "a53599169b0f5393483fd7811ab894e9154e2fb6fa3eb080410e3d9410d2d31d",
+      "version": "20260929-0"
+    },
     "naics2022": {
       "counts": {
         "aggregate_code": 0,
@@ -511,14 +547,20 @@
     }
   },
   "database_bytes": {
-    "stdref": 46500484787,
-    "stdwork": 8656563
+    "stdref": 24603645619,
+    "stdwork": 9544207
   },
   "entity_types": {
     "country": {
-      "current_names": 44894,
-      "entities": 252,
-      "trusted_names": 44640,
+      "current_names": 0,
+      "entities": 0,
+      "trusted_names": 0,
+      "vector_candidate_names": 0
+    },
+    "employment_type": {
+      "current_names": 0,
+      "entities": 0,
+      "trusted_names": 0,
       "vector_candidate_names": 0
     },
     "field_of_study": {
@@ -528,10 +570,10 @@
       "vector_candidate_names": 6404
     },
     "industry": {
-      "current_names": 29929,
-      "entities": 4448,
-      "trusted_names": 9556,
-      "vector_candidate_names": 29929
+      "current_names": 1660,
+      "entities": 830,
+      "trusted_names": 1660,
+      "vector_candidate_names": 1660
     },
     "job_function": {
       "current_names": 0,
@@ -546,27 +588,27 @@
       "vector_candidate_names": 0
     },
     "language": {
-      "current_names": 16060,
-      "entities": 7928,
-      "trusted_names": 16060,
+      "current_names": 0,
+      "entities": 0,
+      "trusted_names": 0,
       "vector_candidate_names": 0
     },
     "location": {
-      "current_names": 44192533,
-      "entities": 13483365,
-      "trusted_names": 44146664,
+      "current_names": 0,
+      "entities": 0,
+      "trusted_names": 0,
       "vector_candidate_names": 0
     },
     "occupation": {
-      "current_names": 470731,
-      "entities": 4661,
-      "trusted_names": 455332,
-      "vector_candidate_names": 470731
+      "current_names": 402951,
+      "entities": 3658,
+      "trusted_names": 395741,
+      "vector_candidate_names": 402951
     },
     "organization": {
-      "current_names": 4640486,
-      "entities": 3632933,
-      "trusted_names": 4132243,
+      "current_names": 0,
+      "entities": 0,
+      "trusted_names": 0,
       "vector_candidate_names": 0
     },
     "seniority": {
@@ -582,44 +624,40 @@
       "vector_candidate_names": 645200
     },
     "technology": {
-      "current_names": 1141197,
-      "entities": 162893,
-      "trusted_names": 10024,
-      "vector_candidate_names": 1141197
+      "current_names": 0,
+      "entities": 0,
+      "trusted_names": 0,
+      "vector_candidate_names": 0
     }
   },
   "top_relations": [
     {
-      "bytes": 18905243648,
-      "relation": "ref.entity_name"
-    },
-    {
-      "bytes": 11804483584,
+      "bytes": 11809333248,
       "relation": "ref.external_concept_version"
     },
     {
-      "bytes": 4227973120,
-      "relation": "ref.entity_attribute"
+      "bytes": 5264121856,
+      "relation": "ref.entity_name"
     },
     {
-      "bytes": 3918725120,
+      "bytes": 2805235712,
       "relation": "ref.entity"
     },
     {
-      "bytes": 3057041408,
-      "relation": "ref.entity_external_map"
-    },
-    {
-      "bytes": 2581946368,
+      "bytes": 2582634496,
       "relation": "ref.external_concept"
     },
     {
-      "bytes": 1992638464,
-      "relation": "ref.entity_relation"
+      "bytes": 2127159296,
+      "relation": "ref.entity_external_map"
     },
     {
-      "bytes": 2154496,
+      "bytes": 2490368,
       "relation": "ref.concept_crosswalk"
+    },
+    {
+      "bytes": 2211840,
+      "relation": "ref.entity_relation"
     },
     {
       "bytes": 745472,
@@ -628,6 +666,10 @@
     {
       "bytes": 98304,
       "relation": "ref.authority_release"
+    },
+    {
+      "bytes": 49152,
+      "relation": "ref.authority"
     }
   ]
 }
