@@ -163,3 +163,5 @@ Graphs (#164): not used — `report.py` and the test's SQL read directly.
   server re-verification of the full-seed sizes stays D2. `entity_types` has 13 rows —
   `employment_type` (owner #291 Q3) arrived in the migrations after the 2026-11-09 run; report
   and T02 read `ref.entity_type` live, so artifact and own SQL agree.
+- Guards: `scripts/guards/run_all.sh --cloud 3bd0067` ran at 805f8c1: exit 0, 8/8 pass, first run
+  (no sibling churn) — `redteam/raw/f1_guards_run1.log`.
