@@ -1,7 +1,38 @@
 {
-  "modules": [],
+  "modules": {
+    "src/standard/entities/merge.py": {
+      "core": true,
+      "kill_rate": 0.9381818181818182,
+      "pass": true,
+      "problems": [],
+      "survivors": [
+        "standard.entities.merge.x_check_pending__mutmut_4",
+        "standard.entities.merge.x_merge__mutmut_17",
+        "standard.entities.merge.x_merge__mutmut_23",
+        "standard.entities.merge.x_merge__mutmut_25",
+        "standard.entities.merge.x_merge__mutmut_26",
+        "standard.entities.merge.x_merge__mutmut_31",
+        "standard.entities.merge.x_merge__mutmut_6",
+        "standard.entities.merge.x_merge__mutmut_77",
+        "standard.entities.merge.x_merge__mutmut_79",
+        "standard.entities.merge.x_merge__mutmut_8",
+        "standard.entities.merge.x_merge_accepted__mutmut_38",
+        "standard.entities.merge.x_merge_accepted__mutmut_40",
+        "standard.entities.merge.x_merge_accepted__mutmut_41",
+        "standard.entities.merge.x_merge_accepted__mutmut_45",
+        "standard.entities.merge.x_merge_accepted__mutmut_46",
+        "standard.entities.merge.x_merge_accepted__mutmut_56",
+        "standard.entities.merge.x_merge_accepted__mutmut_9"
+      ],
+      "threshold": 0.9,
+      "totals": {
+        "killed": 252,
+        "survived": 17,
+        "timeout": 6
+      }
+    }
+  },
   "pass": true,
-  "reason": "no modules",
   "step": "P3-S05",
   "unreached_tests": []
 }

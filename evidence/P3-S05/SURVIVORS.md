@@ -5,8 +5,14 @@ in-process family `tests/contract/p3_s05/test_p3_s05_mutants.py` reaches the com
 process so mutmut maps it). The gate run of 2026-12-09 13:3x scored 241 of 275 runs killed or
 timed out (kill_rate 0.876, 34 survivors; `~/std-logs/mutm-gate-P3-S05-5.log`); the added
 T93-T95 tests and the pinned prompts/subjects/messages target 16 of the 34 (each kill named
-below; `evidence/P3-S05/mutation.json` of the rerun records the final score). What remains is
-listed per-mutant with its change (mutmut `show`). Numbered string-literal variants shift between
+below). The r7 rerun at 18:01 scored kill_rate 0.938 — 17 died, but
+`x_merge_accepted__mutmut_9` survived again for a real reason its old kill-record line missed:
+in every `merge_accepted` run T91 planted, the out-of-pair suggestion was the LAST row of
+`ACCEPTED_SQL`, so `continue` and `break` render the identical skip text (equivalent on the
+tested inputs); the T91 extension (2c45011) plants a SECOND out-of-pair suggestion, so the
+first note is no longer last and the next gate leg kills it. `evidence/P3-S05/mutation.json`
+of the rerun records the final score. What remains is listed per-mutant with its change
+(mutmut `show`). Numbered string-literal variants shift between
 reruns because mutmut samples a varying number of them; each line names every variant observed
 (draft reason — verifier + owner judgment).
 
@@ -43,7 +49,9 @@ line); `standard.entities.merge.x_merge__mutmut_59` (event subject — pinned su
 `standard.entities.merge.x_merge__mutmut_66` (apply label — T95 names the merge label in the
 poisoned-outbox error); `standard.entities.merge.x_merge__mutmut_92` (one-line summary of a
 zero-mapping merge — T93); `standard.entities.merge.x_merge_accepted__mutmut_9` (loop
-continue/break — the skip-note message); and the six `register` action-string variants
+continue/break — killed only once the note is made non-last; see the header — T91's extended
+second out-of-pair row carries this kill; it survived r7 as equivalent-on-tested-inputs);
+and the six `register` action-string variants
 `standard.entities.merge.x_register__mutmut_1`, `standard.entities.merge.x_register__mutmut_5`,
 `standard.entities.merge.x_register__mutmut_6`, `standard.entities.merge.x_register__mutmut_7`,
 `standard.entities.merge.x_register__mutmut_11`, `standard.entities.merge.x_register__mutmut_12`
