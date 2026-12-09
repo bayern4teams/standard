@@ -153,3 +153,64 @@ F1: merge.check_pending refuses while an unapplied entity.merge names A or B. F2
 - Not verified here (left to verify.sh/CI): the full mutation gate and the P0-S04 schema-list
   evidence files regenerate with any new migration (the batch's sibling migration 0020 already
   dirties them in the working tree).
+
+## MUT-M gate cycle (#297/#299, executed 2026-12-09)
+
+Graphs (#164): not used (gate files, `merge.py` and the mutants read directly).
+
+Run history (flock `/tmp/std-heavy-2.lock`; `PYTEST_XDIST_AUTO_NUM_WORKERS=1`; hermetic env,
+STD_GPU_*/STD_*_URL unset; logs `~/std-logs/mutm-gate-P3-S05-*.log`):
+
+- r1 (10:30) and r3 (10:45): `mutmut run` exited 1 before any verdict; not scored.
+- r2 (10:40): config, not a verdict — the pyproject `[tool.mutmut]` selection did not yet
+  select T01/T03 (fixed by the IMPL selection commits; house pattern 244944e).
+- r4 (11:15, rc=2): within minutes of the kernel OOM storm — 13 processes killed
+  10:56:50, 10:59:26-30, 11:11:00, 11:11:34 (`journalctl -k`, 27G box, 1G swap).
+  ENVIRONMENT pair (11:15:55 gate fail vs 11:11:34 last kill), not scored; containers swept
+  by age (std-run-ops).
+- r5 (ended 13:36): first scored leg, after the storm: `kill_rate 0.876`
+  (235 killed + 6 timeout / 275, 34 survived) < 0.90 **FAIL**, plus 34 core survivors
+  unnamed in `SURVIVORS.md` (the file was written after this leg). Triage: 17 survivors are
+  equivalence/harmless candidates (named per-mutant in `SURVIVORS.md` with change + draft
+  reason); the other 17 are killable (message/pin assertions + the `register` action strings).
+- Survivor cycle (03 §6, #100 real seams only): TEST 1350726 adds T93 (one-line summary of a
+  zero-mapping merge), T94 (the merge re-registers its handlers; a renamed action stops the
+  outbox) and T95 (an `alias.retire` outbox event poisons the apply and names the merge
+  label; the `bogus.action` first drafted is rejected by the `work.action_type` FK — the
+  trigger/FK errors are what the standalone run caught), plus the pinned prompt line, the
+  event subject, the exact self-merge message and the apply label. All 9 nodes green against
+  clean code (`~/std-logs/mutm-newtests-s05g.log`, 9 passed).
+- IMPL b8d47c9 selects the three new nodes in `[tool.mutmut]`. Guards:
+  `run_all.sh --cloud $(git merge-base origin/main HEAD)` 8/8 pass at 580263c and b8d47c9
+  (`~/std-logs/mutm-guards-580263c.log`, `~/std-logs/mutm-guards-b8d47c9.log`; the log at
+  1350726 shows 1 only for the uncommitted sibling p3_s07 test file mid-flight — the
+  untouched-path rule bites mid-cycle; cleared at 580263c).
+- r6 (start 15:17:12 under the heavy lock, mem=14G): the STATS leg died on the pre-existing
+  `tests/unit/test_refdata_live.py` network probe (`IndexError` in its header read,
+  `~/std-logs/mutm-gate-P3-S05-6.log`) — the test passes standalone after (6.3 s) and the P3-S07
+  run that followed passed the same stats leg: a transient network blip, ENVIRONMENT, not
+  scored. (Sibling's `mutm_dns_watch.sh` shows DNS was flaky on this box earlier the same day.)
+- r7 (retry; first attempt 16:10 killed mid-run at 258/275 by the owner session stop —
+  not scored; rerun 17:46:45 -> 18:01:38 at 27964e4, mem=20G, log
+  `~/std-logs/mutm-gate-P3-S05-7.log`): `kill_rate 0.938` (252 killed + 6 timeout / 275,
+  17 survivors) >= 0.90 **PASS**, gate exit 0. All 17 survivors are named in
+  `evidence/P3-S05/SURVIVORS.md`: 16 from the adjudicated table; the 17th,
+  `x_merge_accepted__mutmut_9` (bad-`into` note branch `continue` -> `break`), was named
+  through its kill-record line but survived again — the claim in that line did not hold:
+  in every `merge_accepted` run T91 plants, the out-of-pair suggestion is the LAST row of
+  `ACCEPTED_SQL`, so `break` and `continue` render the identical note text (equivalent on
+  the tested inputs; a real gap, killable by making the note non-last).
+- T91 extended (no new node id): a second out-of-pair accepted suggestion `sid4` after
+  `sid3`, with the full four-note skip text pinned — `continue` and `break` now differ.
+  Standalone green at clean code (`~/std-logs/mutm-t91-kill.log`).
+- r8 first attempt (18:34:47, at 2c45011 with the extended T91): the STATS leg died like
+  r6 did — the pre-existing `tests/contract/p0_s06/test_p0_s06_fetch.py` fetch probe hit a
+  box-wide DNS outage (`httpx.ConnectError: Temporary failure in name resolution`; pair
+  18:35:58 gate fail vs `getent` still failing minutes after; `journalctl -k` clean since
+  18:29, mem 24G). ENVIRONMENT, not scored. The rerun is queued on DNS recovery
+  (`gate_p3s05_r8.sh` -> `~/std-logs/mutm-gate-P3-S05-8.log`); r7 stays the final scored
+  artifact meanwhile — rate 0.938 PASS either way, r8 only retires `mutmut_9` too.
+
+Next: step closed on r7 (0.938 >= 0.90, gate exit 0, every survivor named in
+SURVIVORS.md); the r8 leg, once DNS recovers, is a bonus that also kills
+`x_merge_accepted__mutmut_9`.
