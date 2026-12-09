@@ -1,7 +1,37 @@
 {
-  "modules": [],
+  "modules": {
+    "src/standard/entities/pit.py": {
+      "core": true,
+      "kill_rate": 0.9831932773109243,
+      "pass": true,
+      "problems": [],
+      "survivors": [
+        "standard.entities.pit.x_at__mutmut_1",
+        "standard.entities.pit.x_at__mutmut_71"
+      ],
+      "threshold": 0.9,
+      "totals": {
+        "killed": 117,
+        "survived": 2
+      }
+    },
+    "src/standard/writeback/propagate.py": {
+      "core": true,
+      "kill_rate": 0.9914529914529915,
+      "pass": true,
+      "problems": [],
+      "survivors": [
+        "standard.writeback.propagate.x_propagate__mutmut_97"
+      ],
+      "threshold": 0.9,
+      "totals": {
+        "killed": 115,
+        "survived": 1,
+        "timeout": 1
+      }
+    }
+  },
   "pass": true,
-  "reason": "no modules",
   "step": "P3-S07",
   "unreached_tests": []
 }
