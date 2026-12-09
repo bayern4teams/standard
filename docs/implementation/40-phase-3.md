@@ -172,9 +172,9 @@ Rules:
 
 | ID | M | Given / When / Then |
 |---|---|---|
-| T01 | — | Merge A→B: the redirect exists, `A.status = 'merged'`, the public views resolve A to B, and tier 0 on A's trusted name resolves to B. |
+| T01 | M | Merge A→B: the redirect exists, `A.status = 'merged'`, the public views resolve A to B, and tier 0 on A's trusted name resolves to B. |
 | T02 | — | A merge B→A after A→B is refused (cycle). A merge into a merged entity is refused. A merge across types is refused. |
-| T03 | — | Mappings: every value previously mapped to A is now mapped to B, with the merge event, and its previous row is closed. The PIT query (P3-S07) for a date before the merge still returns A. |
+| T03 | M | Mappings: every value previously mapped to A is now mapped to B, with the merge event, and its previous row is closed. The PIT query (P3-S07) for a date before the merge still returns A. |
 | T04 | — | Chain: X→A existed, and after A→B, `resolve(X) = B`. |
 
 ---

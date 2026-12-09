@@ -1,6 +1,14 @@
 # Mutation gate input for P3-S05 (03-test-strategy.md §6). LOCKED.
-# Modules: none. The plan names `entities/merge.py` (core), but no test of its contract table is marked M
-# (T01 to T04 are all "—"), and 03 §6 fails a MUTATE.txt with modules and no M test, so none is listed
-# (as for P3-S04). The step has no mutation coverage of `entities/merge.py`; this is an owner item
-# (evidence/P3-S05/progress.md): marking a test M is a change of the plan.
-# Tests: none.
+# Modules: `entities/merge.py` — the step's module, a core module (02 §2, `entities/*`), so the
+# gate threshold is 0.90 and every core survivor must be named in evidence/P3-S05/SURVIVORS.md.
+# Tests: T01 and T03, marked M by the owner (decision #297, 2026-12-08: "MUT-M: approved as
+# recommended — mark M tests for P3-S05/P3-S07/P2-S06, widen P0-S07 selection"; execution scope
+# per decision #299, 2026-12-08: P3-S05 "T01 + T03 — merge core + mappings/PIT-closure"). T02
+# (refusals) and T04 (chain) stay unmarked per #299. Both tests drive `std entity merge` through
+# `tests/support/cli.py::run_std`, which runs in-process under mutmut (#143), and use generated
+# small inputs only (no full reference load), so they are fast per 03 §6.
+# Lead item: the pyproject.toml [tool.mutmut] selection needs the two node ids of T01 and T03 in an
+# IMPL commit (house pattern 244944e/3ee7fb8/03fd6c0 — a TEST commit may not change pyproject).
+module src/standard/entities/merge.py
+test P3-S05-T01
+test P3-S05-T03
