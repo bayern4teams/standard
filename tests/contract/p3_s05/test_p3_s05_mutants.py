@@ -46,6 +46,7 @@ from standard import events
 from standard.config import Settings
 from standard.entities.merge import MergeError, check, check_pending, merge_accepted
 from standard.entities.merge import merge as merge_in_proc
+from standard.refdata import stage
 from standard.vocab import OwnerOnlyError
 
 # --------------------------------------------------------------------------helpers
@@ -189,6 +190,14 @@ def test_P3_S05_T01_mut_typed_merge_makes_redirect_status_version_and_the_summar
         before = entity_row(w, b)[1]
         printed, line = merge_done(w, settings_of(w), a, b)
         event = merge_event_of(w, a)
+        subject = rows(
+            w.work_url,
+            "SELECT subject_kind, subject_id FROM work.decision_event WHERE event_id = %s",
+            (event,),
+        )[0]
+        assert (str(subject[0]), str(subject[1])) == ("entity", str(a)), (
+            f"the merge event {event} records subject {subject}, expected ('entity', '{a}')"
+        )
         core = f"entity {a} merged into {b} (event {event}, {len(AFFECTED_A)} mappings moved)"
         want = f"{core}\n{moved_lines(w, event)}"
         assert line == want, f"the summary text: {line!r}, expected {want!r}"
@@ -225,7 +234,7 @@ def test_P3_S05_T01_mut_wrong_and_empty_confirmations_refuse_without_touching_an
                 f"the answer was accepted: {res.name}: {res.text!r}"
             )
             assert res.text == refused, f"refusal message {res.text!r}"
-            assert f"To merge entity {a} into {b}, type exactly: {expected}" in res.printed, (
+            assert f"To merge entity {a} into {b}, type exactly: {expected}\n> " in res.printed, (
                 f"no prompt printed: {res.printed!r}"
             )
             left = rows(
@@ -290,8 +299,11 @@ def test_P3_S05_T90_check_rules_and_the_pending_rule_refuse_with_their_exact_mes
         skill = plant_entity_of_type(w.ref_url, "skill")
         fresh = plant_entity_of_type(w.ref_url, entity_type)
         with psycopg.connect(w.ref_url, autocommit=True) as ref:
-            with pytest.raises(MergeError, match="cannot merge an entity into itself"):
+            with pytest.raises(MergeError) as raised:
                 check(ref, a, a)
+            assert str(raised.value) == (
+                "cannot merge an entity into itself. Fix: pass two different entity IDs"
+            ), f"the self-merge message: {str(raised.value)!r}"
             with pytest.raises(
                 MergeError, match=r"entity 999999 does not exist\. Fix: check the ID in ref\.entity"
             ):
@@ -388,7 +400,7 @@ def test_P3_S05_T91_merge_accepted_performs_in_the_reviewers_direction_and_notes
         assert res.text == (
             "not merged: the confirmation was not 'merge accepted'. Fix: run it again"
         ), f"the refusal message: {res.text!r}"
-        assert f"To merge {a} into {b}, type exactly: merge accepted" in res.printed, (
+        assert f"To merge {a} into {b}, type exactly: merge accepted\n> " in res.printed, (
             f"the list prompt: {res.printed!r}"
         )
         assert not redirect_of(w, a), "the refused list performed a merge"
@@ -401,6 +413,9 @@ def test_P3_S05_T91_merge_accepted_performs_in_the_reviewers_direction_and_notes
         res = owner_call(lambda: merge_accepted(s, "boss", "human"), "merge accepted")
         assert res.ok, f"the accepted list failed: {res.name}: {res.text}\n{res.printed}"
         line = res.text
+        assert (
+            f"To merge {a} into {b}, {e2} into {e1}, type exactly: merge accepted" in res.printed
+        ), f"the two-item list prompt: {res.printed!r}"
         ev1, ev2 = merge_event_of(w, a), merge_event_of(w, e2)
         assert line.splitlines()[0] == (
             f"entity {a} merged into {b} (event {ev1}, {len(AFFECTED_A)} mappings moved)"
@@ -472,12 +487,14 @@ def test_P3_S05_T92_external_map_rows_move_to_the_survivor_with_via_merge(
                 " VALUES (%s, %s, 'value_narrower', 'manual', 1)",
                 (a, concept),
             )  # fmt: skip
-        a_open = int(rows(
-            w.ref_url,
-            "SELECT count(*) FROM ref.entity_external_map"
-            " WHERE entity_id = %s AND valid_to IS NULL",
-            (a,),
-        )[0][0])
+        a_open = int(
+            rows(
+                w.ref_url,
+                "SELECT count(*) FROM ref.entity_external_map"
+                " WHERE entity_id = %s AND valid_to IS NULL",
+                (a,),
+            )[0][0]
+        )
         _, line = merge_done(w, settings_of(w), a, b)
         event = merge_event_of(w, a)
         closed = rows(
@@ -510,3 +527,74 @@ def test_P3_S05_T92_external_map_rows_move_to_the_survivor_with_via_merge(
         assert f"(event {event}, {len(AFFECTED_A)} mappings moved)" in line, (
             f"the map move changed the mapping count in the summary: {line!r}"
         )
+
+
+def test_P3_S05_T93_a_merge_of_two_unmapped_entities_returns_the_one_line_exactly(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    """The summary of a merge that moves nothing and writes nothing: exactly one line — no
+    propagate lines (no binding changed) and no trailing separator (`written` was empty)."""
+    with merge_world(refdb, work_db, tmp_path) as w:
+        a = w.e["A"]
+        entity_type = str(
+            rows(w.ref_url, "SELECT entity_type FROM ref.entity WHERE entity_id = %s", (a,))[0][0]
+        )
+        x = plant_entity_of_type(w.ref_url, entity_type)
+        y = plant_entity_of_type(w.ref_url, entity_type)
+        res = owner_call(
+            lambda: merge_in_proc(settings_of(w), x, y, REASON, "boss", "human"),
+            f"merge entity {x} into {y}",
+        )
+        assert res.ok, f"the merge of two unmapped entities failed: {res.name}: {res.text}"
+        event = merge_event_of(w, x)
+        assert res.text == f"entity {x} merged into {y} (event {event}, 0 mappings moved)", (
+            f"the summary of an empty merge: {res.text!r}"
+        )
+
+
+def test_P3_S05_T94_the_merge_re_registers_its_handlers_and_the_outbox_applies_them(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    """`register()` is what teaches the outbox the `entity.merge` handlers: with the action
+    tables emptied, the command re-registers through `stage.register()` and the apply runs.
+    A renamed action string in `register()` stops the outbox with `no handler registered for
+    action 'entity.merge'` — this test is where that mutation dies."""
+    with merge_world(refdb, work_db, tmp_path) as w:
+        a, b = w.e["A"], w.e["B"]
+        events._HANDLERS.clear()  # noqa: SLF001 - the action table is the subject of the test
+        events._WORK_HANDLERS.clear()  # noqa: SLF001
+        try:
+            printed, line = merge_done(w, settings_of(w), a, b)
+            assert redirect_of(w, a), f"the merge event applied no redirect:\n{printed}"
+            assert line.splitlines()[0].startswith(f"entity {a} merged into {b}"), (
+                f"the summary after the fresh registration: {line.splitlines()[0]!r}"
+            )
+        finally:
+            stage.register()
+
+
+def test_P3_S05_T95_a_poisoned_outbox_event_before_the_merge_names_the_merge_label(
+    refdb: PgServer, work_db: WorkDb, tmp_path: Path
+) -> None:
+    """`apply_until_done` is called by the merge with the label `merge A into B`: an older
+    outbox event no handler knows stops the apply, the failure names that label, and the
+    merge's own event stays unapplied (no redirect)."""
+    with merge_world(refdb, work_db, tmp_path) as w:
+        a, b = w.e["A"], w.e["B"]
+        s = settings_of(w)
+        with psycopg.connect(w.work_url) as work:
+            poison = events.record(
+                work, events.Actor("p3-s05", "human"), "alias.retire", "entity", str(b),
+                reason="an event whose step never landed",
+            )  # fmt: skip
+            work.commit()
+        res = owner_call(
+            lambda: merge_in_proc(s, a, b, REASON, "boss", "human"), f"merge entity {a} into {b}"
+        )
+        assert not res.ok and res.name == "LoadError", (
+            f"the poisoned apply was swallowed: {res.name}: {res.text!r}"
+        )
+        assert res.text.startswith(f"merge {a} into {b}: event {poison} failed: LookupError"), (
+            f"the failure line: {res.text!r}"
+        )
+        assert redirect_of(w, a) == [], "the poisoned apply still wrote the redirect"
