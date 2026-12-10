@@ -428,3 +428,45 @@ Run history (all under flock /tmp/std-heavy-2.lock, PYTEST_XDIST_AUTO_NUM_WORKER
   ~/.hermes/cache/scratch/p0s07_wt4_gate.sh, score ONLY a run passing
   p0s07_wt4_sanity.py (fresh stats key + zero must-kill survivors); then rewrite
   SURVIVORS.md from the scored run's 🙁 list (seed per mutant, skos, stage, loaders).
+
+## wt4 scored cycle (child-2 resumed 2026-12-10, LEAD steer 443c514 applied)
+
+- WAN verified back (getent + dig @1.1.1.1 ok); abandoned p0s07-gate-wt confirmed gone, no
+  stale worktrees (`git worktree prune`).
+- attempt #2 (sha 2f7a9b8, 14:00:03, GATE_EXIT=1, NOT scored): fresh worktree has no
+  git-ignored .env -> stats stage died on p0_s08 T07 "STD_DATA_DIR is not set" (yesterday's
+  attempt #1 never reached it: pytest -x stopped earlier at the p0_s06 PSL network test).
+  Fix: the launcher snapshot-copies the repo .env into the fresh worktree. Worktree wiped.
+- attempt #3 (14:12:16, NOT scored): 189 tests in, died at p3_s07 T01 "Argilla client is not
+  installed": bare `uv sync --frozen` lacks the review extra. Fix: `uv sync --frozen --extra
+  review` (main .venv has argilla 2.8.0). Worktree wiped.
+- attempt #4 (14:31:16, NOT scored): 461 tests in, died at tests/unit/test_ops_backup_mutants
+  ::test_backup_disk_check_refuses_below_twice_the_last_backup "DID NOT RAISE" — launcher
+  TMPDIR=/home/bayern/tmp (27G free) defeats the no-mock statvfs refusal (needs < 18 GiB
+  free). LEAD steer 443c514(1): pin TMPDIR=/tmp (tmpfs, 8G -> the refusal always fires).
+- Selection widening per LEAD steer 443c514(2): the global pyproject [tool.mutmut] selection
+  carries every step's nodes (p0_s16 x27, p3_s05 x11, p3_s07 x10, p0_s06 WAN test ...) and
+  fed all three stats-leg deaths. The worktree pyproject is now RESTRICTED (wt-local, never
+  committed, Q5 temporary-pyproject precedent) to exactly what MUTATE.txt declares: p0_s07
+  T06/T07 + tests/unit + tests/property ("seed.py and skos.py mutants are exercised through
+  tests/unit and tests/property"). Only a run with this selection AND fresh cache is scored.
+- attempt #5 (sha 2f7a9b8, 14:37-15:01:39, GATE_EXIT=1, honest VERDICT, not scored per the
+  must-kill rule): full loop under the restricted selection (stats complete). stage 0.8663
+  PASS, six loaders 1.0, skos 0.8286 PASS (24 survivors), seed 0.908 (rate >= 0.90) with 22
+  survivors incl. x_register x1/x5/x6. Sanity cross-check initially flagged "stats keys 0" —
+  a sanity-script orientation bug (mutmut-stats maps mutant-function -> reaching tests; fixed).
+  The register survivors were REAL: the registry read-back saw the import-time registration,
+  so the mutated action names (None / "XXentity.seedXX" / "ENTITY.SEED") stayed invisible.
+- Survivor cycle (03 §6 real seams): TEST commit b426137 pops the real entity.seed key in the
+  live registry (snapshot + finally-restore, no mocks; static guards pass), full-file pytest
+  10 passed (16.59s, TMPDIR=/tmp, log inline), guards run_all --cloud exit 0
+  (~/std-logs/p0s07-guards-b426137.log).
+- attempt #6 (sha b426137, 15:05-15:33:32, GATE_EXIT=1 = justification check only): SANITY
+  CLEAN (p0s07-sanity: reaching tests present, must_kill survivors NONE; register x3 KILLED).
+  SCORED (fresh worktree + fresh cache + restricted selection + TMPDIR=/tmp):
+  stage 0.8663 (861k+1t/133s, thr 0.75 PASS) | isco/isic/cip/iscedf/isced/naics 1.0 PASS |
+  skos 0.8286 (116k/24s, thr 0.75 PASS) | seed 0.9154 (364k+4t/19s, 15 no-tests, CORE thr
+  0.90 PASS on rate). All 19 seed survivors adjudicated in SURVIVORS.md (rewritten from the
+  scored run's mutmut-show diffs ONLY); skos 24 and stage 133 named there per 03 §6 too.
+- Gate rerun at the artifact commit: GATE_EXIT=0 expected once SURVIVORS.md names the core
+  survivors (the only remaining problem was "core survivors missing from SURVIVORS.md").
