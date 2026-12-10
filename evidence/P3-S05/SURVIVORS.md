@@ -10,11 +10,16 @@ below). The r7 rerun at 18:01 scored kill_rate 0.938 — 17 died, but
 in every `merge_accepted` run T91 planted, the out-of-pair suggestion was the LAST row of
 `ACCEPTED_SQL`, so `continue` and `break` render the identical skip text (equivalent on the
 tested inputs); the T91 extension (2c45011) plants a SECOND out-of-pair suggestion, so the
-first note is no longer last and the next gate leg kills it. `evidence/P3-S05/mutation.json`
-of the rerun records the final score. What remains is listed per-mutant with its change
-(mutmut `show`). Numbered string-literal variants shift between
-reruns because mutmut samples a varying number of them; each line names every variant observed
-(draft reason — verifier + owner judgment).
+first note is no longer last and the next gate leg kills it. That leg scored: the r8 rerun
+of 2026-12-10 14:2x (log `~/std-logs/mutm-gate-P3-S05-8.log`) scored kill_rate 0.942 — 253
+killed + 6 timeout / 275, 16 survivors — and `x_merge_accepted__mutmut_9` died there, as
+predicted; it no longer stands in the survivor roster, only in its kill record below.
+Versus r7's list, two numbered string-literal variants swapped identity between the reruns
+(`x_merge__mutmut_26` killed, `x_merge__mutmut_30` back), the sampling effect noted below —
+both stay named. `evidence/P3-S05/mutation.json` of r8 records the final score. What
+remains is listed per-mutant with its change (mutmut `show`). Numbered string-literal
+variants shift between reruns because mutmut samples a varying number of them; each line
+names every variant observed (draft reason — verifier + owner judgment).
 
 | Mutant | Change | Draft reason (equivalence / untested path) |
 |---|---|---|
