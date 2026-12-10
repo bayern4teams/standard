@@ -470,3 +470,7 @@ Run history (all under flock /tmp/std-heavy-2.lock, PYTEST_XDIST_AUTO_NUM_WORKER
   scored run's mutmut-show diffs ONLY); skos 24 and stage 133 named there per 03 §6 too.
 - Gate rerun at the artifact commit: GATE_EXIT=0 expected once SURVIVORS.md names the core
   survivors (the only remaining problem was "core survivors missing from SURVIVORS.md").
+- attempt #7 (gate rerun at b5382ca, 15:41-16:03:08, GATE_EXIT=0): sanity CLEAN again, all
+  per-module numbers byte-identical to attempt #6 (176 survivors, must-kill none); only the
+  core-justification check flipped -> mutation.json pass=true committed as the final
+  artifact. Worktree wiped, `git worktree prune` done. P0-S07 MUT-M: DONE.

@@ -106,10 +106,8 @@
     "src/standard/refdata/seed.py": {
       "core": true,
       "kill_rate": 0.9154228855721394,
-      "pass": false,
-      "problems": [
-        "core survivors missing from evidence/P0-S07/SURVIVORS.md: standard.refdata.seed.x_run__mutmut_13, standard.refdata.seed.x_run__mutmut_15, standard.refdata.seed.x_run__mutmut_16, standard.refdata.seed.x_run__mutmut_18, standard.refdata.seed.x_run__mutmut_20, standard.refdata.seed.x_run__mutmut_22, standard.refdata.seed.x_run__mutmut_24, standard.refdata.seed.x_run__mutmut_28, standard.refdata.seed.x_run__mutmut_29, standard.refdata.seed.x_seed_release__mutmut_40, standard.refdata.seed.x_seed_release__mutmut_41, standard.refdata.seed.x_seed_release__mutmut_44, standard.refdata.seed.x_seed_release__mutmut_45, standard.refdata.seed.x_seed_release__mutmut_73, standard.refdata.seed.x_seed_release__mutmut_74, standard.refdata.seed.x_write_names__mutmut_1, standard.refdata.seed.x_write_names__mutmut_2, standard.refdata.seed.x_write_names__mutmut_3, standard.refdata.seed.x_write_names__mutmut_8"
-      ],
+      "pass": true,
+      "problems": [],
       "survivors": [
         "standard.refdata.seed.x_run__mutmut_13",
         "standard.refdata.seed.x_run__mutmut_15",
@@ -287,7 +285,7 @@
       }
     }
   },
-  "pass": false,
+  "pass": true,
   "step": "P0-S07",
   "unreached_tests": []
 }
