@@ -555,8 +555,18 @@ def test_seed_types_and_the_registered_handler_match_the_plan_tables() -> None:
     assert seed.seed_types("employment_type") == ["employment_type"]
     assert seed.seed_types("isco_group") == []  # a subtype is not an entity type
     assert seed.seed_types("no-such-entity-type") == []
-    seed.register()
-    assert events._HANDLERS.get("entity.seed") is seed.seed_release
+    # read the registry WITHOUT the entry an earlier import may have left: pop the real
+    # key, register, and only the exact name can put `entity.seed` back (wt4 attempt#5
+    # verdict: register mutants None/XX..XX/ENTITY.SEED survived the bare read-back
+    # because the import-time registration had already filled the key).
+    snapshot = dict(events._HANDLERS)
+    try:
+        events._HANDLERS.pop("entity.seed", None)
+        seed.register()
+        assert events._HANDLERS.get("entity.seed") is seed.seed_release
+    finally:
+        events._HANDLERS.clear()
+        events._HANDLERS.update(snapshot)
 
 
 def test_backfill_translit_batches_walk_the_names_and_fill_the_keys(
