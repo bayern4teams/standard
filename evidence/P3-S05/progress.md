@@ -211,6 +211,28 @@ STD_GPU_*/STD_*_URL unset; logs `~/std-logs/mutm-gate-P3-S05-*.log`):
   (`gate_p3s05_r8.sh` -> `~/std-logs/mutm-gate-P3-S05-8.log`); r7 stays the final scored
   artifact meanwhile — rate 0.938 PASS either way, r8 only retires `mutmut_9` too.
 
-Next: step closed on r7 (0.938 >= 0.90, gate exit 0, every survivor named in
-SURVIVORS.md); the r8 leg, once DNS recovers, is a bonus that also kills
-`x_merge_accepted__mutmut_9`.
+- r8 second attempt (start 13:55:09 after DNS recovery, at 3d8e0db, mem=20G): the STATS leg
+  died on `tests/unit/test_ops_backup_mutants.py::test_backup_disk_check_refuses_below_twice_the_last_backup`
+  (`DID NOT RAISE OpsError`, 1 failed / 461 passed, 13:59:05). Not DNS, not OOM
+  (`journalctl -k` clean) — the launcher shell exported `TMPDIR=/home/bayern/tmp` (the
+  27G `/home` fs) while the owner-session legs r5-r7 ran with pytest tmp on `/tmp`
+  (8G tmpfs). The no-mock disk tests read real `statvfs` (b7a24e8 rewrite), so the
+  "refuses below 2 x 9GiB-sparse" case can only raise when tmp free < 19327352840 B —
+  impossible on `/home` at 28.8e9 free (pair: 13:59:05 gate fail vs standalone repro
+  14:06, where the test fails on `TMPDIR=/home/bayern/tmp` and passes in 2.75 s on
+  `TMPDIR=/tmp`). ENVIRONMENT (launcher env, not a repo verdict); fixed by exporting
+  `TMPDIR=/tmp` in `gate_p3s05_r8.sh`. Not scored.
+- r8 (start 14:15:09 under the heavy lock at 3d8e0db, mem=15G, log
+  `~/std-logs/mutm-gate-P3-S05-8.log`): `kill_rate 0.942` (253 killed + 6 timeout / 275,
+  16 survivors) >= 0.90 **PASS**, gate exit 0. `x_merge_accepted__mutmut_9` died as
+  predicted once the T91 extension made the bad-`into` note non-last. Versus r7's 17
+  survivors, two numbered string-literal variants swapped identity between reruns (the
+  documented sampling effect: `x_merge__mutmut_26` killed, `x_merge__mutmut_30` back —
+  both stay named in `SURVIVORS.md`). This leg supersedes r7 as the scored artifact;
+  `evidence/P3-S05/mutation.json` records it.
+- Sibling note: the P0-S07 wt4 legs also failed their stats stages (14:00:03, 14:12:16)
+  inside the sibling's own `tests/contract/p3_s07` test — sibling scope, untouched here.
+
+Next: step closed on r8 (0.942 >= 0.90, gate exit 0, every survivor named in
+SURVIVORS.md, `mutmut_9` retired from the survivor roster through its kill record);
+r7's 0.938 PASS stood as the verdict until this leg landed.
