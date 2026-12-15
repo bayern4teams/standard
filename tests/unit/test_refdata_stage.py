@@ -694,6 +694,22 @@ def test_events_apply_registers_the_activation_handler(
     assert pending_after == [(0,)]
 
 
+def test_stage_register_binds_the_activation_handler_under_the_exact_action_name() -> None:
+    """`stage.register` binds `activate_release` under the exact action name `release.activate`
+    — the registry key IS the name argument. Pop the real key first, register, and only the exact
+    name can put `release.activate` back: a mutated name (None / XX..XX / RELEASE.ACTIVATE — the
+    x_register 1/5/6 survivors of the scored run) then cannot hide behind the key an earlier
+    registration left (the seed.py seam, b426137, owner ruling 2026-12-10 #300)."""
+    snapshot = dict(events._HANDLERS)
+    try:
+        events._HANDLERS.pop("release.activate", None)
+        stage.register()
+        assert events._HANDLERS.get("release.activate") is stage.activate_release
+    finally:
+        events._HANDLERS.clear()
+        events._HANDLERS.update(snapshot)
+
+
 # --------------------------------------------------------------------------- red team round 1
 
 
