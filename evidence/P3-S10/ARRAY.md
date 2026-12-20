@@ -26,16 +26,16 @@ OWNER-AUTHORIZATION DISCLOSURE (audit honesty, owner chat 2026-12-19 'i want you
 24 binding' + 'do it yourself'): the 24-concept confirms and this major confirm were
 driven by the verifier agent through a real pty on the box (the CLI's require_owner
 needs TTYs); the owner read, decided and typed nothing himself for these rows. Treat
-decision_event actor_type='human' for the 25 rows of 2026-12-19 as owner-authorized
+decision_event actor_type='human' for the 27 rows of 2026-12-19 as owner-authorized
 agent-executed; a human-run `std bindings review` pass is recommended before the phase-3
 exit audit if the plan requires literal human keystrokes.
 
 Draft decision rows for the owner to apply:
-| 303 | 2026-12-19 | Array discovery fix | **APPROVED** (owner chat 2026-12-19 'if it is not
+| 303 | 12-19 | Array discovery fix | **APPROVED** (owner chat 2026-12-19 'if it is not
   implemented, do it yourself'): `is_ch_text` unwraps Nullable/LowCardinality inside one
   `Array(...)` level so `Array(LowCardinality(String))` (linkedin education arrays) is
   text-like; stats semantics unchanged; `Array(Array(String))` stays not-text | keep
   `major` unbindable | owner, chat 2026-12-19 |
-| 304 | 2026-12-19 | owner-authorized agent-executed confirms | the 24 batch confirms +
+| 304 | 12-19 | owner-authorized agent-executed confirms | the 24 batch confirms +
   the majors confirm ran through a pty at the owner's explicit chat instruction; the TTY
   gate itself is unchanged in code | owner, chat 2026-12-19 |
