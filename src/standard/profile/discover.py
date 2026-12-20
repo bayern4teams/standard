@@ -28,9 +28,13 @@ CH_COLUMNS = (
     "SELECT table, name, type FROM system.columns WHERE database = {db:String} "
     "ORDER BY table, position"
 )
-# String, FixedString(N) and Array(String), after removing Nullable(...) and LowCardinality(...).
+# String, FixedString(N) and one Array(...) of those, after removing Nullable(...) and
+# LowCardinality(...) wrappers at every level (owner array ruling 2026-12-19: the real sources
+# carry Array(LowCardinality(String)), the nested form the outer-only strip missed). Only ONE
+# Array(...) level is entered: Array(Array(String)) stays not-text (P0-S16 T96).
 _CH_WRAPPER = re.compile(r"^(?:Nullable|LowCardinality)\((.*)\)$")
-_CH_TEXT = re.compile(r"^(?:String|FixedString\(\d+\)|Array\(String\))$")
+_CH_ARRAY = re.compile(r"^Array\((.*)\)$")
+_CH_TEXT = re.compile(r"^(?:String|FixedString\(\d+\))$")
 
 
 @dataclass(frozen=True)
@@ -53,9 +57,17 @@ def discover_pg(conn: psycopg.Connection[Any], schema: str | None = None) -> lis
     return found
 
 
-def is_ch_text(type_: str) -> bool:
+def _unwrap(type_: str) -> str:
     while m := _CH_WRAPPER.match(type_):
         type_ = m[1]
+    return type_
+
+
+def is_ch_text(type_: str) -> bool:
+    type_ = _unwrap(type_)
+    m = _CH_ARRAY.match(type_)
+    if m:
+        type_ = _unwrap(m[1])
     return bool(_CH_TEXT.match(type_))
 
 
