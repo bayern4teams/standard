@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from collections.abc import Sequence
@@ -61,6 +62,8 @@ PLANNED: dict[str, tuple[str, ...]] = {
     "up": (),
     "down": (),
     "init": (),
+    # the web console (P3-S13): owner-only token printing + the bind-guarded server
+    "console": ("token", "serve"),
 }
 
 # The startup groups run before Settings exists: doctor reads a possibly broken .env, init
@@ -400,6 +403,47 @@ def startup_command(args: argparse.Namespace) -> int:
     except (OSError, EOFError) as exc:
         print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
+
+
+def console_command(args: argparse.Namespace) -> int:
+    """`std console token|serve` (P3-S13 ruling (a)): owner-only — `require_owner`'s human+TTY
+    half is enforced (the token is printed in a terminal, and the server start is exactly the
+    "a human started it" proof the ruling asks for). Runs before Settings: token printing must
+    work with any .env, and serve reads STD_WEB_* from the compose environment itself."""
+    import secrets
+
+    from standard.api import gate
+    from standard.vocab import EXIT_OWNER_ONLY, OwnerOnlyError, require_owner
+
+    try:
+        require_owner("human")  # this command is the owner's own; the TTY half is enforced
+    except OwnerOnlyError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_OWNER_ONLY
+    if args.command == "token":
+        print(
+            "Put the next line in the compose environment as STD_WEB_TOKEN and restart "
+            "std-api; rotate = run this again and restart. The token:"
+        )
+        print(secrets.token_urlsafe(32))
+        return 0
+    bind = os.environ.get("STD_WEB_BIND", "127.0.0.1")
+    token = os.environ.get("STD_WEB_TOKEN", "")
+    if not token:
+        print(
+            "error: STD_WEB_TOKEN is unset. Fix: run `std console token` and put the printed "
+            "token in the compose .env",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        gate.assert_bind(bind)
+    except gate.BindRefused as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    from standard.api import serve
+
+    return serve.run(bind=bind, token=token)
 
 
 def db_command(settings: Settings, args: argparse.Namespace) -> int:
@@ -1260,7 +1304,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         built = args.binding is not None or (args.db is not None and args.phase is not None)
     if args.group in ("writemode", "actions", "writeback", "audit", "review"):
         built = True
-    if args.group in STARTUP_GROUPS:
+    if args.group in STARTUP_GROUPS or args.group == "console":
         built = True
     if (args.group, command) in (
         ("release", "daily"),
@@ -1284,6 +1328,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error(f"unrecognized arguments: {' '.join(rest)}")
     if args.group in STARTUP_GROUPS:
         return startup_command(args)
+    if args.group == "console":
+        return console_command(args)  # runs before Settings too (P3-S13)
     try:
         settings = Settings()
     except (ConfigError, ValidationError) as exc:

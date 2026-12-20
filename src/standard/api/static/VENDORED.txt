@@ -1,0 +1,5 @@
+swagger-ui-bundle.js and swagger-ui.css are vendored copies of swagger-ui-dist 5.18.3
+(Apache-2.0, https://github.com/swagger-api/swagger-ui), fetched from
+https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.18.3/ on 2026-12-20 and committed so the
+Swagger UI renders on the isolated offline server (P3-S13 ruling (e): no CDN assets).
+favicon.ico is a 1x1 GIF placeholder.
