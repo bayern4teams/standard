@@ -80,7 +80,9 @@ class MutateWorld:
 
 
 @pytest.fixture
-def world(refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path) -> MutateWorld:
+def world(
+    refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path
+) -> Iterator[MutateWorld]:
     """A fresh source with a profiled, suggested people table (the s12 world)."""
     with fresh_pg_src(src_pg, "p3s13m") as src:
         build_source(src)
@@ -101,22 +103,28 @@ def world(refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path) ->
         for col in MUT_COLS:
             assert col in found, f"no suggested binding for people.{col}: {sorted(found)}"
             assert found[col]["status"] == "suggested"
-        return MutateWorld(env, work_db, {col: int(found[col]["binding_id"]) for col in MUT_COLS})
+        # the source database must OUTLIVE the fixture setup: web set-context validates the
+        # stored context against it live (yield-fixture, not return)
+        yield MutateWorld(env, work_db, {col: int(found[col]["binding_id"]) for col in MUT_COLS})
 
 
 @contextlib.contextmanager
 def process_env(env: Path) -> Iterator[None]:
-    """Point the in-process Settings (the API's own) at the fixture world: the env file of
-    `write_env` goes into os.environ (which pydantic-settings prefers over any .env)."""
+    """Point the in-process Settings (the API's own) at the fixture world: run with the env
+    file's folder as cwd (Settings reads `.env` — and the SRC_* blocks — from the CWD file)
+    and mirror its keys into os.environ (which pydantic-settings prefers)."""
     saved = dict(os.environ)
+    saved_cwd = os.getcwd()
     try:
         for line in env.read_text(encoding="utf-8").splitlines():
             if not line or line.startswith("#"):
                 continue
             key, _, value = line.partition("=")
             os.environ[key] = value
+        os.chdir(env.parent)
         yield
     finally:
+        os.chdir(saved_cwd)
         os.environ.clear()
         os.environ.update(saved)
 
@@ -131,6 +139,12 @@ def client(world: MutateWorld) -> Iterator[TestClient]:
 
 def post(client: TestClient, path: str, body: dict[str, Any]) -> Any:
     return client.post(path, json=body)
+
+
+def ok(response: Any) -> Any:
+    """A 200 assert that shows the response body when it is not one."""
+    assert response.status_code == 200, response.text
+    return response
 
 
 def binding_row(world: MutateWorld, column: str) -> dict[str, Any]:
@@ -169,7 +183,9 @@ def test_confirm_challenge_absent_and_wrong_give_400_zero_change(
     }
     r = post(client, "/api/mutate/binding-confirm", body)
     assert r.status_code == 400  # absence of the challenge: 400 + the text to type
-    assert r.json()["challenge"] == f"confirm binding {bid} {row['entity_type']} {row['value_format']}"
+    assert (
+        r.json()["challenge"] == f"confirm binding {bid} {row['entity_type']} {row['value_format']}"
+    )
     assert r.json()["error"]
     r = post(client, "/api/mutate/binding-confirm", {**body, "challenge": "confirm binding X"})
     assert r.status_code == 400
@@ -189,10 +205,13 @@ def test_confirm_challenge_correct_applies_with_via_web(
         "actor": "owner-web",
     }
     challenge = post(client, "/api/mutate/binding-confirm", body).json()["challenge"]
-    # the exact text counts (typed() parity): case or word changes are refused, zero change
-    assert post(
-        client, "/api/mutate/binding-confirm", {**body, "challenge": challenge.lower()}
-    ).status_code == 400
+    # the exact text counts (typed() parity): a case change is refused, zero change
+    assert (
+        post(
+            client, "/api/mutate/binding-confirm", {**body, "challenge": "Confirm " + challenge[7:]}
+        ).status_code
+        == 400
+    )
     assert binding_row(world, "company")["status"] == "suggested"
     r = post(client, "/api/mutate/binding-confirm", {**body, "challenge": challenge})
     assert r.status_code == 200
@@ -216,11 +235,12 @@ def test_reject_web_challenge_and_event(world: MutateWorld, client: TestClient) 
     body = {"binding_id": bid, "reason": "always null", "actor": "owner-web"}
     challenge = post(client, "/api/mutate/binding-reject", body).json()["challenge"]
     assert challenge == f"reject binding {bid}"
-    assert (
-        post(client, "/api/mutate/binding-reject", {**body, "challenge": "x"}).status_code == 400
-    )
+    assert post(client, "/api/mutate/binding-reject", {**body, "challenge": "x"}).status_code == 400
     assert binding_row(world, "city")["status"] == "suggested"
-    assert post(client, "/api/mutate/binding-reject", {**body, "challenge": challenge}).status_code == 200
+    assert (
+        post(client, "/api/mutate/binding-reject", {**body, "challenge": challenge}).status_code
+        == 200
+    )
     assert binding_row(world, "city")["status"] == "rejected"
     (event,) = events(world, "binding.reject")
     assert event["reason"] == "always null"
@@ -230,11 +250,22 @@ def test_reject_web_challenge_and_event(world: MutateWorld, client: TestClient) 
 def test_confirm_batch_web_one_challenge_all_applied(
     world: MutateWorld, client: TestClient
 ) -> None:
+    proposed = {
+        "name": "organization",
+        "city": "location",
+        "company": "organization",
+        "title": "job_title",
+    }  # a batch confirm SETS the type (validated against ref.entity_type, like confirm)
     rows = [binding_row(world, col) for col in MUT_COLS]
     manifest = json.dumps(
         [
-            {"binding_id": row["binding_id"], "entity_type": row["entity_type"], "format": row["value_format"]}
-            for row in rows
+            {
+                "binding_id": row["binding_id"],
+                "entity_type": proposed[col]
+                or (row["entity_type"] if row["entity_type"] else "organization"),
+                "format": row["value_format"],
+            }
+            for col, row in zip(MUT_COLS, rows, strict=True)
         ],
         indent=2,
     )
@@ -251,7 +282,9 @@ def test_confirm_batch_web_one_challenge_all_applied(
     )
     assert all(binding_row(world, col)["status"] == "suggested" for col in MUT_COLS)
     r = post(
-        client, "/api/mutate/binding-confirm-batch", {**body, "challenge": first.json()["challenge"]}
+        client,
+        "/api/mutate/binding-confirm-batch",
+        {**body, "challenge": first.json()["challenge"]},
     )
     assert r.status_code == 200
     assert all(binding_row(world, col)["status"] == "confirmed" for col in MUT_COLS)
@@ -268,27 +301,33 @@ def test_writemode_confirm_web(world: MutateWorld, client: TestClient) -> None:
     challenge = post(client, "/api/mutate/writemode-confirm", body).json()["challenge"]
     assert challenge == f"confirm writemode {SRC_NAME} R"
     assert (
-        post(client, "/api/mutate/writemode-confirm", {**body, "challenge": "no"}).status_code == 400
+        post(client, "/api/mutate/writemode-confirm", {**body, "challenge": "no"}).status_code
+        == 400
     )
     with psycopg.connect(world.admin(), autocommit=True, row_factory=dict_row) as conn:
-        assert conn.execute(
-            "SELECT write_mode FROM work.source_db WHERE name = %s", [SRC_NAME]
-        ).fetchone()["write_mode"] is None
-    assert (
-        post(client, "/api/mutate/writemode-confirm", {**body, "challenge": challenge}).status_code
-        == 200
-    )
+        assert (
+            conn.execute(
+                "SELECT write_mode FROM work.source_db WHERE name = %s", [SRC_NAME]
+            ).fetchone()["write_mode"]
+            is None
+        )
+    ok(post(client, "/api/mutate/writemode-confirm", {**body, "challenge": challenge}))
     with psycopg.connect(world.admin(), autocommit=True, row_factory=dict_row) as conn:
-        assert conn.execute(
-            "SELECT write_mode FROM work.source_db WHERE name = %s", [SRC_NAME]
-        ).fetchone()["write_mode"] == "R"
+        assert (
+            conn.execute(
+                "SELECT write_mode FROM work.source_db WHERE name = %s", [SRC_NAME]
+            ).fetchone()["write_mode"]
+            == "R"
+        )
     (event,) = events(world, "writemode.confirm")
     assert event["payload"]["via"] == "web"
 
 
 def test_set_context_web(world: MutateWorld, client: TestClient) -> None:
     bid = world.ids["city"]
-    context = json.dumps({"columns": {"company": f"{SRC_NAME}.public.people.company"}})
+    # the plan's shape (p1_s03): context parts are expressions over the source query (PG
+    # aliases the profiled table as `s`); a plain column of the same row is the smallest one
+    context = json.dumps({"columns": {"country": "s.company"}})
     sha = hashlib.sha256(context.encode()).hexdigest()
     body = {"binding_id": bid, "context": context, "actor": "owner-web"}
     challenge = post(client, "/api/mutate/binding-set-context", body).json()["challenge"]
@@ -298,12 +337,7 @@ def test_set_context_web(world: MutateWorld, client: TestClient) -> None:
         == 400
     )
     assert not events(world, "binding.set_context")  # ZERO change
-    assert (
-        post(
-            client, "/api/mutate/binding-set-context", {**body, "challenge": challenge}
-        ).status_code
-        == 200
-    )
+    ok(post(client, "/api/mutate/binding-set-context", {**body, "challenge": challenge}))
     (event,) = events(world, "binding.set_context")
     assert event["subject_id"] == str(bid)
     assert event["payload"]["sha256"] == sha
@@ -318,7 +352,10 @@ def test_vocab_approve_web(world: MutateWorld, client: TestClient) -> None:
     assert challenge == f"approve vocab {sha}"
     assert post(client, "/api/mutate/vocab-approve", {**body, "challenge": "x"}).status_code == 400
     assert not events(world, "vocab.approve")
-    assert post(client, "/api/mutate/vocab-approve", {**body, "challenge": challenge}).status_code == 200
+    assert (
+        post(client, "/api/mutate/vocab-approve", {**body, "challenge": challenge}).status_code
+        == 200
+    )
     (event,) = events(world, "vocab.approve")
     assert event["subject_id"] == sha
     assert event["payload"] == {"sha256": sha, "via": "web"}
@@ -339,8 +376,14 @@ def test_model_register_web_enforces_the_challenge(world: MutateWorld, client: T
     assert challenge == "register model web-model"
     assert post(client, "/api/mutate/model-register", {**body, "challenge": "x"}).status_code == 400
     with psycopg.connect(world.admin(), autocommit=True) as conn:
-        assert conn.execute("SELECT 1 FROM work.model WHERE model_key = 'web-model'").fetchone() is None
-    assert post(client, "/api/mutate/model-register", {**body, "challenge": challenge}).status_code == 200
+        assert (
+            conn.execute("SELECT 1 FROM work.model WHERE model_key = 'web-model'").fetchone()
+            is None
+        )
+    assert (
+        post(client, "/api/mutate/model-register", {**body, "challenge": challenge}).status_code
+        == 200
+    )
     with psycopg.connect(world.admin(), autocommit=True) as conn:
         assert conn.execute("SELECT 1 FROM work.model WHERE model_key = 'web-model'").fetchone()
     (event,) = events(world, "model.register")
@@ -393,12 +436,13 @@ def test_policy_approve_web(world: MutateWorld, client: TestClient) -> None:
     assert challenge == f"approve policy occupation {sha8}"
     assert post(client, "/api/mutate/policy-approve", {**body, "challenge": "x"}).status_code == 400
     assert policy_version(world) == 1  # ZERO change
-    assert post(client, "/api/mutate/policy-approve", {**body, "challenge": challenge}).status_code == 200
+    ok(post(client, "/api/mutate/policy-approve", {**body, "challenge": challenge}))
     assert policy_version(world) == 2
     (event,) = events(world, "benchmark.approve")
     assert event["payload"]["via"] == "web"
-    (change,) = events(world, "policy.change")
-    assert change["actor"] == "owner-web"
+    # the seed migration wrote one initial policy.change per type — the owner's is ours
+    changes = [e for e in events(world, "policy.change") if e["actor"] == "owner-web"]
+    assert len(changes) == 1
 
 
 def test_mutations_require_the_token(world: MutateWorld) -> None:

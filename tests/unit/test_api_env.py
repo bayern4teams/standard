@@ -13,7 +13,6 @@ decision_event table, the real ASGI stack. No mocks.
 
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import os
 import re
@@ -29,16 +28,24 @@ from psycopg.rows import dict_row
 from standard.api.app import create_app
 
 WEB_TOKEN = "p3s13-env-test-token"  # noqa: S105 -- fake installation token, not a secret
-SECRET = "sup3r-scan-secret-9f2"
-URL_WITH_PASSWORD = "postgresql://std_admin:hunter2-pw@127.0.0.1:5433/postgres"
+SECRET = "sup3r-scan-secret-9f2"  # noqa: S105 -- a fake test secret, not a credential
+URL_WITH_PASSWORD = (
+    "postgresql://std_admin:hunter2-pw@127.0.0.1:5433/postgres"  # noqa: S105 -- fake test URL
+)
 
 
 @pytest.fixture()
 def env_file(tmp_path: Path) -> Iterator[Path]:
     """A real .env: the shipped example plus one set secret, mode 600, cwd = its folder."""
     example = Path(__file__).resolve().parents[2] / ".env.example"
-    text = example.read_text(encoding="utf-8").replace(
-        "STD_REF_READER_PASSWORD= ", "STD_REF_READER_PASSWORD=%s " % SECRET, 1
+    text = (
+        example.read_text(encoding="utf-8")
+        .replace("STD_REF_READER_PASSWORD= ", f"STD_REF_READER_PASSWORD={SECRET} ", 1)
+        .replace(
+            "STD_ADMIN_URL=postgresql://std_admin:@127.0.0.1:5433/postgres",
+            "STD_ADMIN_URL=",
+            1,
+        )
     )
     assert SECRET in text
     env = tmp_path / ".env"
@@ -108,7 +115,9 @@ def test_post_sets_one_key_preserving_order_comments_and_mode(
     assert f"STD_GPU_API_KEY={SECRET}" in after
     assert key_order(env_file) == key_order(env_file)  # sanity
     keys_before = [
-        line.partition("=")[0] for line in before.splitlines() if "=" in line and not line.startswith("#")
+        line.partition("=")[0]
+        for line in before.splitlines()
+        if "=" in line and not line.startswith("#")
     ]
     keys_after = [
         line.partition("=")[0]
@@ -137,14 +146,17 @@ def test_post_url_key_stores_value_displays_without_password(
 
 
 def test_post_unknown_key_is_refused(env_file: Path, client: TestClient) -> None:
-    r = client.post("/api/env", json={"key": "NOT_A_KEY", "value": SECRET})
+    before = env_file.read_text(encoding="utf-8")
+    r = client.post("/api/env", json={"key": "NOT_A_KEY", "value": "never-written-abc"})
     assert r.status_code == 400
     assert "Fix:" in r.json()["error"]
-    assert SECRET not in env_file.read_text(encoding="utf-8")
-    assert SECRET not in r.text
+    assert env_file.read_text(encoding="utf-8") == before  # ZERO change
+    assert "never-written-abc" not in r.text
 
 
-def test_secret_appears_in_no_log_line(env_file: Path, client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
+def test_secret_appears_in_no_log_line(
+    env_file: Path, client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
     with caplog.at_level(0):
         client.post("/api/env", json={"key": "STD_GPU_API_KEY", "value": SECRET})
         client.get("/api/env")
@@ -171,7 +183,9 @@ def test_env_set_records_a_fingerprint_event_only(
         client = TestClient(
             create_app(token=WEB_TOKEN), headers={"Authorization": f"Bearer {WEB_TOKEN}"}
         )
-        r = client.post("/api/env", json={"key": "STD_GPU_API_KEY", "value": SECRET, "actor": "owner-web"})
+        r = client.post(
+            "/api/env", json={"key": "STD_GPU_API_KEY", "value": SECRET, "actor": "owner-web"}
+        )
         assert r.status_code == 200, r.text
         assert r.json()["recorded"] is True
         assert SECRET not in r.text
@@ -189,7 +203,10 @@ def test_env_set_records_a_fingerprint_event_only(
     assert event["subject_kind"] == "env"
     assert event["subject_id"] == "STD_GPU_API_KEY"
     assert set(event["payload"]) == {"key", "value_sha256"}
-    assert event["payload"] == {"key": "STD_GPU_API_KEY", "value_sha256": hashlib.sha256(SECRET.encode()).hexdigest()}
+    assert event["payload"] == {
+        "key": "STD_GPU_API_KEY",
+        "value_sha256": hashlib.sha256(SECRET.encode()).hexdigest(),
+    }
     assert SECRET not in str(event)
 
 
