@@ -50,3 +50,11 @@ The two passes are incidental to the middleware, not the missing features: the a
 401 legs hit the task-(3) `/api/*` token gate before the missing route answers, and the
 log-absence leg sees only 404s. Every leg that needs GET/POST `/api/env`, any `/ui/*`
 page or any `/api/ui/*` read fails on 404/KeyError.
+
+## Task (7): docker deliverables — RED
+
+    uv run pytest tests/unit/test_api_docker.py -q -> 5 failed
+
+`std-api` is absent from docker/refdb/compose.yml (service, pinned image, STD_WEB_* env,
+refdb:5432 URLs, the single port map) and docker/api/Dockerfile does not exist, so
+`std up`'s image pre-check cannot cover the console image yet.
