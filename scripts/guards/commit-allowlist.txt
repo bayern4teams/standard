@@ -68,3 +68,4 @@ ce859eac0f0a0f76a1fcc20a62d781aea029ee45 path docs/decision-log.md # # owner rul
 42970ca909ef4c7a9f4650c6d19161479eb93379 path docs/implementation/40-phase-3.md # # owner ruling #297/#299 MUT-M: P3-S05 T01+T03 M marks in the plan contract table
 a0a3fb6ba3ee622bf8ce17d1deb8027c58dad758 path docs/implementation/40-phase-3.md # # owner ruling #297/#299 MUT-M: P3-S07 T01-T04 M marks in the plan contract table
 456d805c57eee85c2bda485b0c4716358c279018 path docs/decision-log.md # owner ruling #300 A-E 2026-12-10 (decisions + rulings record)
+e084833c0bda5bca77040c4fcc94f4a2034f001a path docs/decision-log.md
