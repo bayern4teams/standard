@@ -16,7 +16,7 @@ from typing import Any
 
 import psycopg
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from jinja2 import Template
 from psycopg.rows import dict_row
 
@@ -203,6 +203,10 @@ BINDINGS_SQL = (
 
 def register_ui(app: FastAPI) -> None:
     """The console pages and the `/api/ui/*` reads behind the token."""
+
+    @app.get("/", include_in_schema=False)
+    def ui_root() -> RedirectResponse:
+        return RedirectResponse("/ui/dashboard")
 
     for path, name, title in PAGES:
 

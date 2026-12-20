@@ -62,13 +62,16 @@ class UiWorld:
 def world(refdb: PgServer, src_pg: PgServer, work_db: WorkDb, tmp_path: Path) -> Iterator[UiWorld]:
     with fresh_pg_src(src_pg) as src:
         cols = ", ".join(UI_COLS)
-        parts = ", ".join(f"('name {i}', 'city {i}', 'company {i % 5}', 'title {i}')" for i in range(30))
+        parts = ", ".join(
+            f"('name {i}', 'city {i}', 'company {i % 5}', 'title {i}')" for i in range(30)
+        )
+        stmts = [
+            "CREATE TABLE public.people (" + ", ".join(f"{c} text" for c in UI_COLS) + ")",  # noqa: S608
+            f"INSERT INTO public.people ({cols}) VALUES {parts}",  # noqa: S608
+        ]
         with psycopg.connect(src.admin_url(src.database), autocommit=True) as conn:
-            conn.execute(
-                "CREATE TABLE public.people ("
-                + ", ".join(f"{c} text" for c in UI_COLS)  # noqa: S608
-                + f"); INSERT INTO public.people ({cols}) VALUES {parts}"  # noqa: S608
-            )
+            for stmt in stmts:
+                conn.execute(stmt)
         env = write_env(tmp_path / "env", refdb=refdb, work_db=work_db.name, src_pg=src)
         lines = env.read_text(encoding="utf-8").splitlines()
         keep = [ln for ln in lines if ln.partition("=")[0] not in GPU_KEYS]
@@ -121,10 +124,16 @@ def test_every_page_renders_the_shell(client: TestClient) -> None:
             assert f'href="{page}"' in body, f"{path} nav lacks {page}"
 
 
-def test_pages_are_plain_html_no_build_assets(client: TestClient) -> None:
+def test_root_lands_on_the_dashboard(client: TestClient) -> None:
+    r = client.get("/", follow_redirects=False)
+    assert r.status_code in (302, 307) and r.headers["location"] == "/ui/dashboard"
+
+
+def test_pages_are_plain_served_html(client: TestClient) -> None:
     body = client.get("/ui/").text
     assert "<script" in body  # minimal vanilla JS lives inline
-    assert ".js" not in body  # no bundled/built assets — inline only, no build step
+    assert "<script src" not in body  # no external or built assets — inline only
+    assert "<link" not in body  # CSS inline too: no build step
 
 
 def test_dashboard_shows_the_doctor_one_pager(client: TestClient) -> None:
@@ -155,7 +164,9 @@ def test_api_ui_reads_the_real_rows(client: TestClient) -> None:
 
 
 def test_binding_detail_carries_profile_stats(client: TestClient) -> None:
-    bid = client.get("/api/ui/bindings", params={"status": "suggested"}).json()["rows"][0]["binding_id"]
+    bid = client.get("/api/ui/bindings", params={"status": "suggested"}).json()["rows"][0][
+        "binding_id"
+    ]
     detail = client.get("/api/ui/binding", params={"id": bid}).json()
     assert detail["binding"]["binding_id"] == bid
     assert detail["stats"]["distinct_count"] > 0
@@ -174,9 +185,12 @@ def test_ui_can_carry_a_binding_from_suggested_to_confirmed(client: TestClient) 
         "actor": "owner-ui",
     }
     challenge = client.post("/api/mutate/binding-confirm", json=body).json()["challenge"]
-    assert client.post(
-        "/api/mutate/binding-confirm", json={**body, "challenge": challenge}
-    ).status_code == 200
+    assert (
+        client.post(
+            "/api/mutate/binding-confirm", json={**body, "challenge": challenge}
+        ).status_code
+        == 200
+    )
     after = client.get("/api/ui/bindings", params={"status": "suggested"}).json()
     assert row["binding_id"] not in {r["binding_id"] for r in after["rows"]}
     confirmed = client.get("/api/ui/bindings", params={"status": "confirmed"}).json()
