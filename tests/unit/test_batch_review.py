@@ -351,30 +351,30 @@ def review_args(extra: list[str]) -> list[str]:
 
 
 def test_review_wizard_walks_items_and_applies_each_keystroke(s12: S12World) -> None:
-    with psycopg.connect(s12.admin(), autocommit=True) as conn:
-        conn.execute(
-            "UPDATE work.source_binding SET entity_type = 'skill' WHERE binding_id = %s",
-            [s12.ids["name"]],
-        )
     one = s12.known_types()[0]
+    # the wizard walks `ORDER BY b.binding_id` (the `list` order): pin steps/assertions to it
+    order = [c for c, _ in sorted(s12.ids.items(), key=lambda kv: kv[1])]
+    first_type = binding_row(s12, order[0])["entity_type"]
+    assert first_type, "the walk needs a suggested type for the first item (`y`)"
     steps = [
-        "y",  # people.name: confirm the suggested `skill`
-        one,  # people.city: confirm with a typed type
-        "r wrong column",  # people.company: reject with a reason
-        "",  # people.title: skip
+        "y",  # item 1: confirm the suggested type
+        one,  # item 2: confirm with a typed type
+        "r wrong column",  # item 3: reject with a reason
+        "",  # item 4: skip
     ]
     code, transcript = pty_std(review_args([]), s12.env.parent, steps)
     assert code == 0, transcript[-4000:]
-    assert binding_row(s12, "name")["status"] == "confirmed"
-    assert binding_row(s12, "name")["entity_type"] == "skill"
-    assert binding_row(s12, "city")["status"] == "confirmed"
-    assert binding_row(s12, "city")["entity_type"] == one
-    assert binding_row(s12, "company")["status"] == "rejected"
-    assert binding_row(s12, "title")["status"] == "suggested"
+    assert binding_row(s12, order[0])["status"] == "confirmed"
+    assert binding_row(s12, order[0])["entity_type"] == first_type
+    assert binding_row(s12, order[1])["status"] == "confirmed"
+    assert binding_row(s12, order[1])["entity_type"] == one
+    assert binding_row(s12, order[2])["status"] == "rejected"
+    assert binding_row(s12, order[3])["status"] == "suggested"
+    assert "2 confirmed, 1 rejected, 1 skipped, 0 not walked" in transcript
     assert events(s12, "binding.reject")[0]["reason"] == "wrong column"
     assert {e["subject_id"] for e in events(s12, "binding.confirm")} == {
-        str(s12.ids["name"]),
-        str(s12.ids["city"]),
+        str(s12.ids[order[0]]),
+        str(s12.ids[order[1]]),
     }
 
 
@@ -433,7 +433,7 @@ def test_review_wizard_delimited_answer_keeps_the_delimiter(s12: S12World) -> No
     assert row["entity_type"] == one and row["value_format"] == "delimited"
     assert row["delimiter"] == "|"
     ev = events(s12, "binding.confirm")[0]
-    assert json.loads(ev["payload"]) == {
+    assert ev["payload"] == {
         "entity_type": one,
         "value_format": "delimited",
         "delimiter": "|",
