@@ -33,7 +33,9 @@ from fastapi.staticfiles import StaticFiles
 
 from standard import cli
 from standard.api import gate
+from standard.api.envfile import register_env
 from standard.api.mutate import register_mutations
+from standard.api.ui import register_ui
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -202,4 +204,6 @@ def create_app(token: str | None = None) -> FastAPI:
         )(make_handler(group, command))
 
     register_mutations(app)  # the owner actions with the server-side challenge (task 4)
+    register_env(app)  # the masked .env editor with the fingerprint-only event (task 5)
+    register_ui(app)  # the browser console pages + token-gated reads (task 6)
     return app

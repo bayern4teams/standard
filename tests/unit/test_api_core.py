@@ -80,14 +80,20 @@ def env_urls() -> Iterator[None]:
 
 def test_every_cli_action_maps_to_an_endpoint() -> None:
     """The parity walk of ruling (e): every action of the argparse tree has a mapped route,
-    and every POST route under /api/ mirrors a CLI action (nothing extra, nothing missing)."""
+    and every POST route under /api/ mirrors a CLI action (nothing extra, nothing missing).
+
+    The exempt families are the console's own routes, which by design mirror no CLI verb:
+    /api/mutate/* (task 4: challenge-checked owner actions), /api/env (task 5: the .env
+    editor) and /api/ui/* (task 6: the JSON reads behind the browser pages)."""
     paths = set(_walk(cli.build_parser()))
     app = create_app(token=TOKEN)
     routes = {r.path for r in app.routes if r.path.startswith("/api/")}
     actions = {
         p
         for p in routes
-        if not p.startswith(("/api/openapi", "/api/view", "/api/mutate", "/api/env"))
+        if not p.startswith(
+            ("/api/openapi", "/api/view", "/api/mutate", "/api/env", "/api/ui")
+        )
     }
     assert paths <= routes, f"CLI actions with no endpoint: {sorted(paths - routes)}"
     assert actions <= paths, f"endpoints that mirror no CLI action: {sorted(actions - paths)}"
