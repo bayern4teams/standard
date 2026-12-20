@@ -49,3 +49,27 @@ local document (its pattern: internal values live in `.env`, this file describes
 - never print a secret: the doctor shows `host:port/db`, never a user:password,
 - never replace the owner-only gates: `std bindings confirm`, `std db`-writing owner commands,
   the typed challenges and the terminal requirement (02 §4) are unchanged.
+
+## The owner console (std-api, P3-S13)
+
+`std up` (refdb leg) now also starts `std-api` — the browser console: parity API + Swagger
+(`/docs`, fully offline) + pages at `/`, all gated by ONE installation token. Setup, once:
+
+1. `std console token` on the owner terminal (owner-only, prints a fresh high-entropy token),
+2. paste it as `STD_WEB_TOKEN` in `docker/refdb/.env` (that file stays untracked, like every
+   .env), plus `STD_WEB_HOST_PORT` if 8001 is taken,
+3. `std up` — the LAN reaches the console at `http://<this host's LAN address>:<STD_WEB_HOST_PORT>`.
+
+Build & ship (the stack never pulls): the image is pinned (`std-api:0.1.0`, base digest-pinned
+in `docker/api/Dockerfile`); on a build box with network run
+`docker build -f docker/api/Dockerfile -t std-api:0.1.0 .`, then
+`docker save std-api:0.1.0 -o std-api-0.1.0.tar` onto the release media. On the offline host
+`docker load <release-media>/std-api-0.1.0.tar` before `std up` — the image pre-check names
+exactly that file if it is missing (same rule as every other image).
+
+Guarantees: the server REFUSES to start bound outside localhost/RFC1918 (0.0.0.0 included),
+plain HTTP only (the token is the gate, TLS stays the network's job), every `/api/*` request
+needs `Authorization: Bearer <token>`, owner mutations re-validate their typed challenge
+server-side (wrong or absent = 400 + zero DB change, events carry `via=web`), the .env editor
+masks values and records only a sha256 fingerprint (`env.set`), and the console changes
+nothing the CLI could not do — one code path, two fronts.

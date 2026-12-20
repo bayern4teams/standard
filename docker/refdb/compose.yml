@@ -17,3 +17,26 @@ services:
       - "./init:/docker-entrypoint-initdb.d:ro"      # runs on first init only
     shm_size: 1g
     restart: unless-stopped
+
+  # std-api — the owner console (P3-S13): parity API + Swagger + browser UI, ONE installation
+  # token, LAN only. Image is PINNED and built once on a build box (`docker save`), loaded on
+  # the deploy host (`docker load`) — this stack never pulls (P3-S11 rule); `std up` pre-checks
+  # the image and prints the docker-load Fix if it is missing. URLs use the compose network
+  # (refdb:5432), never a host address, so the container works wherever it ships.
+  std-api:
+    image: std-api:0.1.0
+    build:
+      context: ../..
+      dockerfile: docker/api/Dockerfile
+    env_file: .env                     # the same operator .env the refdb service uses
+    environment:
+      STD_REF_URL: postgresql://std_app:${STD_APP_PASSWORD?set STD_APP_PASSWORD in .env}@refdb:5432/stdref
+      STD_WORK_URL: postgresql://std_app:${STD_APP_PASSWORD?set STD_APP_PASSWORD in .env}@refdb:5432/stdwork
+      STD_ADMIN_URL: postgresql://${POSTGRES_USER:-std_admin}:${POSTGRES_PASSWORD?set POSTGRES_PASSWORD in .env}@refdb:5432/postgres
+      STD_REF_READER_PASSWORD: ${STDREF_READER_PASSWORD?set STDREF_READER_PASSWORD in .env}
+      STD_WEB_TOKEN: ${STD_WEB_TOKEN?run `std console token` and set STD_WEB_TOKEN in .env}
+      STD_WEB_BIND: ${STD_WEB_BIND:-}  # empty = the container's own eth0 address (RFC1918)
+      STD_WEB_PORT: ${STD_WEB_PORT:-8000}
+    ports: ["${STD_WEB_HOST_PORT:-8001}:8000"]   # host port the LAN reaches; container port is 8000
+    depends_on: [refdb]
+    restart: unless-stopped
