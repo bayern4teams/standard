@@ -38,3 +38,15 @@ Eight legs KeyError: 'challenge' (POST /api/mutate/* does not exist yet — 404 
 challenge); the batch leg fails the same way. The only pass is the token-gate leg, which
 the task-(2+3) middleware already satisfies. World: real `std profile run` +
 `std bindings suggest` on a fresh fixture source (the P3-S12 world pattern).
+
+## Tasks (5)+(6): .env editor + UI pages — RED
+
+(envfile.py parked out of the tree, app.py at HEAD — the routes below do not exist.)
+
+    uv run pytest tests/unit/test_api_env.py tests/unit/test_api_ui.py -q --timeout=900
+    -> 13 failed, 2 passed in 12.73 s
+
+The two passes are incidental to the middleware, not the missing features: the anonymous
+401 legs hit the task-(3) `/api/*` token gate before the missing route answers, and the
+log-absence leg sees only 404s. Every leg that needs GET/POST `/api/env`, any `/ui/*`
+page or any `/api/ui/*` read fails on 404/KeyError.
