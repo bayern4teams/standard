@@ -383,9 +383,11 @@ def test_down_stdwork_refuses_and_points_at_refdb(tmp_path: Path) -> None:
 # --------------------------------------------------------------------------- std init
 
 
-def pty_std(args: list[str], cwd: Path, feed: str) -> tuple[int, str]:
-    """Run `std <args>` under a real pseudo-terminal, feeding `feed` as the owner's typing.
-    Returns (exit code, the whole terminal transcript)."""
+def pty_std(args: list[str], cwd: Path, answers: list[tuple[str, str]]) -> tuple[int, str]:
+    """Run `std <args>` under a real pseudo-terminal and answer its prompts the way a person
+    does: each answer is typed only after the command printed its prompt (`> <key>`) — the
+    secret prompts print with ECHO off, so an answer typed at its own prompt is echoed only if
+    the command failed to turn echo off. Returns (exit code, the whole terminal transcript)."""
     import pty
 
     master, slave = pty.openpty()
@@ -400,8 +402,8 @@ def pty_std(args: list[str], cwd: Path, feed: str) -> tuple[int, str]:
         close_fds=True,
     )
     os.close(slave)
-    os.write(master, feed.encode())
     buf = b""
+    pending = list(answers)
     deadline = time.monotonic() + PTY_TIMEOUT_S
     try:
         while time.monotonic() < deadline:
@@ -414,11 +416,15 @@ def pty_std(args: list[str], cwd: Path, feed: str) -> tuple[int, str]:
                 if not chunk:
                     break
                 buf += chunk
-            elif proc.poll() is not None:
+                text = buf.decode("utf-8", "replace")
+                while pending and f"> {pending[0][0]}" in text:
+                    os.write(master, (pending.pop(0)[1] + "\n").encode())
+            elif proc.poll() is not None and not pending:
                 break
         code = proc.wait(timeout=60)
     finally:
         os.close(master)
+    assert not pending, f"these prompts never appeared: {[k for k, _ in pending]}"
     return code, buf.decode("utf-8", "replace")
 
 
@@ -476,7 +482,7 @@ def test_init_prompts_every_key_never_echoes_secrets_and_chmods_600(tmp_path: Pa
         "STD_WORK_URL": f"postgresql://std_app:{secret}@127.0.0.1:5433/stdwork",
         "STD_REF_READER_PASSWORD": secret,
     }
-    feed = "".join(answers.get(key, "") + "\n" for key in EXAMPLE_ORDER)
+    feed = [(key, answers.get(key, "")) for key in EXAMPLE_ORDER]
     code, transcript = pty_std(["init"], tmp_path, feed)
     assert code == 0, transcript[-2000:]
     env = tmp_path / ".env"
@@ -497,7 +503,7 @@ def test_init_refuses_to_overwrite_and_points_at_doctor(tmp_path: Path) -> None:
     before = "STD_WORK_URL=old\n"
     env.write_text(before, encoding="utf-8")
     env.chmod(0o600)
-    code, transcript = pty_std(["init"], tmp_path, "")
+    code, transcript = pty_std(["init"], tmp_path, [])
     assert code == 1
     assert "doctor" in transcript
     assert env.read_text(encoding="utf-8") == before
