@@ -27,4 +27,16 @@ Tests: tests/unit/test_batch_review.py (real pipeline suggestions, pty, own-SQL 
 - 2026-12-20 TEST: `uv run pytest tests/unit/test_batch_review.py -q` -> 15 failed in 21.72 s
   (commands absent; fixture pipeline green). Pre-checks: MemAvailable 17G, /home 7.6G free,
   TMPDIR=/tmp, STD_* endpoints unset.
-- (next) IMPL.
+- 2026-12-20 TEST-fix (own file only): the walk test assumed a column-name order; the walk is
+  `ORDER BY binding_id` (the `list` order) — assertions pinned to the fixture ids instead; the
+  jsonb payload arrives as a dict (psycopg loader) — compared directly. -> 15/15 green.
+- 2026-12-20 IMPL: `confirm.py` gained `apply_confirmed`/`apply_rejected` (the ONE apply paths,
+  moved out of `confirm`/`reject` unchanged — same event call, same SQL, caller's transaction);
+  new `bindings/batch.py` (manifest parse+validate before the challenge, table + sha256 printed,
+  one `confirm batch <sha12> <count>` typed challenge, all-or-nothing in one connect block) and
+  `bindings/wizard.py` (owner-only walk, keystrokes y / <type> [format] / r <reason> / skip / q,
+  per-item commit, refused keystrokes reprompt the same item); `cli.py` wires both (review
+  refuses without --db/--all with exit 2; the bare-parse unit test stays green).
+- 2026-12-20 GREEN: `tests/unit/test_batch_review.py` 15 passed; `+ tests/unit/test_cli.py`
+  54 passed; full `tests/unit` 662 passed in 155 s; `ruff check` clean; `mypy --strict src`
+  Success (98 files). Guards next.

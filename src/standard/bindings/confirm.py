@@ -166,27 +166,44 @@ def confirm(
     _check_type(settings, entity_type)
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
         row = get_binding(work, binding_id)
-        context = row["context"]
-        if context:
-            context = validate_context(settings, row, context)
         typed(f"confirm binding {binding_id} {entity_type} {fmt}")
-        if context != row["context"]:
-            work.execute(CONTEXT_SQL, [Jsonb(context), binding_id])
-        event = events.record(
-            work,
-            events.Actor(actor, "human"),
-            "binding.confirm",
-            "binding",
-            str(binding_id),
-            evidence={"schema": row["schema_name"], "table": row["table_name"]},
-            payload={
-                "entity_type": entity_type,
-                "value_format": value_format,
-                "delimiter": delimiter,
-            },
-        )
-        work.execute(CONFIRM_SQL, [entity_type, value_format, delimiter, event, binding_id])
+        apply_confirmed(work, settings, row, entity_type, value_format, delimiter, actor)
     return f"binding {binding_id} confirmed as {entity_type} ({fmt})"
+
+
+def apply_confirmed(
+    work: psycopg.Connection[Any],
+    settings: Settings,
+    row: dict[str, Any],
+    entity_type: str,
+    value_format: str,
+    delimiter: str | None,
+    actor: str,
+) -> None:
+    """The ONE apply path of a confirm (P3-S12): single `confirm`, `confirm-batch` and the
+    `review` wizard all land here — the stored context is validated again, the `binding.confirm`
+    event is recorded and `CONFIRM_SQL` runs, inside the CALLER's transaction (a batch aborts
+    all-or-nothing by rolling this transaction back)."""
+    binding_id = int(row["binding_id"])
+    context = row["context"]
+    if context:
+        context = validate_context(settings, row, context)
+    if context != row["context"]:
+        work.execute(CONTEXT_SQL, [Jsonb(context), binding_id])
+    event = events.record(
+        work,
+        events.Actor(actor, "human"),
+        "binding.confirm",
+        "binding",
+        str(binding_id),
+        evidence={"schema": row["schema_name"], "table": row["table_name"]},
+        payload={
+            "entity_type": entity_type,
+            "value_format": value_format,
+            "delimiter": delimiter,
+        },
+    )
+    work.execute(CONFIRM_SQL, [entity_type, value_format, delimiter, event, binding_id])
 
 
 def reject(
@@ -203,16 +220,22 @@ def reject(
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
         get_binding(work, binding_id)
         typed(f"reject binding {binding_id}")
-        event = events.record(
-            work,
-            events.Actor(actor, "human"),
-            "binding.reject",
-            "binding",
-            str(binding_id),
-            reason=reason,
-        )
-        work.execute(REJECT_SQL, [event, binding_id])
+        apply_rejected(work, binding_id, reason, actor)
     return f"binding {binding_id} rejected"
+
+
+def apply_rejected(work: psycopg.Connection[Any], binding_id: int, reason: str, actor: str) -> None:
+    """The ONE apply path of a reject (P3-S12): `reject` and the `review` wizard land here,
+    inside the caller's transaction."""
+    event = events.record(
+        work,
+        events.Actor(actor, "human"),
+        "binding.reject",
+        "binding",
+        str(binding_id),
+        reason=reason,
+    )
+    work.execute(REJECT_SQL, [event, binding_id])
 
 
 # --------------------------------------------------------------------------- the context

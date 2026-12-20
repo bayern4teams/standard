@@ -34,7 +34,15 @@ PLANNED: dict[str, tuple[str, ...]] = {
     "events": ("apply",),
     "refdata": ("check", "fetch", "register-manual", "load", "seed", "suggest", "status", "prune"),
     "profile": ("run",),
-    "bindings": ("suggest", "list", "confirm", "reject", "set-context"),
+    "bindings": (
+        "suggest",
+        "list",
+        "confirm",
+        "reject",
+        "set-context",
+        "confirm-batch",
+        "review",
+    ),
     "writemode": ("detect", "confirm"),
     "actions": ("suggest", "confirm"),
     "run": (),
@@ -262,6 +270,21 @@ def add_bindings_arguments(leaf: argparse.ArgumentParser, command: str) -> None:
         leaf.add_argument("--db", help="NAME of the SRC_<NAME>_* block in .env")
     elif command == "list":
         leaf.add_argument("--status", choices=("suggested", "confirmed", "rejected"))
+    elif command == "confirm-batch":  # owner-only (P3-S12)
+        leaf.add_argument(
+            "--file", type=Path, help="JSON manifest of {binding_id, entity_type, format}"
+        )
+        leaf.add_argument("--actor", help="the owner's name")
+        leaf.add_argument("--actor-type", help="must be human (owner-only command)")
+    elif command == "review":  # owner-only walk (P3-S12)
+        which = leaf.add_mutually_exclusive_group()
+        which.add_argument("--db", help="NAME of a source database (all its bindings)")
+        which.add_argument("--all", action="store_true", help="every source database")
+        leaf.add_argument(
+            "--status", choices=("suggested", "confirmed", "rejected"), default="suggested"
+        )
+        leaf.add_argument("--actor", help="the owner's name")
+        leaf.add_argument("--actor-type", help="must be human (owner-only command)")
     else:  # confirm, reject, set-context: owner-only
         leaf.add_argument("--binding", type=int, help="binding_id")
         leaf.add_argument("--actor", help="the owner's name")
@@ -359,9 +382,7 @@ def startup_command(args: argparse.Namespace) -> int:
     from standard.ops import startup
 
     stack = (
-        args.stack_dir
-        if getattr(args, "stack_dir", None)
-        else Path.cwd() / startup.STACK_DEFAULT
+        args.stack_dir if getattr(args, "stack_dir", None) else Path.cwd() / startup.STACK_DEFAULT
     )
     try:
         if args.group == "doctor":
@@ -633,19 +654,23 @@ def bindings_command(settings: Settings, args: argparse.Namespace) -> int:
     """`std bindings suggest|list|confirm|reject|set-context` (P1-S03). The last three are
     owner-only: exit 3 without a terminal."""
     from standard import vocab  # lazy: it loads httpx through the registry
-    from standard.bindings import confirm, detect
+    from standard.bindings import batch, confirm, detect, wizard
 
     needs = {
         "suggest": ("db",),
         "confirm": ("binding", "type", "format"),
         "reject": ("binding", "reason"),
         "set-context": ("binding", "context_sql"),
+        "confirm-batch": ("file",),
     }
     missing = [
         f"--{n.replace('_', '-')}" for n in needs.get(args.command, ()) if getattr(args, n) is None
     ]
     if missing:
         print(f"error: std bindings {args.command} needs {' '.join(missing)}", file=sys.stderr)
+        return 2
+    if args.command == "review" and not (args.db or args.all):
+        print("error: std bindings review needs --db NAME or --all", file=sys.stderr)
         return 2
     try:
         if args.command == "suggest":
@@ -656,6 +681,10 @@ def bindings_command(settings: Settings, args: argparse.Namespace) -> int:
             line = confirm.confirm(
                 settings, args.binding, args.type, args.format, args.actor, args.actor_type
             )
+        elif args.command == "confirm-batch":
+            line = batch.confirm_batch(settings, args.file, args.actor, args.actor_type)
+        elif args.command == "review":
+            line = wizard.review(settings, args.db, args.status, args.actor, args.actor_type)
         elif args.command == "reject":
             line = confirm.reject(settings, args.binding, args.reason, args.actor, args.actor_type)
         else:
