@@ -48,7 +48,16 @@ PLANNED: dict[str, tuple[str, ...]] = {
     "release": ("daily", "diff", "impact", "apply"),
     "entity": ("show", "at", "merge", "split"),
     "ops": ("orphan-check", "backup", "restore-test"),
+    # one-command startup (P3-S11): groups with no sub-commands
+    "doctor": (),
+    "up": (),
+    "down": (),
+    "init": (),
 }
+
+# The startup groups run before Settings exists: doctor reads a possibly broken .env, init
+# generates it, and down needs no settings at all (P3-S11).
+STARTUP_GROUPS = ("doctor", "up", "down", "init")
 
 
 # `std refdata` commands built so far (P0-S06, P0-S07) and the options each needs; the other
@@ -216,6 +225,25 @@ def build_parser() -> argparse.ArgumentParser:
                 if (group, command) == ("audit", "resume"):  # owner-only
                     leaf.add_argument("--actor", help="the owner's name")
                     leaf.add_argument("--actor-type", help="must be human (owner-only command)")
+        elif group in ("up", "down"):
+            group_parser.add_argument(
+                "target",
+                nargs="?",
+                choices=("refdb", "stdwork", "all"),
+                default="all",
+                help="which repo-owned stack (default all)",
+            )
+            group_parser.add_argument(
+                "--stack-dir",
+                type=Path,
+                help="folder holding compose.yml (default: docker/refdb under the cwd)",
+            )
+        elif group == "doctor":
+            group_parser.add_argument(
+                "--stack-dir",
+                type=Path,
+                help="folder holding compose.yml (default: docker/refdb under the cwd)",
+            )
         elif group == "run":
             group_parser.add_argument("--binding", type=int, help="binding_id (a confirmed one)")
             group_parser.add_argument("--db", help="NAME of a source database (all its bindings)")
@@ -322,6 +350,35 @@ def redact(text: str, settings: Settings) -> str:
     except Exception:
         return "*** (redaction failed; the text is hidden)"
     return text
+
+
+def startup_command(args: argparse.Namespace) -> int:
+    """`std doctor|up|down|init` (P3-S11): before Settings, so doctor can diagnose a broken
+    .env and init can generate one; every failure is one red-free line with a Fix (J11)."""
+    from standard.config import ENV_FILE
+    from standard.ops import startup
+
+    stack = (
+        args.stack_dir
+        if getattr(args, "stack_dir", None)
+        else Path.cwd() / startup.STACK_DEFAULT
+    )
+    try:
+        if args.group == "doctor":
+            lines, code = startup.doctor_report(ENV_FILE, stack)
+            print("\n".join(lines))
+            return code
+        if args.group == "up":
+            return startup.up(args.target, stack, ENV_FILE)
+        if args.group == "down":
+            return startup.down(args.target, stack)
+        return startup.init(Path.cwd() / ".env.example", ENV_FILE)
+    except startup.StartupError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    except (OSError, EOFError) as exc:
+        print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
 
 
 def db_command(settings: Settings, args: argparse.Namespace) -> int:
@@ -1174,6 +1231,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         built = args.binding is not None or (args.db is not None and args.phase is not None)
     if args.group in ("writemode", "actions", "writeback", "audit", "review"):
         built = True
+    if args.group in STARTUP_GROUPS:
+        built = True
     if (args.group, command) in (
         ("release", "daily"),
         ("release", "diff"),
@@ -1194,6 +1253,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return EXIT_NOT_IMPLEMENTED
     if rest and args.group != "run":
         parser.error(f"unrecognized arguments: {' '.join(rest)}")
+    if args.group in STARTUP_GROUPS:
+        return startup_command(args)
     try:
         settings = Settings()
     except (ConfigError, ValidationError) as exc:
