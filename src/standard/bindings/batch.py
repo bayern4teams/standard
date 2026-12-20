@@ -27,6 +27,7 @@ from standard.bindings.confirm import (
     _check_type,
     _format,
     apply_confirmed,
+    echo,
     get_binding,
     render_field,
     typed,
@@ -85,9 +86,22 @@ def _validate(settings: Settings, items: list[dict[str, Any]]) -> list[str]:
     return problems
 
 
-def confirm_batch(settings: Settings, file: Path, actor: str | None, actor_type: str | None) -> str:
-    """Owner-only: confirm every item of the manifest with ONE typed challenge, all-or-nothing."""
-    require_owner(actor_type)
+def challenge_batch(data: bytes, count: int) -> str:
+    """The ONE batch phrase — `typed()` and the web endpoint share it."""
+    return f"confirm batch {hashlib.sha256(data).hexdigest()[:12]} {count}"
+
+
+def confirm_batch(
+    settings: Settings,
+    file: Path,
+    actor: str | None,
+    actor_type: str | None,
+    web: str | None = None,
+) -> str:
+    """Owner-only: confirm every item of the manifest with ONE typed challenge,
+    all-or-nothing. `web` is the P3-S13 console echo (see `confirm.confirm`)."""
+    if web is None:
+        require_owner(actor_type)
     if not actor:
         raise BindingError("std bindings confirm-batch needs --actor NAME. Fix: pass your name")
     try:
@@ -127,7 +141,11 @@ def confirm_batch(settings: Settings, file: Path, actor: str | None, actor_type:
             print(f"{row['binding_id']}\t{column}\t{item['entity_type']}\t{item['format']}")
         sha = hashlib.sha256(data).hexdigest()
         print(f"manifest {file.name} sha256 {sha}")
-        typed(f"confirm batch {sha[:12]} {len(items)}")
+        expected = f"confirm batch {sha[:12]} {len(items)}"
+        if web is None:
+            typed(expected)
+        else:
+            echo(expected, web)
 
         for item, row in zip(items, rows, strict=True):
             value_format, delimiter = _format(str(item["format"]))
@@ -139,5 +157,6 @@ def confirm_batch(settings: Settings, file: Path, actor: str | None, actor_type:
                 value_format,
                 delimiter,
                 actor,
+                via="web" if web is not None else None,
             )
     return f"{len(items)} bindings confirmed (manifest sha256 {sha[:12]})"

@@ -57,6 +57,11 @@ RERUN = "Fix: run the benchmark again with `std bench run`"
 Report = tuple[dict[str, Any], dict[str, Any], dict[str, str]]
 
 
+def challenge_approve(entity_type: str, sha8: str) -> str:
+    """The ONE phrase of a policy approval — `typed()` and the web endpoint share it."""
+    return f"approve policy {entity_type} {sha8}"
+
+
 def _report(folder: Path, entity_type: str) -> Report:
     """The recommendation and the metrics of the type, and the SHA-256 of both files, after the
     check against `run.json`. The hashes are those of the bytes that were parsed."""
@@ -105,11 +110,14 @@ def approve(
     error_target: Decimal | None,
     actor: str | None,
     actor_type: str | None,
+    web: str | None = None,
 ) -> str:
     """Owner-only: after the owner types `approve policy <type> <sha8>`, write the recommendation
     of the report as the next policy version of the type, with the events `benchmark.approve` and
-    `policy.change`, in one transaction."""
-    require_owner(actor_type)
+    `policy.change`, in one transaction. `web` (P3-S13): the console echo, checked against the
+    phrase THIS server recomputes from the report bytes."""
+    if web is None:
+        require_owner(actor_type)
     if not actor:
         raise PolicyError("std policy approve needs --actor NAME. Fix: pass your name")
     if error_target is not None and not Decimal(0) < error_target < Decimal(1):
@@ -141,18 +149,25 @@ def approve(
         print(f"Recommendation for {entity_type}:\n{json.dumps(rec, indent=2)}")
         print(f"Metrics for {entity_type}:\n{json.dumps(metrics, indent=2)}", flush=True)
         sha8 = shas["recommendation.json"][:8]
-        confirm.typed(f"approve policy {entity_type} {sha8}")
+        expected = challenge_approve(entity_type, sha8)
+        if web is None:
+            confirm.typed(expected)
+        elif web != expected:
+            raise PolicyError(
+                f"not approved: the confirmation was not {expected!r}. Fix: run it again"
+            )
+        via = {"via": "web"} if web is not None else {}
         who = events.Actor(actor, "human")
         events.record(
             work, who, "benchmark.approve", "benchmark", entity_type,
             payload={"metrics_sha256": shas["metrics.json"],
-                     "recommendation_sha256": shas["recommendation.json"]},
+                     "recommendation_sha256": shas["recommendation.json"], **via},
         )  # fmt: skip
         event = events.record(
             work, who, "policy.change", "policy", entity_type,
             reason="the owner approved the benchmark recommendation",
             payload={**{c: rec[c] for c in COLUMNS},
-                     "error_target": None if error_target is None else str(error_target)},
+                     "error_target": None if error_target is None else str(error_target), **via},
         )  # fmt: skip
         try:
             row = work.execute(

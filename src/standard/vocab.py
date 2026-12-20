@@ -66,20 +66,38 @@ def require_owner(actor_type: str | None) -> None:
         )
 
 
-def approve(settings: Settings, file: Path, actor: str | None, actor_type: str | None) -> str:
+def challenge_approve(sha: str) -> str:
+    """The ONE phrase of a vocab approval — the typed prompt and the web endpoint share it."""
+    return f"approve vocab {sha}"
+
+
+def approve(
+    settings: Settings,
+    file: Path,
+    actor: str | None,
+    actor_type: str | None,
+    web: str | None = None,
+) -> str:
     """Record `vocab.approve` for the file's SHA-256 after the owner types `approve vocab <sha>`.
-    It checks nothing else: `load` validates the items (#264)."""
-    require_owner(actor_type)
+    It checks nothing else: `load` validates the items (#264). `web` (P3-S13): the console echo,
+    checked against the phrase THIS server recomputes; the token gate stands in for the TTY."""
+    if web is None:
+        require_owner(actor_type)
     if not actor:
         raise VocabError("std vocab approve needs --actor NAME. Fix: pass your name")
     _, sha = read(file)
-    expected = f"approve vocab {sha}"
-    print(f"To approve {file.name}, type exactly: {expected}", flush=True)
-    try:
-        answer = input("> ")
-    except EOFError:
-        answer = ""
-    if answer != expected:
+    expected = challenge_approve(sha)
+    if web is None:
+        print(f"To approve {file.name}, type exactly: {expected}", flush=True)
+        try:
+            answer = input("> ")
+        except EOFError:
+            answer = ""
+        if answer != expected:
+            raise VocabError(
+                f"not approved: the confirmation was not {expected!r}. Fix: run it again"
+            )
+    elif web != expected:
         raise VocabError(f"not approved: the confirmation was not {expected!r}. Fix: run it again")
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
         events.record(
@@ -89,7 +107,7 @@ def approve(settings: Settings, file: Path, actor: str | None, actor_type: str |
             "vocab_file",
             sha,
             evidence={"file": file.name},
-            payload={"sha256": sha},
+            payload={"sha256": sha, **({"via": "web"} if web is not None else {})},
         )
     return f"{file.name} approved (sha256 {sha})"
 

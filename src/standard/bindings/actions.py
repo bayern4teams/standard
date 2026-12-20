@@ -14,7 +14,7 @@ import clickhouse_connect
 import psycopg
 
 from standard import events
-from standard.bindings.confirm import BindingError, get_binding, require_confirmed, typed
+from standard.bindings.confirm import BindingError, echo, get_binding, require_confirmed, typed
 from standard.config import Settings, SourceDbSettings
 from standard.db.ident import IdentifierError, ch_ident, std_column_names
 from standard.vocab import require_owner
@@ -136,25 +136,45 @@ def detect_write_mode(settings: Settings, name: str) -> str:
     )
 
 
+def challenge_write_mode(name: str, mode: str) -> str:
+    """The ONE phrase of a writemode confirm — `typed()` and the web endpoint share it."""
+    return f"confirm writemode {name} {mode}"
+
+
 def confirm_write_mode(
-    settings: Settings, name: str, mode: str | None, actor: str | None, actor_type: str | None
+    settings: Settings,
+    name: str,
+    mode: str | None,
+    actor: str | None,
+    actor_type: str | None,
+    web: str | None = None,
 ) -> str:
-    """Owner-only: set `write_mode` (D, W or R) and record `writemode.confirm`."""
-    require_owner(actor_type)
+    """Owner-only: set `write_mode` (D, W or R) and record `writemode.confirm`. `web` is the
+    P3-S13 console echo (see `confirm.confirm`)."""
+    if web is None:
+        require_owner(actor_type)
     if not actor:
         raise BindingError("std writemode confirm needs --actor NAME. Fix: pass your name")
     if mode not in MODES:
         raise BindingError(f"--mode must be one of {', '.join(MODES)}. Fix: pass --mode D, W or R")
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
         db_id, _, detected, _ = _source(settings, work, name)
-        typed(f"confirm writemode {name} {mode}")
+        expected = challenge_write_mode(name, str(mode))
+        if web is None:
+            typed(expected)
+        else:
+            echo(expected, web)
         event = events.record(
             work,
             events.Actor(actor, "human"),
             "writemode.confirm",
             "source_db",
             name,
-            payload={"mode": mode, "detected": detected},
+            payload={
+                "mode": mode,
+                "detected": detected,
+                **({"via": "web"} if web is not None else {}),
+            },
         )
         work.execute(CONFIRM_MODE_SQL, [mode, event, db_id])
     return f"{name}: write mode {mode} confirmed"

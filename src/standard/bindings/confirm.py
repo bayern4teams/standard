@@ -125,6 +125,28 @@ def typed(expected: str) -> None:
         raise BindingError(f"not confirmed: the text was not {expected!r}. Fix: run it again")
 
 
+def echo(expected: str, given: str) -> None:
+    """The web leg of the typed challenge (P3-S13, ruling (d)): the server recomputed
+    `expected`, the client echoed `given`; an unequal echo stops the command before any
+    write. The CLI's `typed()` gate itself is untouched."""
+    if given != expected:
+        raise BindingError(f"not confirmed: the text was not {expected!r}. Fix: run it again")
+
+
+def challenge_confirm(binding_id: int, entity_type: str, fmt: str) -> str:
+    """The ONE phrase of a confirm — `typed()` and the web endpoint share it (never the
+    client's copy)."""
+    return f"confirm binding {binding_id} {entity_type} {fmt}"
+
+
+def challenge_reject(binding_id: int) -> str:
+    return f"reject binding {binding_id}"
+
+
+def challenge_set_context(binding_id: int, sha: str) -> str:
+    return f"set context {binding_id} {sha}"
+
+
 def _format(fmt: str) -> tuple[str, str | None]:
     """`--format` -> (value_format, delimiter): `delimited:<sep>` carries its separator."""
     if fmt in FORMATS:
@@ -155,19 +177,37 @@ def confirm(
     fmt: str,
     actor: str | None,
     actor_type: str | None,
+    web: str | None = None,
 ) -> str:
     """Owner-only: confirm a binding as `entity_type` in `fmt`. A stored context is validated
     again (the plan: "when the binding is confirmed, the app validates"); a `ch_context_dicts`
-    that fails now is dropped from it."""
-    require_owner(actor_type)
+    that fails now is dropped from it. `web` (P3-S13): the console path — the installation
+    token has already passed the server's gate (standing in for the TTY gate) and `web` is
+    the client's echo, checked against the phrase THIS server recomputes; the write happens
+    only on an exact match."""
+    if web is None:
+        require_owner(actor_type)
     if not actor:
         raise BindingError("std bindings confirm needs --actor NAME. Fix: pass your name")
     value_format, delimiter = _format(fmt)
     _check_type(settings, entity_type)
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
         row = get_binding(work, binding_id)
-        typed(f"confirm binding {binding_id} {entity_type} {fmt}")
-        apply_confirmed(work, settings, row, entity_type, value_format, delimiter, actor)
+        expected = challenge_confirm(binding_id, entity_type, fmt)
+        if web is None:
+            typed(expected)
+        else:
+            echo(expected, web)
+        apply_confirmed(
+            work,
+            settings,
+            row,
+            entity_type,
+            value_format,
+            delimiter,
+            actor,
+            via="web" if web is not None else None,
+        )
     return f"binding {binding_id} confirmed as {entity_type} ({fmt})"
 
 
@@ -179,6 +219,7 @@ def apply_confirmed(
     value_format: str,
     delimiter: str | None,
     actor: str,
+    via: str | None = None,
 ) -> None:
     """The ONE apply path of a confirm (P3-S12): single `confirm`, `confirm-batch` and the
     `review` wizard all land here — the stored context is validated again, the `binding.confirm`
@@ -201,6 +242,7 @@ def apply_confirmed(
             "entity_type": entity_type,
             "value_format": value_format,
             "delimiter": delimiter,
+            **({"via": via} if via else {}),
         },
     )
     work.execute(CONFIRM_SQL, [entity_type, value_format, delimiter, event, binding_id])
@@ -212,19 +254,31 @@ def reject(
     reason: str | None,
     actor: str | None,
     actor_type: str | None,
+    web: str | None = None,
 ) -> str:
-    """Owner-only: reject a binding."""
-    require_owner(actor_type)
+    """Owner-only: reject a binding. `web` is the P3-S13 console echo (see `confirm`)."""
+    if web is None:
+        require_owner(actor_type)
     if not actor or not reason:
         raise BindingError("std bindings reject needs --actor NAME and --reason R. Fix: pass both")
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
         get_binding(work, binding_id)
-        typed(f"reject binding {binding_id}")
-        apply_rejected(work, binding_id, reason, actor)
+        expected = challenge_reject(binding_id)
+        if web is None:
+            typed(expected)
+        else:
+            echo(expected, web)
+        apply_rejected(work, binding_id, reason, actor, via="web" if web is not None else None)
     return f"binding {binding_id} rejected"
 
 
-def apply_rejected(work: psycopg.Connection[Any], binding_id: int, reason: str, actor: str) -> None:
+def apply_rejected(
+    work: psycopg.Connection[Any],
+    binding_id: int,
+    reason: str,
+    actor: str,
+    via: str | None = None,
+) -> None:
     """The ONE apply path of a reject (P3-S12): `reject` and the `review` wizard land here,
     inside the caller's transaction."""
     event = events.record(
@@ -234,6 +288,7 @@ def apply_rejected(work: psycopg.Connection[Any], binding_id: int, reason: str, 
         "binding",
         str(binding_id),
         reason=reason,
+        payload={"via": via} if via else None,
     )
     work.execute(REJECT_SQL, [event, binding_id])
 
@@ -242,13 +297,19 @@ def apply_rejected(work: psycopg.Connection[Any], binding_id: int, reason: str, 
 
 
 def set_context(
-    settings: Settings, binding_id: int, file: Path, actor: str | None, actor_type: str | None
+    settings: Settings,
+    binding_id: int,
+    file: Path,
+    actor: str | None,
+    actor_type: str | None,
+    web: str | None = None,
 ) -> str:
     """Owner-only: store the context of a binding after the plan's checks. `file` holds the JSON
     object of the plan's "Binding context" (`columns`, `join`, `ch_context_dicts`). Records
     `binding.set_context` (owner decision of 2026-11-11) with the file's SHA-256 and the context
-    as stored."""
-    require_owner(actor_type)
+    as stored. `web` is the P3-S13 console echo (see `confirm`)."""
+    if web is None:
+        require_owner(actor_type)
     if not actor:
         raise BindingError("std bindings set-context needs --actor NAME. Fix: pass your name")
     try:
@@ -272,14 +333,22 @@ def set_context(
     with psycopg.connect(settings.std_work_url.get_secret_value()) as work:
         context = validate_context(settings, get_binding(work, binding_id), context)
         sha = hashlib.sha256(data).hexdigest()
-        typed(f"set context {binding_id} {sha}")
+        expected = challenge_set_context(binding_id, sha)
+        if web is None:
+            typed(expected)
+        else:
+            echo(expected, web)
         events.record(
             work,
             events.Actor(actor, "human"),
             "binding.set_context",
             "binding",
             str(binding_id),
-            payload={"sha256": sha, "context": context},
+            payload={
+                "sha256": sha,
+                "context": context,
+                **({"via": "web"} if web is not None else {}),
+            },
         )
         work.execute(CONTEXT_SQL, [Jsonb(context), binding_id])
     return f"binding {binding_id}: context stored (sha256 {sha})"

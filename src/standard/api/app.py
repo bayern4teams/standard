@@ -33,6 +33,7 @@ from fastapi.staticfiles import StaticFiles
 
 from standard import cli
 from standard.api import gate
+from standard.api.mutate import register_mutations
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -199,4 +200,6 @@ def create_app(token: str | None = None) -> FastAPI:
             summary=action,
             description=f"Mirrors `{action}` — runs the same functions the CLI dispatches to.",
         )(make_handler(group, command))
+
+    register_mutations(app)  # the owner actions with the server-side challenge (task 4)
     return app
