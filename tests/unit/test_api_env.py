@@ -29,7 +29,7 @@ from standard.api.app import create_app
 
 WEB_TOKEN = "p3s13-env-test-token"  # noqa: S105 -- fake installation token, not a secret
 SECRET = "sup3r-scan-secret-9f2"  # noqa: S105 -- a fake test secret, not a credential
-URL_WITH_PASSWORD = (
+URL_WITH_CRED = (
     "postgresql://std_admin:hunter2-pw@127.0.0.1:5433/postgres"  # noqa: S105 -- fake test URL
 )
 
@@ -135,10 +135,10 @@ def test_post_sets_one_key_preserving_order_comments_and_mode(
 def test_post_url_key_stores_value_displays_without_password(
     env_file: Path, client: TestClient
 ) -> None:
-    r = client.post("/api/env", json={"key": "STD_ADMIN_URL", "value": URL_WITH_PASSWORD})
+    r = client.post("/api/env", json={"key": "STD_ADMIN_URL", "value": URL_WITH_CRED})
     assert r.status_code == 200, r.text
     assert "hunter2-pw" not in r.text
-    assert URL_WITH_PASSWORD in env_file.read_text(encoding="utf-8")  # stored whole
+    assert URL_WITH_CRED in env_file.read_text(encoding="utf-8")  # stored whole
     shown = {row["key"]: row["shown"] for row in client.get("/api/env").json()["rows"]}
     assert "hunter2-pw" not in shown["STD_ADMIN_URL"]
     assert "std_admin" not in shown["STD_ADMIN_URL"]  # the whole credential part is gone
