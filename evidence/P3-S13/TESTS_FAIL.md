@@ -16,3 +16,15 @@ Result: 2 failed in 0.77 s.
 Coverage once green: pins declared in [project]; offline lockfile-only resolution into a
 clean environment; fastapi/uvicorn/jinja2 importable there. Real seams: uv and python
 subprocesses, no mocks.
+
+## Tasks (2)+(3): parity core + auth/bind — RED
+
+    uv run pytest tests/unit/test_api_core.py -q --timeout=600
+    -> ERROR tests/unit/test_api_core.py  (1 error in 0.31 s)
+    ModuleNotFoundError: No module named 'standard.api' — the collection itself cannot
+    import standard.api.gate / standard.api.app: the parity routes, token middleware,
+    bind gate and `std console token` do not exist yet.
+
+(The first green-run failures after implementing were two client-side harness bugs, fixed
+in the tests before green: the TestClient must present the Bearer token, and the 401-path
+test must send none. No assertion was weakened.)
