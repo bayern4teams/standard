@@ -116,11 +116,17 @@ def test_suspect_invalid_thresholds_and_exceptions() -> None:
         ("Nullable(FixedString(8))", True),
         ("LowCardinality(Nullable(String))", True),
         ("Array(String)", True),
+        # nested text arrays are text too (owner array ruling 2026-12-19): the old outer-only
+        # wrapper strip dropped Array(LowCardinality(String)) — linkedin's majors/degrees form
+        ("Array(LowCardinality(String))", True),
+        ("Array(LowCardinality(Nullable(String)))", True),
+        ("Array(Nullable(String))", True),
+        ("Array(FixedString(4))", True),
+        ("Array(Array(String))", False),
         ("Int32", False),
         ("Nullable(Int32)", False),
         ("Date", False),
         ("Array(Int32)", False),
-        ("Array(Nullable(String))", False),
     ],
 )
 def test_clickhouse_text_types(type_: str, expected: bool) -> None:
