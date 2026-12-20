@@ -28,3 +28,13 @@ subprocesses, no mocks.
 (The first green-run failures after implementing were two client-side harness bugs, fixed
 in the tests before green: the TestClient must present the Bearer token, and the 401-path
 test must send none. No assertion was weakened.)
+
+## Task (4): owner-only actions over the web — RED
+
+    uv run pytest tests/unit/test_api_mutate.py -q --timeout=900
+    -> 9 failed, 1 passed in 14.24 s
+
+Eight legs KeyError: 'challenge' (POST /api/mutate/* does not exist yet — 404 JSON has no
+challenge); the batch leg fails the same way. The only pass is the token-gate leg, which
+the task-(2+3) middleware already satisfies. World: real `std profile run` +
+`std bindings suggest` on a fresh fixture source (the P3-S12 world pattern).
