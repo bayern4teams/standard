@@ -36,7 +36,8 @@ def test_api_image_is_pinned_and_built_from_the_repo() -> None:
     api = _services()["std-api"]
     image = api["image"]
     assert image.startswith("std-api:"), image
-    assert ":" in image[8:], f"image must carry a tag: {image}"
+    repo, _, tag = image.partition(":")
+    assert repo == "std-api" and tag not in ("", "latest"), f"image must be tagged: {image}"
     build = api["build"]
     dockerfile = build["dockerfile"] if isinstance(build, dict) else build
     assert (REPO / dockerfile).is_file()
