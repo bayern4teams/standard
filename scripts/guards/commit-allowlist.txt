@@ -70,3 +70,4 @@ a0a3fb6ba3ee622bf8ce17d1deb8027c58dad758 path docs/implementation/40-phase-3.md 
 456d805c57eee85c2bda485b0c4716358c279018 path docs/decision-log.md # owner ruling #300 A-E 2026-12-10 (decisions + rulings record)
 e084833c0bda5bca77040c4fcc94f4a2034f001a path docs/decision-log.md
 b4dec8fb0baa88871573391d21da47e4ec7605ad path docs/decision-log.md # owner ruling #305 (P3-S13 expanded console, clarify 2026-12-19/20)
+aa7896113c49dc66299d4f21017c14886d21d301 path docs/decision-log.md # owner ruling #306 (P2-S06 re-scope tier-3 only, clarify 2026-12-20)
