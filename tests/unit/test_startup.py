@@ -257,11 +257,37 @@ def test_doctor_down_model_endpoint_warns_but_stays_green(
     assert "FAIL" not in out
 
 
+def test_doctor_stack_started_elsewhere_warns_not_fails(
+    refdb: PgServer, db_pair: tuple[str, str], tmp_path: Path
+) -> None:
+    """The box layout: the databases answer (started from ANOTHER checkout's compose
+    project), so this checkout's `compose ps` is empty — that is NOT a red FAIL telling the
+    operator to `std up` (which would start a SECOND stack on the same ports)."""
+    env = make_env(tmp_path / "elsewhere", refdb, db_pair)
+    pair_migrated(env)
+    write_docker(tmp_path / "bin-elsewhere", container_id="")
+    result = run_std(
+        ["doctor", "--stack-dir", str(stack_dir(tmp_path))],
+        env,
+        extra_env=docker_env(tmp_path / "bin-elsewhere"),
+    )
+    combined = result.stdout + result.stderr
+    assert result.returncode == 0, combined
+    assert "FAIL" not in combined
+    assert "WARN" in combined and "--stack-dir" in combined
+
+
 def test_doctor_refdb_container_down_fails_with_std_up(
     refdb: PgServer, db_pair: tuple[str, str], tmp_path: Path
 ) -> None:
-    env = make_env(tmp_path / "down", refdb, db_pair)
-    pair_migrated(env)
+    """Nothing visible AND nothing reachable: the stack is genuinely down -> red + `std up`."""
+    dead_ref = "postgresql://nobody:none@127.0.0.1:1/nodb"
+    env = make_env(
+        tmp_path / "down",
+        refdb,
+        db_pair,
+        extra={"STD_REF_URL": dead_ref, "STD_WORK_URL": dead_ref},
+    )
     write_docker(tmp_path / "bin-down", container_id="")
     result = run_std(
         ["doctor", "--stack-dir", str(stack_dir(tmp_path))],
@@ -271,6 +297,7 @@ def test_doctor_refdb_container_down_fails_with_std_up(
     assert result.returncode == 1
     combined = result.stdout + result.stderr
     assert "std up" in combined
+    assert "FAIL" in combined
 
 
 def test_doctor_refuses_a_world_readable_env_file(
