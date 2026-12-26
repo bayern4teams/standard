@@ -67,3 +67,37 @@ Not used (E1): no indexed graph project for this directory; location came from
 `search_files`/reads over the locked files.
 Open questions for the lead: none new — both OWNER rows are the already-parked pending.txt
 decision; plus the head-note commit split above.
+
+
+## Q3/Q4 live legs — owner batch 2026-12-15 (T05 pre-flight, agent side)
+
+Executed per `~/std-local/owner-t05-commands.md`. Pre-checks: MemAvailable 18G (>=8G),
+/home free 12G (>=5G floor), branch `impl/phases-0-3` @ 6d8fa92, dirty files: none agent-side.
+
+Ran (read-only / discovery only; ZERO commands against owner DBs):
+- `std bindings list` / `--help`, `std bindings confirm --help`: CLI present and parses;
+  confirm accepts `--binding --actor --actor-type human [--type] [--format]`.
+  `bindings list` itself fails on connection to 127.0.0.1:5433 (stdwork DOWN) — expected;
+  no suggested binding_ids can be enumerated until the owner starts stdwork.
+- Endpoint health (GET probes, read-only): embed 10.10.9.45:8001 `/v1/models` 401 unauth ->
+  200 with bearer key (model `qwen3-embedding-4b`); rerank :8002 same (qwen3-reranker-4b);
+  decision :8003 `/health` -> `{"ok":true,"fast_path":false,"vram_mib":8756}`.
+  :8000 never touched (skill law). libpostal :6901 responds (404 on `/`, service up).
+  Source DBs: diffbot 10.10.9.41:5401 TCP OPEN; zoominfo :8101 TCP refused from laptop
+  (reachable from box only — box-side check pending owner word, not attempted).
+- Guards: `run_all.sh --cloud 3bd0067` -> 8/8 pass, exit 0
+  (log `~/std-logs/t05-guards-2026-12-15.log`).
+
+PAUSE POINT — owner-only, NOT run by agent (verbatim lines the owner must run):
+  std bindings list --type job_title
+  std bindings confirm --binding <ID1> --actor "<owner>" --actor-type human
+  std bindings confirm --binding <ID2> --actor "<owner>" --actor-type human
+  std bindings confirm --binding <ID3> --actor "<owner>" --actor-type human
+(command file also notes `set-context` may precede a confirm when a binding needs context SQL.)
+
+BLOCKING owner actions (both required before any T05 leg can run):
+1. Owner ⑤a: dictated T05 acceptance scenario text (fills concrete binding IDs/format).
+2. Owner: start stdwork (port 5433) + say "infra resolved". Box probe 2026-12-15 confirms
+   stdwork NOT running (`docker ps | grep -ci stdwork` = 0). Agent did NOT guess-start it.
+
+Nothing ran against owner DBs; no commits/pushes made.
