@@ -267,7 +267,7 @@ def _check_migrations(env: dict[str, str]) -> list[CheckLine]:
     return lines
 
 
-def _check_container(stack_dir: Path) -> list[CheckLine]:
+def _check_container(stack_dir: Path, *, dbs_ok: bool = False) -> list[CheckLine]:
     if not _compose_path(stack_dir).is_file():
         return [
             CheckLine(
@@ -283,6 +283,20 @@ def _check_container(stack_dir: Path) -> list[CheckLine]:
             running.append(name)
     if running:
         return [CheckLine("PASS", f"refdb container: {', '.join(running)} running")]
+    if dbs_ok:
+        # box layout: the databases answer but this checkout's compose project shows no
+        # containers — the stack runs UNDER ANOTHER CHECKOUT. Red FAIL + "std up" here would
+        # invite starting a second stack on the same ports; warn and name the real lever.
+        return [
+            CheckLine(
+                "WARN",
+                "refdb container: not started from this checkout's compose project "
+                "(the databases answer anyway)",
+                "it runs under another checkout/dir — pass --stack-dir of that checkout to "
+                "doctor/up/down, or stop it with docker; `std up` HERE would start a second "
+                "stack on the same ports",
+            )
+        ]
     return [
         CheckLine(
             "FAIL",
@@ -331,14 +345,18 @@ def doctor_report(env_path: Path, stack_dir: Path) -> tuple[list[str], int]:
 
     env_lines, env = _check_env_file(env_path)
     emit(env_lines)
+    dbs_ok = False
     if env:
         ready = all(env.get(key) for key in REQUIRED_KEYS)
         if ready:
-            emit([_check_reachable(env, "STD_WORK_URL")])
-            emit([_check_reachable(env, "STD_REF_URL")])
+            work = _check_reachable(env, "STD_WORK_URL")
+            ref = _check_reachable(env, "STD_REF_URL")
+            emit([work])
+            emit([ref])
+            dbs_ok = work.kind == "PASS" and ref.kind == "PASS"
             emit(_check_migrations(env))
     if env or env_path.exists():
-        emit(_check_container(stack_dir))
+        emit(_check_container(stack_dir, dbs_ok=dbs_ok))
     emit(_check_model_endpoints(env))
     return lines, 1 if failed else 0
 
